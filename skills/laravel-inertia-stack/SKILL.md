@@ -59,7 +59,10 @@ Distinguish duplicated business rules from harmless structural repetition. Intro
 to solve concrete problems, not to anticipate hypothetical consumers or extension points.
 Evaluate whether an abstraction reduces the overall effort to understand, maintain and change
 the feature, rather than merely reducing repeated code. Avoid forwarding layers that do not
-provide meaningful behavior or reuse.
+provide meaningful behavior or reuse. Prefer keeping trivial logic close to its natural consumer over
+extracting it into a separate method or class without meaningful benefit. Prefer giving a reusable
+calculation the context it depends on, such as a date or tenant, as an explicit input over resolving it
+from ambient state inside the calculation.
 
 Keep safeguards proportionate to the invariants and risks they protect. Assess the consequences
 of failure, realistic execution paths and the complexity of prevention. Prefer database constraints,
