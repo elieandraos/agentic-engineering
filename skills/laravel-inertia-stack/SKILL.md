@@ -96,7 +96,7 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Rendering a new Inertia page from a Laravel endpoint | `rules/inertia-pages.md` |
 | Writing a factory or a dev-only seeder | `rules/factories-and-seeders.md` |
 | Adding a mid-chain conditional query clause | `rules/query-conditionals.md` |
-| Declaring a new concrete application class | `rules/php-conventions.md` |
+| Declaring a new concrete application class, or writing comments or PHPDoc in application code | `rules/php-conventions.md` |
 | Writing a schema migration column | `rules/migrations.md` |
 | Asserting an Inertia prop or flash data in a Pest HTTP test | `blueprints/pest-testing.md` + `templates/app/Providers/TestingServiceProvider.php` |
 

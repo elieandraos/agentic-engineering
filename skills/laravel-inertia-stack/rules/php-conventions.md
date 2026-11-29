@@ -30,3 +30,17 @@ final class CreateOrderAction { ... }
 // ✅ abstract, designed for extension — not final
 abstract class QueryFilter { ... }
 ```
+
+## Comments and PHPDoc
+
+Boost's `laravel-best-practices` owns the baseline that comments explain why. This stack applies it to
+every comment and PHPDoc block in application code:
+
+- Do not document self-explanatory code or standard framework behavior. A summary that restates a
+  class, method, enum, or case name is noise.
+- Write a comment when it explains non-obvious intent, a business rule, a constraint, or a design
+  decision. Use concise, simple English.
+- A type annotation (`@param` and `@return` shapes, `@var`, `class-string<...>`, `@throws`) is type
+  information, not a descriptive comment. Removing a redundant summary keeps its annotations.
+- Follow the project's established typing conventions for which annotations to write and how to format
+  them.
