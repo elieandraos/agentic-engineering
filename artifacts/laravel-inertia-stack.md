@@ -184,11 +184,13 @@ The remaining rules apply independently wherever their narrow subject appears: c
 and new attribute scopes alongside legacy ones only once the project has explicitly adopted an
 incremental migration; `when()` over an `if` block for a mid-chain query conditional
 ([`rules/query-conditionals.md`](../skills/laravel-inertia-stack/rules/query-conditionals.md)); a
-static `all()` on a backed enum instead of mapping `::cases()` at each call site
+static `all()` on a backed enum instead of mapping `::cases()` at each call site, and the catalog's
+enum class itself when one enum selects another's catalog
 ([`rules/enum-options.md`](../skills/laravel-inertia-stack/rules/enum-options.md)); deriving
 dependent factory fields from one source of truth and structuring dev-only seeders
 ([`rules/factories-and-seeders.md`](../skills/laravel-inertia-stack/rules/factories-and-seeders.md));
-`final`-by-default concrete application classes
+`final`-by-default concrete application classes, and comments that explain intent rather than restate
+code, kept apart from type annotations
 ([`rules/php-conventions.md`](../skills/laravel-inertia-stack/rules/php-conventions.md)); and
 non-nullable-by-default migration columns, including why `->notNull()` silently does nothing across
 every schema grammar ([`rules/migrations.md`](../skills/laravel-inertia-stack/rules/migrations.md)).
@@ -214,7 +216,7 @@ that touches the same territory cross-references that owner instead of restating
 | Mid-chain query conditionals | `rules/query-conditionals.md` |
 | Backed-enum option lists | `rules/enum-options.md` |
 | Factory/seeder realism and structure | `rules/factories-and-seeders.md` |
-| Concrete-class finality | `rules/php-conventions.md` |
+| Concrete-class finality; comments and PHPDoc in application code | `rules/php-conventions.md` |
 | Migration column nullability | `rules/migrations.md` |
 | Backend-to-Inertia page-component boundary | `rules/inertia-pages.md` |
 | Global-scope tenancy, including explicit tenant boundaries outside HTTP | `rules/global-scope-tenancy.md` |
@@ -324,6 +326,11 @@ generalization to other projects and independent skill-driven behavior remain un
 Proportionality of safeguards is an approved extension informed by concurrency design review.
 It does not prescribe a particular concurrent-edit policy or waive integrity guarantees.
 The simplified concurrency design has not yet been verified in implementation.
+The preferences for keeping trivial logic close to its natural consumer and for explicit calculation
+inputs come from manual architecture review and implemented refactors in one consuming project.
+
+The comment and PHPDoc convention specializes Boost's comment guidance. It comes from manual review of
+one consuming project's controllers, enums, and support classes.
 
 The preference for focused models and support classes for context-dependent calculations
 is an approved stack convention informed by design review in one consuming project.
