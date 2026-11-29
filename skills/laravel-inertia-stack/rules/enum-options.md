@@ -31,7 +31,7 @@ enum Priority: string
 }
 
 // Controller
-'priorities' => collect(Priority::all()),
+'priorities' => Priority::all(),
 
 // ❌ do not inline the mapping at call sites
 'priorities' => collect(Priority::cases())->map(fn ($case) => ['label' => $case->label(), 'value' => $case->value]),
@@ -43,6 +43,10 @@ enum Priority: string
   introducing `all()` — don't leave some call sites inlined and others using it.
 - Use the name `all()` consistently across every enum that adopts this pattern, rather than mixing
   `all()`, `options()`, and `toArray()` for what is otherwise the same shape.
+- When one enum decides which closed catalog applies (a type with its own sub-options), return that
+  catalog's enum class (`class-string<...>`), not an array of cases. Callers then use the class
+  natively: `::all()` for options, `Rule::enum()` for validation, and `::tryFrom()` for labels. Do not
+  add generic `BackedEnum` mapping or lookup helpers for this.
 - Validate the field against the same enum whose `all()` feeds the options (`Rule::enum(Priority::class)`),
   so the server cannot accept a value the UI never offers. A closed choice list that exists only in a
   Vue page is a signal to introduce the enum — but only when the domain genuinely fixes the set; an open
