@@ -146,11 +146,16 @@ Pest test files usually declare no namespace. In such a file, `use LogicExceptio
 has no effect and makes PHP emit a warning. The parallel runner turns that warning into an error and
 aborts before any test runs. Reference global classes without an import.
 
-## Absence assertions over rendered output
+## Assertions over rendered output
 
-An absence assertion (`->not->toContain(...)`) over rendered output, such as a mail body or a page,
-fails by chance when unrelated content can contain the value — for example a random UUID in an action
-URL. In order of preference:
+Compare a value in the representation the boundary under test produces: the raw value for a return
+value or a column, the escaped value for HTML (`e($value)`, or Laravel's escaping `assertSee()`), the
+decoded value for JSON, and the extracted text for a PDF or other document. A raw value compared against
+escaped output passes until Faker generates an apostrophe or an ampersand.
+
+Absence assertions have a further trap: `->not->toContain(...)` over rendered output, such as a mail
+body or a page, fails by chance when unrelated content can contain the value — for example a random UUID
+in an action URL. In order of preference:
 
 1. Control the fixture, so unrelated content cannot contain the value: generate known identifiers with
    `Str::createUuidsUsingSequence()`, one value per created model (it also sets `HasUuids` keys), or

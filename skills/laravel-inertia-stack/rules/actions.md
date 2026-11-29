@@ -41,6 +41,11 @@ single write with no dependent writes does not need one. Side effects follow "Ke
 side-effect execution out of the transaction" below either way, because a caller may already have
 opened a transaction.
 
+Where code acquires a row lock with `lockForUpdate()`, name the freshly locked instance distinctly,
+such as `$lockedOrder`, to keep it apart from the route-bound one. A method that receives the model
+without owning the locking operation uses the ordinary domain name (`Order $order`); when its
+correctness depends on the caller holding the lock, state that precondition in its docblock.
+
 `customer_id` is typed `int` here only because the corresponding Form Request's `prepareForValidation()`
 normalizes it explicitly (see "Data payload convention" below and `request-normalization.md`) — the
 `integer` validation rule alone would not justify that type.

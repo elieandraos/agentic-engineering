@@ -110,7 +110,8 @@ composition:
   — `prepareForValidation()` is where coercion and defaulting happen once, so an Action or Filter
   can trust `validated()` as already correct rather than re-defaulting downstream. Normalization
   rewrites only values the field's rule already accepts, so invalid input still fails, and custom rules
-  run safely on any submitted shape without relying on rule order or `bail`.
+  run safely on any submitted shape without relying on rule order or `bail`, judging a value —
+  including one read from another field — as strictly as its format rule does.
 - **Authorization** is declarative and resolved before the method body runs
   ([`rules/authorization.md`](../skills/laravel-inertia-stack/rules/authorization.md)) — the
   `#[Authorize]` attribute rather than an inline `$this->authorize()` call, with the array form
@@ -119,6 +120,7 @@ composition:
 - The **Action** owns the mutation itself
   ([`rules/actions.md`](../skills/laravel-inertia-stack/rules/actions.md)) — a fixed `handle()`
   entry point, no HTTP-layer globals inside it, a transaction where several writes must be atomic,
+  a distinct name for a freshly locked model where the lock is acquired,
   and external side effects deferred with `->afterCommit()` so they never execute until the
   enclosing transaction actually commits.
 - The **Resource** owns the response contract
@@ -126,7 +128,8 @@ composition:
   no prop carries data the user may not see, met by the convention of an explicit projection rather
   than a serialized model or query result; a relation field is exposed through `whenLoaded()`, never
   a bare accessor or a model-wide `$with`, so the Resource stays safe regardless of which caller
-  reaches it.
+  reaches it, and a method the Resource calls does not load a relation unintentionally and so change
+  the serialized contract.
 - The **Inertia page boundary** owns one small but important cross-layer invariant
   ([`rules/inertia-pages.md`](../skills/laravel-inertia-stack/rules/inertia-pages.md)) — when a Laravel endpoint
   introduces a new Inertia component name, the corresponding Vue page component must exist in the same
@@ -157,7 +160,8 @@ Three distinct decisions compose here, deliberately kept apart:
   organization, the warning against building a test's expected value from the same production Resource
   it's supposed to verify, gating optional Pest capabilities (TIA, architecture testing) behind
   what a project actually has installed, global-class imports in namespace-free test files, and
-  absence assertions over rendered output that can contain random identifiers, with one
+  assertions over rendered output in the representation the boundary produces, and absence
+  assertions over output that can contain random identifiers, with one
   `->not->toContain()` per needle.
 - [`rules/test-ownership.md`](../skills/laravel-inertia-stack/rules/test-ownership.md) owns **per-layer test
   responsibility** — the concrete Action/Policy/Filter/Sorter/Resource/Model/HTTP location-and-scope
@@ -190,10 +194,12 @@ incremental migration; `when()` over an `if` block for a mid-chain query conditi
 static `all()` on a backed enum instead of mapping `::cases()` at each call site, and the catalog's
 enum class itself when one enum selects another's catalog
 ([`rules/enum-options.md`](../skills/laravel-inertia-stack/rules/enum-options.md)); deriving
-dependent factory fields from one source of truth and structuring dev-only seeders
+dependent factory fields from one source of truth, preserving the factory's documented default state,
+and structuring dev-only seeders
 ([`rules/factories-and-seeders.md`](../skills/laravel-inertia-stack/rules/factories-and-seeders.md));
 `final`-by-default concrete application classes, and comments that explain intent rather than restate
-code, kept apart from type annotations
+code — including class or trait docblocks for responsibility where useful — kept apart from type
+annotations
 ([`rules/php-conventions.md`](../skills/laravel-inertia-stack/rules/php-conventions.md)); and
 non-nullable-by-default migration columns, including why `->notNull()` silently does nothing across
 every schema grammar ([`rules/migrations.md`](../skills/laravel-inertia-stack/rules/migrations.md)).
@@ -334,6 +340,10 @@ inputs come from manual architecture review and implemented refactors in one con
 
 The comment and PHPDoc convention specializes Boost's comment guidance. It comes from manual review of
 one consuming project's controllers, enums, and support classes.
+
+The factory default-state, rendered-representation, locked-model naming, unintended relation-loading,
+responsibility docblock, and format-aligned custom-rule refinements come from an ongoing review of one
+consuming project and are not yet validated in others.
 
 The preference for focused models and support classes for context-dependent calculations
 is an approved stack convention informed by design review in one consuming project.

@@ -38,8 +38,11 @@ every comment and PHPDoc block in application code:
 
 - Do not document self-explanatory code or standard framework behavior. A summary that restates a
   class, method, enum, or case name is noise.
-- Write a comment when it explains non-obvious intent, a business rule, a constraint, or a design
-  decision. Use concise, simple English.
+- Write a comment when it explains non-obvious intent, a business rule, a contract or precondition, a
+  constraint, or a design decision. Use concise, simple English.
+- A class or trait docblock earns its place when it explains the domain responsibility the class owns,
+  which business rules live there rather than elsewhere, or how it composes with its collaborators —
+  not a summary of its name, and not required on every class or trait.
 - A type annotation (`@param` and `@return` shapes, `@var`, `class-string<...>`, `@throws`) is type
   information, not a descriptive comment. Removing a redundant summary keeps its annotations.
 - Follow the project's established typing conventions for which annotations to write and how to format
