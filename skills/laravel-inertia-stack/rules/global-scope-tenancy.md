@@ -76,6 +76,22 @@ when the operation depends on it. Passing models into the job or notification is
 A synchronous queue, or a test that keeps the request's context, hides these failures. Exercise queued
 work with no tenant context established.
 
+## Validation `exists` and `unique` skip the scope
+
+Both rules query the table through the query builder, so the tenant scope never applies, even when the
+rule names the model (`Rule::exists(Customer::class)` resolves only its connection and table). Another
+tenant's ID passes `exists`, and `unique` rejects a value another tenant already uses. Constrain each rule to the
+tenant the scope reads, taking `$teamId` from the same tenant context:
+
+```php
+'customer_id' => ['required', 'integer', Rule::exists(Customer::class, 'id')->where('team_id', $teamId)],
+'email' => ['required', 'email', Rule::unique(Customer::class)->where('team_id', $teamId)],
+```
+
+For `exists`, submit another tenant's record ID and assert the field's validation error. For `unique`,
+assert that a value used only by another tenant passes and a value used in the current tenant fails.
+That case also needs the database unique index to include the tenant column.
+
 ## Testing
 
 Cross-tenant isolation covers queries, not only endpoints. Index, search, and export queries, counts,

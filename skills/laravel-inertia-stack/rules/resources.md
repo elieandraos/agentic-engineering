@@ -136,3 +136,15 @@ class's internal `->fresh()`, every factory call in every test — not just the 
 needs it. Keep eager-loading explicit and endpoint-scoped (`->load()`/`->with()` in the specific
 controller method that needs the field), and let `whenLoaded()` make the resource safe regardless of
 which caller reaches it.
+
+Loading is a side effect on the model. When a model method, support class, or accessor the resource
+calls reads `$order->customer` only to answer a question, it loads the relation, and a later
+`whenLoaded('customer')` field appears on pages that never asked for it — the serialized contract now
+depends on that method's implementation. Unless loading is intended, such a method reuses a loaded
+relation and otherwise queries without loading it:
+
+```php
+return $order->relationLoaded('customer')
+    ? $order->customer !== null
+    : $order->customer()->exists();
+```

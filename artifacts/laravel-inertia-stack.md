@@ -108,7 +108,10 @@ composition:
   request normalization
   ([`rules/request-normalization.md`](../skills/laravel-inertia-stack/rules/request-normalization.md))
   — `prepareForValidation()` is where coercion and defaulting happen once, so an Action or Filter
-  can trust `validated()` as already correct rather than re-defaulting downstream.
+  can trust `validated()` as already correct rather than re-defaulting downstream. Normalization
+  rewrites only values the field's rule already accepts, so invalid input still fails, and custom rules
+  run safely on any submitted shape without relying on rule order or `bail`, judging a value —
+  including one read from another field — as strictly as its format rule does.
 - **Authorization** is declarative and resolved before the method body runs
   ([`rules/authorization.md`](../skills/laravel-inertia-stack/rules/authorization.md)) — the
   `#[Authorize]` attribute rather than an inline `$this->authorize()` call, with the array form
@@ -117,6 +120,8 @@ composition:
 - The **Action** owns the mutation itself
   ([`rules/actions.md`](../skills/laravel-inertia-stack/rules/actions.md)) — a fixed `handle()`
   entry point, no HTTP-layer globals inside it, a transaction where several writes must be atomic,
+  a distinct name for a freshly locked model where the lock is acquired,
+  validation errors from assembled input reported under keys the submitting form displays,
   and external side effects deferred with `->afterCommit()` so they never execute until the
   enclosing transaction actually commits.
 - The **Resource** owns the response contract
@@ -124,7 +129,8 @@ composition:
   no prop carries data the user may not see, met by the convention of an explicit projection rather
   than a serialized model or query result; a relation field is exposed through `whenLoaded()`, never
   a bare accessor or a model-wide `$with`, so the Resource stays safe regardless of which caller
-  reaches it.
+  reaches it, and a method the Resource calls does not load a relation unintentionally and so change
+  the serialized contract.
 - The **Inertia page boundary** owns one small but important cross-layer invariant
   ([`rules/inertia-pages.md`](../skills/laravel-inertia-stack/rules/inertia-pages.md)) — when a Laravel endpoint
   introduces a new Inertia component name, the corresponding Vue page component must exist in the same
@@ -155,7 +161,10 @@ Three distinct decisions compose here, deliberately kept apart:
   organization, the warning against building a test's expected value from the same production Resource
   it's supposed to verify, gating optional Pest capabilities (TIA, architecture testing) behind
   what a project actually has installed, global-class imports in namespace-free test files, and
-  absence assertions over rendered output that can contain random identifiers.
+  assertions over rendered output in the representation the boundary produces, and absence
+  assertions over output that can contain random identifiers, with one
+  `->not->toContain()` per needle, and failure tests that reach the handler they name rather than an
+  earlier guard producing a similar error.
 - [`rules/test-ownership.md`](../skills/laravel-inertia-stack/rules/test-ownership.md) owns **per-layer test
   responsibility** — the concrete Action/Policy/Filter/Sorter/Resource/Model/HTTP location-and-scope
   mapping, when to assert existence versus an exact persisted value, and the no-redundancy rule that a
@@ -184,11 +193,15 @@ The remaining rules apply independently wherever their narrow subject appears: c
 and new attribute scopes alongside legacy ones only once the project has explicitly adopted an
 incremental migration; `when()` over an `if` block for a mid-chain query conditional
 ([`rules/query-conditionals.md`](../skills/laravel-inertia-stack/rules/query-conditionals.md)); a
-static `all()` on a backed enum instead of mapping `::cases()` at each call site
+static `all()` on a backed enum instead of mapping `::cases()` at each call site, and the catalog's
+enum class itself when one enum selects another's catalog
 ([`rules/enum-options.md`](../skills/laravel-inertia-stack/rules/enum-options.md)); deriving
-dependent factory fields from one source of truth and structuring dev-only seeders
+dependent factory fields from one source of truth, preserving the factory's documented default state,
+and structuring dev-only seeders
 ([`rules/factories-and-seeders.md`](../skills/laravel-inertia-stack/rules/factories-and-seeders.md));
-`final`-by-default concrete application classes
+`final`-by-default concrete application classes, and comments that explain intent rather than restate
+code — including class or trait docblocks for responsibility where useful — kept apart from type
+annotations
 ([`rules/php-conventions.md`](../skills/laravel-inertia-stack/rules/php-conventions.md)); and
 non-nullable-by-default migration columns, including why `->notNull()` silently does nothing across
 every schema grammar ([`rules/migrations.md`](../skills/laravel-inertia-stack/rules/migrations.md)).
@@ -201,11 +214,11 @@ that touches the same territory cross-references that owner instead of restating
 | Decision | Owner |
 |---|---|
 | Relationship to Boost, precedence against project conventions, adoption in a fresh application, and how rule wording signals strength | `SKILL.md` |
-| An Action's own shape — naming, `handle()`, the `$attributes` PHPDoc derivation, transaction/`afterCommit()` discipline | `rules/actions.md` |
+| An Action's own shape — naming, `handle()`, the `$attributes` PHPDoc derivation, validation errors raised from assembled input, transaction/`afterCommit()` discipline | `rules/actions.md` |
 | How Controller, Form Request, Policy, Action, Resource, and response compose into one endpoint; controller naming; redirect and flash-data principles | `blueprints/resource-controller.md` |
 | `#[Authorize]` mechanics, including the child-resource array-form requirement | `rules/authorization.md` |
 | The exposure invariant, the explicit-projection convention, the JsonResource contract, and safe relation exposure | `rules/resources.md` |
-| Where input coercion/defaulting happens | `rules/request-normalization.md` |
+| Where input coercion/defaulting happens, and how normalization and custom rules treat malformed input | `rules/request-normalization.md` |
 | The multi-component filter/sorter wiring across Form Request, model, and controller | `blueprints/filters-and-sorting.md` |
 | `tests/Unit`/`tests/Feature` execution-boundary classification and suite binding | `blueprints/pest-testing.md` |
 | Concrete per-class test location, ownership, and the no-redundancy rule | `rules/test-ownership.md` |
@@ -214,10 +227,10 @@ that touches the same territory cross-references that owner instead of restating
 | Mid-chain query conditionals | `rules/query-conditionals.md` |
 | Backed-enum option lists | `rules/enum-options.md` |
 | Factory/seeder realism and structure | `rules/factories-and-seeders.md` |
-| Concrete-class finality | `rules/php-conventions.md` |
+| Concrete-class finality; comments and PHPDoc in application code | `rules/php-conventions.md` |
 | Migration column nullability | `rules/migrations.md` |
 | Backend-to-Inertia page-component boundary | `rules/inertia-pages.md` |
-| Global-scope tenancy, including explicit tenant boundaries outside HTTP | `rules/global-scope-tenancy.md` |
+| Global-scope tenancy, including explicit tenant boundaries outside HTTP and tenant-constrained `exists`/`unique` rules | `rules/global-scope-tenancy.md` |
 
 This matters because two files that each describe part of the same decision can drift independently
 while each still assumes the other owns it. The clearest example still visible in the package's shape
@@ -324,6 +337,17 @@ generalization to other projects and independent skill-driven behavior remain un
 Proportionality of safeguards is an approved extension informed by concurrency design review.
 It does not prescribe a particular concurrent-edit policy or waive integrity guarantees.
 The simplified concurrency design has not yet been verified in implementation.
+The preferences for keeping trivial logic close to its natural consumer and for explicit calculation
+inputs come from manual architecture review and implemented refactors in one consuming project.
+
+The comment and PHPDoc convention specializes Boost's comment guidance. It comes from manual review of
+one consuming project's controllers, enums, and support classes.
+
+The factory default-state, rendered-representation, locked-model naming, unintended relation-loading,
+responsibility docblock, and format-aligned custom-rule refinements come from an ongoing review of one
+consuming project and are not yet validated in others. The same holds for the Action validation-error
+mapping and failure-path reachability refinements, which come from one consuming project's implementation
+and regression tests.
 
 The preference for focused models and support classes for context-dependent calculations
 is an approved stack convention informed by design review in one consuming project.

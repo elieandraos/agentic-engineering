@@ -49,8 +49,10 @@ final class StoreOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $customerId = filter_var($this->input('customer_id'), FILTER_VALIDATE_INT);
+
         $this->merge([
-            'customer_id' => $this->integer('customer_id'),
+            'customer_id' => $customerId === false ? $this->input('customer_id') : $customerId,
         ]);
     }
 }

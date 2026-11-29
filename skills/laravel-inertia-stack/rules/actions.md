@@ -41,6 +41,11 @@ single write with no dependent writes does not need one. Side effects follow "Ke
 side-effect execution out of the transaction" below either way, because a caller may already have
 opened a transaction.
 
+Where code acquires a row lock with `lockForUpdate()`, name the freshly locked instance distinctly,
+such as `$lockedOrder`, to keep it apart from the route-bound one. A method that receives the model
+without owning the locking operation uses the ordinary domain name (`Order $order`); when its
+correctness depends on the caller holding the lock, state that precondition in its docblock.
+
 `customer_id` is typed `int` here only because the corresponding Form Request's `prepareForValidation()`
 normalizes it explicitly (see "Data payload convention" below and `request-normalization.md`) — the
 `integer` validation rule alone would not justify that type.
@@ -101,6 +106,35 @@ checked it:
   `boolean`, or `numeric` rule.
 - Use a narrow scalar or enum type (`int`, `bool`, `OrderStatus`) in the shape only when a normalization
   step genuinely produces it. Don't infer that type from the rule name alone.
+
+## Validation errors raised by an Action
+
+When an Action validates input it assembled — submitted fields merged with values it copies or derives —
+a failure on a field the form doesn't submit lands under a key the form doesn't display, and the user
+may receive no visible validation feedback. Keep errors on submitted fields under their own keys, and
+report errors on the other fields under a key the form does display; when both fail, keep both. When
+the same list of submitted fields serves both input assembly and error mapping, name it once so the two
+can't drift.
+
+```php
+private const array SUBMITTED_FIELDS = ['delivery_date', 'notes'];
+
+$validator = Validator::make($input, $this->rules($input));
+
+if ($validator->fails()) {
+    $errors = $validator->errors()->messages();
+    $otherErrors = Arr::except($errors, self::SUBMITTED_FIELDS);
+
+    throw ValidationException::withMessages([
+        ...Arr::only($errors, self::SUBMITTED_FIELDS),
+        // for example, the first copied-field error under the form-level key
+        ...($otherErrors === [] ? [] : ['reorder' => Arr::first($otherErrors)[0]]),
+    ]);
+}
+```
+
+The Action test asserts the exact error keys and messages, not only that validation failed; one HTTP
+test proves the copied-field error reaches the key the page displays.
 
 ## Keep external side-effect execution out of the transaction; defer it with `afterCommit()`
 

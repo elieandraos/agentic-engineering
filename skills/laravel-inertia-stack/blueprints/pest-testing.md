@@ -85,6 +85,35 @@ explicitly supplies a creator, parent, or other related model, assert that exact
 persisted. Reading the expected ID back from the record under test can make the assertion circular and
 miss a failure to preserve the supplied value.
 
+## Reach the failure path a test names
+
+A failure test proves a handler only if that handler produced the outcome. When an earlier guard — a
+validation rule, a policy, a precondition check — refuses the same input with a similar error, a test
+written for a later handler (a caught constraint violation, a recheck under lock, a fallback branch)
+can pass without reaching it. Arrange input the earlier guard accepts, trigger the later failure at the
+point the handler wraps, and assert what only that handler produces: its exact error keys and messages,
+its rollback, or the state it leaves. Asserting only the exception class can't tell the paths apart.
+
+```php
+test('a sku taken after validation is refused with the sku error', function () {
+    Product::creating(fn () => throw new UniqueConstraintViolationException(
+        'mysql', 'insert into `products`', [], new PDOException('Duplicate entry'),
+    ));
+
+    try {
+        app(CreateProductAction::class)->handle($user, productPayload());
+        $this->fail('Expected a validation error.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['sku' => ['The sku has already been taken.']]);
+    }
+});
+```
+
+An injected exception proves how the application handles that exception, not that the database enforces
+the constraint or that concurrent requests behave as intended. Where practical, confirm the test fails
+when the intended handler is removed or broken. When several handlers can produce the same message, give
+each its own test arranged with the state that picks it.
+
 ## Minimal test data — the attribute-level delta
 
 `testing-best-practices`'s `test-data.md` already owns record-level minimalism ("create only the records
@@ -146,11 +175,16 @@ Pest test files usually declare no namespace. In such a file, `use LogicExceptio
 has no effect and makes PHP emit a warning. The parallel runner turns that warning into an error and
 aborts before any test runs. Reference global classes without an import.
 
-## Absence assertions over rendered output
+## Assertions over rendered output
 
-An absence assertion (`->not->toContain(...)`) over rendered output, such as a mail body or a page,
-fails by chance when unrelated content can contain the value — for example a random UUID in an action
-URL. In order of preference:
+Compare a value in the representation the boundary under test produces: the raw value for a return
+value or a column, the escaped value for HTML (`e($value)`, or Laravel's escaping `assertSee()`), the
+decoded value for JSON, and the extracted text for a PDF or other document. A raw value compared against
+escaped output passes until Faker generates an apostrophe or an ampersand.
+
+Absence assertions have a further trap: `->not->toContain(...)` over rendered output, such as a mail
+body or a page, fails by chance when unrelated content can contain the value — for example a random UUID
+in an action URL. In order of preference:
 
 1. Control the fixture, so unrelated content cannot contain the value: generate known identifiers with
    `Str::createUuidsUsingSequence()`, one value per created model (it also sets `HasUuids` keys), or
@@ -160,6 +194,9 @@ URL. In order of preference:
 
 Either way, keep detection for every display format the value can appear in — for an amount, the raw
 value, decimals, and thousands separators — not only the literal stored in the fixture.
+
+`->not->toContain($a, $b)` passes as soon as one needle is missing, so it doesn't prove that none
+appears. Give each needle its own `->not->toContain()`.
 
 ## Tests that change configuration, environment variables, or routes
 

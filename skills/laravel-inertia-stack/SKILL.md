@@ -59,7 +59,10 @@ Distinguish duplicated business rules from harmless structural repetition. Intro
 to solve concrete problems, not to anticipate hypothetical consumers or extension points.
 Evaluate whether an abstraction reduces the overall effort to understand, maintain and change
 the feature, rather than merely reducing repeated code. Avoid forwarding layers that do not
-provide meaningful behavior or reuse.
+provide meaningful behavior or reuse. Prefer keeping trivial logic close to its natural consumer over
+extracting it into a separate method or class without meaningful benefit. Prefer giving a reusable
+calculation the context it depends on, such as a date or tenant, as an explicit input over resolving it
+from ambient state inside the calculation.
 
 Keep safeguards proportionate to the invariants and risks they protect. Assess the consequences
 of failure, realistic execution paths and the complexity of prevention. Prefer database constraints,
@@ -83,20 +86,20 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Composing or naming a CRUD, nested, or single-action controller | `blueprints/resource-controller.md` |
 | Writing or organizing a Pest test | `blueprints/pest-testing.md`, then `rules/test-ownership.md` for the concrete class-ownership mapping |
 | Speeding up the suite or changing how it runs (test scripts, parallelism, coverage, impact analysis, cached test state, database refresh, the CI test job) | `rules/test-execution.md` |
-| Wiring Form Request -> Action -> Controller | `rules/actions.md` |
+| Wiring Form Request -> Action -> Controller, or raising validation errors from an Action | `rules/actions.md` |
 | Authorizing a controller method | `rules/authorization.md` |
 | Placing model behavior, or defining an Eloquent local scope or computed model attribute | `rules/eloquent-attributes.md` |
 | Adding index filtering and/or sorting | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable) + `templates/app/Filters/QueryFilter.php`, `templates/app/Sorts/QuerySorter.php`, `templates/app/Models/Concerns/Filterable.php`, `templates/app/Models/Concerns/Sortable.php` |
 | Exposing a backed enum as select options | `rules/enum-options.md` |
 | Exposing model records as select or filter options | `rules/resources.md` |
-| Coercing or defaulting request input, or restoring optional query state into a form | `rules/request-normalization.md` |
+| Coercing or defaulting request input, writing a custom validation rule, or restoring optional query state into a form | `rules/request-normalization.md` |
 | Building a JsonResource or other response projection for Inertia | `rules/resources.md` |
 | Building an Inertia form, adapting custom controls to `<Form>` serialization, setting a reusable control's range/option bounds, or validating before submit with Precognition | `rules/inertia-forms.md` |
-| Enforcing or testing tenant isolation through a global Eloquent scope | `rules/global-scope-tenancy.md` |
+| Enforcing or testing tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
 | Rendering a new Inertia page from a Laravel endpoint | `rules/inertia-pages.md` |
 | Writing a factory or a dev-only seeder | `rules/factories-and-seeders.md` |
 | Adding a mid-chain conditional query clause | `rules/query-conditionals.md` |
-| Declaring a new concrete application class | `rules/php-conventions.md` |
+| Declaring a new concrete application class, or writing comments or PHPDoc in application code | `rules/php-conventions.md` |
 | Writing a schema migration column | `rules/migrations.md` |
 | Asserting an Inertia prop or flash data in a Pest HTTP test | `blueprints/pest-testing.md` + `templates/app/Providers/TestingServiceProvider.php` |
 

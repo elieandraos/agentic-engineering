@@ -30,6 +30,12 @@ type-specific detail record matching its parent's type). Keep invalid combinatio
 states or overrides. This does not make a factory responsible for every Form Request rule or workflow
 precondition — request-only input and multi-step business states stay with the tests that need them.
 
+Randomized attributes must also preserve the factory's default state — the one its definition or the
+project documents. A date range for an active record must not reach past its expiry, and a value that
+drives a status must not cross into another lifecycle state. Bound such values so the default can't
+drift, and reach other states through named states; otherwise tests relying on the default fail
+intermittently, depending on what Faker draws.
+
 A local variable computed at the top of `definition()` goes stale when a `state()` or `create([...])`
 override replaces the driving field. When a dependent value must follow an overridable field, use a
 closure attribute — Laravel evaluates it against the final merged attributes:
