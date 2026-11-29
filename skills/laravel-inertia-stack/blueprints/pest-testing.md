@@ -161,6 +161,9 @@ URL. In order of preference:
 Either way, keep detection for every display format the value can appear in — for an amount, the raw
 value, decimals, and thousands separators — not only the literal stored in the fixture.
 
+`->not->toContain($a, $b)` passes as soon as one needle is missing, so it doesn't prove that none
+appears. Give each needle its own `->not->toContain()`.
+
 ## Tests that change configuration, environment variables, or routes
 
 When the suite's base test case uses cached configuration and routes, read `rules/test-execution.md`'s

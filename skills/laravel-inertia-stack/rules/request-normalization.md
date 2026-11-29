@@ -3,7 +3,8 @@
 ## Purpose
 
 Where to put input coercion and defaulting for request params — `prepareForValidation()` on the
-`FormRequest`, not `??` fallbacks or casts scattered across the controller.
+`FormRequest`, not `??` fallbacks or casts scattered across the controller — and how normalization and
+custom rules treat input whose shape or value is wrong.
 
 ## Why the FormRequest, not the controller
 
@@ -23,15 +24,52 @@ $order = $data['order'] ?? 'asc';
 // ✅ FormRequest normalizes once; controller trusts validated() as-is
 protected function prepareForValidation(): void
 {
+    $flag = $this->input('some_flag') ?? false;
+
     $this->merge([
-        'some_flag' => $this->boolean('some_flag'),
+        'some_flag' => in_array($flag, [true, false, 0, 1, '0', '1'], true) ? (bool) $flag : $flag,
         'order' => $this->input('order') ?? 'asc',
     ]);
 }
 ```
 
-Once a field is unconditionally coerced this way, drop `nullable` from its rule — it can no longer
-actually be null.
+Once a field is defaulted this way, drop `nullable` from its rule — it can no longer actually be null.
+
+## Rewrite only what the rule already accepts
+
+Normalization must never turn invalid input into a valid value. Rewrite only values the field's rule
+accepts, and leave everything else as submitted so the rule rejects it with its own message. The one
+deliberate exception is a default for absence, which also satisfies `required`, so default only a field
+whose absence genuinely means that value. The list above is exactly what the `boolean` rule accepts.
+The typed accessors cast instead: `$this->boolean()` turns `'banana'` into `false` and `'yes'` into
+`true`, which the rule rejects, and `$this->integer()` turns `['5']` into `1`, which can pass `exists`
+as a different record. Their `strict` flag doesn't fix this: `boolean()` still casts `'yes'`, and both
+return the default for anything else, including an absent key, so a missing ID becomes `0` and passes
+`required`. For an integer, use the same check the `integer` rule runs, and only on a key that was
+submitted, since merging `null` into an absent optional field makes `integer` reject it:
+
+```php
+if ($this->has('customer_id')) {
+    $customerId = filter_var($this->input('customer_id'), FILTER_VALIDATE_INT);
+
+    $this->merge([
+        'customer_id' => $customerId === false ? $this->input('customer_id') : $customerId,
+    ]);
+}
+```
+
+Match the rule's mode: `boolean:strict` and `integer:strict` accept no strings, so casting a string for
+them would accept what they reject.
+
+## Custom rules receive unvalidated values
+
+Without `bail`, validation still runs an attribute's remaining rules after a format rule fails. A custom
+rule or closure must therefore run safely on any submitted shape or value, without relying on rule order
+or `bail`. Return early from a value it can't read, such as an array, a non-numeric string, or an
+unparsable date, and leave that error to the format rule, or fail with its own message when no format
+rule covers the field. A rule that throws instead turns invalid input into a server error. Use `bail`
+when it gives the error set you want, not as the guard. For each field a custom rule reads, test each
+malformed shape and value that reaches it, and assert the expected message.
 
 ## Two independent `??` fallbacks for the same value is a smell
 

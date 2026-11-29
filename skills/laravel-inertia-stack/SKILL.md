@@ -92,10 +92,10 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Adding index filtering and/or sorting | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable) + `templates/app/Filters/QueryFilter.php`, `templates/app/Sorts/QuerySorter.php`, `templates/app/Models/Concerns/Filterable.php`, `templates/app/Models/Concerns/Sortable.php` |
 | Exposing a backed enum as select options | `rules/enum-options.md` |
 | Exposing model records as select or filter options | `rules/resources.md` |
-| Coercing or defaulting request input, or restoring optional query state into a form | `rules/request-normalization.md` |
+| Coercing or defaulting request input, writing a custom validation rule, or restoring optional query state into a form | `rules/request-normalization.md` |
 | Building a JsonResource or other response projection for Inertia | `rules/resources.md` |
 | Building an Inertia form, adapting custom controls to `<Form>` serialization, setting a reusable control's range/option bounds, or validating before submit with Precognition | `rules/inertia-forms.md` |
-| Enforcing or testing tenant isolation through a global Eloquent scope | `rules/global-scope-tenancy.md` |
+| Enforcing or testing tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
 | Rendering a new Inertia page from a Laravel endpoint | `rules/inertia-pages.md` |
 | Writing a factory or a dev-only seeder | `rules/factories-and-seeders.md` |
 | Adding a mid-chain conditional query clause | `rules/query-conditionals.md` |

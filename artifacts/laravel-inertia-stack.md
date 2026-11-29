@@ -108,7 +108,9 @@ composition:
   request normalization
   ([`rules/request-normalization.md`](../skills/laravel-inertia-stack/rules/request-normalization.md))
   — `prepareForValidation()` is where coercion and defaulting happen once, so an Action or Filter
-  can trust `validated()` as already correct rather than re-defaulting downstream.
+  can trust `validated()` as already correct rather than re-defaulting downstream. Normalization
+  rewrites only values the field's rule already accepts, so invalid input still fails, and custom rules
+  run safely on any submitted shape without relying on rule order or `bail`.
 - **Authorization** is declarative and resolved before the method body runs
   ([`rules/authorization.md`](../skills/laravel-inertia-stack/rules/authorization.md)) — the
   `#[Authorize]` attribute rather than an inline `$this->authorize()` call, with the array form
@@ -155,7 +157,8 @@ Three distinct decisions compose here, deliberately kept apart:
   organization, the warning against building a test's expected value from the same production Resource
   it's supposed to verify, gating optional Pest capabilities (TIA, architecture testing) behind
   what a project actually has installed, global-class imports in namespace-free test files, and
-  absence assertions over rendered output that can contain random identifiers.
+  absence assertions over rendered output that can contain random identifiers, with one
+  `->not->toContain()` per needle.
 - [`rules/test-ownership.md`](../skills/laravel-inertia-stack/rules/test-ownership.md) owns **per-layer test
   responsibility** — the concrete Action/Policy/Filter/Sorter/Resource/Model/HTTP location-and-scope
   mapping, when to assert existence versus an exact persisted value, and the no-redundancy rule that a
@@ -207,7 +210,7 @@ that touches the same territory cross-references that owner instead of restating
 | How Controller, Form Request, Policy, Action, Resource, and response compose into one endpoint; controller naming; redirect and flash-data principles | `blueprints/resource-controller.md` |
 | `#[Authorize]` mechanics, including the child-resource array-form requirement | `rules/authorization.md` |
 | The exposure invariant, the explicit-projection convention, the JsonResource contract, and safe relation exposure | `rules/resources.md` |
-| Where input coercion/defaulting happens | `rules/request-normalization.md` |
+| Where input coercion/defaulting happens, and how normalization and custom rules treat malformed input | `rules/request-normalization.md` |
 | The multi-component filter/sorter wiring across Form Request, model, and controller | `blueprints/filters-and-sorting.md` |
 | `tests/Unit`/`tests/Feature` execution-boundary classification and suite binding | `blueprints/pest-testing.md` |
 | Concrete per-class test location, ownership, and the no-redundancy rule | `rules/test-ownership.md` |
@@ -219,7 +222,7 @@ that touches the same territory cross-references that owner instead of restating
 | Concrete-class finality; comments and PHPDoc in application code | `rules/php-conventions.md` |
 | Migration column nullability | `rules/migrations.md` |
 | Backend-to-Inertia page-component boundary | `rules/inertia-pages.md` |
-| Global-scope tenancy, including explicit tenant boundaries outside HTTP | `rules/global-scope-tenancy.md` |
+| Global-scope tenancy, including explicit tenant boundaries outside HTTP and tenant-constrained `exists`/`unique` rules | `rules/global-scope-tenancy.md` |
 
 This matters because two files that each describe part of the same decision can drift independently
 while each still assumes the other owns it. The clearest example still visible in the package's shape
