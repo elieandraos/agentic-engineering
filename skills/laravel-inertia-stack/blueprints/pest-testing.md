@@ -85,6 +85,35 @@ explicitly supplies a creator, parent, or other related model, assert that exact
 persisted. Reading the expected ID back from the record under test can make the assertion circular and
 miss a failure to preserve the supplied value.
 
+## Reach the failure path a test names
+
+A failure test proves a handler only if that handler produced the outcome. When an earlier guard — a
+validation rule, a policy, a precondition check — refuses the same input with a similar error, a test
+written for a later handler (a caught constraint violation, a recheck under lock, a fallback branch)
+can pass without reaching it. Arrange input the earlier guard accepts, trigger the later failure at the
+point the handler wraps, and assert what only that handler produces: its exact error keys and messages,
+its rollback, or the state it leaves. Asserting only the exception class can't tell the paths apart.
+
+```php
+test('a sku taken after validation is refused with the sku error', function () {
+    Product::creating(fn () => throw new UniqueConstraintViolationException(
+        'mysql', 'insert into `products`', [], new PDOException('Duplicate entry'),
+    ));
+
+    try {
+        app(CreateProductAction::class)->handle($user, productPayload());
+        $this->fail('Expected a validation error.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['sku' => ['The sku has already been taken.']]);
+    }
+});
+```
+
+An injected exception proves how the application handles that exception, not that the database enforces
+the constraint or that concurrent requests behave as intended. Where practical, confirm the test fails
+when the intended handler is removed or broken. When several handlers can produce the same message, give
+each its own test arranged with the state that picks it.
+
 ## Minimal test data — the attribute-level delta
 
 `testing-best-practices`'s `test-data.md` already owns record-level minimalism ("create only the records

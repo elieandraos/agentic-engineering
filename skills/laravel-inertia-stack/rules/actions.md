@@ -107,6 +107,35 @@ checked it:
 - Use a narrow scalar or enum type (`int`, `bool`, `OrderStatus`) in the shape only when a normalization
   step genuinely produces it. Don't infer that type from the rule name alone.
 
+## Validation errors raised by an Action
+
+When an Action validates input it assembled — submitted fields merged with values it copies or derives —
+a failure on a field the form doesn't submit lands under a key the form doesn't display, and the user
+may receive no visible validation feedback. Keep errors on submitted fields under their own keys, and
+report errors on the other fields under a key the form does display; when both fail, keep both. When
+the same list of submitted fields serves both input assembly and error mapping, name it once so the two
+can't drift.
+
+```php
+private const array SUBMITTED_FIELDS = ['delivery_date', 'notes'];
+
+$validator = Validator::make($input, $this->rules($input));
+
+if ($validator->fails()) {
+    $errors = $validator->errors()->messages();
+    $otherErrors = Arr::except($errors, self::SUBMITTED_FIELDS);
+
+    throw ValidationException::withMessages([
+        ...Arr::only($errors, self::SUBMITTED_FIELDS),
+        // for example, the first copied-field error under the form-level key
+        ...($otherErrors === [] ? [] : ['reorder' => Arr::first($otherErrors)[0]]),
+    ]);
+}
+```
+
+The Action test asserts the exact error keys and messages, not only that validation failed; one HTTP
+test proves the copied-field error reaches the key the page displays.
+
 ## Keep external side-effect execution out of the transaction; defer it with `afterCommit()`
 
 `DB::transaction()` may contain whatever reads, locks, and writes the atomic unit of work actually

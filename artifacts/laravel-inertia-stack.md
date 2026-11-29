@@ -121,6 +121,7 @@ composition:
   ([`rules/actions.md`](../skills/laravel-inertia-stack/rules/actions.md)) — a fixed `handle()`
   entry point, no HTTP-layer globals inside it, a transaction where several writes must be atomic,
   a distinct name for a freshly locked model where the lock is acquired,
+  validation errors from assembled input reported under keys the submitting form displays,
   and external side effects deferred with `->afterCommit()` so they never execute until the
   enclosing transaction actually commits.
 - The **Resource** owns the response contract
@@ -162,7 +163,8 @@ Three distinct decisions compose here, deliberately kept apart:
   what a project actually has installed, global-class imports in namespace-free test files, and
   assertions over rendered output in the representation the boundary produces, and absence
   assertions over output that can contain random identifiers, with one
-  `->not->toContain()` per needle.
+  `->not->toContain()` per needle, and failure tests that reach the handler they name rather than an
+  earlier guard producing a similar error.
 - [`rules/test-ownership.md`](../skills/laravel-inertia-stack/rules/test-ownership.md) owns **per-layer test
   responsibility** — the concrete Action/Policy/Filter/Sorter/Resource/Model/HTTP location-and-scope
   mapping, when to assert existence versus an exact persisted value, and the no-redundancy rule that a
@@ -212,7 +214,7 @@ that touches the same territory cross-references that owner instead of restating
 | Decision | Owner |
 |---|---|
 | Relationship to Boost, precedence against project conventions, adoption in a fresh application, and how rule wording signals strength | `SKILL.md` |
-| An Action's own shape — naming, `handle()`, the `$attributes` PHPDoc derivation, transaction/`afterCommit()` discipline | `rules/actions.md` |
+| An Action's own shape — naming, `handle()`, the `$attributes` PHPDoc derivation, validation errors raised from assembled input, transaction/`afterCommit()` discipline | `rules/actions.md` |
 | How Controller, Form Request, Policy, Action, Resource, and response compose into one endpoint; controller naming; redirect and flash-data principles | `blueprints/resource-controller.md` |
 | `#[Authorize]` mechanics, including the child-resource array-form requirement | `rules/authorization.md` |
 | The exposure invariant, the explicit-projection convention, the JsonResource contract, and safe relation exposure | `rules/resources.md` |
@@ -343,7 +345,9 @@ one consuming project's controllers, enums, and support classes.
 
 The factory default-state, rendered-representation, locked-model naming, unintended relation-loading,
 responsibility docblock, and format-aligned custom-rule refinements come from an ongoing review of one
-consuming project and are not yet validated in others.
+consuming project and are not yet validated in others. The same holds for the Action validation-error
+mapping and failure-path reachability refinements, which come from one consuming project's implementation
+and regression tests.
 
 The preference for focused models and support classes for context-dependent calculations
 is an approved stack convention informed by design review in one consuming project.
