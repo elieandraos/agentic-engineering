@@ -124,17 +124,18 @@ or investigated — not when a project uses a mechanism it already has.
 Every activation loads `SKILL.md`. A task then loads only the routed file(s) for the decision at hand,
 always alongside the matching Boost skill(s).
 
-**Baseline (Measured, before the v2.6.0 restructure).** In useOrbit transcripts from 3–30 November 2026,
+**Baseline (Measured, before the v2.6.0 restructure).** In one consuming project's session transcripts from 3–30 November 2026,
 54 sessions activated the companion or read its files; 32 of them loaded only `SKILL.md`. The most-read
 routed file was test ownership (11 sessions); the Action rule was read in 4 and the controller blueprint
 in 1. In an established project, sibling code and project rules correctly take precedence, so the
 always-loaded entrypoint carries most of the companion's influence. This motivated placing the
 responsibility map in `SKILL.md`.
 
-**Routing estimates (Inferred).** Splitting files by decision lowers the routed context for common tasks
+**Routing estimates (Reconstructed from file sizes; effect Inferred).** Splitting files by decision
+lowers the routed context for common tasks
 — for example, a new Action test loads test ownership and test design (about 13 KB) instead of the
 former testing blueprint and ownership rule (about 21 KB). These figures come from file sizes, not
-runtime measurement. `SKILL.md` grew by about 1.7 KB for the map.
+runtime measurement. `SKILL.md` grew by about 1.8 KB for the map.
 
 ## 6. Confidence
 
@@ -147,11 +148,16 @@ methodology's ladder (Observed, Inferred, Repeated, Validated, Portable).
 | Core composition: Actions, Form Requests, authorization, resources, filters/sorters, test ownership | Real implementation and verification work in one consuming project; a second, model-less project started from a fresh application shows the Action, Form Request, and finality conventions establishing its architecture (code inspected) | Repeated in one project; first cross-project observation for three conventions; not yet Portable |
 | Flash macro, qualified sorter tie-breaker | Mechanic executed: scripted harness against installed packages; column ambiguity reproduced on MySQL | Observed for the templates themselves, not from a consuming suite |
 | Framework-behavior rules (authorization array form, `->notNull()`, typed accessors, custom-rule input, tenancy leak paths, Precognition, cached test state) | Content cross-checked against framework source and one project's regressions | Repeated in one project; recheck against installed versions where the rule says so |
-| `test-execution.md` | One project's suite measurements; Pest 5 and Collision 8 source reading | Working conclusion pending another project |
+| `test-execution.md` | One project's suite measurements; Pest 5 and Collision 8 source reading | Repeated in one project; not yet Portable; version-specific examples are rechecked against installed versions |
 | Engineering judgment; trivial logic near its consumer; explicit calculation inputs | Design iteration, manual architecture review, and implemented refactors in one project | Repeated in one project; independent skill-driven behavior unvalidated |
 | Proportionate safeguards; explicit tenant boundaries outside HTTP; model vs. Support placement | Design review in one project; the simplified designs are not yet implementation-verified | Inferred |
-| Recent refinements: factory default state, rendered-output assertions, locked-model naming, relation-loading side effects, responsibility docblocks, format-aligned custom rules, Action error mapping, failure-path reachability, shared-validation/Support/representative-type ownership, helper placement, tenant context in HTTP tests, Support responsibilities, demo seeders, transaction ownership, composite-payload selection | Implementation, regression tests, and independently reviewed changes in one project | Observed in one project |
+| Refinements to Action and validation behavior, test design and ownership, factories and seeders, resources, Support responsibilities, and comments | Implementation, regression tests, and independently reviewed changes in one project | Observed in one project |
 | v2.6.0 knowledge structure and routing | Content cross-checked; every v2.5.3 section mapped to a new owner | Inferred until stewarded sessions measure the same loading counts as the baseline |
+
+Engineering judgment and the portable parts of the testing guidance (consolidating tests by behavior,
+measuring before restructuring a suite, verifying what a run executed) are written as methodology but
+stay resident in this companion because their evidence comes from one stack. They move only if another
+stack companion supplies evidence that they hold there too.
 
 Plural controller naming matches one project's resource and nested controllers and is declared because
 examples alone did not carry it. Code examples use neutral, invented domain concepts and document no
