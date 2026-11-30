@@ -99,3 +99,9 @@ sorts, filters, and through relations each need a case that seeds another tenant
 they are excluded. Point the foreign record at the current tenant's **own** related record: a foreign
 record whose far model is also foreign is dropped by the far model's scope and hides the bug. For a sort,
 assert the order, not only the count.
+
+An HTTP test does not depend on tenant context established manually in the test for its request to
+work; the request lifecycle establishes it. Arrange steps may still establish context for tenant-scoped
+setup, such as creating records through scoped models or calling an Action directly. A test that
+verifies context establishment itself — the middleware or binding that sets it — starts with no context
+established, so context left over from arrange cannot mask a missing or broken one.

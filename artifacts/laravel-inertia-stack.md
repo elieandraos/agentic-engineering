@@ -233,7 +233,7 @@ that touches the same territory cross-references that owner instead of restating
 | Concrete-class finality; comments and PHPDoc in application code | `rules/php-conventions.md` |
 | Migration column nullability | `rules/migrations.md` |
 | Backend-to-Inertia page-component boundary | `rules/inertia-pages.md` |
-| Global-scope tenancy, including explicit tenant boundaries outside HTTP and tenant-constrained `exists`/`unique` rules | `rules/global-scope-tenancy.md` |
+| Global-scope tenancy, including explicit tenant boundaries outside HTTP, tenant-constrained `exists`/`unique` rules, and tenant context in HTTP tests | `rules/global-scope-tenancy.md` |
 
 This matters because two files that each describe part of the same decision can drift independently
 while each still assumes the other owns it. The clearest example still visible in the package's shape
