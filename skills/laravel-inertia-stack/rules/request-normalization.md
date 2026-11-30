@@ -11,7 +11,9 @@ treats input whose shape or value is wrong. `validated-data.md` owns what `valid
 
 Use a Form Request whenever input requires validation or normalization, including a small rule set.
 This overrides Boost's allowance for inline validation: every endpoint's rules and normalization have
-one home. The Form Request holds no business logic.
+one home. The Form Request holds no business logic. Optional query-string state restored into a form
+on a GET page is the one exception: it is shape-checked and ignored when invalid, not validated (see
+`form-options.md`).
 
 ## Why the FormRequest, not the controller
 

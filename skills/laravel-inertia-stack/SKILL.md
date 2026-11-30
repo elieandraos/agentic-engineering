@@ -86,11 +86,11 @@ database constraints and locks keep their own owners.
 | Layer | Owns | Load |
 |---|---|---|
 | Controller | The HTTP exchange: resolves the request, declares authorization, delegates work, projects data, returns the response | `rules/controllers.md`; `blueprints/resource-controller.md` when composing a new resource's endpoint set |
-| Form Request | Validation and normalization of submitted input | `rules/request-normalization.md`; `rules/custom-validation-rules.md` when writing or changing a custom rule |
+| Form Request | Validation and normalization of submitted input | `rules/request-normalization.md`; `rules/custom-validation-rules.md` when writing or changing a custom rule or a cross-field rule, including native date comparisons such as `after:other_field` |
 | Policy / `#[Authorize]` | Authorization, resolved before the method body runs | `rules/authorization.md` |
 | Action | Domain mutations and business workflows: the business rules they enforce against current state, their transaction, and the side effects they dispatch. May validate input it assembles and recheck invariants under lock | `rules/actions.md`; `rules/validated-data.md` when typing its payload or selecting attributes from it |
 | Model | Persistence, relationships, casts, scopes, derived attributes, and domain behavior that naturally belongs to the model | `rules/models.md` |
-| Support class | Focused behavior that is not a domain mutation: read-side rules and calculations that receive their context explicitly, application context, adapters, presenters. May read data and perform technical side effects | `rules/support-classes.md` |
+| Support class | Focused behavior that is not a domain mutation: read-side rules and calculations that receive their context explicitly, application context, adapters, presenters with meaningful logic. May read data and perform technical side effects | `rules/support-classes.md` |
 | Resource | The explicit projection of data a response carries | `rules/resources.md` |
 | Enum | A closed domain vocabulary, and the options and validation built from it | `rules/form-options.md` |
 | Filter / Sorter *(when an index needs them)* | Query composition from validated query parameters | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable); the blueprint's templates when introducing, adapting, or investigating the base classes |
@@ -110,6 +110,7 @@ not when using a mechanism the project already has.
 | Asserting an Inertia prop, Resource, or flash data in an HTTP test | `rules/inertia-testing.md`; `templates/app/Providers/TestingServiceProvider.php` when installing or adapting the macros |
 | Creating a test area or helper, classifying Unit vs. Feature, or changing `tests/Pest.php` | `rules/test-layout.md` |
 | Changing how the suite runs (scripts, parallelism, coverage, impact analysis, cached state, database refresh, CI), or running artisan against the test database | `rules/test-execution.md` |
+| Defining, typing, reading, or selecting validated input, whether an Action, controller, or Filter consumes it | `rules/validated-data.md` |
 | Exposing model records as select or filter options, or restoring a preselection from the query string | `rules/form-options.md` |
 | Building an Inertia form, adapting custom controls to `<Form>` serialization, or setting a reusable control's range/option bounds | `rules/inertia-forms.md` |
 | Validating before submit with Precognition | `rules/precognition.md` |

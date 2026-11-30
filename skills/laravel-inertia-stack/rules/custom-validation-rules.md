@@ -1,7 +1,8 @@
 # Custom Validation Rules
 
-How a custom rule class or closure treats input whose shape or value is wrong. Load this when writing or
-changing a custom rule, not for every Form Request.
+How a custom rule class or closure, and a cross-field rule, treat input whose shape or value is wrong.
+Load this when writing or changing a custom rule or a cross-field rule — including native date
+comparisons such as `after:other_field` — not for every Form Request.
 
 ## Custom rules receive unvalidated values
 

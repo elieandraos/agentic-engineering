@@ -77,7 +77,7 @@ which file to load), and task routing for concerns that are not a single layer.
 | Composition of a complete endpoint set, non-CRUD shapes, tenant-boundary questions, optional patterns | `blueprints/resource-controller.md` |
 | `#[Authorize]` mechanics, bound-model vs. child-resource authorization | `rules/authorization.md` |
 | Form Request override, where coercion and defaulting happen, normalization of malformed input | `rules/request-normalization.md` |
-| Custom rule classes and closures on unvalidated input | `rules/custom-validation-rules.md` |
+| Custom and cross-field rules on unvalidated input, including native date-comparison caveats | `rules/custom-validation-rules.md` |
 | What `validated()` contains, payload shapes, attribute selection, reading fields | `rules/validated-data.md` |
 | An Action's shape: naming, no HTTP state, transaction ownership and locking, side effects after commit, errors raised from assembled input | `rules/actions.md` |
 | Model responsibilities, computed attributes, scope style | `rules/models.md` |

@@ -21,9 +21,8 @@ drives the relationship first, then derive the other(s) from it.
 'gender' => fake()->randomElement(Gender::cases())->value, // picked independently — can mismatch
 ```
 
-An email is another dependent value. Prefer one derived from the generated name over Faker's random
-`safeEmail()`/`freeEmail()`, and vary its domain across a small realistic pool rather than one hardcoded
-domain:
+An email is another dependent value. One illustrative approach derives it from the generated name and
+draws its domain from a small realistic pool, so a generated record reads consistently:
 
 ```php
 // declared after first_name/last_name, so it receives their final resolved values
