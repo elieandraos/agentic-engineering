@@ -1,52 +1,109 @@
-# laravel-inertia-stack
+# Laravel & Inertia Engineering
 
-An opinionated approach to engineering Laravel, InertiaJS, Vue 3 and Pest applications. It captures
-not only how code should be written, but how architectural choices should be evaluated. The goal is
-not merely consistent code, but consistent engineering judgment.
+> An opinionated engineering companion for Laravel, InertiaJS, Vue 3 and Pest — designed for consistent engineering judgment, not merely consistent code.
 
-## How it relates to Laravel Boost
+## Engineering philosophy
 
-Laravel Boost provides the framework best practices, and this skill loads alongside the matching Boost
-skill(s). On top of that baseline, each convention here does one of three things:
+- **Framework-native first.** Prefer familiar, discoverable Laravel architecture over custom machinery.
+- **Abstractions earn their place.** Introduce them to solve concrete problems, not to anticipate hypothetical needs.
+- **Clear responsibilities.** Give application behavior a discoverable home and keep execution flows easy to understand.
+- **Explicit context.** Make dependencies visible rather than relying on implicit application state.
+- **Proportionate safeguards.** Protect correctness, security and data integrity without introducing unnecessary complexity.
+- **Meaningful tests.** Test behavior at its natural owner and retain integration coverage where it proves something distinct.
 
-- **extends** Boost where it is silent — for example, Action payload shapes, child-resource
-  authorization, Inertia form serialization, and tenancy paths a global scope does not reach;
-- **specializes** a Boost principle into a concrete stack shape — for example, test-layer ownership
-  mapped onto Actions, Filters, Sorters, and Resources;
-- **overrides** a Boost default deliberately — for example, Actions for every mutation, Form Requests
-  for every validated input, `#[Authorize]` attributes, plural resource controllers, and the Pest test
-  layout. Each override states its reason where it is defined.
+## Engineering conventions
 
-The consuming project stays authoritative; `SKILL.md` states how its conventions and this skill's
-defaults combine.
+| Area | Focus |
+|---|---|
+| Application architecture | Controllers, Form Requests, Actions, Models, Support classes and Resources |
+| Data integrity | Validation, transactions, concurrency and tenant isolation |
+| Data access | Eloquent, query composition, filtering and sorting |
+| Laravel–Inertia boundary | Forms, response projections, options and Precognition |
+| Testing | Test design, ownership, organization and execution |
+| Development data | Factories, seeders and intentional demo scenarios |
 
-## Boring prompts
+These conventions express a coherent engineering position while leaving domain behavior, product decisions and project-specific architecture to the consuming application.
 
-```shell
-"Add an is_active field with its migration, factory state, and tests."
-"Build a filterable resource index."
-"Implement the approved issue using this project's Laravel conventions."
+## Built alongside Laravel Boost
+
+Laravel Boost provides first-party framework guidance. This companion adds an opinionated engineering layer.
+
+| Relationship | Purpose | Example |
+|---|---|---|
+| **Extends** | Covers knowledge Boost does not provide | Validated payload contracts and tenant-isolation edge cases |
+| **Specializes** | Turns general guidance into concrete engineering conventions | Test ownership and explicit response projections |
+| **Overrides** | Deliberately chooses a different engineering default | Action-based mutations, controller naming and test organization |
+
+The companion works alongside the applicable Boost skills, never as a replacement for them.
+
+Established project conventions take precedence. Deliberate overrides of Boost are identified and justified in the guidance that owns them.
+
+## Skill architecture
+
+**Rules guide decisions. Blueprints guide composition. Templates accelerate implementation.**
+
+The engineering philosophy guides all three.
+
+| Component | Responsibility |
+|---|---|
+| `SKILL.md` | Engineering judgment, architectural responsibilities and knowledge routing |
+| `rules/` | Independently applicable engineering guidance |
+| `blueprints/` | How multiple application components compose into a coherent implementation |
+| `templates/` | Reusable source code for established implementation patterns |
+
+The entrypoint provides the foundational engineering context. Supporting files are loaded selectively according to the task, rather than consuming the entire knowledge base on every invocation.
+
+## Adoption
+
+The companion adapts to the application rather than imposing an architecture on it.
+
+| | Fresh application | Established application |
+|---|---|---|
+| Conventions | Provides coherent engineering defaults | Respects existing project conventions |
+| Architecture | Introduced as features require it | Builds upon established responsibilities |
+| Conditional patterns | Adopted when a concrete need appears | Reuses existing mechanisms where appropriate |
+| Templates | Introduced when needed and adapted | Reconciled with existing implementations |
+
+Filtering infrastructure, tenancy patterns and reusable testing mechanisms are not scaffolded in anticipation of future requirements.
+
+Starter-kit and package-contract code retains the structure its framework or package requires.
+
+## Scope
+
+| Knowledge | Owner |
+|---|---|
+| Opinionated Laravel engineering | This companion |
+| General Laravel and Pest guidance | Laravel Boost |
+| Vue and client-side Inertia development | Applicable first-party skills |
+| Domain behavior and project conventions | Consuming application |
+| Investigation, planning, implementation and review | Applicable Agentic Engineering skills |
+
+The companion supplies engineering knowledge. It does not own the delivery lifecycle or prescribe product decisions.
+
+## Usage
+
+State the engineering goal. The companion supplies the relevant conventions and implementation guidance.
+
+```text
+"Add a filterable resource index."
+
+"Implement the approved issue."
+
+"Review the transaction boundaries of this workflow."
+
+"Consolidate these tests without weakening coverage."
+
+"Investigate how this application handles tenant isolation."
 ```
 
-## What normally happens
+Use it independently or alongside the other Agentic Engineering skills whenever Laravel, Inertia or Pest knowledge is required.
 
-A task loads only the specific rule, blueprint, or template it needs — never the whole skill at once.
-Three kinds of content back that up:
-
-- **`rules/`** — independently applicable conventions (Actions, authorization, request normalization,
-  and more).
-- **`blueprints/`** — conditional shapes for multi-component work (resource controllers,
-  filtering/sorting, Pest test taxonomy) — not mandatory architecture every project must adopt.
-- **`templates/`** — adaptable starting points, never blindly copied: the consuming project is inspected
-  for an existing equivalent, reconciled, and validated before a template is installed.
-
-This is a companion, not a pipeline stage: `implement-it` and `review-it` load it when work touches this
-stack.
-
-## Install
+## Getting started
 
 ```shell
 npx skills add elieandraos/agentic-engineering --skill laravel-inertia-stack
 ```
 
-See [`SKILL.md`](SKILL.md) for the complete operational contract.
+Install the applicable Laravel Boost skills in the consuming project.
+
+[Agentic Engineering](../../README.md)

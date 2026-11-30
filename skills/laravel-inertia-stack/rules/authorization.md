@@ -43,6 +43,10 @@ class automatically.
 public function update(UpdateTaskRequest $request, Task $task, UpdateTaskAction $action): RedirectResponse { ... }
 ```
 
+For each authorized method, state explicitly which case applies: the model is already bound by the
+route, or the method must name a child policy and pass the parent's route parameter. The distinction is
+not obvious from the attribute's own signature and is easy to get wrong silently.
+
 `create`/`viewAny` have **no instance to infer a policy from** — nothing exists yet. Passing only the
 parent's route parameter (`'project'`) would authorize against the *parent's* policy, not the child's.
 Name the child's policy class explicitly and pass the parent as the second element:

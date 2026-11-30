@@ -3,7 +3,8 @@
 ## Purpose
 
 Business logic and mutations live in an **Action**, not the controller or the Form Request. This
-overrides Boost's extract-when-useful default: in this stack every mutation has one discoverable owner,
+overrides the extract-when-useful default in Boost's `architecture.md`: in this stack every mutation has
+one discoverable owner,
 reusable from HTTP, console, queue, and listener entry points. See `blueprints/resource-controller.md`
 for how an Action fits between the Form Request and the Resource in the full controller composition —
 this file owns only the Action's own shape.
@@ -48,14 +49,15 @@ independent execution requirements; a nested `DB::transaction()` does not retry 
 attempts count it passes. When a composed Action relies on its caller's transaction, state that
 precondition in its docblock.
 
-Where code acquires a row lock with `lockForUpdate()`, name the freshly locked instance distinctly,
-such as `$lockedOrder`, to keep it apart from the route-bound one. A method that receives the model
+Where code acquires a row lock with `lockForUpdate()`, prefer a distinct name for the freshly locked
+instance, such as `$lockedOrder`, so later reads and writes cannot silently use the stale route-bound
+one. A method that receives the model
 without owning the locking operation uses the ordinary domain name (`Order $order`); when its
 correctness depends on the caller holding the lock, state that precondition in its docblock.
 
 `customer_id` is typed `int` here only because the corresponding Form Request's `prepareForValidation()`
-normalizes it explicitly (see "Data payload convention" below and `request-normalization.md`) — the
-`integer` validation rule alone would not justify that type.
+normalizes it explicitly (see `request-normalization.md`) — the `integer` validation rule alone would
+not justify that type (see `validated-data.md`).
 
 ## No HTTP concerns inside an Action
 
@@ -65,62 +67,17 @@ any other value it has access to, and passes it into the Action as a plain, alre
 (a `User`, a `Model`, a scalar, a validated array — never a live request or auth facade call). An action
 built this way can also run unchanged from a console command, job, or listener, none of which have an
 HTTP request to resolve state from. An explicit application context holder, such as an organization
-context, is not HTTP state; an Action may depend on it (see "Support classes" in
-`eloquent-attributes.md`).
+context, is not HTTP state; an Action may depend on it (see
+`support-classes.md`).
 
 ## Data payload convention
 
 - Name the validated-array parameter `$attributes` — not `$data`, `$input`, or `$payload`.
-- Add a `@param array{...}` PHPDoc shape on `handle()`. Derive it from two independent things: which
-  keys the Form Request's `rules()` guarantees will be present, and what runtime type each key's value
-  actually has by the time `validated()` returns it — not from a fixed rule-to-type table, because a
-  validation rule constrains a value; in general it does not cast it.
+- Add a `@param array{...}` PHPDoc shape on `handle()`, derived as `validated-data.md` describes: from
+  which keys the Form Request guarantees and the runtime type each value actually has, not from rule
+  names.
 - When validated input mixes a model's attributes with nested or related input, select the attributes
-  each persistence call takes: an explicit key list, or `Arr::only($attributes, $order->getFillable())`
-  for a model with a fillable list. An unguarded model's `getFillable()` is empty, so use an explicit
-  list there. Don't rely on Eloquent silently discarding extra keys: strict mode
-  (`preventSilentlyDiscardingAttributes()`) throws, and an unguarded model sends them to the query.
-  Straightforward CRUD payloads don't need this.
-
-### Key presence
-
-- A `required` or `present` rule guarantees the key exists in `validated()` whenever validation
-  succeeds — the request never reaches `handle()` otherwise.
-- A field with no presence-requiring rule is normally optional (`?`) in the shape: it may be absent
-  entirely.
-- `sometimes`, a conditionally applied rule (`Rule::when()`, `required_if`, and similar), and an
-  exclusion rule (`exclude_unless`, `exclude_if`, and similar) can also make presence conditional even
-  when the field's rule set elsewhere looks like `required` — base the shape on what actually controls
-  presence for that specific field, not merely on whether the word `required` appears in its rule list.
-
-### Nullability
-
-`nullable` controls only whether a *present* value may be `null` — it says nothing about whether the key
-exists at all. A required, nullable field is always present but may be `null` (`key: string|null`); a
-present, non-nullable field is guaranteed not to be `null` when it appears. Presence and nullability
-combine independently: `key: string`, `key: string|null`, `key?: string`, and `key?: string|null` are
-four distinct, individually valid shapes depending on the field's actual rules.
-
-### Type
-
-A validation rule constrains the value; most rules do not cast it. `integer` validates that the input is
-integer-like — it does not itself guarantee the value is a PHP `int` by the time `validated()` returns
-it. The same applies to `boolean` (does not itself guarantee PHP `bool`), `numeric`/`decimal` (does not
-itself guarantee `int|float`), and an enum rule such as `new Enum(OrderStatus::class)` (validates that
-the value matches one of the enum's backing values — it does not transform the value into an
-`OrderStatus` instance).
-
-Type each key from the actual value the Action receives, not from the validation rule that merely
-checked it:
-
-- If the Form Request's `prepareForValidation()`, or any other explicit transformation, casts or
-  replaces the value, type it as that transformation's real output (see `request-normalization.md` for
-  where that coercion belongs).
-- If nothing normalizes the field, represent its real accepted runtime type instead of a narrower type
-  the validation rule doesn't guarantee — for most HTTP input this is `string`, even behind an `integer`,
-  `boolean`, or `numeric` rule.
-- Use a narrow scalar or enum type (`int`, `bool`, `OrderStatus`) in the shape only when a normalization
-  step genuinely produces it. Don't infer that type from the rule name alone.
+  each persistence call takes (see `validated-data.md`).
 
 ## Validation errors raised by an Action
 
@@ -130,6 +87,8 @@ may receive no visible validation feedback. Keep errors on submitted fields unde
 report errors on the other fields under a key the form does display; when both fail, keep both. When
 the same list of submitted fields serves both input assembly and error mapping, name it once so the two
 can't drift.
+
+One way to implement this, with a class constant naming the submitted fields:
 
 ```php
 private const array SUBMITTED_FIELDS = ['delivery_date', 'notes'];
@@ -142,8 +101,8 @@ if ($validator->fails()) {
 
     throw ValidationException::withMessages([
         ...Arr::only($errors, self::SUBMITTED_FIELDS),
-        // for example, the first copied-field error under the form-level key
-        ...($otherErrors === [] ? [] : ['reorder' => Arr::first($otherErrors)[0]]),
+        // for example, the first copied-field error under a key the form displays
+        ...($otherErrors === [] ? [] : ['form' => Arr::first($otherErrors)[0]]),
     ]);
 }
 ```
@@ -157,8 +116,7 @@ test proves the copied-field error reaches the key the page displays.
 needs — a transaction is not limited to a single write. What must not happen inside it is the actual
 *execution* of an external side effect: sending mail synchronously, calling another service, or a queued
 job actually running. Invoking `dispatch()` chained with `->afterCommit()` from inside the transaction is
-safe, and often the natural place for it: `afterCommit()` does not push the job onto the queue
-immediately — it registers the dispatch to run only once the outermost active transaction commits.
+safe, and often the natural place for it:
 
 ```php
 $order = DB::transaction(function () use ($attributes): Order {
@@ -171,31 +129,19 @@ $order = DB::transaction(function () use ($attributes): Order {
 });
 ```
 
-The `dispatch()->afterCommit()` call itself executes inside the transaction — it only registers a
-deferred callback. The actual queue push, and the job's later execution by a worker, both happen only
-after the transaction commits. If the transaction rolls back, the registered callback is discarded and
-the job is never enqueued at all.
+`afterCommit()` only registers the dispatch. The queue push, and the job's later execution by a worker,
+happen once the outermost active transaction commits; if it rolls back, the dispatch is discarded and
+the job is never enqueued. Without it, a worker can pick the job up before the commit and run against
+data it cannot see yet, and a rollback leaves an already-queued job to run against data that no longer
+exists.
 
-If a dispatch is only ever invoked after every enclosing transaction has already committed,
-`afterCommit()` adds nothing. Chain it whenever the dispatching code could still be running inside a
-transaction — including one opened by a caller the Action doesn't control — since `handle()` generally
-has no reliable way to know that from the inside.
-
-| Scenario | Without `afterCommit()` | With `afterCommit()` |
-|---|---|---|
-| A worker picks up the job before the transaction commits | It runs against data that isn't committed yet, or that doesn't yet exist from its own connection's point of view | Not possible — the job isn't enqueued until after the commit |
-| The transaction rolls back after the job was already enqueued | The job remains queued and will still run — against data that was rolled back and no longer exists | The dispatch was never enqueued — nothing runs |
-
-The `database` queue driver is a partial exception to the table above, but only when its configured
-queue connection is the same database connection participating in the application transaction. In that
-configuration, the uncommitted job row is normally invisible to other connections until commit, and a
-rollback removes it along with everything else the transaction wrote — so the caveat applies to both
-rows in the table: a worker generally can't pick the job up before commit, and rollback discards it. If
-the database queue driver is configured to use a different connection than the one running the
-transaction, its enqueue is independent of the application transaction — the same as Redis, SQS, and
-similar drivers for these purposes — and the table's stated risks apply in full. Either way, projects
-should still use `afterCommit()` rather than relying on queue-driver or connection-specific behavior to
-get this right.
+Chain `afterCommit()` whenever the dispatching code could still be running inside a transaction —
+including one opened by a caller the Action doesn't control — since `handle()` generally has no reliable
+way to know that from the inside. It adds nothing only when every enclosing transaction has already
+committed. A `database` queue on the same connection as the application transaction happens to hide
+both risks, because the uncommitted job row is normally invisible to workers and rolls back with the
+rest; a different connection, Redis, SQS, and similar drivers do not. Use `afterCommit()` either way
+rather than relying on queue-driver or connection-specific behavior.
 
 ## Testing
 

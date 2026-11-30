@@ -1,8 +1,6 @@
 # Migrations
 
-`laravel-best-practices`'s `migrations.md` owns general migration guidance (generation, foreign keys,
-immutability, indexing, staged changes to existing rows, rollback honesty). This file states one narrow,
-verified correctness point it doesn't cover: column nullability.
+One narrow, verified correctness point: column nullability.
 
 ## Schema columns are non-nullable by default
 

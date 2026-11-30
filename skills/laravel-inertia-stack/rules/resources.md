@@ -16,6 +16,9 @@ only loaded relations. But its output follows the model's current state rather t
 a new column or a newly loaded relation reaches the page without anyone deciding it should. The
 projection makes that decision explicit at the boundary.
 
+Select and filter option lists are a separate consumer with their own projection (see
+`form-options.md`).
+
 Shared props that a starter kit already defines (such as the authenticated user) keep the kit's shape
 unless a task changes them; the exposure invariant still applies to them.
 
@@ -85,30 +88,6 @@ return Inertia::render('Orders/Index', [
     'orders' => Order::query()->paginate(),
 ]);
 ```
-
-## Option lists are their own projection
-
-A select or filter option list is a different consumer from the page a model's detail `JsonResource`
-was shaped for, even when both render the same model. Every Inertia prop is serialized into the page
-response whether or not the page renders it, so reusing the detail resource for options ships its whole
-field set — contact details, addresses, audit fields — once per option.
-
-Give the option list an explicit projection of the fields its control reads, typically the submitted key
-and the label:
-
-```php
-// ❌ every option carries the full detail resource
-'customers' => CustomerResource::collection(Customer::query()->orderBy('name')->get()),
-
-// ✅ an explicit option projection
-'customers' => Customer::query()->orderBy('name')->get()
-    ->map(fn (Customer $customer): array => ['id' => $customer->id, 'name' => $customer->name]),
-```
-
-A small dedicated option resource is an equally valid projection; follow whichever form the project
-already uses. Either is an explicit projection — what matters is that the option
-shape is chosen for its consumer rather than inherited from the detail page. A resource that is already
-exactly the option shape can be reused as-is.
 
 ## Exposing a relation — `whenLoaded()`, never a bare accessor, never model `$with`
 
