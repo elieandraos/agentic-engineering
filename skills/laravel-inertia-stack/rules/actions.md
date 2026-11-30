@@ -139,9 +139,9 @@ Chain `afterCommit()` whenever the dispatching code could still be running insid
 including one opened by a caller the Action doesn't control — since `handle()` generally has no reliable
 way to know that from the inside. It adds nothing only when every enclosing transaction has already
 committed. A `database` queue on the same connection as the application transaction happens to hide
-both risks, because the uncommitted job row is invisible to workers and rolls back with the rest; a
-different connection, Redis, SQS, and similar drivers do not. Use `afterCommit()` either way rather than
-relying on queue-driver or connection-specific behavior.
+both risks, because the uncommitted job row is normally invisible to workers and rolls back with the
+rest; a different connection, Redis, SQS, and similar drivers do not. Use `afterCommit()` either way
+rather than relying on queue-driver or connection-specific behavior.
 
 ## Testing
 

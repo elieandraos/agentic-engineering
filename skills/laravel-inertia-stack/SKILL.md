@@ -93,7 +93,7 @@ database constraints and locks keep their own owners.
 | Support class | Focused behavior that is not a domain mutation: read-side rules and calculations that receive their context explicitly, application context, adapters, presenters. May read data and perform technical side effects | `rules/support-classes.md` |
 | Resource | The explicit projection of data a response carries | `rules/resources.md` |
 | Enum | A closed domain vocabulary, and the options and validation built from it | `rules/form-options.md` |
-| Filter / Sorter *(when an index needs them)* | Query composition from validated query parameters | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md`; the blueprint's templates when introducing, adapting, or investigating the base classes |
+| Filter / Sorter *(when an index needs them)* | Query composition from validated query parameters | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable); the blueprint's templates when introducing, adapting, or investigating the base classes |
 | Vue page | Presentation; exists for every component the backend renders | `rules/inertia-pages.md`; `rules/inertia-forms.md` |
 
 ## Routing
