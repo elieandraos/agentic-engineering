@@ -3,10 +3,11 @@
 ## Purpose
 
 Reusable, class-based query filtering and sorting for index endpoints, without ad-hoc query building in
-the controller. This is a multi-component implementation blueprint: it coordinates query-parameter
-validation in a Form Request, concrete Filter and Sorter classes, reusable base-class and model-trait
-templates, model scope wiring, controller query composition, and direct database-backed tests into one
-implementation shape.
+the controller. This is an optional capability, introduced when an index endpoint first needs it — not
+part of every controller's shape. As a multi-component implementation blueprint, it coordinates
+query-parameter validation in a Form Request, concrete Filter and Sorter classes, reusable base-class
+and model-trait templates, model scope wiring, controller query composition, and direct database-backed
+tests into one implementation shape.
 
 ## Responsibility split
 
@@ -159,16 +160,9 @@ no-ops, and behavior is identical to the unfiltered/default-sorted endpoint — 
 for the "no filters" case. Choose a page size for `paginate()` deliberately for the endpoint; this
 pattern does not prescribe one.
 
-## Explicitly out of the core
-
-Filtering and sorting are optional capabilities loaded only when an index endpoint genuinely needs
-them — see `resource-controller.md`'s "Explicitly out of the core" section for why they,
-exports, and admin-table tooling are not part of every CRUD controller's mandatory shape.
-
 ## Testing
 
-See `rules/test-ownership.md` for full conventions. In short: filter and sorter classes are tested directly
-against a real query and database — no HTTP — which places them in `tests/Feature` under this stack's
-Pest taxonomy (see `rules/test-layout.md`), not `tests/Unit`; "direct" here means without going
-through the HTTP layer, not genuinely framework-isolated. Controller tests stay thin — a wiring smoke
-test plus validation-error cases.
+Filter and sorter classes are tested directly against a real query and database — no HTTP — which
+places them in `tests/Feature` (see `rules/test-layout.md`), not `tests/Unit`; "direct" here means
+without going through the HTTP layer, not genuinely framework-isolated. Controller tests stay thin — a
+wiring smoke test plus validation-error cases. `rules/test-ownership.md` owns the full split.
