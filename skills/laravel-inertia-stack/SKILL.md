@@ -97,7 +97,8 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Coercing or defaulting request input | `rules/request-normalization.md` |
 | Writing or changing a custom validation rule class or closure | `rules/custom-validation-rules.md` |
 | Building a JsonResource or other response projection for Inertia | `rules/resources.md` |
-| Building an Inertia form, adapting custom controls to `<Form>` serialization, setting a reusable control's range/option bounds, or validating before submit with Precognition | `rules/inertia-forms.md` |
+| Building an Inertia form, adapting custom controls to `<Form>` serialization, or setting a reusable control's range/option bounds | `rules/inertia-forms.md` |
+| Validating before submit with Precognition | `rules/precognition.md` |
 | Enforcing or testing tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
 | Rendering a new Inertia page from a Laravel endpoint | `rules/inertia-pages.md` |
 | Writing a factory or a dev-only seeder | `rules/factories-and-seeders.md` |
