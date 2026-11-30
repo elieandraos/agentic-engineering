@@ -201,7 +201,8 @@ static `all()` on a backed enum instead of mapping `::cases()` at each call site
 enum class itself when one enum selects another's catalog
 ([`rules/enum-options.md`](../skills/laravel-inertia-stack/rules/enum-options.md)); deriving
 dependent factory fields from one source of truth, preserving the factory's documented default state,
-and structuring dev-only seeders
+structuring dev-only seeders with lookups by known identity, and intentional scenario-driven demo
+seeders
 ([`rules/factories-and-seeders.md`](../skills/laravel-inertia-stack/rules/factories-and-seeders.md));
 `final`-by-default concrete application classes, and comments that explain intent rather than restate
 code — including class or trait docblocks for responsibility where useful — kept apart from type
@@ -230,7 +231,7 @@ that touches the same territory cross-references that owner instead of restating
 | Model responsibility and calculation placement; Support class responsibilities; computed Eloquent attributes; scope style (`#[Scope]` vs. prefixed) | `rules/eloquent-attributes.md` |
 | Mid-chain query conditionals | `rules/query-conditionals.md` |
 | Backed-enum option lists | `rules/enum-options.md` |
-| Factory/seeder realism and structure | `rules/factories-and-seeders.md` |
+| Factory/seeder realism and structure, including scenario-driven demo seeders | `rules/factories-and-seeders.md` |
 | Concrete-class finality; comments and PHPDoc in application code | `rules/php-conventions.md` |
 | Migration column nullability | `rules/migrations.md` |
 | Backend-to-Inertia page-component boundary | `rules/inertia-pages.md` |
