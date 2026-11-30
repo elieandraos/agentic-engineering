@@ -120,6 +120,8 @@ composition:
 - The **Action** owns the mutation itself
   ([`rules/actions.md`](../skills/laravel-inertia-stack/rules/actions.md)) — a fixed `handle()`
   entry point, no HTTP-layer globals inside it, a transaction where several writes must be atomic,
+  owned by the orchestrating Action rather than nested in each composed one, explicit attribute
+  selection when a payload mixes model attributes with nested input,
   a distinct name for a freshly locked model where the lock is acquired,
   validation errors from assembled input reported under keys the submitting form displays,
   and external side effects deferred with `->afterCommit()` so they never execute until the
@@ -219,7 +221,7 @@ that touches the same territory cross-references that owner instead of restating
 | Decision | Owner |
 |---|---|
 | Relationship to Boost, precedence against project conventions, adoption in a fresh application, and how rule wording signals strength | `SKILL.md` |
-| An Action's own shape — naming, `handle()`, the `$attributes` PHPDoc derivation, validation errors raised from assembled input, transaction/`afterCommit()` discipline | `rules/actions.md` |
+| An Action's own shape — naming, `handle()`, the `$attributes` PHPDoc derivation, explicit attribute selection from composite payloads, validation errors raised from assembled input, orchestrating-Action transaction ownership, transaction/`afterCommit()` discipline | `rules/actions.md` |
 | How Controller, Form Request, Policy, Action, Resource, and response compose into one endpoint; controller naming; redirect and flash-data principles | `blueprints/resource-controller.md` |
 | `#[Authorize]` mechanics, including the child-resource array-form requirement | `rules/authorization.md` |
 | The exposure invariant, the explicit-projection convention, the JsonResource contract, and safe relation exposure | `rules/resources.md` |
@@ -358,6 +360,11 @@ The preference for focused models and support classes for context-dependent calc
 is an approved stack convention informed by design review in one consuming project.
 The revised implementation is not yet verified. It is a placement preference, not a ban
 on model domain methods or a requirement to introduce support classes for local behavior.
+
+The shared-validation, Support, and representative-type test ownership, test helper placement, tenant
+context in HTTP tests, Support class responsibilities, scenario-driven demo seeders, orchestrating-Action
+transaction ownership, and composite-payload attribute selection refinements come from implementation
+and independently reviewed changes in one consuming project and are not yet validated in others.
 
 Vue 3 is part of the declared stack boundary. The Vue guidance here is limited to the Laravel/Inertia
 boundary — custom-control serialization and bounds in `rules/inertia-forms.md`, page existence in
