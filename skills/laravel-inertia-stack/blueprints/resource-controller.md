@@ -1,10 +1,8 @@
 # Resource Controller Blueprint
 
-## Boundary
-
-`laravel-best-practices`'s `routing.md` owns general resource/CRUD controller organization and the
-thin-controller principle. This file specializes them into the composition of this stack's specific
-classes, and states this stack's controller naming.
+How this stack's classes compose into a complete endpoint set. Conventions that apply to any single
+controller — its responsibility, naming, redirects and flash data, and the choice between a resource and
+a single-action controller — live in `rules/controllers.md`.
 
 ## Core composition
 
@@ -15,18 +13,13 @@ implement. Include each component only when the endpoint actually needs what it 
 single-action controllers" below for real, non-exceptional endpoints that omit some of them. Do not
 manufacture a component merely to make an endpoint structurally symmetrical with this reference shape.
 
-- **Controller** — coordinates HTTP/Inertia behavior only: resolve the Form Request, authorize
-  (declaratively, before the method body runs), delegate the mutation to an Action, build the Resource
-  for a read path, and return the appropriate response. No business logic in the method body.
-- **Form Request** — used whenever input requires validation or normalization, including a small rule
-  set. This overrides Boost's allowance for inline validation, so every endpoint's rules and
-  normalization (`prepareForValidation()` — see `rules/request-normalization.md`) have one home. It
-  holds no business logic.
+- **Controller** — coordinates HTTP/Inertia behavior only (see `rules/controllers.md`).
+- **Form Request** — every validated input, and its normalization (see
+  `rules/request-normalization.md`).
 - **Policy / `#[Authorize]`** — the authorization boundary where authorization is required, resolved
   before the method body runs (see `rules/authorization.md`).
-- **Action** — used for mutations or business workflows: writes that must be atomic wrapped in
-  `DB::transaction()`, audit fields, external side effects deferred with `->afterCommit()` so they never
-  execute until the transaction commits (see `rules/actions.md`).
+- **Action** — mutations and business workflows, with their transaction and deferred side effects (see
+  `rules/actions.md`).
 - **Resource** — the explicit projection of model data the response carries (see `rules/resources.md`).
   An endpoint that sends no model data needs none.
 - **Response** — Inertia is used for Inertia page responses; a valid endpoint may instead return a
@@ -117,47 +110,7 @@ them the same way as `index`/`show`; a feature that doesn't (an API-style or mod
 no route for them. See "Non-CRUD and single-action controllers" below — omitting a resourceful method is
 normal, not a gap to fill.
 
-## Controller naming
-
-This stack names controllers by their route resource, using the plural resource segment. This overrides
-Boost's singular-controller naming default:
-
-| Controller | Name | Example |
-|---|---|---|
-| Resource controller | `{Resources}Controller` | `OrdersController` for `orders` |
-| Nested resource controller | `{Parent}{Resources}Controller` — singular parent, plural child | `OrderNotesController` for `orders/{order}/notes` |
-| Single-action controller for a resource's operation | `{Resources}{Operation}Controller`, or `{Parent}{Resources}{Operation}Controller` when nested | `OrdersArchiveController`, `OrdersPdfExportController` |
-| Singleton resource controller | `{Resource}Controller` — singular, because there is one | `ProfileController` for `settings/profile` |
-
-## What the controller must make explicit
-
-### Redirects and flash data
-
-After a successful mutation, redirect with `to_route()` rather than rendering a page from the mutating
-request. Give user feedback through Inertia flash data, using the key and value shape the project's
-frontend already reads:
-
-```php
-Inertia::flash('message', __('Order created.'));
-
-return to_route('orders.show', $order);
-```
-
-The `message` key above is illustrative. The flash key, its shape, and how the UI presents it (a toast,
-a banner, inline text) are project decisions. When the project has no feedback convention yet, do not
-invent a frontend contract inside a backend change — flash only what an existing consumer reads, or
-agree the contract as part of the feature. The HTTP test owns asserting the flash data (see
-`rules/test-ownership.md`).
-
-### Route-model binding behavior
-
-State explicitly, for each authorized method, whether the model instance is already bound by the route
-(authorize against the route parameter directly — `view`/`update`/`delete`) or must be resolved via a
-named child policy plus the parent's route parameter (`create`/`viewAny` on a child resource — see
-`rules/authorization.md`). This distinction is not obvious from the attribute's own signature and is easy to
-get wrong silently.
-
-### Tenant boundaries — only when the project is multi-tenant
+## Tenant boundaries — only when the project is multi-tenant
 
 Tenancy is conditional, not a requirement of every project or every controller. This blueprint does not
 prescribe one portable tenancy mechanism — a scoped route binding, a global Eloquent scope, and a
@@ -180,14 +133,8 @@ it does not reach.
 
 ## Non-CRUD and single-action controllers are first-class
 
-Do not manufacture CRUD symmetry a feature does not have.
-
-A business operation on an existing resource — archive, export, resend — gets a single-action
-controller. When the operation genuinely represents an independent resource with its own lifecycle (it
-is created and removed, listed, or carries its own state), model it as that resource's controller
-instead, as Boost's routing guidance describes.
-
-Four real, non-exceptional shapes:
+Four real, non-exceptional shapes. `rules/controllers.md` owns when an operation gets a single-action
+controller rather than its own resource controller.
 
 **A single-action `__invoke` controller** for an operation that isn't one of the seven resourceful
 actions:
@@ -264,9 +211,6 @@ final class LabelsController extends Controller
     }
 }
 ```
-
-Do not introduce a generic shared `CrudController` base merely to force structural symmetry, and do not add
-a `create`/`edit`/`show` method a feature has no route for.
 
 ## Explicitly out of the core
 

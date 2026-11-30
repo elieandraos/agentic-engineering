@@ -83,7 +83,8 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 
 | Task | Load |
 |---|---|
-| Composing or naming a CRUD, nested, or single-action controller | `blueprints/resource-controller.md` |
+| Naming a controller, choosing a resource or single-action controller, or redirecting and flashing after a mutation | `rules/controllers.md` |
+| Composing a new resource's endpoint set (CRUD, nested, non-CRUD, or API-style) | `blueprints/resource-controller.md` |
 | Writing or organizing a Pest test | `blueprints/pest-testing.md`, then `rules/test-ownership.md` for the concrete class-ownership mapping |
 | Speeding up the suite or changing how it runs (test scripts, parallelism, coverage, impact analysis, cached test state, database refresh, the CI test job) | `rules/test-execution.md` |
 | Wiring Form Request -> Action -> Controller, composing Actions in one transaction, or raising validation errors from an Action | `rules/actions.md` |
