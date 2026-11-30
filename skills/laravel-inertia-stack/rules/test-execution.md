@@ -106,6 +106,19 @@ triggers the refresh, and the test's own transaction runs nested inside the wrap
 still pass while no longer exercising the behavior it targets. After switching, confirm that each such
 test still fails when the behavior under test is broken.
 
+## Confirm the effective database before targeting the test environment
+
+The test runner and artisan can resolve different configuration. Values from `phpunit.xml` `<env>`
+entries apply only under the test runner. `php artisan … --env=testing` loads `.env.testing` only when
+that file exists and otherwise falls back to the project's normal environment file, and a cached
+configuration ignores environment files altogether. Depending on the project, `migrate:fresh
+--env=testing` or a tinker session can therefore run against the development database.
+
+Before a writing or destructive artisan or tinker command meant for the test database, confirm the
+connection and database name it will actually use (`php artisan db:show` with the same flags), not only
+the environment name it reports. Prefer exercising factories and data setup inside a Pest test, which
+runs under the runner's configuration.
+
 ## Verify what a run executed
 
 - Compare the run's test count with the suite's collected count. A matching count alone does not prove

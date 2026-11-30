@@ -169,6 +169,6 @@ exports, and admin-table tooling are not part of every CRUD controller's mandato
 
 See `rules/test-ownership.md` for full conventions. In short: filter and sorter classes are tested directly
 against a real query and database — no HTTP — which places them in `tests/Feature` under this stack's
-Pest taxonomy (see `blueprints/pest-testing.md`), not `tests/Unit`; "direct" here means without going
+Pest taxonomy (see `rules/test-layout.md`), not `tests/Unit`; "direct" here means without going
 through the HTTP layer, not genuinely framework-isolated. Controller tests stay thin — a wiring smoke
 test plus validation-error cases.

@@ -85,8 +85,10 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 |---|---|
 | Naming a controller, choosing a resource or single-action controller, or redirecting and flashing after a mutation | `rules/controllers.md` |
 | Composing a new resource's endpoint set (CRUD, nested, non-CRUD, or API-style) | `blueprints/resource-controller.md` |
-| Writing or organizing a Pest test | `blueprints/pest-testing.md`, then `rules/test-ownership.md` for the concrete class-ownership mapping |
-| Speeding up the suite or changing how it runs (test scripts, parallelism, coverage, impact analysis, cached test state, database refresh, the CI test job) | `rules/test-execution.md` |
+| Deciding what a new test covers, or where a class's test lives | `rules/test-ownership.md` |
+| Writing assertions or test data, consolidating or removing tests, or testing a failure path | `rules/test-design.md` |
+| Creating a test area or helper, classifying Unit vs. Feature, or changing `tests/Pest.php` | `rules/test-layout.md` |
+| Speeding up the suite or changing how it runs (test scripts, parallelism, coverage, impact analysis, cached test state, database refresh, the CI test job), or running artisan against the test database | `rules/test-execution.md` |
 | Wiring Form Request -> Action -> Controller, composing Actions in one transaction, or raising validation errors from an Action | `rules/actions.md` |
 | Typing an Action's payload, selecting model attributes from a mixed payload, or reading `validated()` fields | `rules/validated-data.md` |
 | Authorizing a controller method | `rules/authorization.md` |
@@ -106,7 +108,7 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Adding a mid-chain conditional query clause | `rules/query-conditionals.md` |
 | Declaring a new concrete application class, or writing comments or PHPDoc in application code | `rules/php-conventions.md` |
 | Writing a schema migration column | `rules/migrations.md` |
-| Asserting an Inertia prop or flash data in a Pest HTTP test | `blueprints/pest-testing.md` + `templates/app/Providers/TestingServiceProvider.php` |
+| Asserting an Inertia prop, Resource, or flash data in a Pest HTTP test | `rules/inertia-testing.md` (+ `templates/app/Providers/TestingServiceProvider.php` when installing or adapting the macros) |
 
 ## Boundary
 
