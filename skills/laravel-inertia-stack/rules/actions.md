@@ -3,7 +3,8 @@
 ## Purpose
 
 Business logic and mutations live in an **Action**, not the controller or the Form Request. This
-overrides Boost's extract-when-useful default: in this stack every mutation has one discoverable owner,
+overrides the extract-when-useful default in Boost's `architecture.md`: in this stack every mutation has
+one discoverable owner,
 reusable from HTTP, console, queue, and listener entry points. See `blueprints/resource-controller.md`
 for how an Action fits between the Form Request and the Resource in the full controller composition —
 this file owns only the Action's own shape.
@@ -48,8 +49,9 @@ independent execution requirements; a nested `DB::transaction()` does not retry 
 attempts count it passes. When a composed Action relies on its caller's transaction, state that
 precondition in its docblock.
 
-Where code acquires a row lock with `lockForUpdate()`, name the freshly locked instance distinctly,
-such as `$lockedOrder`, to keep it apart from the route-bound one. A method that receives the model
+Where code acquires a row lock with `lockForUpdate()`, prefer a distinct name for the freshly locked
+instance, such as `$lockedOrder`, so later reads and writes cannot silently use the stale route-bound
+one. A method that receives the model
 without owning the locking operation uses the ordinary domain name (`Order $order`); when its
 correctness depends on the caller holding the lock, state that precondition in its docblock.
 
@@ -86,6 +88,8 @@ report errors on the other fields under a key the form does display; when both f
 the same list of submitted fields serves both input assembly and error mapping, name it once so the two
 can't drift.
 
+One way to implement this, with a class constant naming the submitted fields:
+
 ```php
 private const array SUBMITTED_FIELDS = ['delivery_date', 'notes'];
 
@@ -97,8 +101,8 @@ if ($validator->fails()) {
 
     throw ValidationException::withMessages([
         ...Arr::only($errors, self::SUBMITTED_FIELDS),
-        // for example, the first copied-field error under the form-level key
-        ...($otherErrors === [] ? [] : ['reorder' => Arr::first($otherErrors)[0]]),
+        // for example, the first copied-field error under a key the form displays
+        ...($otherErrors === [] ? [] : ['form' => Arr::first($otherErrors)[0]]),
     ]);
 }
 ```
@@ -112,8 +116,7 @@ test proves the copied-field error reaches the key the page displays.
 needs — a transaction is not limited to a single write. What must not happen inside it is the actual
 *execution* of an external side effect: sending mail synchronously, calling another service, or a queued
 job actually running. Invoking `dispatch()` chained with `->afterCommit()` from inside the transaction is
-safe, and often the natural place for it: `afterCommit()` does not push the job onto the queue
-immediately — it registers the dispatch to run only once the outermost active transaction commits.
+safe, and often the natural place for it:
 
 ```php
 $order = DB::transaction(function () use ($attributes): Order {
@@ -126,31 +129,19 @@ $order = DB::transaction(function () use ($attributes): Order {
 });
 ```
 
-The `dispatch()->afterCommit()` call itself executes inside the transaction — it only registers a
-deferred callback. The actual queue push, and the job's later execution by a worker, both happen only
-after the transaction commits. If the transaction rolls back, the registered callback is discarded and
-the job is never enqueued at all.
+`afterCommit()` only registers the dispatch. The queue push, and the job's later execution by a worker,
+happen once the outermost active transaction commits; if it rolls back, the dispatch is discarded and
+the job is never enqueued. Without it, a worker can pick the job up before the commit and run against
+data it cannot see yet, and a rollback leaves an already-queued job to run against data that no longer
+exists.
 
-If a dispatch is only ever invoked after every enclosing transaction has already committed,
-`afterCommit()` adds nothing. Chain it whenever the dispatching code could still be running inside a
-transaction — including one opened by a caller the Action doesn't control — since `handle()` generally
-has no reliable way to know that from the inside.
-
-| Scenario | Without `afterCommit()` | With `afterCommit()` |
-|---|---|---|
-| A worker picks up the job before the transaction commits | It runs against data that isn't committed yet, or that doesn't yet exist from its own connection's point of view | Not possible — the job isn't enqueued until after the commit |
-| The transaction rolls back after the job was already enqueued | The job remains queued and will still run — against data that was rolled back and no longer exists | The dispatch was never enqueued — nothing runs |
-
-The `database` queue driver is a partial exception to the table above, but only when its configured
-queue connection is the same database connection participating in the application transaction. In that
-configuration, the uncommitted job row is normally invisible to other connections until commit, and a
-rollback removes it along with everything else the transaction wrote — so the caveat applies to both
-rows in the table: a worker generally can't pick the job up before commit, and rollback discards it. If
-the database queue driver is configured to use a different connection than the one running the
-transaction, its enqueue is independent of the application transaction — the same as Redis, SQS, and
-similar drivers for these purposes — and the table's stated risks apply in full. Either way, projects
-should still use `afterCommit()` rather than relying on queue-driver or connection-specific behavior to
-get this right.
+Chain `afterCommit()` whenever the dispatching code could still be running inside a transaction —
+including one opened by a caller the Action doesn't control — since `handle()` generally has no reliable
+way to know that from the inside. It adds nothing only when every enclosing transaction has already
+committed. A `database` queue on the same connection as the application transaction happens to hide
+both risks, because the uncommitted job row is invisible to workers and rolls back with the rest; a
+different connection, Redis, SQS, and similar drivers do not. Use `afterCommit()` either way rather than
+relying on queue-driver or connection-specific behavior.
 
 ## Testing
 
