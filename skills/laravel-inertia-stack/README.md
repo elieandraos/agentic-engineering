@@ -1,26 +1,72 @@
 # laravel-inertia-stack
 
-An opinionated approach to engineering Laravel, InertiaJS, Vue 3 and Pest applications. It captures
-not only how code should be written, but how architectural choices should be evaluated. The goal is
-not merely consistent code, but consistent engineering judgment.
+An opinionated engineering companion for Laravel, InertiaJS, Vue 3 and Pest. It guides how code is
+written and how architectural choices are made, so agents reach consistent engineering judgment, not
+only consistent code.
 
-## How it relates to Laravel Boost
+## Engineering position
 
-Laravel Boost provides the framework best practices, and this skill loads alongside the matching Boost
-skill(s). On top of that baseline, each convention here does one of three things:
+- **Framework-native first.** Familiar Laravel mechanisms over custom machinery.
+- **Abstractions earn their place.** Introduce one for a concrete problem, not a hypothetical consumer.
+- **One owner per responsibility.** Every mutation, validation, authorization and response projection
+  has one discoverable home.
+- **Explicit context.** Pass the date, tenant or user a calculation depends on.
+- **Proportionate safeguards.** Protect real invariants with constraints, transactions and locks, not
+  machinery against theoretical risks.
+- **Tests prove behavior at its owner.** Each layer's tests prove what no other layer proves.
 
-- **extends** Boost where it is silent — for example, Action payload shapes, child-resource
-  authorization, Inertia form serialization, and tenancy paths a global scope does not reach;
-- **specializes** a Boost principle into a concrete stack shape — for example, test-layer ownership
-  mapped onto Actions, Filters, Sorters, and Resources;
-- **overrides** a Boost default deliberately — for example, Actions for every mutation, Form Requests
-  for every validated input, `#[Authorize]` attributes, plural resource controllers, and the Pest test
-  layout. Each override states its reason where it is defined.
+## What it adds to Laravel Boost
 
-The consuming project stays authoritative; `SKILL.md` states how its conventions and this skill's
-defaults combine.
+Boost provides Laravel's first-party best practices. This companion always loads alongside it.
 
-## Boring prompts
+| Relationship | Meaning | Examples |
+|---|---|---|
+| Extends | Covers what Boost does not | Action payload shapes, child-resource authorization, Inertia form serialization, tenancy leak paths, realistic factories |
+| Specializes | Makes a Boost principle concrete | Test ownership for Actions, Filters and Resources; option-list projections |
+| Overrides | Chooses a different default, with a stated reason | Actions for every mutation, Form Requests for every validated input, `#[Authorize]`, plural controllers, the Pest test layout |
+
+## Scope
+
+| Area | Owner |
+|---|---|
+| Backend architecture, Pest testing, the Laravel–Inertia boundary | This companion |
+| General Laravel and Pest practice | Boost `laravel-best-practices`, `testing-best-practices` |
+| Vue components and client-side Inertia | `inertia-vue-development` |
+| Domain rules, tenancy mechanism, UI conventions | The consuming project |
+
+## Fresh and established applications
+
+| | Established application | Fresh application |
+|---|---|---|
+| Conventions | Project conventions win; the companion fills gaps | Companion defaults shape the architecture |
+| Conditional patterns | Adopted when a feature needs them and nothing equivalent exists | Introduced when a feature first needs them |
+| Templates | Reconciled with existing equivalents | Introduced when a feature first needs them, then adapted |
+
+Starter-kit and package-contract code keeps the shape its package requires.
+
+## Conditional patterns
+
+Filtering and sorting, multi-tenant scoping, non-CRUD controllers and Inertia testing macros apply only
+when a feature needs them. They are never scaffolded in advance.
+
+## How it loads
+
+Every activation loads `SKILL.md`: the engineering judgment, a responsibility map and a routing table.
+A task then loads only the files it needs.
+
+**Rules guide decisions. Blueprints guide composition. Templates accelerate implementation.**
+
+The engineering philosophy guides all three.
+
+| Kind | Contains |
+|---|---|
+| Rules | One independently applicable concern each |
+| Blueprints | How several components compose into one shape |
+| Templates | Installable starting points, reconciled before use |
+
+`lab-it`, `implement-it`, `review-it` and `pair-it` load it when work touches this stack.
+
+## Example prompts
 
 ```shell
 "Add an is_active field with its migration, factory state, and tests."
@@ -28,25 +74,8 @@ defaults combine.
 "Implement the approved issue using this project's Laravel conventions."
 ```
 
-## What normally happens
-
-A task loads only the specific rule, blueprint, or template it needs — never the whole skill at once.
-Three kinds of content back that up:
-
-- **`rules/`** — independently applicable conventions (Actions, authorization, request normalization,
-  and more).
-- **`blueprints/`** — conditional shapes for multi-component work (resource controllers,
-  filtering/sorting, Pest test taxonomy) — not mandatory architecture every project must adopt.
-- **`templates/`** — adaptable starting points, never blindly copied: the consuming project is inspected
-  for an existing equivalent, reconciled, and validated before a template is installed.
-
-This is a companion, not a pipeline stage: `implement-it` and `review-it` load it when work touches this
-stack.
-
 ## Install
 
 ```shell
 npx skills add elieandraos/agentic-engineering --skill laravel-inertia-stack
 ```
-
-See [`SKILL.md`](SKILL.md) for the complete operational contract.
