@@ -189,8 +189,9 @@ neither the blueprint nor the ownership rule restates it.
 
 ### Supporting rules
 
-The remaining rules apply independently wherever their narrow subject appears: computed Eloquent
-`Attribute` accessors and the scope-style decision
+The remaining rules apply independently wherever their narrow subject appears: model responsibilities
+and what belongs in `app/Support` (focused read-side rules, application context distinct from HTTP
+state, adapters, presenters), computed Eloquent `Attribute` accessors, and the scope-style decision
 ([`rules/eloquent-attributes.md`](../skills/laravel-inertia-stack/rules/eloquent-attributes.md)) —
 `#[Scope]` where the project has no established position, the project's established style otherwise,
 and new attribute scopes alongside legacy ones only once the project has explicitly adopted an
@@ -226,7 +227,7 @@ that touches the same territory cross-references that owner instead of restating
 | `tests/Unit`/`tests/Feature` execution-boundary classification, suite binding, and test helper placement | `blueprints/pest-testing.md` |
 | Concrete per-class test location, ownership (including shared validation rules, Support classes, and representative-type coverage of shared engines), and the no-redundancy rule | `rules/test-ownership.md` |
 | How the suite runs: measuring before restructuring tests, full-suite and coverage commands, runner flags through a wrapper, impact analysis, cached state in tests, changing the database refresh strategy, run verification | `rules/test-execution.md` |
-| Model responsibility and calculation placement; computed Eloquent attributes; scope style (`#[Scope]` vs. prefixed) | `rules/eloquent-attributes.md` |
+| Model responsibility and calculation placement; Support class responsibilities; computed Eloquent attributes; scope style (`#[Scope]` vs. prefixed) | `rules/eloquent-attributes.md` |
 | Mid-chain query conditionals | `rules/query-conditionals.md` |
 | Backed-enum option lists | `rules/enum-options.md` |
 | Factory/seeder realism and structure | `rules/factories-and-seeders.md` |

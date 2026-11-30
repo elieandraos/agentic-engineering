@@ -88,7 +88,7 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Speeding up the suite or changing how it runs (test scripts, parallelism, coverage, impact analysis, cached test state, database refresh, the CI test job) | `rules/test-execution.md` |
 | Wiring Form Request -> Action -> Controller, or raising validation errors from an Action | `rules/actions.md` |
 | Authorizing a controller method | `rules/authorization.md` |
-| Placing model behavior, or defining an Eloquent local scope or computed model attribute | `rules/eloquent-attributes.md` |
+| Placing model behavior or a Support class, or defining an Eloquent local scope or computed model attribute | `rules/eloquent-attributes.md` |
 | Adding index filtering and/or sorting | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable) + `templates/app/Filters/QueryFilter.php`, `templates/app/Sorts/QuerySorter.php`, `templates/app/Models/Concerns/Filterable.php`, `templates/app/Models/Concerns/Sortable.php` |
 | Exposing a backed enum as select options | `rules/enum-options.md` |
 | Exposing model records as select or filter options | `rules/resources.md` |

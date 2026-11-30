@@ -57,7 +57,9 @@ HTTP-layer global inside `handle()`. The controller resolves the current user, a
 any other value it has access to, and passes it into the Action as a plain, already-resolved argument
 (a `User`, a `Model`, a scalar, a validated array — never a live request or auth facade call). An action
 built this way can also run unchanged from a console command, job, or listener, none of which have an
-HTTP request to resolve state from.
+HTTP request to resolve state from. An explicit application context holder, such as an organization
+context, is not HTTP state; an Action may depend on it (see "Support classes" in
+`eloquent-attributes.md`).
 
 ## Data payload convention
 
