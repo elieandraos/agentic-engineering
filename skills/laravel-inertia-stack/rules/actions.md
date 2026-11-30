@@ -54,8 +54,8 @@ without owning the locking operation uses the ordinary domain name (`Order $orde
 correctness depends on the caller holding the lock, state that precondition in its docblock.
 
 `customer_id` is typed `int` here only because the corresponding Form Request's `prepareForValidation()`
-normalizes it explicitly (see "Data payload convention" below and `request-normalization.md`) — the
-`integer` validation rule alone would not justify that type.
+normalizes it explicitly (see `request-normalization.md`) — the `integer` validation rule alone would
+not justify that type (see `validated-data.md`).
 
 ## No HTTP concerns inside an Action
 
@@ -71,56 +71,11 @@ context, is not HTTP state; an Action may depend on it (see "Support classes" in
 ## Data payload convention
 
 - Name the validated-array parameter `$attributes` — not `$data`, `$input`, or `$payload`.
-- Add a `@param array{...}` PHPDoc shape on `handle()`. Derive it from two independent things: which
-  keys the Form Request's `rules()` guarantees will be present, and what runtime type each key's value
-  actually has by the time `validated()` returns it — not from a fixed rule-to-type table, because a
-  validation rule constrains a value; in general it does not cast it.
+- Add a `@param array{...}` PHPDoc shape on `handle()`, derived as `validated-data.md` describes: from
+  which keys the Form Request guarantees and the runtime type each value actually has, not from rule
+  names.
 - When validated input mixes a model's attributes with nested or related input, select the attributes
-  each persistence call takes: an explicit key list, or `Arr::only($attributes, $order->getFillable())`
-  for a model with a fillable list. An unguarded model's `getFillable()` is empty, so use an explicit
-  list there. Don't rely on Eloquent silently discarding extra keys: strict mode
-  (`preventSilentlyDiscardingAttributes()`) throws, and an unguarded model sends them to the query.
-  Straightforward CRUD payloads don't need this.
-
-### Key presence
-
-- A `required` or `present` rule guarantees the key exists in `validated()` whenever validation
-  succeeds — the request never reaches `handle()` otherwise.
-- A field with no presence-requiring rule is normally optional (`?`) in the shape: it may be absent
-  entirely.
-- `sometimes`, a conditionally applied rule (`Rule::when()`, `required_if`, and similar), and an
-  exclusion rule (`exclude_unless`, `exclude_if`, and similar) can also make presence conditional even
-  when the field's rule set elsewhere looks like `required` — base the shape on what actually controls
-  presence for that specific field, not merely on whether the word `required` appears in its rule list.
-
-### Nullability
-
-`nullable` controls only whether a *present* value may be `null` — it says nothing about whether the key
-exists at all. A required, nullable field is always present but may be `null` (`key: string|null`); a
-present, non-nullable field is guaranteed not to be `null` when it appears. Presence and nullability
-combine independently: `key: string`, `key: string|null`, `key?: string`, and `key?: string|null` are
-four distinct, individually valid shapes depending on the field's actual rules.
-
-### Type
-
-A validation rule constrains the value; most rules do not cast it. `integer` validates that the input is
-integer-like — it does not itself guarantee the value is a PHP `int` by the time `validated()` returns
-it. The same applies to `boolean` (does not itself guarantee PHP `bool`), `numeric`/`decimal` (does not
-itself guarantee `int|float`), and an enum rule such as `new Enum(OrderStatus::class)` (validates that
-the value matches one of the enum's backing values — it does not transform the value into an
-`OrderStatus` instance).
-
-Type each key from the actual value the Action receives, not from the validation rule that merely
-checked it:
-
-- If the Form Request's `prepareForValidation()`, or any other explicit transformation, casts or
-  replaces the value, type it as that transformation's real output (see `request-normalization.md` for
-  where that coercion belongs).
-- If nothing normalizes the field, represent its real accepted runtime type instead of a narrower type
-  the validation rule doesn't guarantee — for most HTTP input this is `string`, even behind an `integer`,
-  `boolean`, or `numeric` rule.
-- Use a narrow scalar or enum type (`int`, `bool`, `OrderStatus`) in the shape only when a normalization
-  step genuinely produces it. Don't infer that type from the rule name alone.
+  each persistence call takes (see `validated-data.md`).
 
 ## Validation errors raised by an Action
 

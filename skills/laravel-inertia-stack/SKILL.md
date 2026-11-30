@@ -87,12 +87,14 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Writing or organizing a Pest test | `blueprints/pest-testing.md`, then `rules/test-ownership.md` for the concrete class-ownership mapping |
 | Speeding up the suite or changing how it runs (test scripts, parallelism, coverage, impact analysis, cached test state, database refresh, the CI test job) | `rules/test-execution.md` |
 | Wiring Form Request -> Action -> Controller, composing Actions in one transaction, or raising validation errors from an Action | `rules/actions.md` |
+| Typing an Action's payload, selecting model attributes from a mixed payload, or reading `validated()` fields | `rules/validated-data.md` |
 | Authorizing a controller method | `rules/authorization.md` |
 | Placing model behavior or a Support class, or defining an Eloquent local scope or computed model attribute | `rules/eloquent-attributes.md` |
 | Adding index filtering and/or sorting | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable) + `templates/app/Filters/QueryFilter.php`, `templates/app/Sorts/QuerySorter.php`, `templates/app/Models/Concerns/Filterable.php`, `templates/app/Models/Concerns/Sortable.php` |
 | Exposing a backed enum as select options | `rules/enum-options.md` |
 | Exposing model records as select or filter options | `rules/resources.md` |
-| Coercing or defaulting request input, writing a custom validation rule, or restoring optional query state into a form | `rules/request-normalization.md` |
+| Coercing or defaulting request input, or restoring optional query state into a form | `rules/request-normalization.md` |
+| Writing or changing a custom validation rule class or closure | `rules/custom-validation-rules.md` |
 | Building a JsonResource or other response projection for Inertia | `rules/resources.md` |
 | Building an Inertia form, adapting custom controls to `<Form>` serialization, setting a reusable control's range/option bounds, or validating before submit with Precognition | `rules/inertia-forms.md` |
 | Enforcing or testing tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
