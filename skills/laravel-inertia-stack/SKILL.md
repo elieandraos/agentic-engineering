@@ -101,7 +101,8 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Validating before submit with Precognition | `rules/precognition.md` |
 | Enforcing or testing tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
 | Rendering a new Inertia page from a Laravel endpoint | `rules/inertia-pages.md` |
-| Writing a factory or a dev-only seeder | `rules/factories-and-seeders.md` |
+| Writing or changing a model factory or factory state | `rules/factories.md` |
+| Writing a dev-only or demo seeder | `rules/seeders.md` |
 | Adding a mid-chain conditional query clause | `rules/query-conditionals.md` |
 | Declaring a new concrete application class, or writing comments or PHPDoc in application code | `rules/php-conventions.md` |
 | Writing a schema migration column | `rules/migrations.md` |

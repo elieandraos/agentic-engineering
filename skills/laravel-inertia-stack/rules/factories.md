@@ -1,7 +1,8 @@
-# Factories & Seeders
+# Factories
 
-Conventions for generating realistic fake data in model factories, and for structuring dev-only seeders,
-so seeded or demo data looks plausible rather than merely structurally valid.
+Conventions for generating fake data in model factories so generated and seeded data is plausible and
+consistent, not merely structurally valid: derive dependent values from one source of truth, and vary
+values realistically rather than repeating one literal. `seeders.md` owns seeder structure.
 
 ## Derive dependent fields from one source of truth
 
@@ -18,6 +19,17 @@ drives the relationship first, then derive the other(s) from it.
 ```php
 'first_name' => fake()->firstName(), // gender-agnostic
 'gender' => fake()->randomElement(Gender::cases())->value, // picked independently — can mismatch
+```
+
+An email is another dependent value. Prefer one derived from the generated name over Faker's random
+`safeEmail()`/`freeEmail()`, and vary its domain across a small realistic pool rather than one hardcoded
+domain:
+
+```php
+// declared after first_name/last_name, so it receives their final resolved values
+'email' => fn (array $attributes) => Str::slug($attributes['first_name'], '_').'_'
+    .Str::slug($attributes['last_name'], '_').'@'
+    .fake()->randomElement(['gmail.com', 'outlook.com', 'yahoo.com', 'hotmail.com', 'icloud.com']),
 ```
 
 The same principle applies to any dependent pair — for example a region field constraining which
@@ -67,18 +79,6 @@ deterministic seeder or fixture also owns specific values from that pool, exclud
 factory's default pool. Don't rely on probability or `fake()->unique()` — `unique()` tracks only values
 Faker generated, not rows a seeder inserted. Which values are reserved is the consuming project's
 knowledge, not this skill's.
-
-## Build emails from the generated name
-
-Prefer an email derived from the same generated name over Faker's random `safeEmail()`/`freeEmail()`,
-rotating across a small pool of realistic domains instead of one hardcoded domain:
-
-```php
-// declared after first_name/last_name, so it receives their final resolved values
-'email' => fn (array $attributes) => Str::slug($attributes['first_name'], '_').'_'
-    .Str::slug($attributes['last_name'], '_').'@'
-    .fake()->randomElement(['gmail.com', 'outlook.com', 'yahoo.com', 'hotmail.com', 'icloud.com']),
-```
 
 ## Chain date fields chronologically
 
@@ -155,27 +155,3 @@ actually want the complete parent-plus-child graph.
 `make()` does not guarantee nothing is persisted: a nested factory attribute (`'team_id' =>
 Team::factory()`) is resolved with `create()`, so the parent is written to the current connection. Use
 `withoutParents()`, or `recycle()` with an existing parent, when a new parent must not be created.
-
-## Seeder structure
-
-- One seeder per concern or model — don't inline unrelated model creation into `DatabaseSeeder` itself.
-- Environment gating (`app()->environment('local')`) lives once in `DatabaseSeeder`, wrapping the
-  dev-only `$this->call(...)` calls — not repeated inside each individual seeder.
-- A seeder that depends on another seeder's data looks it up by a known identity or an existing
-  relationship (for example `Department::query()->where('slug', 'engineering')->firstOrFail()` or
-  `$team->projects()`), not by arbitrary first-row selection or fragile `callWith()` parameters.
-
-## Demo seeders
-
-Demo seeders demonstrate the application; feature tests verify it. Prefer intentional business
-scenarios over broad combinatorial generation: set the attributes that define each scenario explicitly,
-randomize the descriptive data, and create the records each scenario needs where appropriate. Choose
-dates that suit the scenario, using the application clock (`now()`) and the relevant timezone where it
-matters.
-
-In a multi-tenant application, target the intended tenant explicitly and restore or clear any tenant
-context the seeder establishes (see `global-scope-tenancy.md`).
-
-Keep seeder tests focused on the important scenarios, any applicable environment gating, and, where
-practical, that seeded business records satisfy the application's validation. Whether seeding is
-fresh-only or repeatable is a project decision.
