@@ -90,7 +90,8 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Wiring Form Request -> Action -> Controller, composing Actions in one transaction, or raising validation errors from an Action | `rules/actions.md` |
 | Typing an Action's payload, selecting model attributes from a mixed payload, or reading `validated()` fields | `rules/validated-data.md` |
 | Authorizing a controller method | `rules/authorization.md` |
-| Placing model behavior or a Support class, or defining an Eloquent local scope or computed model attribute | `rules/eloquent-attributes.md` |
+| Placing model behavior, or defining an Eloquent local scope or computed model attribute | `rules/models.md` |
+| Creating or placing a Support class, or application context such as an organization context holder | `rules/support-classes.md` |
 | Adding index filtering and/or sorting | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable) + `templates/app/Filters/QueryFilter.php`, `templates/app/Sorts/QuerySorter.php`, `templates/app/Models/Concerns/Filterable.php`, `templates/app/Models/Concerns/Sortable.php` |
 | Exposing a backed enum as select options | `rules/enum-options.md` |
 | Exposing model records as select or filter options | `rules/resources.md` |
