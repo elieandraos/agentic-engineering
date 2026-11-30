@@ -5,9 +5,9 @@ matrix, and the endpoint test keeps only what proves the wiring. This file speci
 into this stack's concrete classes — where each class's test lives and what it owns — and adds the
 wiring exception nested, route-bound, and pivot endpoints need.
 
-The locations below follow this stack's test layout, which overrides Boost's mirror-the-class-path
-layout: every framework-dependent test lives under `tests/Feature`, grouped by the owning application
-area, and HTTP tests stay per endpoint (see `test-layout.md`).
+The locations below follow this stack's test layout: every framework-dependent test lives under
+`tests/Feature`, grouped by the owning application area, and HTTP tests stay per endpoint (see
+`test-layout.md`, which owns that override).
 
 ## Ownership
 
