@@ -53,7 +53,7 @@ control's default, pass the bound from the page rather than changing the shared 
 
 This is not a requirement to mirror server rules in the UI or to teach shared controls domain rules:
 the Form Request stays authoritative, and a control only has to avoid excluding what it accepts. For a
-closed choice list, see `enum-options.md`.
+closed choice list, see `form-options.md`.
 
 ## Validating before submit with Precognition
 

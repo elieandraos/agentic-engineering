@@ -93,9 +93,8 @@ than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `temp
 | Placing model behavior, or defining an Eloquent local scope or computed model attribute | `rules/models.md` |
 | Creating or placing a Support class, or application context such as an organization context holder | `rules/support-classes.md` |
 | Adding index filtering and/or sorting | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable) + `templates/app/Filters/QueryFilter.php`, `templates/app/Sorts/QuerySorter.php`, `templates/app/Models/Concerns/Filterable.php`, `templates/app/Models/Concerns/Sortable.php` |
-| Exposing a backed enum as select options | `rules/enum-options.md` |
-| Exposing model records as select or filter options | `rules/resources.md` |
-| Coercing or defaulting request input, or restoring optional query state into a form | `rules/request-normalization.md` |
+| Exposing a backed enum or model records as select or filter options, or restoring a preselection from the query string | `rules/form-options.md` |
+| Coercing or defaulting request input | `rules/request-normalization.md` |
 | Writing or changing a custom validation rule class or closure | `rules/custom-validation-rules.md` |
 | Building a JsonResource or other response projection for Inertia | `rules/resources.md` |
 | Building an Inertia form, adapting custom controls to `<Form>` serialization, setting a reusable control's range/option bounds, or validating before submit with Precognition | `rules/inertia-forms.md` |
