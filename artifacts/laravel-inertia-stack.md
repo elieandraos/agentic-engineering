@@ -163,11 +163,14 @@ Three distinct decisions compose here, deliberately kept apart:
   what a project actually has installed, global-class imports in namespace-free test files, and
   assertions over rendered output in the representation the boundary produces, and absence
   assertions over output that can contain random identifiers, with one
-  `->not->toContain()` per needle, and failure tests that reach the handler they name rather than an
-  earlier guard producing a similar error.
+  `->not->toContain()` per needle, failure tests that reach the handler they name rather than an
+  earlier guard producing a similar error, and where test helpers live (test file, `tests/Pest.php` or Pest's
+  auto-loaded `tests/Helpers` files, `tests/Support`, or `TestCase`), with suite-unique names for Pest's global helper functions.
 - [`rules/test-ownership.md`](../skills/laravel-inertia-stack/rules/test-ownership.md) owns **per-layer test
-  responsibility** — the concrete Action/Policy/Filter/Sorter/Resource/Model/HTTP location-and-scope
-  mapping, when to assert existence versus an exact persisted value, and the no-redundancy rule that a
+  responsibility** — the concrete Action/Policy/Filter/Sorter/Resource/Model/shared-validation/Support/HTTP
+  location-and-scope mapping, testing a shared engine through one representative type while each other
+  type keeps coverage at its own seams, when to assert existence versus an exact persisted value, and the
+  no-redundancy rule that a
   higher layer proves only what a lower layer doesn't already prove (with the minimal-wiring exception:
   an HTTP test may keep one persisted identity/association assertion to prove the correct route-bound
   model, actor, or pivot pair reached the Action — a bare row-count assertion cannot prove that).
@@ -220,8 +223,8 @@ that touches the same territory cross-references that owner instead of restating
 | The exposure invariant, the explicit-projection convention, the JsonResource contract, and safe relation exposure | `rules/resources.md` |
 | Where input coercion/defaulting happens, and how normalization and custom rules treat malformed input | `rules/request-normalization.md` |
 | The multi-component filter/sorter wiring across Form Request, model, and controller | `blueprints/filters-and-sorting.md` |
-| `tests/Unit`/`tests/Feature` execution-boundary classification and suite binding | `blueprints/pest-testing.md` |
-| Concrete per-class test location, ownership, and the no-redundancy rule | `rules/test-ownership.md` |
+| `tests/Unit`/`tests/Feature` execution-boundary classification, suite binding, and test helper placement | `blueprints/pest-testing.md` |
+| Concrete per-class test location, ownership (including shared validation rules, Support classes, and representative-type coverage of shared engines), and the no-redundancy rule | `rules/test-ownership.md` |
 | How the suite runs: measuring before restructuring tests, full-suite and coverage commands, runner flags through a wrapper, impact analysis, cached state in tests, changing the database refresh strategy, run verification | `rules/test-execution.md` |
 | Model responsibility and calculation placement; computed Eloquent attributes; scope style (`#[Scope]` vs. prefixed) | `rules/eloquent-attributes.md` |
 | Mid-chain query conditionals | `rules/query-conditionals.md` |

@@ -136,6 +136,24 @@ attribute-level rule above still applies: every value a test asserts on is passe
 override, never read back from the builder's default. In an update test, submit a value that differs
 from the record's current value, or the test can pass without proving the update.
 
+## Test helper placement
+
+Place a helper where its reach is:
+
+- A function in the test file for scenario-specific setup. Pest test-file functions are global, so
+  helper names must be unique across the suite or loading fails with "Cannot redeclare".
+- A small shared function in `tests/Pest.php` when several files repeat the same step.
+- A focused, cohesive utility class in `tests/Support`.
+- A `TestCase` method when the helper needs the test instance.
+
+Pest also loads `tests/Helpers.php` and `tests/Helpers/` automatically; they are valid alternatives to
+`tests/Pest.php` for shared functions; un-namespaced functions there are global too, so the
+suite-unique naming above applies. Prefer these locations over Composer
+`autoload-dev` `files` entries, which load on every development autoload, not only in tests.
+
+Keep scenario-specific variation in the test: don't add flags or branches to a shared helper to serve
+one scenario. A payload builder's per-test overrides (above) are not such a branch.
+
 ## Reusable Inertia testing macros
 
 `hasResource`, `hasPaginatedResource`, `assertHasResource`, `assertHasPaginatedResource`, and
