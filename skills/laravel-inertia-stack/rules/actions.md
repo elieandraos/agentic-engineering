@@ -41,6 +41,13 @@ single write with no dependent writes does not need one. Side effects follow "Ke
 side-effect execution out of the transaction" below either way, because a caller may already have
 opened a transaction.
 
+The orchestrating Action — the one representing the complete atomic business operation — owns that
+transaction. Actions it composes participate in it rather than opening redundant nested boundaries.
+Nest a transaction only for a meaningful rollback boundary the caller recovers from, or for work with
+independent execution requirements; a nested `DB::transaction()` does not retry on deadlock, whatever
+attempts count it passes. When a composed Action relies on its caller's transaction, state that
+precondition in its docblock.
+
 Where code acquires a row lock with `lockForUpdate()`, name the freshly locked instance distinctly,
 such as `$lockedOrder`, to keep it apart from the route-bound one. A method that receives the model
 without owning the locking operation uses the ordinary domain name (`Order $order`); when its
@@ -57,7 +64,9 @@ HTTP-layer global inside `handle()`. The controller resolves the current user, a
 any other value it has access to, and passes it into the Action as a plain, already-resolved argument
 (a `User`, a `Model`, a scalar, a validated array — never a live request or auth facade call). An action
 built this way can also run unchanged from a console command, job, or listener, none of which have an
-HTTP request to resolve state from.
+HTTP request to resolve state from. An explicit application context holder, such as an organization
+context, is not HTTP state; an Action may depend on it (see "Support classes" in
+`eloquent-attributes.md`).
 
 ## Data payload convention
 
@@ -66,6 +75,12 @@ HTTP request to resolve state from.
   keys the Form Request's `rules()` guarantees will be present, and what runtime type each key's value
   actually has by the time `validated()` returns it — not from a fixed rule-to-type table, because a
   validation rule constrains a value; in general it does not cast it.
+- When validated input mixes a model's attributes with nested or related input, select the attributes
+  each persistence call takes: an explicit key list, or `Arr::only($attributes, $order->getFillable())`
+  for a model with a fillable list. An unguarded model's `getFillable()` is empty, so use an explicit
+  list there. Don't rely on Eloquent silently discarding extra keys: strict mode
+  (`preventSilentlyDiscardingAttributes()`) throws, and an unguarded model sends them to the query.
+  Straightforward CRUD payloads don't need this.
 
 ### Key presence
 
@@ -147,7 +162,7 @@ immediately — it registers the dispatch to run only once the outermost active 
 
 ```php
 $order = DB::transaction(function () use ($attributes): Order {
-    $order = Order::query()->create($attributes);
+    $order = Order::query()->create(Arr::except($attributes, 'line_items'));
     $order->lineItems()->createMany($attributes['line_items']);
 
     SendOrderConfirmation::dispatch($order)->afterCommit();

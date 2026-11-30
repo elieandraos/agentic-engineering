@@ -16,6 +16,22 @@ simple model-local behavior solely to satisfy a layering preference.
 Actions retain ownership of business mutations and transactions; support classes can
 supply the reusable calculation without performing the mutation.
 
+### Support classes
+
+`app/Support` holds focused behavior that is not a domain mutation, a model responsibility, request
+validation, or a domain vocabulary such as an enum. For example:
+
+- read-side domain rules and calculations that take their context explicitly;
+- application context, such as an organization context holder;
+- framework and infrastructure adapters;
+- presenters with meaningful logic.
+
+A Support class may be static or injectable, serve a single consumer, read from the database, and have
+technical side effects. Domain mutations and the persistence orchestration around them stay in Actions.
+Application context is not HTTP state: an Action may depend on an explicit application context holder,
+but must not implicitly resolve business inputs from the HTTP request, session, or authenticated user
+(see `actions.md`). Organize by actual responsibility; avoid forwarding wrappers and catch-all helpers.
+
 ## Computed attributes
 
 Expose a derived model property as an `Attribute` accessor when the value is naturally consumed as a
