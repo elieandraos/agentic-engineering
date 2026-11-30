@@ -14,13 +14,10 @@ for that area rather than improvising the missing baseline.
 
 ## Relationship to Boost
 
-Each convention here relates to Boost in one of three ways:
-
-- **Extends** — covers a topic Boost does not address.
-- **Specializes** — turns a Boost principle into a concrete shape for this stack.
-- **Overrides** — deliberately chooses a different default than Boost. The rule file that owns an
-  override says so in one sentence and states this stack's position.
-
+Each convention here **extends** Boost where Boost is silent, **specializes** a Boost principle into a
+concrete shape for this stack, or **overrides** a Boost default. A rule file states an override where
+it defines it, with its reason. Where this skill overrides Boost, follow this skill; otherwise apply both.
+An established project convention takes precedence over either (see "Precedence and adoption" below).
 Mechanical framework explanation Boost already covers is not repeated here.
 
 ## Precedence and adoption
@@ -75,45 +72,59 @@ prefer the clearest execution flow, most discoverable responsibilities and fewes
 concepts. Simplicity is not a reason to weaken those guarantees or avoid justified abstractions.
 Respect approved architecture and scope; route material changes through the active workflow.
 
+## Responsibility map
+
+Where each kind of behavior lives, and which file to load. The owning file states the full convention,
+including its conditions and exceptions. Placement is a default under "Engineering judgment", not a
+mandate.
+
+The Form Request normalizes submitted input once, so downstream code reads `validated()` without
+re-defaulting it. Validation establishes the input's shape and accepted values. It does not grant
+permission or prove business validity: authorization, business rules checked against current state,
+database constraints and locks keep their own owners.
+
+| Layer | Owns | Load |
+|---|---|---|
+| Controller | The HTTP exchange: resolves the request, declares authorization, delegates work, projects data, returns the response | `rules/controllers.md`; `blueprints/resource-controller.md` when composing a new resource's endpoint set |
+| Form Request | Validation and normalization of submitted input | `rules/request-normalization.md`; `rules/custom-validation-rules.md` when writing or changing a custom rule |
+| Policy / `#[Authorize]` | Authorization, resolved before the method body runs | `rules/authorization.md` |
+| Action | Domain mutations and business workflows: the business rules they enforce against current state, their transaction, and the side effects they dispatch. May validate input it assembles and recheck invariants under lock | `rules/actions.md`; `rules/validated-data.md` when typing its payload or selecting attributes from it |
+| Model | Persistence, relationships, casts, scopes, derived attributes, and domain behavior that naturally belongs to the model | `rules/models.md` |
+| Support class | Focused behavior that is not a domain mutation: read-side rules and calculations that receive their context explicitly, application context, adapters, presenters. May read data and perform technical side effects | `rules/support-classes.md` |
+| Resource | The explicit projection of data a response carries | `rules/resources.md` |
+| Enum | A closed domain vocabulary, and the options and validation built from it | `rules/form-options.md` |
+| Filter / Sorter *(when an index needs them)* | Query composition from validated query parameters | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md`; the blueprint's templates when introducing, adapting, or investigating the base classes |
+| Vue page | Presentation; exists for every component the backend renders | `rules/inertia-pages.md`; `rules/inertia-forms.md` |
+
 ## Routing
 
-Load only the rule, blueprint, or template file(s) the current task needs — do not read every file for
-every Laravel task. Resolved decisions live in the file that owns them; this table routes to them rather
-than repeating them. See `README.md` for what `rules/`, `blueprints/`, and `templates/` each mean.
+Load only the file(s) the current task needs — do not read every file for every Laravel task. Resolved
+decisions live in the file that owns them; the map above and this table route to them rather than
+repeating them. Load a template only when introducing, adapting, or investigating its implementation,
+not when using a mechanism the project already has.
 
 | Task | Load |
 |---|---|
-| Naming a controller, choosing a resource or single-action controller, or redirecting and flashing after a mutation | `rules/controllers.md` |
-| Composing a new resource's endpoint set (CRUD, nested, non-CRUD, or API-style) | `blueprints/resource-controller.md` |
 | Deciding what a new test covers, or where a class's test lives | `rules/test-ownership.md` |
 | Writing assertions or test data, consolidating or removing tests, or testing a failure path | `rules/test-design.md` |
+| Asserting an Inertia prop, Resource, or flash data in an HTTP test | `rules/inertia-testing.md`; `templates/app/Providers/TestingServiceProvider.php` when installing or adapting the macros |
 | Creating a test area or helper, classifying Unit vs. Feature, or changing `tests/Pest.php` | `rules/test-layout.md` |
-| Speeding up the suite or changing how it runs (test scripts, parallelism, coverage, impact analysis, cached test state, database refresh, the CI test job), or running artisan against the test database | `rules/test-execution.md` |
-| Wiring Form Request -> Action -> Controller, composing Actions in one transaction, or raising validation errors from an Action | `rules/actions.md` |
-| Typing an Action's payload, selecting model attributes from a mixed payload, or reading `validated()` fields | `rules/validated-data.md` |
-| Authorizing a controller method | `rules/authorization.md` |
-| Placing model behavior, or defining an Eloquent local scope or computed model attribute | `rules/models.md` |
-| Creating or placing a Support class, or application context such as an organization context holder | `rules/support-classes.md` |
-| Adding index filtering and/or sorting | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable) + `templates/app/Filters/QueryFilter.php`, `templates/app/Sorts/QuerySorter.php`, `templates/app/Models/Concerns/Filterable.php`, `templates/app/Models/Concerns/Sortable.php` |
-| Exposing a backed enum or model records as select or filter options, or restoring a preselection from the query string | `rules/form-options.md` |
-| Coercing or defaulting request input | `rules/request-normalization.md` |
-| Writing or changing a custom validation rule class or closure | `rules/custom-validation-rules.md` |
-| Building a JsonResource or other response projection for Inertia | `rules/resources.md` |
+| Changing how the suite runs (scripts, parallelism, coverage, impact analysis, cached state, database refresh, CI), or running artisan against the test database | `rules/test-execution.md` |
+| Exposing model records as select or filter options, or restoring a preselection from the query string | `rules/form-options.md` |
 | Building an Inertia form, adapting custom controls to `<Form>` serialization, or setting a reusable control's range/option bounds | `rules/inertia-forms.md` |
 | Validating before submit with Precognition | `rules/precognition.md` |
-| Enforcing or testing tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
-| Rendering a new Inertia page from a Laravel endpoint | `rules/inertia-pages.md` |
+| Tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
 | Writing or changing a model factory or factory state | `rules/factories.md` |
 | Writing a dev-only or demo seeder | `rules/seeders.md` |
 | Adding a mid-chain conditional query clause | `rules/query-conditionals.md` |
 | Declaring a new concrete application class, or writing comments or PHPDoc in application code | `rules/php-conventions.md` |
 | Writing a schema migration column | `rules/migrations.md` |
-| Asserting an Inertia prop, Resource, or flash data in a Pest HTTP test | `rules/inertia-testing.md` (+ `templates/app/Providers/TestingServiceProvider.php` when installing or adapting the macros) |
+
+A test edit that follows its file's existing pattern may need no testing file at all; load the one that
+matches the decision being made.
 
 ## Boundary
 
 This skill is not a generic Laravel manual, a complete Vue guide, or documentation for any single
 consuming project. Its blueprints are conditional shapes, not an architecture every project or feature
 must adopt.
-
-Code examples throughout this skill use neutral, invented domain concepts. They are not drawn from, and do not document, any specific consuming project.
