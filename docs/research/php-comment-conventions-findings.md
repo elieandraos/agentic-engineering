@@ -89,18 +89,22 @@ framework guidance to check against.
 
 ## Confidence
 
-- V2 discovery and V3 are successful initial validations. Repeatability is not established.
-- V1 and V2 adherence failed on their first runs. Per the approved method, they weren't repeated,
-  because their results agreed in direction with their pairs.
+- V2 discovery, V3 and V5 are successful initial validations. Repeatability is not established.
+- V1 discovery and V2 adherence failed on their first runs. Per the approved method, they weren't
+  repeated, because their results agreed in direction with their pairs. V1 adherence was not
+  evaluated.
 - V4 is a repeated result. It shows no difference between the arms, because the cleanup request
   never reached the companion.
 
-## Open questions
+## Unresolved findings for future discovery and testing work
+
+These stay open. This change does not address them, and the validation criteria above were not
+relaxed to account for them.
 
 - **Checkpoint visibility.** Neither arm shows the activation checkpoint in a headless run. Is that a
   headless-mode effect or a general compliance gap?
-- **Review coverage.** The patched review found the summary that restates a signature, but missed a
+- **Review adherence.** The patched review found the summary that restates a signature, but missed a
   class summary that inventories methods and a method summary that restates its condition.
 - **Cleanup activation.** A request to tidy comments doesn't trigger any skill, so the companion's
-  baseline never loads. The companion's description lists the work it activates for. A comment
-  request isn't among it.
+  baseline never loads. The companion's description doesn't list comment work among the work it
+  activates for.
