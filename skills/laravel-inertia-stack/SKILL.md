@@ -96,12 +96,20 @@ database constraints and locks keep their own owners.
 | Filter / Sorter *(when an index needs them)* | Query composition from validated query parameters | `blueprints/filters-and-sorting.md` + `rules/request-normalization.md` (a sort `direction` must be defaulted, not left nullable); the blueprint's templates when introducing, adapting, or investigating the base classes |
 | Vue page | Presentation; exists for every component the backend renders | `rules/inertia-pages.md`; `rules/inertia-forms.md` |
 
+## Baseline
+
+Load `rules/php-conventions.md` for every task that writes, changes, or reviews PHP application code,
+before the first PHP change or review finding. Its final-by-default and comment rules apply to any PHP
+change, whatever the task routes to below.
+
 ## Routing
 
-Load only the file(s) the current task needs — do not read every file for every Laravel task. Resolved
-decisions live in the file that owns them; the map above and this table route to them rather than
-repeating them. Load a template only when introducing, adapting, or investigating its implementation,
-not when using a mechanism the project already has.
+Beyond the baseline, load only the file(s) the current task needs — do not read every file for every
+Laravel task. Resolved decisions live in the file that owns them; the map above and this table route to
+them rather than repeating them. Load a template only when introducing, adapting, or investigating its
+implementation, not when using a mechanism the project already has.
+
+Routing applies to reviews too: a review loads the files the reviewed changes would have needed.
 
 | Task | Load |
 |---|---|
@@ -118,7 +126,6 @@ not when using a mechanism the project already has.
 | Writing or changing a model factory or factory state | `rules/factories.md` |
 | Writing a dev-only or demo seeder | `rules/seeders.md` |
 | Adding a mid-chain conditional query clause | `rules/query-conditionals.md` |
-| Declaring a new concrete application class, or writing comments or PHPDoc in application code | `rules/php-conventions.md` |
 | Writing a schema migration column | `rules/migrations.md` |
 
 A test edit that follows its file's existing pattern may need no testing file at all; load the one that
