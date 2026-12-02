@@ -131,8 +131,10 @@ Trigger on requests shaped like:
 
 - `companion-activation.md` — before touching any implementation surface, enumerate available
   implementation, testing, tooling, and stack-companion skills; inspect their trigger descriptions;
-  activate every applicable skill through the consuming agent's skill mechanism; complete and report
-  the activation checkpoint; and do not begin implementation until that checkpoint is complete. Reading
+  activate every applicable skill through the consuming agent's skill mechanism; load the baseline files
+  an activated skill declares for this kind of work, and load task-specific files before the work that
+  needs them; complete and report the activation checkpoint, which lists baseline files only; and do not
+  begin implementation until that checkpoint is complete. Reading
   a not-yet-activated skill's rules file is itself the trigger to activate it through the mechanism
   first. Do not treat the first matching skill or a direct file read as sufficient.
 - `review-gates.md` — the two pre-merge human approvals (**Review implementation**, then

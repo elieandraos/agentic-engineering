@@ -44,11 +44,24 @@ Before writing code, produce a concise activation checkpoint in the working sess
 - candidates considered;
 - candidates activated through the skill mechanism;
 - applicable candidates that were not activated, with the reason;
+- baseline files loaded: the files an activated skill declares for every task of a kind that this
+  issue's work falls under (see "Loading an activated skill's files" below);
 - any unavailable activation metadata or mechanism.
 
 Do not begin implementation until this checkpoint is complete. If an applicable skill cannot be
 activated through the available mechanism, stop and report the limitation rather than silently
 continuing with direct file reads or sibling-code precedent.
+
+### Loading an activated skill's files
+
+Activation makes a skill's guidance available; its own loading instructions decide which of its files
+the work needs. Follow them in two parts:
+
+- **Baseline files.** When an activated skill declares files for every task of a kind, and this issue's
+  work is of that kind, load them before the first implementation write. List them in the checkpoint.
+- **Task-specific files.** Load a file an activated skill routes to for particular work before starting
+  that work, including when a new need emerges mid-implementation. Do not list these in the checkpoint;
+  it records baseline files, not every file consulted.
 
 ## Evidence of activation
 

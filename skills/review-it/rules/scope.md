@@ -112,6 +112,11 @@ Discover project instructions, repository conventions, and — when one is insta
 `implement-it/rules/verification.md` applies to test and lint tooling: from the repository's own
 instructions, configuration, and established usage, never assumed in advance.
 
+When a stack companion applies, follow its own loading instructions for the reviewed surfaces: load the
+files it declares for every task of the reviewed kind, and the files its routing would have required
+for the reviewed changes. Name the companion files actually consulted where the report states the
+available evidence ("Establish available evidence" above).
+
 **When the reviewed change modifies a convention** — project instructions, a rule file, lint or
 test configuration — establish the existing convention from the base. Review the convention change
 itself against the authorized intent. When that convention change is explicitly approved, also
