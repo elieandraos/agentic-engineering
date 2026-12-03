@@ -36,8 +36,8 @@ exact draft being proposed, not a drafting aid.
 1. Inspect the actual saved document — or the exact draft being proposed when none is saved yet —
    the way its intended reader would encounter it, not your own memory of drafting it. Working from
    memory lets gaps silently fill themselves in.
-2. Establish the document's confirmed purpose and audience. Review against that purpose, not
-   against an architecture template.
+2. Establish the document's confirmed purpose, its audience, and what that reader should be able
+   to do after reading. Review against that, not against an architecture template.
 3. Work through the general questions, then only the purpose dimensions the document actually has.
    A question about a concern the subject doesn't have (reuse, runtime, security, costs,
    decisions, limitations) is inapplicable, not failed — skip it rather than forcing an answer.
@@ -60,8 +60,9 @@ exact draft being proposed, not a drafting aid.
   not carried over from another document — a section that exists only because another document had
   one is a finding?
 - **Presentation.** Do diagrams show movement, ownership, topology or relationships rather than
-  decoration? Are tables used for responsibilities, guarantees, states, decisions, configuration,
-  costs or trade-offs rather than as formatting for prose?
+  decoration, at a detail the reader can follow without the source and specific enough to describe
+  this system rather than any application? Are tables used for responsibilities, guarantees,
+  states, decisions, configuration, costs or trade-offs rather than as formatting for prose?
 - **Consistency.**
   - Do counts, labels, and guarantees mean the same thing everywhere they appear — a number in one
     place matching what a table or diagram elsewhere claims?
@@ -71,12 +72,16 @@ exact draft being proposed, not a drafting aid.
   - Does any absolute claim ("every mutation uses X") conflict with an exception documented
     elsewhere, or state an intended convention as a universal fact? The document should
     distinguish convention from current behavior from known exception, and note an exception
-    wherever the convention itself is taught.
+    wherever the convention itself is taught. Check summary lists, principles, captions and table
+    cells against the detailed text: they generalize most easily.
+  - Does a verification claim imply more than its evidence exercised?
 - **Currency.** Does the document describe current reality or an explicitly approved design,
-  rather than narrating history or release notes?
-- **Connected documents.** Is subject ownership clear? Do cross-links, including links to headings
-  within the document, resolve? Do shared claims
-  agree, without unnecessary duplication? Check affected neighboring documents, not only the target.
+  rather than narrating history, release notes or delivery records the reader doesn't need?
+- **Connected documents.** Is each subject explained in the document whose perspective owns it,
+  with others linking to it rather than explaining it again? Is a guarantee kept distinct from the
+  mechanism that enforces it? Do cross-links, including links to headings within the document,
+  resolve? Do shared claims agree, without unnecessary duplication? Check affected neighboring
+  documents, not only the target.
 - **Location.** A new document lives under `docs/` or the location the user or project named. An
   updated document keeps its existing path unless the user authorized relocating it — a path
   outside `docs/` is preserved identity, not a defect.
@@ -169,7 +174,10 @@ make.
 
 - Word choice, sentence rhythm, or comma placement that doesn't change what's understood.
 - A different but equally valid section order or shape, when it serves the purpose equally well.
-- A missing presentation element, unless the reader can't follow the content without it.
+- A missing presentation element or optional pattern, unless the reader can't follow the content
+  without it.
+- A link style, such as a numbered section reference, when the link resolves and the text reads
+  clearly.
 - A purpose dimension or question that doesn't apply to the subject.
 - A stated known gap, unless it contradicts another claim, hides a material consequence, or is
   presented misleadingly.

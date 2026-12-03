@@ -46,9 +46,12 @@ use an element only when it serves the content better than prose.
 - **Numbered lists** suit genuinely sequential steps. Independent operations read better as
   separate bullets, tables or flows.
 - **Diagrams** show movement, ownership, topology or relationships; a static topology diagram is
-  valid on its own. Keep a diagram readable at a glance and accurate to the system. Use Mermaid
-  only where the target renderer supports it; otherwise use a fenced plain-text diagram. Validate
-  syntax and rendering when tooling permits, and report what could not be checked.
+  valid on its own. Choose the detail that carries the point: a diagram the reader can follow only
+  with the source open is too dense, and one that would fit almost any application says nothing
+  about this one. Short labels, meaningful grouping and a caption or surrounding prose keep it
+  readable at a glance. Use Mermaid only where the target renderer supports it; otherwise use a
+  fenced plain-text diagram. When tooling permits, check readability as rendered where the
+  documentation is read, not only syntax; report what could not be checked.
 - **Code blocks** carry exact commands, configuration, or contracts, with a language tag when one
   applies. Explain prerequisites, consequences and verification where material. Keep secrets out.
 - **Blockquotes** can hold a supporting explanation, such as a short "why this design?" note, that
@@ -58,17 +61,26 @@ use an element only when it serves the content better than prose.
   same recurring variant or status everywhere it appears.
 - **Formulas.** A short inline or fenced formula can summarize a composition, cost or lifecycle
   when it reads clearer than prose.
+- **Links.** Link where the reader needs a related explanation, its owner or the implementing
+  source, with link text inside the sentence that says what it leads to. This usually reads more
+  naturally than a numbered section reference in parentheses.
 
 Numbers can appear wherever they communicate best — a summary list, a table, or plain prose.
 
 ## Architecture material
 
-- Establish the concept before showing code. In explanatory architecture material, limit code to
-  genuine extension seams — a contract, an interface, a scope — not full method bodies.
+- Establish the concept before its implementation: what a part is for before how it works, and the
+  problem or guarantee before the safeguard or test that protects it. In explanatory architecture
+  material, limit code to genuine extension seams — a contract, an interface, a scope — not full
+  method bodies.
 - When a real line exists between reusable infrastructure and integration-specific code, make it
   explicit in whatever structure the document already uses — never a mandated section or table.
 - Explain runtime ownership and lifecycle wherever the system has either — don't invent one for a
   capability with no runtime story.
+- Where engineers must locate and change the business rules of a complex domain, a business rule
+  reference can save them rediscovering the system: each rule in domain language, linked to where
+  its meaning is documented; the one place that implements it; and the layers that enforce it. It is an option for
+  that need, not a standard section.
 
 ## References and integrations
 
@@ -86,16 +98,26 @@ Documentation of product behavior records rules already decided; it does not dec
 
 - Define each term once and use it consistently.
 - State each rule with its boundaries — for example, whether a date limit is inclusive.
+- Where a rule's reason is known and not obvious, give it beside the rule; a table pairing each
+  constraint with its reason suits a set of them. Never invent a reason.
 - Cover the states and transitions, the permissions, and the material exceptions the subject
   actually has.
 - Keep examples consistent with the rules they illustrate.
 - Mark a decision that is still open as open, and return it to the user rather than resolving it
   in the document.
 
-## Connected and overview documents
+## Knowledge ownership
 
-Keep overview-level explanations in primary documents and detailed facts in their authoritative
-reference. Link rather than repeat.
+Give each concept one authoritative explanation. Elsewhere, in the same document or another,
+mention it briefly where it matters and link to that explanation. A short reminder that orients the
+reader is reinforcement; explaining the concept again is repetition that drifts.
+
+Decide where knowledge lives by the perspective that owns it, not by the feature or change that
+introduced it. One subject can carry business meaning, an implementation mechanism and an
+operational procedure, each owned by a different document or section. Keep a guarantee distinct
+from the mechanism that enforces it: the guarantee is stated where its meaning is owned, and the
+mechanism's explanation links to it rather than restating it. Which perspectives a project
+separates, and where each lives, is the project's choice.
 
 When introducing a larger system or connected documentation set, establish the big picture first.
 Give each material subject a compact explanation of what it is, why it matters, and how it relates
@@ -103,6 +125,18 @@ to the whole. Link to its detailed document for configuration, mechanics, proced
 reasoning. The overview should be independently useful without becoming a duplicate handbook or a
 directory of links. Use dates or explicit currency notes for volatile facts, estimates and pending
 validation when useful.
+
+## Current knowledge, not delivery history
+
+Describe the system as it works now, or an approved design explicitly as such — the way you would
+document it for the first time today. Don't narrate commits, pull requests, issues, plan entries,
+branches or dated investigation steps; that evidence stays in the delivery records. Reference one
+only when the document's purpose needs it.
+
+This doesn't erase reasoning or evidence. Where they matter to the reader, keep as durable content
+why the design is shaped this way, including a rejected alternative that explains it; what
+verification established and its limits; and accepted risks and known limitations. Omit only what
+serves solely as history.
 
 ## Tone and evidence
 
@@ -115,5 +149,9 @@ Declarative and technical; no marketing language — but declarative isn't the s
   business rule), name the mechanism or evidence behind it — a symbol, a schema element, a config
   key, a protocol, a runtime boundary, whichever is appropriate to the system — not a fixed shape
   like "a class and a method" forced onto every claim.
-- Avoid unsupported certainty: don't state something as universal ("every X does Y") unless
-  you've verified it holds everywhere, and flag known exceptions instead of smoothing over them.
+- State a guarantee at its actual strength: what it covers, where it applies, and its known
+  exceptions. Don't state something as universal ("every X does Y") unless you've verified it holds
+  everywhere. Summary lists, principles, captions and table cells generalize most easily; check
+  them against the exceptions the detailed text records.
+- State what verification evidence established and how far it reaches. Selected runs or tests
+  prove what they exercised, not the whole design.

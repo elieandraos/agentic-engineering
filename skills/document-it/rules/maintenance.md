@@ -109,16 +109,6 @@ Wherever the document records limitations or deferred work, it must describe cur
 No section is required for this, and none should be added to hold a single completed-item note. A
 document with no materially useful limitations doesn't need one.
 
-## Current technical reality, not changelog
-
-Describe the system as it works now, or the approved design explicitly as such — write it the way
-you'd write it if documenting the system for the first time today. Don't narrate commits, pull
-requests, or before/after implementation history.
-
-This doesn't erase rationale. When a past decision or a rejected alternative materially explains
-why the current design is shaped the way it is, preserve that reasoning as durable technical
-content, not chronology. Omit only the parts that serve solely as release history.
-
 ## Sequence
 
 1. Locate the target and gather current evidence — reuse what's sufficient and current; route
@@ -130,7 +120,8 @@ content, not chronology. Omit only the parts that serve solely as release histor
 5. Update only the affected claim graph, preserving unaffected narrative and the document's
    identity.
 6. Remove stale deferred-work claims and update whatever they affected.
-7. Reread the edit as current technical documentation, not release notes.
+7. Reread the edit as current knowledge, not release notes or before/after history
+   (`rules/doc-style.md`'s "Current knowledge, not delivery history").
 8. Save the document at its existing path.
 9. Run `rules/review.md` against the whole updated document, with emphasis on the changed claims
    and whatever depends on them, and confirm the changes don't contradict untouched material. Correct
