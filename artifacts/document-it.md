@@ -65,8 +65,12 @@ template or mandatory sections, and a document may combine several.
 [`rules/doc-style.md`](../skills/document-it/rules/doc-style.md) holds the writing guidance as
 judgment, not layout: each Markdown element — summary facts, tables, numbered steps, diagrams, code
 blocks, blockquotes, emphasis — is described by what it communicates and when it earns its place.
-Diagrams are checked for rendering where the target renderer is known, because Mermaid that a
-renderer cannot display fails silently for the reader.
+Diagrams are judged by whether they carry the right detail — neither readable only with the
+source open nor generic enough to fit any application — and are checked as rendered where the
+target renderer is known, because Mermaid that a renderer cannot display fails silently for the
+reader. Guarantees are stated at their actual strength, with where they apply and their known
+exceptions, because summary lines, principles and captions generalize most easily. A business rule reference, rule-and-reason tables and contextual links are
+optional patterns for specific needs, never standard sections.
 
 Interface, API, and integration detail is in scope when the reader needs it. The boundary is
 duplication, not subject: an exhaustive specification that is authoritative and discoverable
@@ -83,8 +87,13 @@ repository's `docs/` directory unless the user or project names another location
 document keeps its path, including one outside `docs/`, and unaffected metadata. Relocation
 requires explicit authorization.
 
-Connected documentation assigns each subject an authoritative home: overviews stay
-self-contained at their level and link to detailed references instead of repeating them.
+Each concept has one authoritative explanation, placed by the perspective that owns the knowledge
+— business meaning, mechanism, operation — rather than by the feature that introduced it; a
+guarantee and its enforcing mechanism are documented from different perspectives and linked.
+Overviews stay self-contained at their level and link to detailed references instead of
+repeating them. Which perspectives a project separates is the project's choice. Documents describe
+current knowledge, not delivery history: `doc-style.md` owns that for both new documents and
+updates, so it shapes a first draft rather than reaching it only through review.
 
 ## 4. Maintenance model
 
@@ -104,8 +113,8 @@ maintenance triage and is distinct from `lab-it`'s four-category claim model for
 Maintenance fails in two opposite directions: leaving stale documentation in place for continuity,
 and rewriting beyond what the verified change requires. Continuity preserves every unaffected
 claim and presentation choice without freezing a center of gravity, ownership, or reasoning that
-verified reality has moved. The document describes current reality and explicitly approved design,
-never a changelog; durable rationale survives, release history does not.
+verified reality has moved. An updated document still describes current knowledge, not a
+changelog (§3).
 
 ## 5. Review model
 
@@ -168,6 +177,10 @@ delivery sequencing; or Git workflow.
   unverified.
 - Maintenance across connected documents and the conditional reuse of an existing recap approval
   have been checked by source walkthrough against the rule files, not by a live invocation.
+- Knowledge ownership by perspective, guarantee strength, diagram detail, and the move of
+  current-knowledge guidance into `doc-style.md` rest on one consuming project's accepted documents
+  and their draft history. They were checked by a source walkthrough against those drafts, not by a
+  live authoring or review session.
 - The two-directional `lab-it` handoff depends on both skills agreeing on the same routing
   language and the same investigation-discipline contract. That agreement holds because both sides
   read from the same owning files — it is not independently enforced at runtime by either skill.

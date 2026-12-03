@@ -14,9 +14,21 @@ Explore repeatable testing using [`test-contracts.md`](docs/research/test-contra
 
 - **Deterministic checks:** validate skill metadata and test shipped code, templates, and Git recipes against concrete expected outputs and state-preservation assertions.
 - **Agent behavior evaluations:** exercise skill selection, review accuracy, scope boundaries, and approval handling in controlled project fixtures. Inspect actual actions and results, and repeat runs to assess consistency.
-- **Framework choice:** assess [Promptfoo](https://www.promptfoo.dev/docs/guides/test-agent-skills/) as an initial candidate. [Anthropic's Skill Creator](https://claude.com/plugins/skill-creator) and the experimental [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) are alternatives to consider.
+- **Framework choice:** an initial [Promptfoo](https://www.promptfoo.dev/docs/guides/test-agent-skills/) feasibility spike on `review-it` was reported successful; its record is not yet in this repository. [Anthropic's Skill Creator](https://claude.com/plugins/skill-creator) and the experimental [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) remain alternatives to consider.
 
-The initial cases, framework, and any later CI integration remain future decisions. Use a small pilot to judge usefulness, execution cost, and maintenance effort before expanding coverage.
+The direction the spike established: isolated temporary Git fixtures; real installed skills from a pinned repository version; Claude Agent SDK sessions; assertions against skill contracts, findings, tool usage and repository state; explicit trust boundaries and mutation restrictions; cost and execution measurements; and repeatable fixture setup and cleanup. Expansion beyond `review-it` — individual skill contracts, discovery and activation, routing, and cross-skill workflows — is its own initiative, not part of a guidance-refinement release. CI integration remains a future decision.
+
+## Skill discovery, activation and routing
+
+A dedicated investigation, separate from guidance refinements, into whether an agent:
+
+- **discovers** that a relevant skill exists;
+- **activates** it, loading it at the right time;
+- **complies** with the loaded instructions;
+- **routes** responsibility to the appropriate skill;
+- reaches a correct engineering outcome.
+
+The aim is to tell guidance deficiencies apart from discovery, activation and execution deficiencies. Earlier practical evidence showed that explicit routing to `review-it` improved its activation, and v2.6.2 addressed companion activation before PHP work. Scope and method remain to be decided.
 
 ## Consumer-side Agent
 
@@ -48,4 +60,5 @@ These are possibilities, not commitments or a prescribed order:
 
 ## Deferred questions
 
+- Whether project maintenance needs its own capability: project rules and instructions, installed skills and their versions, dependency maintenance, obsolete workarounds and configuration, documentation currency, and memory and retained-context reconciliation. A `maintain-it` skill, distinct from `steward-it`, has been discussed but not approved. Gather evidence from practical maintenance sessions and establish whether existing skills can own these responsibilities before considering an eleventh skill.
 - Revisit durable storage for canonical issue definitions if real interrupted-work recovery shows the current GitHub-query approach is insufficient.

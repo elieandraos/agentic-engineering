@@ -16,6 +16,10 @@ safely; for a product-behavior document, the rules and states the reader must ap
 documentation, identify which document owns each subject and which existing documents already
 reference it.
 
+State what the intended reader should be able to do after reading. For a subsystem guide, that
+might be returning months later and resuming work without rediscovering its architecture or
+reasoning. This, not a fixed checklist, is what the review pass checks the document against.
+
 ## 2. Recap, and confirm when confirmation is still needed
 
 Write the recap directly as chat output, not as a file. Keep it bullet-driven and honest about
