@@ -65,6 +65,24 @@ the records required to arrange the behavior or support an assertion"):
 > incomplete coverage: a test specifically proving field mapping may intentionally provide the complete
 > relevant payload.
 
+## Scenario preconditions are explicit
+
+Set every attribute that decides the behavior under test; leave factory randomness to incidental
+data. A factory default is a valid precondition only while nothing the test does invalidates it.
+Time is the common case. Boost's `isolation.md` freezes or moves time for date-dependent tests, but
+Faker resolves relative bounds such as `'-1 year'` against the real clock, not the time `travelTo()`
+or `freezeTime()` sets. A factory default such as "active today" can therefore describe another
+state on the travelled-to date, and the test fails only on some days. A test that controls time
+sets the dates its scenario depends on relative to that time.
+
+## An unchanged record proves nothing by itself
+
+An assertion that the operation left a record alone, such as another tenant's row, a deleted record
+or an excluded state, proves the guard only when that record otherwise qualifies for the change.
+Arrange it so that, without the guard, the operation would change it; otherwise the test passes
+whether or not the guard works. For the same reason, an update test submits a value that differs
+from the record's current one.
+
 ## Shared request/action payload builders
 
 In this stack an Action receives the same validated array its Form Request produces (see
@@ -72,8 +90,7 @@ In this stack an Action receives the same validated array its Form Request produ
 When that repetition is real, a plain test helper may return a valid baseline array with per-test
 overrides. It builds input arrays, not models — persisted state stays with model factories — and the
 attribute-level rule above still applies: every value a test asserts on is passed as an explicit
-override, never read back from the builder's default. In an update test, submit a value that differs
-from the record's current value, or the test can pass without proving the update.
+override, never read back from the builder's default.
 
 ## Assertions over rendered output
 
