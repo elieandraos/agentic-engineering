@@ -53,7 +53,9 @@ Trace the code paths the change introduces or modifies against their real inputs
 paths the tests exercise. For each new or changed branch, ask what input, state, or ordering takes
 the other path, and confirm the change handles it. Check edge cases the scope implies even when
 untested: empty, null, or zero values; boundary values; repeated or concurrent invocation; partial
-failure mid-operation; a reachable but unexpected ordering of surrounding calls.
+failure mid-operation; a reachable but unexpected ordering of surrounding calls. For a user-facing
+interaction, assess its complete lifecycle — including failure, cancellation and the requests that
+follow — for coherent state, an understandable outcome and appropriate recovery.
 
 Include the performance consequence of a changed path when evidence shows one: added queries or
 query cost, unbounded work, or a measured slowdown. Never report a speculative performance concern.

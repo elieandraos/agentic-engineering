@@ -134,7 +134,9 @@ expansion — each skip-if-inapplicable, not skip-by-default: a category is skip
 reviewed change genuinely doesn't touch what it checks, and that is stated, not left silently absent.
 A finding must materially affect one of those concerns; a stylistic preference the project's own
 conventions don't already support is not a finding, and neither is a speculative concern with no
-traced code path or reproducible evidence behind it.
+traced code path or reproducible evidence behind it. Correctness and edge cases include a user-facing
+interaction's complete lifecycle — failure, cancellation and the requests that follow — for coherent
+state, an understandable outcome and appropriate recovery.
 
 Maintainability and test adequacy use concrete consequences rather than superficial signals.
 An abstraction is unnecessary only when its continued existence has a demonstrated cost; removing
