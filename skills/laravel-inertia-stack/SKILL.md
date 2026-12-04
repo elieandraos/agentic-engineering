@@ -122,7 +122,7 @@ Routing applies to reviews too: a review loads the files the reviewed changes wo
 | Exposing model records as select or filter options, or restoring a preselection from the query string | `rules/form-options.md` |
 | Building an Inertia form, adapting custom controls to `<Form>` serialization, or setting a reusable control's range/option bounds | `rules/inertia-forms.md` |
 | Validating before submit with Precognition | `rules/precognition.md` |
-| Changing exception rendering or JSON-versus-Inertia error negotiation, handling `useHttp` failures, or asserting an error response | `rules/error-responses.md` |
+| Changing exception rendering or JSON-versus-Inertia error negotiation, handling `useHttp` failures, or asserting an error response's format or rendering (JSON versus redirect, an error page) | `rules/error-responses.md` |
 | Tenant isolation through a global Eloquent scope, including `exists`/`unique` rules on tenant tables | `rules/global-scope-tenancy.md` |
 | Writing or changing a model factory or factory state | `rules/factories.md` |
 | Writing a dev-only or demo seeder | `rules/seeders.md` |
