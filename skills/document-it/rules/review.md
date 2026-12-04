@@ -20,6 +20,9 @@ exact draft being proposed, not a drafting aid.
 
 - The question is whether the document serves its intended purpose and reader accurately and
   usefully, not whether it matches a preferred writing style.
+- Completeness is relative to the document's purpose and depth: missing implementation detail is a
+  finding only when that purpose needs it, and an overview is not incomplete for leaving mechanisms
+  to the guides it links.
 - A finding is material when it affects whether the intended reader can correctly understand,
   operate, extend, look up or decide what the document is for — how a system is shaped and owned,
   whether a procedure can be run safely, whether a rule can be applied without guessing. If a

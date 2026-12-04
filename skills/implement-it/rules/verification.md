@@ -134,6 +134,13 @@ Gate 1 requires:
   result if run, or the wave's recorded explicit skip (see "Concurrent workers in a parallel wave"
   above).
 
+When user-facing behavior warrants runtime evidence beyond what the available automated checks
+provide, offer a proportionate runtime check of the affected paths — through a browser or whatever
+tooling the environment has — and say which paths remain unobserved. It is the human's optional
+choice; it complements automated tests, never replaces them, and proves only what it exercised. A
+runtime or browser check that approved scope requires, such as one named in the issue's Tests, is part
+of the issue's required verification, not this optional offer.
+
 A full-suite result is evidence of regression coverage, not authorization. Gate 1 remains the human's
 approval of the implementation report.
 

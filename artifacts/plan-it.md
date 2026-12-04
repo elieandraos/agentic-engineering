@@ -328,7 +328,7 @@ Five review surfaces each validate a different artifact, and none substitutes fo
 
 | Surface | Validates | Runs |
 |---|---|---|
-| Semantic issue/dependency review | Whether an issue and its dependencies are *right* — coherent outcome, complete Context, preserved decisions, no hidden material gap, proportional Acceptance Criteria/Tests, closure-boundary-feasible completion requirements, real dependency edges | After drafting, and after every revision |
+| Semantic issue/dependency review | Whether an issue and its dependencies are *right* — coherent outcome, complete Context, preserved decisions, no hidden material gap, proportional Acceptance Criteria/Tests, closure-boundary-feasible completion requirements, assumptions verified, with material ones resolved before finalizing, criteria consistent with exclusions, real dependency edges | After drafting, and after every revision |
 | Canonical structural integrity | The canonical definitions themselves — unique identifiers/titles, exactly one body per issue, no misplaced content, acyclic and dependency-safe order, whole-set member coverage when scope is an exhaustive set | After drafting, and after every revision |
 | Issue-body content integrity | One freshly rendered body — reference-category discipline, no planning leakage, self-contained Context, literal Task checkboxes, per-issue member-subset accuracy | Before content review, and again immediately before any create/edit mutation |
 | Rendered-manifest integrity | The compact manifest as a one-way render — row count, identifiers, titles, order, and metadata all matching canonical state | Immediately before the final approval presentation |

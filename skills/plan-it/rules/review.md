@@ -60,6 +60,10 @@ Validate that:
 - Context makes the problem, intended outcome, constraints, boundaries, exclusions, and meaningful
   dependencies clear;
 - approved product/architecture decisions are preserved;
+- Context states as current fact only verified behavior. An assumption the outcome depends on — such
+  as framework or library behavior, checked against the installed version — that could materially
+  change the requirement or scope is resolved through investigation before the issue is finalized;
+  only an immaterial one may remain as an assumption for implementation to confirm;
 - no material unresolved decision needed for developer-ready scope is hidden inside the issue;
 - Tasks describe delivery work rather than merely locations;
 - Acceptance Criteria, when present, express guarantees and observable outcomes rather than
@@ -73,6 +77,7 @@ Validate that:
   expected closure boundary under the consuming delivery workflow — not stated as a per-issue gate
   when it can only be proven at a later milestone/PR boundary (`rules/issue-conventions.md` §11);
 - non-goals are explicit where accidental scope growth is plausible;
+- no Acceptance Criterion or Test requires what the issue's exclusions rule out;
 - technical references identify real seams without turning the issue into a code blueprint.
 
 Apply proportionally. A small coherent change needs less supporting text than a cross-cutting or

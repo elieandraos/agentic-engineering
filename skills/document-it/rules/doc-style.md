@@ -9,6 +9,11 @@ execution; for references and integrations, prioritize understanding or lookup; 
 prioritize assumptions, totals and trade-offs; for product behavior, prioritize precise rules.
 These are examples, not prescribed document types.
 
+Explain the project's own system — its design, decisions and guarantees — not the framework,
+libraries or coding conventions it builds on. Explain framework behavior only as far as the reader
+needs it to understand the project's architecture and guarantees, and link to its authoritative
+documentation for the rest.
+
 ## Structure follows the subject
 
 A document's sections follow what the subject's information actually looks like, not a copied
@@ -35,7 +40,9 @@ Compact illustrations, not a checklist:
 ## Markdown presentation
 
 Use plain, portable Markdown, and choose each element for what it communicates. None is required;
-use an element only when it serves the content better than prose.
+use an element only when it serves the content better than prose. Compactness means less effort for
+the reader, not fewer lines: a table can establish distinctions, prose explain the reasoning, and
+bullets set out distinct behaviors — a flexible principle, not a structure.
 
 - **Summary facts.** A short list near the top can ground the reader in a few concrete facts or
   guarantees — a size limit, a retry count, a schedule. Pick facts that reveal scale or
@@ -72,7 +79,8 @@ Numbers can appear wherever they communicate best — a summary list, a table, o
 - Establish the concept before its implementation: what a part is for before how it works, and the
   problem or guarantee before the safeguard or test that protects it. In explanatory architecture
   material, limit code to genuine extension seams — a contract, an interface, a scope — not full
-  method bodies.
+  method bodies. Orient the reader through behavior they recognize — what a user or caller
+  experiences, with a concrete example — before the technical terms that explain it.
 - When a real line exists between reusable infrastructure and integration-specific code, make it
   explicit in whatever structure the document already uses — never a mandated section or table.
 - Explain runtime ownership and lifecycle wherever the system has either — don't invent one for a

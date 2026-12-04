@@ -231,6 +231,11 @@ methodology requirements; when a project exposes a canonical full-suite command,
 preferred over a reconstructed runner invocation. The suite's current cost informs the run/skip
 recommendation but never replaces the human's choice.
 
+When user-facing behavior warrants runtime evidence beyond the automated checks, Gate 1 offers a
+proportionate, tooling-independent runtime check of the affected paths and names what stays
+unobserved. It is an optional human choice, not a gate, and proves only what it exercised; a runtime
+check that approved scope requires stays part of the issue's required verification.
+
 Isolation verification remains a deliberate escalation only when an intermediate committed state
 itself needs proof.
 
