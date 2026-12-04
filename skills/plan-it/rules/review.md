@@ -60,9 +60,10 @@ Validate that:
 - Context makes the problem, intended outcome, constraints, boundaries, exclusions, and meaningful
   dependencies clear;
 - approved product/architecture decisions are preserved;
-- Context states as current fact only verified behavior; a premise about framework or library
-  behavior that the outcome depends on is verified against the installed version, or stated as an
-  assumption for implementation to confirm;
+- Context states as current fact only verified behavior. An assumption the outcome depends on — such
+  as framework or library behavior, checked against the installed version — that could materially
+  change the requirement or scope is resolved through investigation before the issue is finalized;
+  only an immaterial one may remain as an assumption for implementation to confirm;
 - no material unresolved decision needed for developer-ready scope is hidden inside the issue;
 - Tasks describe delivery work rather than merely locations;
 - Acceptance Criteria, when present, express guarantees and observable outcomes rather than
