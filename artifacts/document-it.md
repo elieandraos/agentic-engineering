@@ -70,7 +70,11 @@ source open nor generic enough to fit any application — and are checked as ren
 target renderer is known, because Mermaid that a renderer cannot display fails silently for the
 reader. Guarantees are stated at their actual strength, with where they apply and their known
 exceptions, because summary lines, principles and captions generalize most easily. A business rule reference, rule-and-reason tables and contextual links are
-optional patterns for specific needs, never standard sections.
+optional patterns for specific needs, never standard sections. A document explains the project's
+own system rather than the framework beneath it; when the project has accepted documents, one of
+comparable purpose and depth sets the reference for tone and hierarchy, not a structure to copy, and
+review judges completeness against the document's purpose rather than its amount of implementation
+detail.
 
 Interface, API, and integration detail is in scope when the reader needs it. The boundary is
 duplication, not subject: an exhaustive specification that is authoritative and discoverable

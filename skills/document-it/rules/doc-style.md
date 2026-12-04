@@ -9,6 +9,11 @@ execution; for references and integrations, prioritize understanding or lookup; 
 prioritize assumptions, totals and trade-offs; for product behavior, prioritize precise rules.
 These are examples, not prescribed document types.
 
+Explain the project's own system — its design, decisions and guarantees — not the framework,
+libraries or coding conventions it builds on. Explain framework behavior only as far as the reader
+needs it to understand the project's architecture and guarantees, and link to its authoritative
+documentation for the rest.
+
 ## Structure follows the subject
 
 A document's sections follow what the subject's information actually looks like, not a copied

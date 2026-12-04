@@ -14,7 +14,8 @@ Identify the central idea or the reader task the document serves. For architectu
 architectural center of gravity; for an operational document, the task the reader must carry out
 safely; for a product-behavior document, the rules and states the reader must apply. For connected
 documentation, identify which document owns each subject and which existing documents already
-reference it.
+reference it. When the project has accepted documents, use one of comparable purpose and depth as
+the reference for tone, information hierarchy and presentation — not as a structure to copy.
 
 State what the intended reader should be able to do after reading. For a subsystem guide, that
 might be returning months later and resuming work without rediscovering its architecture or
