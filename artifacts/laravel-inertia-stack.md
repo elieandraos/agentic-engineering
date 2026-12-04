@@ -87,6 +87,7 @@ which file to load), and task routing for concerns that are not a single layer.
 | Filter/sorter wiring | `blueprints/filters-and-sorting.md` |
 | `<Form>`, serializable controls, client-side bounds | `rules/inertia-forms.md` |
 | Precognition lifecycle and tests | `rules/precognition.md` |
+| JSON-versus-Inertia error negotiation and rendering, `useHttp` failure callbacks, origin-aware CSRF, recovery redirects, error-response assertions | `rules/error-responses.md` |
 | Backend-to-Inertia page existence | `rules/inertia-pages.md` |
 | Global-scope tenancy leak paths and tenant context | `rules/global-scope-tenancy.md` |
 | Factory realism and traps / seeder structure and demo scenarios | `rules/factories.md` / `rules/seeders.md` |
@@ -152,6 +153,7 @@ methodology's ladder (Observed, Inferred, Repeated, Validated, Portable).
 | Engineering judgment; trivial logic near its consumer; explicit calculation inputs | Design iteration, manual architecture review, and implemented refactors in one project | Repeated in one project; independent skill-driven behavior unvalidated |
 | Proportionate safeguards; explicit tenant boundaries outside HTTP; model vs. Support placement | Design review in one project; the simplified designs are not yet implementation-verified | Inferred |
 | Refinements to Action and validation behavior, test design and ownership, factories and seeders, resources, Support responsibilities, and comments | Implementation, regression tests, and independently reviewed changes in one project | Observed in one project |
+| `error-responses.md` | Content cross-checked against framework and `@inertiajs/vue3` source at one project's installed versions (Laravel 13, Inertia v3.11), plus that project's browser checks; defaults from one independently reviewed exception-handling milestone | Framework facts Observed and version-specific; defaults Observed in one project |
 | v2.6.0 knowledge structure and routing | Content cross-checked; every v2.5.3 section mapped to a new owner | Inferred until stewarded sessions measure the same loading counts as the baseline |
 
 Engineering judgment and the portable parts of the testing guidance (consolidating tests by behavior,
