@@ -63,13 +63,16 @@ boundaries and exceptions precisely. These are examples, not modes: no purpose h
 template or mandatory sections, and a document may combine several.
 
 [`rules/doc-style.md`](../skills/document-it/rules/doc-style.md) holds the writing guidance as
-judgment, not layout: each Markdown element — summary facts, tables, numbered steps, diagrams, code
-blocks, blockquotes, emphasis — is described by what it communicates and when it earns its place.
-Diagrams are judged by whether they carry the right detail — neither readable only with the
+judgment, not layout: each Markdown element — summary facts, tables, numbered steps, diagrams and
+images, code blocks, blockquotes, emphasis — is described by what it communicates and when it earns
+its place. A visual, Mermaid or image alike, earns it by carrying what the surrounding text can't,
+never by restating it, and none is required. Diagrams are judged by whether they carry the right detail — neither readable only with the
 source open nor generic enough to fit any application — and are checked as rendered where the
 target renderer is known, because Mermaid that a renderer cannot display fails silently for the
 reader. Guarantees are stated at their actual strength, with where they apply and their known
-exceptions, because summary lines, principles and captions generalize most easily. A business rule reference, rule-and-reason tables and contextual links are
+exceptions, because summary lines, principles and captions generalize most easily; a concrete
+implementation that illustrates guidance is presented as one answer to a stated principle and its
+conditions, so its specific form isn't copied as the rule. A business rule reference, rule-and-reason tables and contextual links are
 optional patterns for specific needs, never standard sections. A document explains the project's
 own system rather than the framework beneath it; when the project has accepted documents, one of
 comparable purpose and depth sets the reference for tone and hierarchy, not a structure to copy, and
@@ -97,7 +100,11 @@ guarantee and its enforcing mechanism are documented from different perspectives
 Overviews stay self-contained at their level and link to detailed references instead of
 repeating them. Which perspectives a project separates is the project's choice. Documents describe
 current knowledge, not delivery history: `doc-style.md` owns that for both new documents and
-updates, so it shapes a first draft rather than reaching it only through review.
+updates, so it shapes a first draft rather than reaching it only through review. The same reader
+test governs delivery circumstances and verification evidence: implementation status, limitations,
+accepted risks and verification boundaries stay wherever they affect what the reader can rely on —
+whether or not a delivery record also tracks them — while adoption progress and evidence that served
+only the writer stay out.
 
 ## 4. Maintenance model
 
@@ -132,7 +139,7 @@ edits. It runs in two contexts with one checklist:
 
 Materiality is judged against the document's purpose and reader: a finding matters when it affects
 whether the reader can correctly understand, operate, extend, look up or decide. General questions
-— accuracy, status honesty, structure, presentation, consistency, currency, connected documents,
+— accuracy, coverage of what the reader needs rather than only the claims present, status honesty, structure, presentation, consistency, currency, connected documents,
 location — apply to every document. Purpose dimensions apply only where the document has that
 purpose: architecture (center of gravity, ownership and enforcement, shared versus specific,
 runtime versus lifecycle, concept before code, durable "why"), operations, references and
@@ -185,6 +192,11 @@ delivery sequencing; or Git workflow.
   current-knowledge guidance into `doc-style.md` rest on one consuming project's accepted documents
   and their draft history. They were checked by a source walkthrough against those drafts, not by a
   live authoring or review session.
+- Reader relevance for delivery circumstances and verification evidence, visuals beyond diagrams,
+  principles over their illustrating implementations, and the coverage question rest on one
+  consuming project's reviewed design documentation and its revision history, checked against that
+  project's engineering, business and infrastructure documents for non-regression by reading, not by
+  a live session.
 - The two-directional `lab-it` handoff depends on both skills agreeing on the same routing
   language and the same investigation-discipline contract. That agreement holds because both sides
   read from the same owning files — it is not independently enforced at runtime by either skill.

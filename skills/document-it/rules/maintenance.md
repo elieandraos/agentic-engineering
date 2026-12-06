@@ -92,8 +92,8 @@ Not every implementation change requires a document edit — but treat the docum
 only when both hold:
 
 - the technical understanding or procedure the document communicates remains accurate;
-- every concrete evidence reference, path, symbol, configuration key, count, or other durable fact
-  the document prints remains valid.
+- every concrete evidence reference, path, symbol, configuration key, count, illustration, or other
+  durable fact the document prints or shows remains valid.
 
 A refactor with no architectural effect can still invalidate a printed reference. When it does, the
 document needs an edit even though the underlying design itself didn't move.
