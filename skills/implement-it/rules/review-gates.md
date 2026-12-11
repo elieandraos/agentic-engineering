@@ -2,27 +2,24 @@
 
 ## Principle
 
-> Two human approvals gate everything before a merge — not one — and a genuine unresolved decision
-> found along the way gets an explicit human stop, never a silent guess.
+> Implementation approval is mandatory; separate review of the semantic commit plan is optional
+> when the human explicitly delegates commit planning and authorizes delivery. A genuine unresolved
+> decision always gets an explicit human stop.
 
 ```
-implement + verify → Review implementation → derive commit plan → Commit plan → build commits
+implement + verify → Review implementation → derive commit plan
+  → delegated: build and verify commits → authorized push
+  → requested review: Commit plan → build and verify commits → authorized push
 ```
 
-**Review implementation** and **Commit plan** are the human-facing names of the two pre-merge
-approvals. `Gate 1` and `Gate 2` remain internal lifecycle identifiers when precise rule references
-need them. The two approvals are never collapsed, and approval at Review implementation does not
-imply approval at Commit plan. No commit is created before Commit plan is approved.
+**Review implementation** (Gate 1) is mandatory. **Commit plan** (Gate 2) is a separate approval
+only when requested or when an unresolved commit decision requires it. Commit planning itself is
+always required. A clean review, silence, or plain implementation approval never authorizes
+commits or push.
 
-The post-merge release workflow has its own separate approval boundary
-(`ship-it/rules/release.md`), over the proposed version, tag target, title, and body. That boundary
-is not part of either approval below — a merged PR does not satisfy it.
-
-`rules/push-readiness.md`'s push-authorization request — asking whether to push already-approved
-commits to the correct remote branch, before `rules/issue-closure.md` asks whether to close the
-issue — is a similar separate boundary, not a third review gate. It approves nothing about the
-implementation or the commit structure; Review implementation and Commit plan remain the only two
-approvals of either.
+Push authorization remains explicit (`rules/push-readiness.md`); it may be granted at Gate 1 by
+selecting Commit and push for the reviewed content. Issue closure and post-merge release approval
+(`rules/issue-closure.md`, `ship-it/rules/release.md`) remain separate.
 
 ## Review implementation — first approval (Gate 1)
 
@@ -60,13 +57,20 @@ Report concisely:
 - verification results;
 - `review-it`'s result: clean, or each finding and how it was resolved and re-verified.
 
-The final line should state the exact decision requested and, when the next step is already authorized
-by the current state, name what approval unlocks. For example:
+End the report with two single-select options, using the consuming agent's question/selection
+mechanism when available (otherwise present the same two choices in text):
 
-> **Review implementation:** approve to proceed to Commit plan.
+1. **Approve implementation, commit and push (Recommended)** — explicitly delegates the semantic
+   commit plan and authorizes creating, verifying and pushing the commits for this reviewed scope
+   to the already-selected branch, without a separate plan presentation or push question.
+2. **Approve implementation, review commit plan first** — authorizes deriving and presenting the
+   plan, but not creating commits or pushing.
 
-Then wait for explicit human approval. Approval here authorizes moving on to commit planning — nothing
-more. Do not begin deriving commit structure before it.
+Wait for an explicit selection or equivalent unambiguous instruction. Plain approval of the
+implementation alone does not select either path; clarify the delivery choice before committing.
+Do not derive the commit structure before implementation approval. Neither option authorizes
+issue closure, further issues, or milestone delivery. If an unresolved decision emerges after
+selection, stop under "When to stop and ask"; delegation does not resolve it.
 
 If implementation surfaces a genuine unresolved decision before reaching this point, stop and ask
 then, per "When to stop and ask," below, rather than silently choosing an answer and presenting the
@@ -115,15 +119,16 @@ not, by itself, the Review implementation approval — it is the same kind of pa
 ask" already describes, and the approval still requires its own explicit human decision of the
 complete report afterward.
 
-## Commit plan — second approval (Gate 2)
+## Commit plan — mandatory planning, optional review (Gate 2)
 
 Only after Review implementation is approved:
 
 1. Inspect the completed diff (`rules/commit-boundaries.md`).
 2. Derive the semantic commit plan.
-3. Present the plan before creating any commit.
+3. Record the plan internally before creating any commit. Present it when the human chose review
+   first, or when an unresolved commit decision warrants a stop.
 
-The plan must communicate:
+The plan must establish:
 
 - the proposed grouping — which files, in which commit;
 - the commit order, and why — structural dependency order always, plus whether any commit could
@@ -135,7 +140,10 @@ The plan must communicate:
   represents;
 - the `Refs #N` reference line for any commit implementing the tracked issue (`rules/commit-boundaries.md`).
 
-Get explicit human approval of the complete plan before writing a single commit.
+On the review-first path, get explicit human approval of the complete plan before writing a single
+commit. On the delegated path, the explicit Gate 1 selection authorizes construction of the
+internally derived plan, provided no unresolved decision or material change intervenes. Keep the
+plan and verification evidence available for the delivery report.
 
 The final line should state the exact decision requested. For example:
 
@@ -153,12 +161,12 @@ Partial feedback on part of a plan is not approval of the rest of it.
 > An approval is scoped to what it actually reviewed. Work, scope, or the proposed action moving on
 after that approval doesn't automatically carry the approval forward with it.
 
-Before Commit plan, and again before requesting push authorization (`rules/push-readiness.md`), check
+Before deriving or executing the Commit plan, and again before push (`rules/push-readiness.md`), check
 that the current work, its scope, and the action about to be proposed still match what the relevant
 approval actually covered:
 
 - **A material change requires the affected review and approval to be renewed.** A scope change
-  since Review implementation, a diff that no longer matches what Commit plan approved, or an issue
+  since Review implementation, a diff that no longer matches the approved implementation or authorized commit plan, or an issue
   body edited since its own approval each invalidate the approval that covered the prior state —
   re-review and re-approve the affected surface before relying on it again. This is the same principle
   `review-it/rules/verification.md`'s staleness rule already applies to a `review-it` pass; where the
@@ -166,14 +174,14 @@ approval actually covered:
   staleness contract for requesting the scoped re-review rather than duplicating it here.
 - **Preserve an approval that demonstrably remains applicable.** This check exists to catch a real
   divergence, not to manufacture one. Ordinary staging and assembling of unchanged, already-approved
-  content into its already-approved commits must not automatically invalidate Review implementation
+  content into its authorized commits must not automatically invalidate Review implementation
   merely because `HEAD` moved or the remaining working-tree diff changed shape while commits were
   being built — that's the expected, unavoidable effect of committing, not evidence the approved
   content changed. Confirm the actual content is unchanged before treating an approval as still valid,
   and confirm it again before treating it as stale.
 - **Remote commit reachability proves presence, not verification or authorization.** Finding a
   commit already on the remote branch (`rules/push-readiness.md`'s step 2) shows only that it's
-  there — it is not evidence that Review implementation, Commit plan, or push authorization actually
+  there — it is not evidence that Review implementation, commit authorization, or push authorization actually
   happened for it. Resuming interrupted work from remote state still requires confirming those
   approvals independently, the same way any other resumed state does.
 
@@ -220,15 +228,16 @@ neither is clearly better. Both call for a stop built the way above, not a silen
 - End each human approval report with the exact decision requested and, when the workflow already makes
   the next action deterministic, the action that approval will unlock.
 - Derive the Commit plan only after Review implementation is approved.
-- Show the complete Commit plan before creating any commit, and get explicit approval of it.
-- Check, before Commit plan and before requesting push authorization, that the current work, scope, and
+- Offer both delivery choices at Review implementation; derive the complete plan internally on
+  either path, and present it for explicit approval on the review-first path.
+- Check, before Commit plan and before push, that the current work, scope, and
   proposed action still match what was actually approved — renewing the affected approval on a material
   change, and preserving one that demonstrably still applies.
 - Investigate a genuine unknown and offer a recommendation before asking the human to decide.
 
 **Don't**
-- Collapse Review implementation and Commit plan into one approval.
-- Treat implementation approval as Commit plan approval.
+- Infer commit or push authorization from plain implementation approval.
+- Treat delegated planning as permission to silently settle an unresolved decision.
 - Invalidate Review implementation merely because `HEAD` or the remaining diff changed while assembling
   unchanged, already-approved content into its already-approved commits.
 - Treat a commit's mere presence on the remote branch as evidence it was ever reviewed or authorized.
@@ -238,6 +247,6 @@ neither is clearly better. Both call for a stop built the way above, not a silen
 - Treat asking the human about a `review-it` finding or limitation as Review implementation approval.
 - Treat a clean `review-it` result as authorization by itself — it is evidence Review implementation's
   report cites, not a substitute for the human's approval.
-- Create a commit before Commit plan is approved.
+- Create a commit without an internally derived plan and explicit commit authorization.
 - Silently resolve a missing product or architecture decision.
 - Ask the human to choose among unexplored options when evidence could narrow the decision first.
