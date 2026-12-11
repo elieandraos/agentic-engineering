@@ -145,12 +145,14 @@ commit. On the delegated path, the explicit Gate 1 selection authorizes construc
 internally derived plan, provided no unresolved decision or material change intervenes. Keep the
 plan and verification evidence available for the delivery report.
 
-The final line should state the exact decision requested. For example:
+When presenting the plan for approval, the final line should state the exact decision requested.
+For example:
 
 > **Commit plan:** approve to create the proposed commit(s).
 
-Approval here authorizes creating commits and nothing else. It does not authorize push or issue
-closure.
+Approval here authorizes creating the proposed commits, not issue closure. It does not itself
+authorize push; retain earlier push authorization only if it still demonstrably covers the exact
+content and branch.
 
 If the human requests a change — to grouping, ordering, splitting, merging, messages, or anything
 else in the plan — revise it and present the complete, resulting plan again before committing.
@@ -239,7 +241,7 @@ neither is clearly better. Both call for a stop built the way above, not a silen
 - Infer commit or push authorization from plain implementation approval.
 - Treat delegated planning as permission to silently settle an unresolved decision.
 - Invalidate Review implementation merely because `HEAD` or the remaining diff changed while assembling
-  unchanged, already-approved content into its already-approved commits.
+  unchanged, already-approved content into its authorized commits.
 - Treat a commit's mere presence on the remote branch as evidence it was ever reviewed or authorized.
 - Report a `review-it` finding as resolved without an actual fix and an actual re-review behind that claim.
 - Report `review-it`'s material limitation as a clean result, or leave it unaddressed when the missing
