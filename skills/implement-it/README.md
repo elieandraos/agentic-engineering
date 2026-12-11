@@ -48,9 +48,9 @@ Worker C ─┘
                ↓
         Review implementation
                ↓
-          Commit plans
+          Commit plans (review if requested)
                ↓
-        approved commits
+        authorized commits
                ↓
      sequential convergence
                ↓
