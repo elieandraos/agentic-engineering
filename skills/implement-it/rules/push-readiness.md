@@ -71,7 +71,7 @@ commits are reachable on the correct remote branch.
    already-pushed history is a separate, explicitly authorized path (`rules/commit-boundaries.md`'s
    "Review corrections fold into their semantic commit"), not something this step does on its own.
 4. **Either way, confirm the approval this step relies on is still valid** — per
-   `rules/review-gates.md`'s "Approval validity before Gate 2 and before push," which owns the
+   `rules/review-gates.md`'s "Approval validity before Commit plan and before push," which owns the
    substantive check; this rule only routes to it. Run it on both paths, not only the one that
    pushes — resumed work with nothing left to push still needs its approval confirmed applicable
    before advancing, exactly as much as work that still needs pushing does. Remote presence never
