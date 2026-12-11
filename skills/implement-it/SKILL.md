@@ -32,9 +32,9 @@ set is empty"), or once it has performed a correction `ship-it` hands back.
 - Performing the approved implementation itself.
 - Applying project conventions and applicable implementation/testing/tooling skills, and loading an
   applicable custom stack companion when one is available.
-- Implementation and commit-plan review gates (**Review implementation** and **Commit plan**, internally
+- Mandatory implementation approval and optional separate commit-plan review (**Review implementation** and **Commit plan**, internally
   Gate 1 and Gate 2), invoking `review-it` only after the required verification decisions have been completed
-  and consuming its result as the first approval's third stop condition.
+  and consuming its result as the implementation approval's third stop condition.
 - Verification, including the regression-baseline treatment of pre-existing lint/format/static debt.
 - Semantic commit planning and construction.
 - Authorized push and issue closure — intentionally before the milestone's PR merges.
@@ -137,11 +137,10 @@ Trigger on requests shaped like:
   begin implementation until that checkpoint is complete. Reading
   a not-yet-activated skill's rules file is itself the trigger to activate it through the mechanism
   first. Do not treat the first matching skill or a direct file read as sufficient.
-- `review-gates.md` — the two pre-merge human approvals (**Review implementation**, then
-  **Commit plan**), how the first approval consumes `review-it`'s result, the approval-validity check
+- `review-gates.md` — mandatory **Review implementation** and optional separate **Commit plan** approval, with explicit delegated commit-and-push authorization, how the first approval consumes `review-it`'s result, the approval-validity check
   before Commit plan and before push, the requirement to state the exact decision and immediate next
   action at each approval stop, and the conditions that always warrant a stop; consult once
-  implementation is ready to report, and again once a commit plan is ready to propose.
+  implementation is ready to report, and again once a commit plan is ready to execute or propose.
 - [`review-it`](../review-it/) — independently callable implementation review; invoke standalone
   against the completed working tree only after required targeted verification and the full-suite
   run/skip decision are complete, before reporting at Review implementation (`review-gates.md`'s
