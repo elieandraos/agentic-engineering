@@ -137,7 +137,9 @@ Trigger on requests shaped like:
   begin implementation until that checkpoint is complete. Reading
   a not-yet-activated skill's rules file is itself the trigger to activate it through the mechanism
   first. Do not treat the first matching skill or a direct file read as sufficient.
-- `review-gates.md` — mandatory **Review implementation** and optional separate **Commit plan** approval, with explicit delegated commit-and-push authorization, how the first approval consumes `review-it`'s result, the approval-validity check
+- `review-gates.md` — mandatory **Review implementation** and optional separate **Commit plan** approval,
+  explicit delegated commit-and-push authorization, how implementation approval consumes `review-it`'s
+  result, the approval-validity check
   before Commit plan and before push, the requirement to state the exact decision and immediate next
   action at each approval stop, and the conditions that always warrant a stop; consult once
   implementation is ready to report, and again once a commit plan is ready to execute or propose.
