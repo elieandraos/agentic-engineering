@@ -52,11 +52,16 @@ bullets set out distinct behaviors — a flexible principle, not a structure.
   Where a row states an enforceable rule, an inline-code reference can name where it lives.
 - **Numbered lists** suit genuinely sequential steps. Independent operations read better as
   separate bullets, tables or flows.
-- **Diagrams** show movement, ownership, topology or relationships; a static topology diagram is
-  valid on its own. Choose the detail that carries the point: a diagram the reader can follow only
-  with the source open is too dense, and one that would fit almost any application says nothing
-  about this one. Short labels, meaningful grouping and a caption or surrounding prose keep it
-  readable at a glance. Use Mermaid only where the target renderer supports it; otherwise use a
+- **Diagrams and images.** A diagram shows movement, ownership, topology or relationships; a static
+  topology diagram is valid on its own. An image — a capture of the real system, an annotated
+  specimen, a composition illustration — shows what something looks like or how its parts are
+  arranged. A visual earns its place by communicating what the surrounding text can't carry as
+  well: one that restates adjacent prose step for step adds reading, not knowledge, while one that
+  shows at a glance what prose spreads across paragraphs earns it. Choose the detail that carries
+  the point: a diagram the reader can follow only with the source open is too dense, and one that
+  would fit almost any application says nothing about this one. Short labels, meaningful grouping
+  and a caption or surrounding prose keep it readable at a glance; an image needs alt text that
+  says what it shows. Use Mermaid only where the target renderer supports it; otherwise use a
   fenced plain-text diagram. When tooling permits, check readability as rendered where the
   documentation is read, not only syntax; report what could not be checked.
 - **Code blocks** carry exact commands, configuration, or contracts, with a language tag when one
@@ -141,10 +146,20 @@ document it for the first time today. Don't narrate commits, pull requests, issu
 branches or dated investigation steps; that evidence stays in the delivery records. Reference one
 only when the document's purpose needs it.
 
+The same test applies to delivery circumstances: rollout or adoption progress, temporary
+arrangements, work awaiting redesign. Reader relevance decides, not whether a delivery record exists
+or tracks the item. Keep implementation status, limitations, accepted risks and verification
+boundaries wherever they materially affect what the reader needs to understand, operate, extend,
+apply or rely on — including where a worked example departs from the guidance it illustrates. Omit
+circumstances that serve no such purpose. When a document sets expectations rather than describing
+current behavior, make that clear where the reader orients.
+
 This doesn't erase reasoning or evidence. Where they matter to the reader, keep as durable content
 why the design is shaped this way, including a rejected alternative that explains it; what
 verification established and its limits; and accepted risks and known limitations. Omit only what
-serves solely as history.
+serves solely as history. Evidence that verified a claim is not automatically content: print a
+reference, measurement or source location when the reader uses it to locate, apply or check
+something, not only because it confirmed the claim while writing.
 
 ## Tone and evidence
 
@@ -161,5 +176,8 @@ Declarative and technical; no marketing language — but declarative isn't the s
   exceptions. Don't state something as universal ("every X does Y") unless you've verified it holds
   everywhere. Summary lists, principles, captions and table cells generalize most easily; check
   them against the exceptions the detailed text records.
+- When a concrete implementation illustrates guidance, state the transferable principle and the
+  conditions it depends on, and present the implementation as one answer to it, so its specific
+  form isn't copied where those conditions differ.
 - State what verification evidence established and how far it reaches. Selected runs or tests
   prove what they exercised, not the whole design.
