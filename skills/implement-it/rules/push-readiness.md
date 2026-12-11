@@ -11,7 +11,7 @@ its correct remote branch, or needs to push commits to reach that state. Current
   it is verified, with no issue closure involved at all.
 - `rules/commit-reconstruction.md` — reads this file's unpushed-range check (step 2 below) to confirm
   every commit a reconstruction touches is still unpublished before rewriting any of it.
-- `rules/review-gates.md`'s "Approval validity before Gate 2 and before push" — reads this file's
+- `rules/review-gates.md`'s "Approval validity before Commit plan and before push" — reads this file's
   reachability check (step 2 below) to distinguish a commit's mere remote presence from proof that it
   was ever reviewed or authorized.
 
@@ -82,8 +82,8 @@ commits are reachable on the correct remote branch.
      satisfied; proceed to whatever the caller does next (`rules/issue-closure.md`'s "Ask first," or
      the authorized correction's own next step).
    - **Not remote yet.** Once approval validity is confirmed, ask for explicit authorization to
-     push — unless push authorization for this exact content was already granted earlier in this
-     same session and remains applicable, in which case proceed to step 5 without asking a second,
+     push — unless push authorization for this exact content and branch was already granted earlier in this
+     same session (including the Commit and push selection at Review implementation) and remains applicable, in which case proceed to step 5 without asking a second,
      redundant time. Re-check applicability again immediately before the actual push mutation, even
      when authorization was granted earlier: preserve it if it still demonstrably applies; if it no
      longer does, that's a stop, not a silent reuse.
