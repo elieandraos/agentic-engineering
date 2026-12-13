@@ -20,7 +20,7 @@ documentation request does not require a fresh investigation to begin, and does 
 | Workflow | Terminal output | What gates that output |
 |---|---|---|
 | Document a technical system or approved design | A new Markdown document | Recap confirmation, unless the user already approved the substance and authorized writing |
-| Update an existing document | The same document, reconciled at its existing path | Only when authority, intent, or a material decision is unclear |
+| Update an existing document | The same document, reconciled or changed on request, at its existing path | Only when authority, intent, or a material decision is unclear |
 | Review a document | A findings report, not a rewrite | Nothing — the report itself is the result |
 
 This skill's result is always a document, or a judgment about one — never a `plan.md`. An approved
@@ -121,11 +121,20 @@ narrow update; a connected technical change; or unresolved authority, intent, or
 decision (stop and route to the user, or to `lab-it`). This classification is specific to
 maintenance triage and is distinct from `lab-it`'s four-category claim model for a `plan.md`.
 
+An **explicit editorial request** — to change a document's purpose, audience, structure,
+presentation or knowledge ownership — also opens maintenance, even when no claim changed. The
+request sets the editorial scope; the claim graph still reaches whatever the change affects, and the
+claims the document keeps are still reconciled. Without such a request, restructuring still needs a
+verified change or a prior defect, and relocation still needs its own authorization.
+
 Maintenance fails in two opposite directions: leaving stale documentation in place for continuity,
-and rewriting beyond what the verified change requires. Continuity preserves every unaffected
-claim and presentation choice without freezing a center of gravity, ownership, or reasoning that
-verified reality has moved. An updated document still describes current knowledge, not a
-changelog (§3).
+and rewriting beyond what the verified change or the editorial request requires. Continuity
+preserves every unaffected claim and presentation choice without freezing a center of gravity,
+ownership, or reasoning that verified reality has moved. An editorial request may remove content its
+revised purpose no longer needs, but material knowledge that stays useful beyond that purpose stays
+reachable: through a link to its owner, or by a move to that owner, with a new document only when no
+suitable owner exists. This protects useful knowledge without making every accurate sentence
+permanent. An updated document still describes current knowledge, not a changelog (§3).
 
 ## 5. Review model
 
@@ -155,7 +164,7 @@ workflow needs it.
 | File | Owns |
 |---|---|
 | [`rules/authoring.md`](../skills/document-it/rules/authoring.md) | New documentation: evidence and purpose, the conditional recap, location, writing, and consuming the review pass |
-| [`rules/maintenance.md`](../skills/document-it/rules/maintenance.md) | Updating existing documentation: target discovery, claim-based reconciliation, identity, connected documents, and consuming the review pass |
+| [`rules/maintenance.md`](../skills/document-it/rules/maintenance.md) | Updating existing documentation: target discovery, claim-based reconciliation, explicit editorial requests, identity, connected documents, and consuming the review pass |
 | [`rules/doc-style.md`](../skills/document-it/rules/doc-style.md) | Writing guidance shared by authoring and maintenance |
 | [`rules/review.md`](../skills/document-it/rules/review.md) | Evaluating a finished document against its purpose and reporting findings |
 
@@ -197,6 +206,13 @@ delivery sequencing; or Git workflow.
   consuming project's reviewed design documentation and its revision history, checked against that
   project's engineering, business and infrastructure documents for non-regression by reading, not by
   a live session.
+- Explicit editorial requests rest on two distinct checks. One live maintenance session in one
+  consuming project, run on the guidance before this refinement, restructured that project's root
+  README from a condensed handbook into an entrance to its documentation and moved a reference
+  section into a new engineering guide; it exposed the gap. The refinement itself was validated only
+  by a cold read: scenarios walked through the revised rule files, covering that session, ordinary
+  claim-driven maintenance, unsolicited restructuring, authorized relocation and unresolved intent.
+  No live session has yet run on the refined text.
 - The two-directional `lab-it` handoff depends on both skills agreeing on the same routing
   language and the same investigation-discipline contract. That agreement holds because both sides
   read from the same owning files — it is not independently enforced at runtime by either skill.

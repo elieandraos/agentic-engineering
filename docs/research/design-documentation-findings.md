@@ -4,6 +4,9 @@
 > documentation (a Laravel/Inertia application, ten connected guides under `docs/design/`, written with
 > `document-it` at v2.6.4) against `document-it`'s guidance.
 >
+> A later section records a live maintenance session on the same project's root README, run on this
+> PR's earlier guidance, and the cold-read validation of the refinement it led to.
+>
 > All evidence comes from **one consuming project** and one documentation collection. The changes are
 > current guidance, not guidance validated as portable.
 
@@ -56,6 +59,73 @@ patch.
 
 Under v2.6.5 these are where a review would ask for expectation framing, or for a status note where
 the worked example departs from the guidance.
+
+## Authorized editorial maintenance
+
+**Evidence.** A live maintenance session in the same project, run with this PR's guidance at
+`dce57b7`. The owner asked for the root README to become the entrance to the documentation instead of
+a condensed copy of it. The approved structure removed a status table, a capabilities inventory, and
+backup, monitoring and API detail owned by specialist guides. The owner asked for the API reference's
+unique knowledge to be preserved before it was removed. That knowledge became a new engineering
+guide, and the README went from about eight minutes of reading to five. Several stale claims were
+corrected along the way.
+
+**Classification: ambiguity, plus one missing safeguard.** Maintenance guarded well against
+unsolicited restructuring: no taste-driven rewrites, a stop on unresolved intent, and relocation only
+on authorization. It did not say what happens once the user has resolved the intent:
+
+- `SKILL.md`'s update trigger and maintenance's restructuring reasons named only a verified change
+  or a prior defect.
+- Read literally, "no documentation event" applied whenever no claim changed. Sequence step 2 asked
+  for a changed claim, and step 5 limited the edit to the claim graph.
+- Claim-driven maintenance never drops a true claim, so it never needed to protect one. A narrower
+  purpose does drop true content, and nothing required useful knowledge to stay reachable. The
+  owner's brief supplied that rule; the skill would not have.
+
+The session succeeded because the brief was explicit and detailed. A vaguer request would leave an
+agent choosing between the taste guard and an unbounded rewrite.
+
+**Change.** `maintenance.md` names the **explicit editorial request**: an explicit request to change
+a document's purpose, audience, structure, presentation or knowledge ownership sets the editorial
+scope even when no claim changed, while the claim graph still finds every place the change affects.
+Four direct instructions follow: return an unclear purpose to the user as unresolved intent;
+reconcile every claim the revised document keeps; remove content the revised purpose no longer
+needs; and keep material knowledge that stays useful beyond that purpose reachable, through its
+owner, creating a new document through authoring only when no suitable owner exists. The existing
+continuity and identity safeguards are not restated. Technical classification applies to what
+technical reconciliation finds, while the editorial request sets its own scope without a new
+category. "No documentation event", the opening of "Follow the claim graph", and Sequence steps 2,
+3, 5, 9 and 10 carry the term. Step 4 now names unresolved intent, as category 4 already did, and
+step 8 allows the path the user authorized, as the identity rule already did. `SKILL.md`'s trigger
+and ownership statement and the skill README name the request. There is no new workflow, rule file,
+gate or stage, and `review.md` is unchanged because it already reviews against the confirmed
+purpose.
+
+**Not included:** length or reading-time guidance. The owner doesn't consider its absence a gap.
+
+**Validation.** The live session ran on the guidance *before* this refinement and exposed the gap; it
+did not exercise the refined text. The refinement was validated by a cold read, walking each scenario
+through the revised `SKILL.md` and `maintenance.md`:
+
+- The README request routes to maintenance, sets the editorial scope, removes the status table,
+  links the specialist-owned detail, and sends the API knowledge, which had no owner, through
+  authoring. Steps 3 and 10 cover the receiving guide. This reproduces the session's outcome.
+- An editorial request that also names a new path saves at that path under step 8.
+- An editorial request whose purpose is unclear, or that needs a product decision, stops under
+  category 4 and step 4.
+
+No live session has run on the refined text yet.
+
+**Non-regression against ordinary claim-driven maintenance:**
+
+- A narrow or connected technical change runs exactly as before: no request about the document
+  itself means the new paragraph doesn't apply.
+- Restructuring noticed during a claim update still falls under the taste guard, because the new
+  paragraph applies only to an explicit editorial request.
+- An issue that asks to "update the guide for X" reports a changed claim, not a change of purpose, so
+  the claim graph still sets its scope.
+- A path move still needs its own authorization, and an unresolved product or architecture question
+  still stops the workflow.
 
 ## Non-regression
 
