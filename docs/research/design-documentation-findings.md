@@ -1,14 +1,16 @@
 # Design documentation findings
 
-> **Status:** authoring record for v2.6.5. It reconciles one consuming project's design and UX
-> documentation (a Laravel/Inertia application, ten connected guides under `docs/design/`, written with
-> `document-it` at v2.6.4) against `document-it`'s guidance.
+> **Status:** authoring record for v2.6.5's two `document-it` refinements.
 >
-> A later section records a live maintenance session on the same project's root README, run on this
-> PR's earlier guidance, and the cold-read validation of the refinement it led to.
+> - **Reader relevance** (every section up to and including "Non-regression") reconciles one consuming
+>   project's design and UX documentation (a Laravel/Inertia application, ten connected guides under
+>   `docs/design/`, written with `document-it` at v2.6.4) against `document-it`'s guidance.
+> - **Explicit editorial requests** (the final section) records a live maintenance session on the same
+>   project's root README, run on this PR's earlier guidance, and the cold-read validation of the
+>   refinement it led to.
 >
-> All evidence comes from **one consuming project** and one documentation collection. The changes are
-> current guidance, not guidance validated as portable.
+> All evidence comes from **one consuming project**: its design documentation collection and its root
+> README. The changes are current guidance, not guidance validated as portable.
 
 ## Evidence
 
@@ -41,7 +43,7 @@
 - Mandatory illustrations, or any preference against Mermaid.
 - A required link from documentation to delivery records, a known-gaps register, or a collection
   README template.
-- An addition to `SKILL.md`.
+- An addition to `SKILL.md` for this refinement.
 
 ## Observations on the consuming project, not acted on
 
@@ -59,6 +61,22 @@ patch.
 
 Under v2.6.5 these are where a review would ask for expectation framing, or for a status note where
 the worked example departs from the guidance.
+
+## Non-regression
+
+Read against the other three document families at the same baseline:
+
+- **Engineering:** enforcement references serve the reader locating and checking mechanisms, so the
+  evidence sentence keeps them; accepted and deferred outcomes are accepted risks the status test
+  keeps; sequence and topology diagrams show what prose doesn't.
+- **Business intelligence:** rules, formulas and state tables are the content, not an implementation
+  illustrating guidance, so the principle bullet doesn't touch them.
+- **Infrastructure:** commands, configuration, dated statements, unverified capacity, staging
+  limitations and open cost verification all affect what the reader relies on and stay.
+
+Size of the reader-relevance refinement: the three rule files grew by about 24 lines and the dossier
+by 12; `SKILL.md` and `authoring.md` were unchanged by it, and no file, section, stage or
+unconditional read was added. The editorial-request refinement below changes `SKILL.md`.
 
 ## Authorized editorial maintenance
 
@@ -126,18 +144,3 @@ No live session has run on the refined text yet.
   the claim graph still sets its scope.
 - A path move still needs its own authorization, and an unresolved product or architecture question
   still stops the workflow.
-
-## Non-regression
-
-Read against the other three document families at the same baseline:
-
-- **Engineering:** enforcement references serve the reader locating and checking mechanisms, so the
-  evidence sentence keeps them; accepted and deferred outcomes are accepted risks the status test
-  keeps; sequence and topology diagrams show what prose doesn't.
-- **Business intelligence:** rules, formulas and state tables are the content, not an implementation
-  illustrating guidance, so the principle bullet doesn't touch them.
-- **Infrastructure:** commands, configuration, dated statements, unverified capacity, staging
-  limitations and open cost verification all affect what the reader relies on and stay.
-
-Size: the three rule files grew by about 24 lines and the dossier by 12; `SKILL.md` and
-`authoring.md` are unchanged, and no file, section, stage or unconditional read was added.
