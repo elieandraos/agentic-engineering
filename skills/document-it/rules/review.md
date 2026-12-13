@@ -32,7 +32,8 @@ exact draft being proposed, not a drafting aid.
   picked instead is not).
 - A document is allowed known gaps. The review's job is to confirm that a gap which materially
   affects the reader is stated somewhere in the document, not silently absent — an unstated gap is
-  the finding, not the gap itself.
+  the finding, not the gap itself. An implementation gap counts when it materially affects what the
+  reader applies, relies on or would copy, whether or not a delivery record also tracks it.
 
 ## How to run it
 
@@ -56,15 +57,18 @@ exact draft being proposed, not a drafting aid.
 ## General questions
 
 - **Accuracy.** Do material claims match verified evidence? Do evidence references resolve?
+- **Coverage.** Could the intended reader do what the document is for, or is knowledge they need
+  absent — not only an existing claim wrong?
 - **Status honesty.** Are verified behavior, approved design, estimates and pending verification
   distinguishable? Is a proposal or an open decision presented as settled?
 - **Structure.** Does each section serve a coherent reader need, with a direct answer, rather than
   covering two unrelated questions at once? Is the structure driven by the subject and purpose,
   not carried over from another document — a section that exists only because another document had
   one is a finding?
-- **Presentation.** Do diagrams show movement, ownership, topology or relationships rather than
-  decoration, at a detail the reader can follow without the source and specific enough to describe
-  this system rather than any application? Are tables used for responsibilities, guarantees,
+- **Presentation.** Do diagrams and images show movement, ownership, topology, relationships,
+  appearance or arrangement rather than decoration, at a detail the reader can follow without the
+  source and specific enough to describe this system rather than any application? Does each add
+  something its surrounding text doesn't? Are tables used for responsibilities, guarantees,
   states, decisions, configuration, costs or trade-offs rather than as formatting for prose?
 - **Consistency.**
   - Do counts, labels, and guarantees mean the same thing everywhere they appear — a number in one
@@ -75,11 +79,13 @@ exact draft being proposed, not a drafting aid.
   - Does any absolute claim ("every mutation uses X") conflict with an exception documented
     elsewhere, or state an intended convention as a universal fact? The document should
     distinguish convention from current behavior from known exception, and note an exception
-    wherever the convention itself is taught. Check summary lists, principles, captions and table
-    cells against the detailed text: they generalize most easily.
+    wherever the convention itself is taught. Is one implementation's specific form presented as
+    the rule, where the principle behind it and its conditions should be? Check summary lists,
+    principles, captions and table cells against the detailed text: they generalize most easily.
   - Does a verification claim imply more than its evidence exercised?
 - **Currency.** Does the document describe current reality or an explicitly approved design,
-  rather than narrating history, release notes or delivery records the reader doesn't need?
+  rather than narrating history, release notes, delivery records or delivery circumstances the
+  reader doesn't need?
 - **Connected documents.** Is each subject explained in the document whose perspective owns it,
   with others linking to it rather than explaining it again? Is a guarantee kept distinct from the
   mechanism that enforces it? Do cross-links, including links to headings within the document,
@@ -139,8 +145,8 @@ estimates versus actual charges.
 ### Approved designs and decisions
 
 Where the document records a decision, does it state the decision, the known rationale, and the
-accepted trade-off, plus implementation status and pending verification? Missing rationale is a
-finding, not something to invent.
+accepted trade-off, plus implementation status and pending verification where the reader relies on
+them? Missing rationale is a finding, not something to invent.
 
 ### Product behavior and business rules
 

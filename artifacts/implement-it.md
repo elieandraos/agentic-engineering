@@ -2,7 +2,7 @@
 
 Status: Current
 Scope: `implement-it` as it stands in this repository
-Purpose: A compact lifecycle architecture guide — what enters and exits the workflow, its two delivery paths, branch readiness and companion activation, its two review gates including `review-it`'s role at Gate 1, its commit architecture and message-validation boundary, its verification model including human-controlled full-suite verification, push readiness and issue closure and their approval-validity boundary, closure-time propagation of deferred future context, sequencing and the ready-set recompute, authorized delivery corrections, which decisions require human authority, where each rule owns a distinct part of the lifecycle, and current boundaries and confidence.
+Purpose: A compact lifecycle architecture guide — what enters and exits the workflow, its two delivery paths, branch readiness and companion activation, its mandatory implementation approval and optional commit-plan review including `review-it`'s role at Gate 1, its commit architecture and message-validation boundary, its verification model including human-controlled full-suite verification, push readiness and issue closure and their approval-validity boundary, closure-time propagation of deferred future context, sequencing and the ready-set recompute, authorized delivery corrections, which decisions require human authority, where each rule owns a distinct part of the lifecycle, and current boundaries and confidence.
 [`SKILL.md`](../skills/implement-it/SKILL.md) remains the operational routing entrypoint;
 [`README.md`](../skills/implement-it/README.md) is the human-facing walkthrough. This document
 explains the lifecycle architecture behind both rather than restating either.
@@ -41,7 +41,7 @@ milestone intended to ship as a release (a classification `plan-it` makes, not t
   individually on that branch, well before the branch is ever proposed as a PR. Only once every
   issue in the milestone is closed does the path hand off to `ship-it`'s milestone PR readiness.
 
-Both paths share the identical core: branch readiness, companion activation, implementation, the two review gates,
+Both paths share the identical core: branch readiness, companion activation, implementation, implementation approval and optional commit-plan review,
 semantic commit construction, verification, and issue closure are exactly the same mechanics either
 way — a Backlog issue is not a lighter-weight version of a milestone issue. What differs is what
 happens *after* closure: a Backlog closure is terminal; a milestone closure feeds a shared branch
@@ -56,7 +56,7 @@ pick a dependency-ready, approved issue
   → FULL-SUITE DECISION: run or intentionally skip
   → GATE 1: implementation review, review-it invoked (§4)
   → derive commit plan
-  → GATE 2: commit-plan review (§4)
+  → GATE 2: commit-plan review if requested or a decision is unresolved (§4)
   → build semantic commits, narrowest-reliable verification per commit (§5, §6)
   → validate each actual commit message before push (§5)
   → completed-issue full-suite checkpoint when chosen/required (§6)
@@ -111,10 +111,10 @@ When requested, [`pair-it`](../skills/pair-it/) owns the collaborative checkpoin
 implementation. It is an optional tool, not a pipeline prerequisite; the review gates below remain
 unchanged.
 
-## 4. Two review gates
+## 4. Implementation approval and optional commit-plan review
 
-Two separate human approvals gate everything before commits exist, and neither substitutes for the
-other:
+Implementation approval is mandatory; commit planning is mandatory, but its separate human review
+is conditional:
 
 - **Gate 1 — implementation review.** Stops once the approved scope is implemented — the approved
   issue, for ordinary work, or the explicitly authorized correction, for a delivery correction
@@ -127,35 +127,32 @@ other:
   report cites — it does not grant authorization by itself, and Gate 1's own mechanics (the report,
   then explicit human approval) are otherwise unchanged. `review-it`'s own architecture — its
   checklist, its verification and staleness discipline — is not restated here; see its own dossier.
-- **Gate 2 — commit-plan review.** Only after Gate 1 is approved: the finished diff is inspected, a
-  semantic commit plan is derived and presented — grouping, order and its rationale, which tests
-  travel with which commit, draft messages, and the `Refs #N` reference line — and no commit is
-  written until the human approves that plan explicitly. A partial correction to part of the plan is
-  never treated as approval of the rest of it.
+- **Gate 2 — commit planning and optional human review.** Only after Gate 1 is approved, inspect
+  the finished diff and derive the complete semantic commit plan. Gate 1 offers two selectable
+  choices: **Approve implementation, commit and push (Recommended)** delegates the plan and
+  explicitly authorizes commit construction and push of the reviewed content; **Approve
+  implementation, review commit plan first** requires presenting the complete plan and receiving
+  explicit approval before committing, with push authorization separate. Plain implementation
+  approval alone authorizes neither mutation. Both paths preserve all verification requirements,
+  and neither authorizes closure.
 
-Gate 2 can never substitute for Gate 1, because they prove genuinely different things: the same
-finished diff can be split into several defensible ways, and approving that the *implementation* is
-correct says nothing about which split should become permanent history. An agent may investigate and
-recommend at either gate, but never converts a genuinely unresolved product/architecture decision,
-a contradiction between evidence and approved assumptions, a `review-it` finding revealing such a
-decision, or a commit decomposition with no clearly better answer into a silently-chosen fact — each
-of those is its own stop, reported with evidence and a recommendation, not an unexplained question.
+The choices separate implementation correctness from commit organization without requiring a
+second human interaction for routine, delegated planning. The agent still stops for a genuine
+unresolved product, architecture, sequencing, or commit decomposition decision. Delegation is not
+permission to silently choose among equally defensible alternatives.
 
-**Approval validity before Gate 2 and before push.** An approval is scoped to what it actually
+**Approval validity before commit planning and before push.** An approval is scoped to what it actually
 reviewed — work, scope, or a proposed action moving on afterward doesn't automatically carry the
-approval forward. Before Gate 2, and again before requesting push authorization, this skill checks
+approval forward. Before commit planning, and again before push, this skill checks
 that the current work, scope, and proposed action still match what the relevant approval actually
-covered: a material change (a scope change since Gate 1, a diff that no longer matches what Gate 2
-approved, an issue body edited since its own approval) invalidates the approval that covered the
+covered: a material change (a scope change since Gate 1, a diff that no longer matches the approved implementation or authorized commit plan, an issue body edited since its own approval) invalidates the approval that covered the
 prior state and requires renewal, routing to `review-it`'s own staleness contract where the change
 affects a surface it already reviewed. This check exists to catch a real divergence, not to
 manufacture one. Remote commit reachability proves presence, not verification or authorization.
 
-Both gates apply at the same cadence sequencing establishes for everything else in this lifecycle
-(§8): one Gate 1 and one Gate 2 per issue, by default. A milestone having broad, already-approved
-scope is never read as authorization to skip or batch either gate across more than one issue; a
-human-approved exception to that default is a deliberate, explicit grant, not evidence the default
-should be read more loosely going forward.
+Implementation approval and explicit delivery authorization remain per issue. A milestone's broad
+approval never substitutes for either. Separate commit-plan review follows the human's selection
+or a genuinely unresolved decision.
 
 ## 5. Commit architecture
 
@@ -241,9 +238,9 @@ itself needs proof.
 
 ## 7. Push readiness, issue closure, and mutation boundaries
 
-The issue lifecycle has separate approval boundaries for implementation, commit construction, push,
-and closure. Implementing or verifying an issue never authorizes its commit, push, or closure by
-itself.
+The issue lifecycle requires explicit implementation, commit, push and closure authorization.
+Commit and push authorization may be granted together with implementation approval by selecting
+the delegated path; implementing or verifying an issue alone never authorizes mutation.
 
 **Push readiness and issue closure are separate rules with separate consumers.**
 `rules/push-readiness.md` establishes remote-branch identification, the unpushed-range determination,
@@ -264,8 +261,8 @@ The human approvals and choices are:
 | Branch creation/switch for milestone work | Before implementation, when needed |
 | Full regression suite: run or skip | After targeted verification, before Gate 1 |
 | Gate 1 implementation approval | After verification + clean/resolved review-it result |
-| Commit-plan approval | After Gate 1 |
-| Push authorization | Before push (`rules/push-readiness.md`) |
+| Separate commit-plan approval | After Gate 1 when requested or an unresolved decision requires it |
+| Push authorization | Explicitly at Gate 1 on the delegated path, otherwise before push (`rules/push-readiness.md`) |
 | Issue-closure approval | Before closure (`rules/issue-closure.md`), after push readiness |
 | Deferred-future-context propagation | During issue closure, when the closing comment identifies a later issue that may benefit from the context |
 

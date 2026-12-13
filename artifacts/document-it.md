@@ -20,7 +20,7 @@ documentation request does not require a fresh investigation to begin, and does 
 | Workflow | Terminal output | What gates that output |
 |---|---|---|
 | Document a technical system or approved design | A new Markdown document | Recap confirmation, unless the user already approved the substance and authorized writing |
-| Update an existing document | The same document, reconciled at its existing path | Only when authority, intent, or a material decision is unclear |
+| Update an existing document | The same document, reconciled or changed on request, at its existing path | Only when authority, intent, or a material decision is unclear |
 | Review a document | A findings report, not a rewrite | Nothing — the report itself is the result |
 
 This skill's result is always a document, or a judgment about one — never a `plan.md`. An approved
@@ -63,13 +63,16 @@ boundaries and exceptions precisely. These are examples, not modes: no purpose h
 template or mandatory sections, and a document may combine several.
 
 [`rules/doc-style.md`](../skills/document-it/rules/doc-style.md) holds the writing guidance as
-judgment, not layout: each Markdown element — summary facts, tables, numbered steps, diagrams, code
-blocks, blockquotes, emphasis — is described by what it communicates and when it earns its place.
-Diagrams are judged by whether they carry the right detail — neither readable only with the
+judgment, not layout: each Markdown element — summary facts, tables, numbered steps, diagrams and
+images, code blocks, blockquotes, emphasis — is described by what it communicates and when it earns
+its place. A visual, Mermaid or image alike, earns it by carrying what the surrounding text can't,
+never by restating it, and none is required. Diagrams are judged by whether they carry the right detail — neither readable only with the
 source open nor generic enough to fit any application — and are checked as rendered where the
 target renderer is known, because Mermaid that a renderer cannot display fails silently for the
 reader. Guarantees are stated at their actual strength, with where they apply and their known
-exceptions, because summary lines, principles and captions generalize most easily. A business rule reference, rule-and-reason tables and contextual links are
+exceptions, because summary lines, principles and captions generalize most easily; a concrete
+implementation that illustrates guidance is presented as one answer to a stated principle and its
+conditions, so its specific form isn't copied as the rule. A business rule reference, rule-and-reason tables and contextual links are
 optional patterns for specific needs, never standard sections. A document explains the project's
 own system rather than the framework beneath it; when the project has accepted documents, one of
 comparable purpose and depth sets the reference for tone and hierarchy, not a structure to copy, and
@@ -97,7 +100,11 @@ guarantee and its enforcing mechanism are documented from different perspectives
 Overviews stay self-contained at their level and link to detailed references instead of
 repeating them. Which perspectives a project separates is the project's choice. Documents describe
 current knowledge, not delivery history: `doc-style.md` owns that for both new documents and
-updates, so it shapes a first draft rather than reaching it only through review.
+updates, so it shapes a first draft rather than reaching it only through review. The same reader
+test governs delivery circumstances and verification evidence: implementation status, limitations,
+accepted risks and verification boundaries stay wherever they affect what the reader can rely on —
+whether or not a delivery record also tracks them — while adoption progress and evidence that served
+only the writer stay out.
 
 ## 4. Maintenance model
 
@@ -114,11 +121,20 @@ narrow update; a connected technical change; or unresolved authority, intent, or
 decision (stop and route to the user, or to `lab-it`). This classification is specific to
 maintenance triage and is distinct from `lab-it`'s four-category claim model for a `plan.md`.
 
+An **explicit editorial request** — to change a document's purpose, audience, structure,
+presentation or knowledge ownership — also opens maintenance, even when no claim changed. The
+request sets the editorial scope; the claim graph still reaches whatever the change affects, and the
+claims the document keeps are still reconciled. Without such a request, restructuring still needs a
+verified change or a prior defect, and relocation still needs its own authorization.
+
 Maintenance fails in two opposite directions: leaving stale documentation in place for continuity,
-and rewriting beyond what the verified change requires. Continuity preserves every unaffected
-claim and presentation choice without freezing a center of gravity, ownership, or reasoning that
-verified reality has moved. An updated document still describes current knowledge, not a
-changelog (§3).
+and rewriting beyond what the verified change or the editorial request requires. Continuity
+preserves every unaffected claim and presentation choice without freezing a center of gravity,
+ownership, or reasoning that verified reality has moved. An editorial request may remove content its
+revised purpose no longer needs, but material knowledge that stays useful beyond that purpose stays
+reachable: through a link to its owner, or by a move to that owner, with a new document only when no
+suitable owner exists. This protects useful knowledge without making every accurate sentence
+permanent. An updated document still describes current knowledge, not a changelog (§3).
 
 ## 5. Review model
 
@@ -132,7 +148,7 @@ edits. It runs in two contexts with one checklist:
 
 Materiality is judged against the document's purpose and reader: a finding matters when it affects
 whether the reader can correctly understand, operate, extend, look up or decide. General questions
-— accuracy, status honesty, structure, presentation, consistency, currency, connected documents,
+— accuracy, coverage of what the reader needs rather than only the claims present, status honesty, structure, presentation, consistency, currency, connected documents,
 location — apply to every document. Purpose dimensions apply only where the document has that
 purpose: architecture (center of gravity, ownership and enforcement, shared versus specific,
 runtime versus lifecycle, concept before code, durable "why"), operations, references and
@@ -148,7 +164,7 @@ workflow needs it.
 | File | Owns |
 |---|---|
 | [`rules/authoring.md`](../skills/document-it/rules/authoring.md) | New documentation: evidence and purpose, the conditional recap, location, writing, and consuming the review pass |
-| [`rules/maintenance.md`](../skills/document-it/rules/maintenance.md) | Updating existing documentation: target discovery, claim-based reconciliation, identity, connected documents, and consuming the review pass |
+| [`rules/maintenance.md`](../skills/document-it/rules/maintenance.md) | Updating existing documentation: target discovery, claim-based reconciliation, explicit editorial requests, identity, connected documents, and consuming the review pass |
 | [`rules/doc-style.md`](../skills/document-it/rules/doc-style.md) | Writing guidance shared by authoring and maintenance |
 | [`rules/review.md`](../skills/document-it/rules/review.md) | Evaluating a finished document against its purpose and reporting findings |
 
@@ -185,6 +201,18 @@ delivery sequencing; or Git workflow.
   current-knowledge guidance into `doc-style.md` rest on one consuming project's accepted documents
   and their draft history. They were checked by a source walkthrough against those drafts, not by a
   live authoring or review session.
+- Reader relevance for delivery circumstances and verification evidence, visuals beyond diagrams,
+  principles over their illustrating implementations, and the coverage question rest on one
+  consuming project's reviewed design documentation and its revision history, checked against that
+  project's engineering, business and infrastructure documents for non-regression by reading, not by
+  a live session.
+- Explicit editorial requests rest on two distinct checks. One live maintenance session in one
+  consuming project, run on the guidance before this refinement, restructured that project's root
+  README from a condensed handbook into an entrance to its documentation and moved a reference
+  section into a new engineering guide; it exposed the gap. The refinement itself was validated only
+  by a cold read: scenarios walked through the revised rule files, covering that session, ordinary
+  claim-driven maintenance, unsolicited restructuring, authorized relocation and unresolved intent.
+  No live session has yet run on the refined text.
 - The two-directional `lab-it` handoff depends on both skills agreeing on the same routing
   language and the same investigation-discipline contract. That agreement holds because both sides
   read from the same owning files — it is not independently enforced at runtime by either skill.

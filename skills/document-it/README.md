@@ -8,7 +8,7 @@ when evidence is missing or stale.
 
 - A technical system, operational process, reference, integration, cost model, approved design or
   product behavior needs documenting.
-- An existing document needs reconciling with verified current reality.
+- An existing document needs reconciling with verified current reality, or reshaping as you ask.
 - An existing document needs an independent check of whether it still serves its purpose.
 
 Not for debugging or reviewing a diff. Not for investigating a system from scratch, resolving
@@ -20,6 +20,7 @@ architecture or product decisions, or synthesizing `plan.md` — those stay with
 ```shell
 "Document the billing architecture."
 "Update the architecture guide to match the current implementation."
+"Make the README an entrance to the documentation, not a summary of it."
 "Is the authentication guide still accurate?"
 "Write a deployment and recovery handbook."
 "Document our infrastructure costs and assumptions."
@@ -37,7 +38,7 @@ investigation through `lab-it` first, then resumes. From there:
    confirmed first, unless you have already approved its substance and asked for the document.
    Structure follows purpose and audience.
 2. An update to an existing document at its existing path, following every claim the change
-   affects and leaving the rest alone.
+   affects, or the change you asked for, and leaving the rest alone.
 3. A standalone review — a findings report, never a rewrite.
 
 New documents and updates finish with the same review, and their material findings are corrected

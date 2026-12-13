@@ -29,7 +29,7 @@ Implement
   → human full-suite run/skip decision
   → review-it
   → Review implementation
-  → Commit plan
+  → derive commit plan → optional human plan review
   → commits
   → push
   → close
@@ -48,9 +48,9 @@ Worker C ─┘
                ↓
         Review implementation
                ↓
-          Commit plans
+          Commit plans (review if requested)
                ↓
-        approved commits
+        authorized commits
                ↓
      sequential convergence
                ↓
@@ -58,8 +58,8 @@ Worker C ─┘
 ```
 
 Each worker still owns one issue, still runs its own focused verification and `review-it`, and never
-asks its own full-suite question. Review implementation and Commit-plan approvals stay explicit and
-per-worker; commits stay per-issue. Only the regression-verification decision and the final convergence
+asks its own full-suite question. Review implementation and commit authorization stay explicit and per-worker; separate commit-plan
+review is optional, and commits stay per-issue. Only the regression-verification decision and the final convergence
 step are shared across the wave — everything else is the same single-issue lifecycle shown on the left,
 run once per worker.
 
@@ -79,7 +79,7 @@ inside implementation without replacing the review and delivery lifecycle.
 1. Establish the correct branch, enumerate applicable skills, activate every applicable skill through the consuming agent's skill mechanism, and report the activation checkpoint before writing code.
 2. Implement and verify the issue's scope.
 3. Invoke [`review-it`](../review-it/) against the completed work, fixing and re-reviewing any finding within scope.
-4. Stop for human review at Gate 1, including an `Activated skills:` line, then derive and present the semantic commit plan at Gate 2.
+4. Stop for human review at Gate 1, including an `Activated skills:` line. Offer commit and push or review commit plan first; derive the semantic plan in either case and present it when separate review is requested or a decision is unresolved.
 5. Build coherent commits, mechanically verify each actual committed message with a literal command (not a self-reported check) immediately after creating it, re-verify the whole unpushed range before push, and push once authorized.
 6. Close the issue only once its commits are reachable on the remote.
 7. Recompute the milestone's dependency-ready set and recommend the next execution shape — normally one issue, or a safe concurrent subset for explicit human authorization — or, once zero open issues

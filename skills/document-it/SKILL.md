@@ -11,11 +11,11 @@ This skill creates, maintains, and reviews purpose-driven technical documentatio
 already-available, sufficient, and current understanding. It is independently callable: a
 documentation request does not require a fresh investigation to begin.
 
-| User intention                                    | Result                                         |
-| ------------------------------------------------- | ---------------------------------------------- |
-| Document a technical system or approved design    | A new Markdown document                        |
-| Reconcile a document with verified current reality | The same document, updated at its existing path |
-| Evaluate whether a document serves its purpose    | A findings report, not a rewrite               |
+| User intention                                                              | Result                                          |
+| --------------------------------------------------------------------------- | ----------------------------------------------- |
+| Document a technical system or approved design                              | A new Markdown document                         |
+| Reconcile a document with verified current reality, or change it on request | The same document, updated at its existing path |
+| Evaluate whether a document serves its purpose                              | A findings report, not a rewrite                |
 
 ## Evidence: reuse first, route to `lab-it` only when needed
 
@@ -62,10 +62,11 @@ before writing.
 
 ## Update an existing document
 
-Triggered when a document needs reconciling with verified current reality — a stale technical
-claim, a stale evidence reference, changed configuration or runtime behavior, or a prior
-documentation defect, not only a changed implementation. `rules/maintenance.md` owns the procedure,
-from locating the target to the final review pass.
+Triggered when a document needs reconciling with verified current reality — a stale technical claim,
+a stale evidence reference, changed configuration or runtime behavior, or a prior documentation
+defect, not only a changed implementation — or on an explicit editorial request: a change to its
+purpose, audience, structure, presentation or knowledge ownership. `rules/maintenance.md` owns the
+procedure, from locating the target to the final review pass.
 
 ## Review a document
 
@@ -78,7 +79,8 @@ evaluation; authoring and maintenance also call it before they finish.
 This skill owns:
 
 - creating new technical documentation in Markdown;
-- maintaining and reconciling existing documentation with verified current reality;
+- maintaining existing documentation: reconciling it with verified current reality, and applying
+  explicit editorial requests;
 - reviewing documentation for fitness for purpose.
 
 This skill does not own:
