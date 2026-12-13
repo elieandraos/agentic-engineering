@@ -62,7 +62,8 @@ mechanism when available (otherwise present the same two choices in text):
 
 1. **Approve implementation, commit and push (Recommended)** — explicitly delegates the semantic
    commit plan and authorizes creating, verifying and pushing the commits for this reviewed scope
-   to the already-selected branch, without a separate plan presentation or push question.
+   to the correct remote branch (`rules/push-readiness.md` step 1), without a separate plan
+   presentation or push question.
 2. **Approve implementation, review commit plan first** — authorizes deriving and presenting the
    plan, but not creating commits or pushing.
 

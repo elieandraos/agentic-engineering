@@ -32,7 +32,9 @@ commits are reachable on the correct remote branch.
 1. **Identify the correct remote branch.** For ordinary issue implementation,
    `rules/sequencing.md`'s "Branch readiness" already selected it — the repository's trunk branch for
    Backlog/hotfix work, or the milestone's shared branch for milestone work; this step reads that
-   selection, it does not re-derive or override it. For an authorized delivery correction, the branch
+   selection, it does not re-derive or override it. A parallel worker's temporary issue branch is not
+   this target: its commits reach the milestone branch through convergence (`rules/sequencing.md`'s
+   "Parallel workers in a delivery/phase milestone"). For an authorized delivery correction, the branch
    is the milestone's already-open PR branch the correction is being applied against.
 2. **Check whether the commits are already there.**
 
@@ -81,11 +83,12 @@ commits are reachable on the correct remote branch.
    - **Already remote (step 2 was empty).** Once approval validity is confirmed, this procedure is
      satisfied; proceed to whatever the caller does next (`rules/issue-closure.md`'s "Ask first," or
      the authorized correction's own next step).
-   - **Not remote yet.** Once approval validity is confirmed, ask for explicit authorization to
-     push — unless push authorization for this exact content and branch was already granted earlier in this
-     same session (including the Commit and push selection at Review implementation) and remains applicable, in which case proceed to step 5 without asking a second,
-     redundant time. Re-check applicability again immediately before the actual push mutation, even
-     when authorization was granted earlier: preserve it if it still demonstrably applies; if it no
+   - **Not remote yet.** Once approval validity is confirmed, ask for explicit authorization to push
+     — unless push authorization for this exact content and branch was already granted earlier in
+     this same session (including the Commit and push selection at Review implementation) and
+     remains applicable, in which case proceed to step 5 without asking a second, redundant time.
+     Re-check applicability again immediately before the actual push mutation, even when
+     authorization was granted earlier: preserve it if it still demonstrably applies; if it no
      longer does, that's a stop, not a silent reuse.
 5. **Push normally once authorized.** A plain push to the branch identified in step 1 — never
    `--force` or an equivalent override. A push rejected because the remote has diverged is a genuine
