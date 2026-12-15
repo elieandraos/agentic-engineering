@@ -1763,3 +1763,22 @@ dossiers are corrected. This does not reopen or alter the original 2026-09-08 au
 **Limitations:** this pass corrects documentation and modeled estimates; it does not add new Git- or
 script-execution experiments beyond what 2026-09-09a–g already recorded, and does not itself
 constitute a live `implement-it` or `document-it` session.
+
+## Retrospective consumer evidence: review-it in real use (late October to late November 2026)
+
+Transcripts of 89 real `review-it` invocations across three consuming projects were analyzed after the
+fact. Two projects use the Laravel companion; one is a Nuxt/Supabase project with no stack companion,
+so the no-companion convention discovery (REV-C06) ran in real use. Most invocations came through
+`implement-it` before Gate 1 against dirty worktrees, plus a few branch reviews and one PR review.
+
+**Observed:** evidence-backed true positives, no invented findings, and the verified-versus-supplied
+distinction honored. Also observed: rule files read only partially, reports omitting the reviewed
+state's identity, and older defects placed inconsistently. These observations motivated the current
+report shape, outcome set, older-defect classification and full-read requirement.
+
+**Limitations:** observed real use, not a controlled evaluation: no fixed fixtures, no repeated runs,
+approximate pattern-matched counts, and review text interleaved with `implement-it`'s. The refinements
+it motivated (outcome set, restored identity requirement, older-defect classification, trust boundary,
+changed-convention rule, full-read requirement) were checked by source review and cold reads only. No
+executed fixture covers the finding-traceability, abstraction-usefulness or independent-test-expectation
+checks.
