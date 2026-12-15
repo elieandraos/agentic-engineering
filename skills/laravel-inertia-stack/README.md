@@ -36,7 +36,7 @@ Laravel Boost provides first-party framework guidance. This companion adds an op
 
 The companion works alongside the applicable Boost skills, never as a replacement for them.
 
-Established project conventions take precedence. Deliberate overrides of Boost are identified and justified in the guidance that owns them.
+Established project conventions take precedence: the ones a project records or applies by design, not incidental patterns in existing code. Deliberate overrides of Boost are identified and justified in the guidance that owns them.
 
 ## Skill architecture
 

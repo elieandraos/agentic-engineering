@@ -24,6 +24,9 @@ Mechanical framework explanation Boost already covers is not repeated here.
 
 - An established project convention takes precedence over this skill, including conventions recorded in
   project instruction or rule files.
+- An established convention is deliberate: the project records it, or applies it consistently by design.
+  An incidental pattern in existing code, such as long narrative comments or a superseded workaround, is
+  not a convention. Correct it in code you touch instead of reproducing it.
 - This skill's conventions are the defaults where the project has no established position — for
   example, in a fresh application.
 - Introduce a conditional pattern (filters/sorters, tenancy rules, testing macros, templates) when a
@@ -99,8 +102,8 @@ database constraints and locks keep their own owners.
 ## Baseline
 
 Load `rules/php-conventions.md` for every task that writes, changes, or reviews PHP application code,
-before the first PHP change or review finding. Its final-by-default and comment rules apply to any PHP
-change, whatever the task routes to below.
+before the first PHP change or review finding. Its final-by-default, comment and PHPDoc rules apply to any
+PHP change, whatever the task routes to below.
 
 ## Routing
 

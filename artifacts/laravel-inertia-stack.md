@@ -29,7 +29,9 @@ A rule file names Boost only where that reference does operational work: labelli
 reason, setting a precondition (such as Boost's suite performance settings before `test-execution.md`),
 or separating two answers an agent would otherwise see as competing.
 
-Precedence follows ownership. An established project convention wins. The companion's conventions are
+Precedence follows ownership. An established project convention wins. A convention is deliberate:
+recorded by the project or applied consistently by design. An incidental pattern in existing code is
+corrected when touched, not reproduced. The companion's conventions are
 the defaults where the project has no position, as in a fresh application. Conditional patterns and
 templates are introduced when a feature first needs them. Starter-kit and package-contract code keeps
 the shape its package requires. Rule wording signals strength: "must"/"never" for correctness, security,
@@ -56,6 +58,7 @@ current state, database constraints, and locks keep their own owners.
 | The HTTP test keeps wiring identity, not the Action's persisted-state matrix | Override (Boost `endpoint-tests.md`: assert response and persisted state) | One owner per matrix; a repeated assertion detects no distinct defect | `rules/test-ownership.md` |
 | Explicit response projection | Specialization | Every Inertia prop is serialized, so what a page receives is decided at the boundary | `rules/resources.md` |
 | Explicit context over ambient state | Engineering judgment, applied | Actions take resolved arguments; Support calculations take their context; tenant work outside HTTP carries the tenant | `SKILL.md`, then `actions.md`, `models.md`, `support-classes.md`, `global-scope-tenancy.md` |
+| Tooling annotations follow the project's tooling | Boundary | IDE narrowing, inspection suppressions, and inspection-driven `@throws` serve the project's chosen tooling; the companion stays editor-neutral and tooling accommodates the design | `rules/php-conventions.md` |
 | Conditional patterns | Boundary | Filters/sorters, tenancy, non-CRUD shapes, and testing macros are generalizable shapes; whether to adopt them is a project decision | blueprints, `global-scope-tenancy.md`, `inertia-testing.md` |
 
 ## 3. Knowledge structure
@@ -154,6 +157,7 @@ methodology's ladder (Observed, Inferred, Repeated, Validated, Portable).
 | Proportionate safeguards; explicit tenant boundaries outside HTTP; model vs. Support placement | Design review in one project; the simplified designs are not yet implementation-verified | Inferred |
 | Refinements to Action and validation behavior, test design and ownership, factories and seeders, resources, Support responsibilities, and comments | Implementation, regression tests, and independently reviewed changes in one project | Observed in one project |
 | `error-responses.md` | Content cross-checked against framework and `@inertiajs/vue3` source at one project's installed versions (Laravel 13, Inertia v3.11), plus that project's browser checks; defaults from one independently reviewed exception-handling milestone | Framework facts Observed and version-specific; defaults Observed in one project |
+| Implementation craftsmanship: deliberate vs. incidental conventions, comment brevity, PHPDoc information value, tooling annotations, expression-level judgment, controller method structure | An application-wide review in one project (an inventory of 458 findings), its implementation, regression tests, and independent review | Observed in one project |
 | v2.6.0 knowledge structure and routing | Content cross-checked; every v2.5.3 section mapped to a new owner | Inferred until stewarded sessions measure the same loading counts as the baseline |
 
 Engineering judgment and the portable parts of the testing guidance (consolidating tests by behavior,
