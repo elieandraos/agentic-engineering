@@ -50,6 +50,25 @@ with no further output required; planning feature architecture requires explicit
 decisions before writing `plan.md`; an investigation routed here from `document-it` ends by
 handing back verified findings rather than drafting documentation itself.
 
+### When the answer depends on measured evidence
+
+Apply this only when a conclusion rests on measurements, such as timings, resource use or counts:
+
+- Treat a suspected cause as a hypothesis until a measurement isolates it, before comparing
+  alternatives. Where a failure surfaces is not necessarily its cause, and an explanation carried in
+  from earlier work is a hypothesis until it is measured again.
+- Measure under representative conditions: states the system's own workflows can produce, and the
+  data shape that drives the cost, including adverse cardinality, ties and surrounding data volume.
+- Compare only results measured under the same conditions. When the instrumentation, data or
+  environment changes, measure every compared case again under the new conditions before comparing
+  across the change.
+- Discard a measurement whose conditions did not hold instead of adjusting it. Treat a difference
+  within the measured run-to-run variation as no finding.
+- Confirm that an alternative produces the same results, including at boundaries, before comparing
+  its cost.
+- Report measured results, estimates and observations as distinct kinds of evidence. An
+  extrapolation is not a measured limit, and an observed behavior is not a guarantee.
+
 ## Plan feature architecture
 
 Use this workflow when the point of the architecture work is to prepare a real implementation
