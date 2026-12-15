@@ -9,6 +9,10 @@ A controller coordinates HTTP/Inertia behavior only: resolve the Form Request, a
 before the method body runs — see `authorization.md`), delegate the mutation to an Action, build the
 Resource for a read path, and return the appropriate response. No business logic in the method body.
 
+Keep a conventional CRUD endpoint's orchestration local to its method. Introduce a private method when
+it provides meaningful reuse, isolates a distinct responsibility, or materially improves readability,
+not only to shorten a public method.
+
 ## Naming
 
 This stack names controllers by their route resource, using the plural resource segment. This overrides

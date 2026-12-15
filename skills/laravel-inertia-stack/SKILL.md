@@ -64,6 +64,12 @@ extracting it into a separate method or class without meaningful benefit. Prefer
 calculation the context it depends on, such as a date or tenant, as an explicit input over resolving it
 from ambient state inside the calculation.
 
+Apply the same judgment at the expression and method level. Prefer a native framework or PHP construct,
+or the application's existing accessor, scope, trait or base-class behavior, over a hand-written
+equivalent. Remove clones, wrappers, conversions, duplicated defaults and overrides that add no
+behavior. Keep an intermediate variable when it names a concept, controls evaluation, or serves the
+project's tooling. Prefer readability and unchanged behavior over a lower line count.
+
 Keep safeguards proportionate to the invariants and risks they protect. Assess the consequences
 of failure, realistic execution paths and the complexity of prevention. Prefer database constraints,
 transactions and established locking patterns for data integrity. Do not introduce additional
