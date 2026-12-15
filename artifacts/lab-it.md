@@ -58,10 +58,10 @@ depending on which of the two workflows is running — and this same discipline 
 
 When a conclusion rests on measurements, the same discipline adds a conditional passage: test the
 suspected cause first, measure under representative and comparable conditions, discard measurements
-whose conditions failed, confirm equivalent results before comparing cost, and keep measurements,
-estimates and observations distinct. It adds no step to investigations that measure nothing, and it is
-not a benchmarking method. Its evidence is one project's measured investigations
-(`docs/research/empirical-investigation-findings.md`).
+whose conditions failed, confirm equivalent results before comparing the cost of alternatives meant
+to preserve behavior, and keep measurements, estimates and observations distinct. It adds no step to
+investigations that measure nothing, and it is not a benchmarking method. Its evidence is one
+project's measured investigations (`docs/research/empirical-investigation-findings.md`).
 
 ## 3. Two workflows, two different confirmation gates
 

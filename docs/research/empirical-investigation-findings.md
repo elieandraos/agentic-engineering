@@ -11,6 +11,12 @@ database plans, read paths, delivery and background work, followed by implementa
 benchmarks. A separate benchmark repository held the harness, the datasets and every checkpoint.
 Several investigations ended with no change. The owner reviewed every conclusion.
 
+Sources: the consuming project's Security & Optimization milestone (milestone 70, branch
+`engineering/foundation`, PR #759, released in v0.28.1), its `docs/engineering/performance.md` and
+`docs/engineering/benchmarks/` reports, and the private `useOrbit-bench` repository's
+`docs/methodology.md` and checkpoints (Baseline, After integrity, After database optimization, After
+application optimization).
+
 ## Established guidance
 
 These lessons recurred within the project, and several were caught only at owner review. The

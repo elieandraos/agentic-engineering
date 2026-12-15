@@ -16,6 +16,10 @@ then the changes were implemented, regression-tested on SQLite and MySQL, and in
 - A local, editor-specific conventions skill was active during the work. It required narrowing `@var`
   intermediates, inspection suppressions and inspection-driven `@throws` tags.
 
+Sources: the consuming project's branch `refactor/application-refinement`, based on `dev` at `a11ede62`
+after v0.28.1, through `f306b643`. The findings inventory itself was a working artifact and was not
+committed.
+
 ## Classification
 
 | Observation | Classification | Disposition |

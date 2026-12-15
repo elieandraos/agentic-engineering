@@ -63,9 +63,9 @@ Apply this only when a conclusion rests on measurements, such as timings, resour
   environment changes, measure every compared case again under the new conditions before comparing
   across the change.
 - Discard a measurement whose conditions did not hold instead of adjusting it. Treat a difference
-  within the measured run-to-run variation as no finding.
-- Confirm that an alternative produces the same results, including at boundaries, before comparing
-  its cost.
+  within the measured run-to-run variation as inconclusive.
+- When an alternative is intended to preserve behavior, confirm that it produces the same results,
+  including at boundaries, before comparing its cost.
 - Report measured results, estimates and observations as distinct kinds of evidence. An
   extrapolation is not a measured limit, and an observed behavior is not a guarantee.
 
