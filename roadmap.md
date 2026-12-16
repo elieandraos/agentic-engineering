@@ -28,7 +28,7 @@ A dedicated investigation, separate from guidance refinements, into whether an a
 - **routes** responsibility to the appropriate skill;
 - reaches a correct engineering outcome.
 
-The aim is to tell guidance deficiencies apart from discovery, activation and execution deficiencies. Earlier practical evidence showed that explicit routing to `review-it` improved its activation, and v2.6.2 addressed companion activation before PHP work. Scope and method remain to be decided.
+The aim is to tell guidance deficiencies apart from discovery, activation and execution deficiencies. A loading baseline exists for `laravel-inertia-stack`: in one consuming project's transcripts from 3–30 November 2026, before the v2.6.0 restructure, 54 sessions activated the companion or read its files and 32 of them loaded only `SKILL.md`. That observation placed the responsibility map in `SKILL.md`; whether the v2.6.0 routing changes those loading counts is unmeasured. Earlier practical evidence showed that explicit routing to `review-it` improved its activation, and v2.6.2 addressed companion activation before PHP work. Scope and method remain to be decided.
 
 ## Consumer-side Agent
 
@@ -54,11 +54,13 @@ These are possibilities, not commitments or a prescribed order:
 
 - develop lightweight consumption and refresh tooling for projects that are not ready to adopt a repository-managed `npx skills` setup, building on the consumption modes documented in [`docs/skill-consumption.md`](docs/skill-consumption.md);
 - compare behavior across multiple consuming projects to refine the portable / stack / project knowledge boundary;
-- add stack or platform companions only when repeated real needs justify them;
+- add stack or platform companions only when repeated real needs justify them; until another companion shows they hold there too, the engineering judgment and the portable parts of the testing guidance stay in `laravel-inertia-stack`, where their evidence comes from;
 - use Project B as another cross-stack proving ground when a concrete candidate appears;
 - explore a public landing page that tells the ecosystem's story through concise copy, interactive examples, and visual progression.
 
 ## Deferred questions
 
 - Whether project maintenance needs its own capability: project rules and instructions, installed skills and their versions, dependency maintenance, obsolete workarounds and configuration, documentation currency, and memory and retained-context reconciliation. A `maintain-it` skill, distinct from `steward-it`, has been discussed but not approved. Gather evidence from practical maintenance sessions and establish whether existing skills can own these responsibilities before considering an eleventh skill.
+- Who undoes issue closure when a milestone PR is rejected or materially revised after its issues have closed. Issues close before the milestone PR merges by design; neither `ship-it` nor `implement-it` owns reversing that.
+- Whether `implement-it`'s mechanical companion-activation and commit-message checks stay proportionate. Revisit them if they prove unreliable or impose disproportionate overhead; their behavior across distinct consuming projects has not been analyzed.
 - Revisit durable storage for canonical issue definitions if real interrupted-work recovery shows the current GitHub-query approach is insufficient.

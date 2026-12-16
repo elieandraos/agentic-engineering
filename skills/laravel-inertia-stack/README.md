@@ -4,11 +4,14 @@
 
 ## Engineering philosophy
 
-- **Framework-native first.** Prefer familiar, discoverable Laravel architecture over custom machinery.
-- **Abstractions earn their place.** Introduce them to solve concrete problems, not to anticipate hypothetical needs.
-- **Clear responsibilities.** Give application behavior a discoverable home and keep execution flows easy to understand.
-- **Explicit context.** Make dependencies visible rather than relying on implicit application state.
-- **Proportionate safeguards.** Protect correctness, security and data integrity without introducing unnecessary complexity.
+- **Framework-native first.** Prefer familiar, discoverable Laravel architecture and the framework's own constructs over custom machinery.
+- **Clear responsibilities and explicit context.** Give each behavior a discoverable owner, keep execution flows easy to follow, and pass a calculation the context it depends on instead of reading ambient state.
+- **Abstractions earn their place.** Introduce them to solve concrete problems, not for hypothetical consumers or as forwarding layers.
+- **Correctness with proportionate safeguards.** Protect security, tenant isolation and data integrity with constraints, transactions and locks sized to the real risk.
+- **Measured optimization.** Change code for performance on measured evidence, and keep the clearer design when a gain does not justify its maintenance cost.
+- **Craftsmanship at every level.** The same judgment applies to a class, a method and an expression: native constructs over hand-written equivalents, no wrappers or overrides that add nothing, readability over line count.
+- **Comments and PHPDoc that carry information.** A comment is a short local note for a contract or a non-obvious rule; a type annotation says what the code cannot.
+- **Tooling independence.** The conventions hold in any editor; IDE-specific annotations follow the project's chosen tooling.
 - **Meaningful tests.** Test behavior at its natural owner and retain integration coverage where it proves something distinct.
 
 ## Engineering conventions
@@ -16,6 +19,7 @@
 | Area | Focus |
 |---|---|
 | Application architecture | Controllers, Form Requests, Actions, Models, Support classes and Resources |
+| Code craftsmanship | Finality, comments, PHPDoc annotations and exception contracts |
 | Data integrity | Validation, transactions, concurrency and tenant isolation |
 | Data access | Eloquent, query composition, filtering and sorting |
 | Laravel–Inertia boundary | Forms, response projections, options and Precognition |
@@ -26,17 +30,17 @@ These conventions express a coherent engineering position while leaving domain b
 
 ## Built alongside Laravel Boost
 
-Laravel Boost provides first-party framework guidance. This companion adds an opinionated engineering layer.
+Laravel Boost provides first-party framework expertise. This companion adds engineering judgment, craftsmanship and consistency across an application.
 
 | Relationship | Purpose | Example |
 |---|---|---|
 | **Extends** | Covers knowledge Boost does not provide | Validated payload contracts and tenant-isolation edge cases |
-| **Specializes** | Turns general guidance into concrete engineering conventions | Test ownership and explicit response projections |
+| **Specializes** | Turns general guidance into concrete engineering conventions | Test ownership, explicit response projections and when a comment should exist |
 | **Overrides** | Deliberately chooses a different engineering default | Action-based mutations, controller naming and test organization |
 
 The companion works alongside the applicable Boost skills, never as a replacement for them.
 
-Established project conventions take precedence. Deliberate overrides of Boost are identified and justified in the guidance that owns them.
+Established project conventions take precedence: the ones a project records or applies by design, not incidental patterns in existing code. Deliberate overrides of Boost are identified and justified in the guidance that owns them.
 
 ## Skill architecture
 

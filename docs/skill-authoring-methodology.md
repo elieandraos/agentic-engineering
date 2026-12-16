@@ -13,9 +13,7 @@ operational skills and packaging tooling.
 **Revision rule.** When authoring work turns up a case that disproves or refines a principle here,
 update this document from that evidence. This document is not a changelog: it holds the current,
 reusable methodology, not a chronological log of every pass that shaped it. Case-by-case, per-skill
-evidence belongs in version control or a temporary authoring record — not in this document, and not
-in a skill's architecture dossier, which holds current architecture, rationale, and
-evidence-calibrated confidence, not a growing case-by-case history (Section 7).
+evidence belongs in version control or a temporary authoring record, not in this document.
 
 ## 1. What skill authoring means
 
@@ -85,8 +83,7 @@ need — durable project knowledge belongs in a project instruction file, projec
 reference instead, not only in personal memory.
 
 **Historical evidence** — earlier cases and defects that explain why a current rule exists but are
-not required to execute it. Home: version-control history or a temporary authoring record — not a
-skill's architecture dossier (Section 7).
+not required to execute it. Home: version-control history or a temporary authoring record.
 
 **Obsolete material** — incorrect, contradicted, duplicated, superseded, or purely incidental
 content. Home: none. It is not relocated merely because it was removed; deleting it and letting
@@ -100,7 +97,7 @@ exists now before repeating it.
 
 Two cross-cutting rules apply regardless of type: a fact reliably discoverable from code should
 normally remain in code or configuration rather than being duplicated into agent prose, and
-sensitive data never belongs in a skill, dossier, project instruction file, or personal-memory
+sensitive data never belongs in a skill, research record, project instruction file, or personal-memory
 substitute. Which of these homes a specific consuming project actually uses for a specific fact
 remains an explicit, project-level choice; this document records the criteria for choosing among
 them, not a decision it makes on a project's behalf.
@@ -116,7 +113,7 @@ sentence, what a removed or rewritten passage carried:
 | Removed or rewritten concept | The knowledge carried by the original passage |
 | Classification | Portable, stack, project, initiative, live state, personal, historical, or obsolete |
 | Surviving lesson | Reusable reasoning preserved from it, if any |
-| Destination | Portable skill, stack layer, project guidance, plan document, runtime discovery, a dossier update (see note below), or nowhere |
+| Destination | Portable skill, stack layer, project guidance, plan document, runtime discovery, or nowhere |
 | Status | Retained, generalized, rewritten, deferred, extracted, or intentionally discarded |
 | Evidence | Why this disposition is justified |
 | Confidence / open question | Whether another project or authoring pass must validate it before treating it as settled |
@@ -126,12 +123,7 @@ knowledge during generalization by deleting it outright, and dumping every remov
 new project-specific file without proving it deserves preservation.
 
 A ledger entry's own record — its source, removed concept, status, evidence, and confidence — stays
-in a temporary authoring record, never in a skill's architecture dossier (Section 7). "Dossier" as a
-Destination means something narrower and different: only the durable conclusion a ledger entry
-produces — an update to the skill's current architecture, rationale, ownership, boundaries, or
-evidence-calibrated confidence — may in turn update the dossier. The case history behind that
-conclusion, the chronological evidence, any removed prose, and the ledger entry itself do not
-travel with it; they remain in version control or the temporary authoring record.
+in a temporary authoring record and version control.
 
 ## 4. Evidence-to-rule graduation
 
@@ -210,8 +202,7 @@ document's own claims as much as to any rule inside a skill.
 8. Reconcile `SKILL.md`, `README.md`, cross-references, and downstream summaries.
 9. Perform cold-read behavioral checks: can a reader with no origin-project history apply the rule
    correctly using only the file?
-10. Record dispositions and authoring observations in a ledger (Section 3), not in the skill's
-    architecture dossier (Section 7).
+10. Record dispositions and authoring observations in a ledger (Section 3).
 11. Complete a full re-read and scope verification before publication.
 
 This sequence describes responsibilities, not mandatory section headings or a fixed number of
@@ -290,12 +281,9 @@ reference.
   individually well-written.
 - Runtime skill instructions (`SKILL.md` and rule/reference files) hold the current operational
   contract, not a changelog.
-- A skill's own architecture dossier preserves current architecture, rationale, ownership,
-  boundaries, and evidence-calibrated confidence, kept up to date as the skill changes — not
-  case-by-case history, chronological evidence, removed prose, or per-pass disposition ledgers;
-  those remain in version control or a temporary authoring record instead. Calibrate the confidence
-  claim to what was actually established, and say which: content read and cross-checked against its
-  stated ownership; a preserved staging, index, or worktree state confirmed by direct inspection; a
+- A research record under `docs/research/` states the confidence behind a change, next to the
+  evidence it rests on. Calibrate the confidence claim to what was actually established, and say
+  which: content read and cross-checked against its stated ownership; a preserved staging, index, or worktree state confirmed by direct inspection; a
   Git or shell mechanic actually executed with its output inspected; rendered behavior confirmed in a
   real or scripted browser; or a live skill invocation carried through its own activation and gates.
   These are different evidentiary tiers — state the one that actually backs a given claim, never the
@@ -404,7 +392,7 @@ contract requires, not a shared ratio applied uniformly across a skill.
   grammar — not a synonym for clear writing — and nothing here claims to satisfy it.
 - Do not use synonyms merely for stylistic variety in normative rules.
 - Runtime instructions should be controlled and precise.
-- READMEs and dossiers may use more natural explanatory prose.
+- READMEs and research records may use more natural explanatory prose.
 - Do not mechanically ban every contraction.
 - Do not force one instruction into one sentence when splitting it would obscure necessary
   conditions or authority.
@@ -439,8 +427,8 @@ Three distinct categories, not one indivisible standard:
   declared handoff already names in both skills' own ownership sections, or an external tool or
   companion skill the file itself names as a prerequisite (the way a stack companion names the Boost
   skill it loads beside). Preserve those legitimate cross-skill and tooling references. What this
-  check rules out is different: a citation to a source-repository-only file — an audit record, a
-  dossier, a root-level history document — that never ships to any consumer and cannot substitute for
+  check rules out is different: a citation to a source-repository-only file — an audit or research record, a
+  root-level history document — that never ships to any consumer and cannot substitute for
   a required runtime instruction. Check a citation against what actually reaches the consuming
   environment, not only the source repository's own working tree, where an unshipped file can still
   resolve and mask the gap.

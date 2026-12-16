@@ -73,6 +73,10 @@ index inventory when available.
   common filters, and related records where relevant. Use tens of thousands of rows when
   that scale answers the question. If the target engine or representative workload is unavailable,
   state what remains unverified.
+- Generate data for performance measurements only in states the application's own write paths can
+  produce. Passing schema constraints does not prove this: check the invariants the write paths
+  enforce. Create deliberately invalid data only to test a safeguard, and keep it out of performance
+  measurements.
 - Record dataset sizes and distributions, engine and version, execution plans, repeated timings,
   and the indexes the optimizer selected. Compare before and after under comparable conditions.
   Identify forced plans and label extrapolations as estimates.

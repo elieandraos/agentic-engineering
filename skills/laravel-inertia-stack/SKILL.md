@@ -24,6 +24,11 @@ Mechanical framework explanation Boost already covers is not repeated here.
 
 - An established project convention takes precedence over this skill, including conventions recorded in
   project instruction or rule files.
+- An established convention is deliberate: the project records it, or applies it consistently by design.
+  An incidental pattern in existing code, such as long narrative comments or a superseded workaround, is
+  not a convention. Correct it in code you touch instead of reproducing it.
+- Guidelines that Boost generates into a project instruction file are Boost's defaults, not project
+  conventions, so this skill's overrides apply to them.
 - This skill's conventions are the defaults where the project has no established position — for
   example, in a fresh application.
 - Introduce a conditional pattern (filters/sorters, tenancy rules, testing macros, templates) when a
@@ -60,6 +65,12 @@ provide meaningful behavior or reuse. Prefer keeping trivial logic close to its 
 extracting it into a separate method or class without meaningful benefit. Prefer giving a reusable
 calculation the context it depends on, such as a date or tenant, as an explicit input over resolving it
 from ambient state inside the calculation.
+
+Apply the same judgment at the expression and method level. Prefer a native framework or PHP construct,
+or the application's existing accessor, scope, trait or base-class behavior, over a hand-written
+equivalent. Remove clones, wrappers, conversions, duplicated defaults and overrides that add no
+behavior. Keep an intermediate variable when it names a concept, controls evaluation, or serves the
+project's tooling. Prefer readability and unchanged behavior over a lower line count.
 
 Keep safeguards proportionate to the invariants and risks they protect. Assess the consequences
 of failure, realistic execution paths and the complexity of prevention. Prefer database constraints,
@@ -99,8 +110,8 @@ database constraints and locks keep their own owners.
 ## Baseline
 
 Load `rules/php-conventions.md` for every task that writes, changes, or reviews PHP application code,
-before the first PHP change or review finding. Its final-by-default and comment rules apply to any PHP
-change, whatever the task routes to below.
+before the first PHP change or review finding. Its final-by-default, comment and PHPDoc rules apply to any
+PHP change, whatever the task routes to below.
 
 ## Routing
 
