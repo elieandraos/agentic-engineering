@@ -92,7 +92,8 @@ them. Where the project has no position, apply the defaults below.
 ### Types
 
 Keep a type annotation for its information value: what a reader or caller cannot readily discover from
-the code. Type completeness alone is not a reason to annotate.
+the code. Type completeness alone is not a reason to annotate. This overrides Boost's general guideline
+to use array shape definitions in PHPDoc: a shape is kept for its information value, not by default.
 
 - Keep input array shapes, element and generic types, and `class-string<...>`.
 - Keep the return shape of a value the method assembles indirectly, for example inside a transaction

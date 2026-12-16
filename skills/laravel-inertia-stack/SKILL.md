@@ -27,6 +27,8 @@ Mechanical framework explanation Boost already covers is not repeated here.
 - An established convention is deliberate: the project records it, or applies it consistently by design.
   An incidental pattern in existing code, such as long narrative comments or a superseded workaround, is
   not a convention. Correct it in code you touch instead of reproducing it.
+- Guidelines that Boost generates into a project instruction file are Boost's defaults, not project
+  conventions, so this skill's overrides apply to them.
 - This skill's conventions are the defaults where the project has no established position — for
   example, in a fresh application.
 - Introduce a conditional pattern (filters/sorters, tenancy rules, testing macros, templates) when a

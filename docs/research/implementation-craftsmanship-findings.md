@@ -51,6 +51,24 @@ committed.
   editor-neutral.
 - No catalogue of individual Laravel methods or attributes.
 
+## Follow-up evidence: the Home refinement
+
+The same project then ran a dedicated craftsmanship pass on its Home area (its #768) under v2.6.5. Two
+patterns from the original review recurred:
+
+- Comments were mostly corrected and split into shorter sentences rather than questioned for necessity.
+  v2.6.5 already had the "Should it exist?" step, but its writing rule asked for short, independent
+  sentences and its positive example split one comment into four. The agent followed the example. The
+  v2.6.6 rule and example, written before this pass, prefer one sentence and model removal instead.
+- Array shapes stayed where the method body already showed the structure. The project instruction file
+  carried Boost's generated guideline to use array shape definitions in PHPDoc, and the stack ranked
+  recorded project conventions above its own defaults. The new Types defaults would therefore not have
+  applied. Disposition: `SKILL.md` precedence now treats Boost's generated guidelines as Boost defaults,
+  and the Types section names its override of that guideline.
+
+Both show that examples and precedence wording steer agent behavior more than the rule text around
+them.
+
 ## Confidence
 
 Observed in one project. The comment and PHPDoc changes are not yet validated by a blind run like
