@@ -2,212 +2,174 @@
 
 ## Principle
 
-> Verify the property that matters at the boundary being crossed. Match the strength of the check to
-the property being claimed, and do not spend broader verification merely by habit.
+> Verify the property that matters at the boundary being crossed, once per content identity. Match the
+> strength of the check to the claim, and do not repeat a check whose evidence still applies.
 
-This rule owns verification scope and the points where `implement-it` must stop for a verification decision.
-Commit boundaries live in `commit-boundaries.md`; review gates live in `review-gates.md`; specialized
-isolation, activation-ordering, reconstruction, and worktree-preservation procedures live in their own
-rules.
+This rule owns verification scope and the full-suite decision. Evidence identity and reuse live in
+`rules/evidence.md`; review gates in `rules/review-gates.md`; commit boundaries in
+`rules/commit-boundaries.md`; the specialized isolation, activation-ordering, reconstruction and
+worktree-preservation procedures in their own rules.
 
 ## Discover the project's verification tools
 
-Do not prescribe a test runner, formatter, linter, or static analyzer. Discover from the consuming
-project, its stack skills, configuration, scripts, CI, and established usage:
+Do not prescribe a test runner, formatter, linter or static analyzer. Discover from the consuming
+project, its stack skills, configuration, scripts, CI and established usage:
 
 - targeted test commands and the full regression command;
-- formatter/linter/static-analysis commands and any reliable scoped modes;
-- any cache, replay, or impact-analysis behavior that can make a green result less than a fresh execution.
+- formatter, linter and static-analysis commands and any reliable scoped modes;
+- any cache, replay or impact-analysis behavior that can make a green result less than a fresh execution.
 
-The project owns the actual commands. Technology-specific commands belong in project or stack knowledge,
-not in this methodology.
+The project owns the commands; technology-specific commands belong in project or stack knowledge. When
+the project exposes a canonical full-suite command — a script that sets the runner's flags and
+environment — use it rather than reconstructing a runner invocation, which can prove a different claim
+or cost far more.
 
-When the project exposes a canonical full-suite command — a script that sets the runner's flags and
-environment for its run — use it rather than reconstructing a runner invocation. A raw runner call can
-differ from it in process count, coverage instrumentation, or impact analysis, and so prove a different
-claim or cost far more time.
+## Starting state
 
-## Discover the verification starting state
+Where a result could be masked by local state — generated files, retained build output, dependency
+drift, caches or impact-analysis state, environment flags — check that boundary before trusting the
+result. This is proportional: do not manufacture a fresh clone, reinstall or cache purge unless the
+change is actually exposed to that risk.
 
-Where a result could be masked by local state, check the relevant boundary before trusting it. Examples:
-
-generated files, retained build output, dependency drift, caches or impact-analysis state, environment
-flags, and other differences from the state a fresh checkout or delivery boundary would use.
-
-This is proportional, not blanket. Do not manufacture a fresh clone, reinstall, cache purge, or other
-expensive reset for an ordinary change unless the change is actually exposed to that risk.
-
-### Preserve pre-existing worktree changes
-
-Distinguish this task's changes from pre-existing worktree content before modifying or verifying anything.
-Use reliable provenance such as the session's recorded starting state, reflog evidence for committed
+Distinguish this task's changes from pre-existing worktree content before modifying or verifying
+anything. Use reliable provenance: the session's recorded starting state, reflog evidence for committed
 history, or an explicit human statement. Ask when unresolved provenance would materially affect safe
 continuation. Never invent ownership or discard unrelated work.
 
-## Reproducible install boundary
+When a dependency change only installs through a local bypass or compatibility override that the
+delivery boundary does not normally use, treat that as a reproducibility problem and verify with the
+project's actual strict delivery mechanism. A project-wide override that is itself the delivery
+mechanism is fine.
 
-When a dependency change only installs through a local bypass or compatibility override that the delivery
-boundary does not normally use, treat that as evidence of a reproducibility problem. Verify with the
-project's actual strict delivery-boundary mechanism before considering the dependency state proven.
-A legitimate project-wide override is fine when it is itself the real delivery mechanism.
+## Required verification before Review implementation
 
-## Regression baseline for code-quality checks
+Once the approved implementation is complete:
 
-Pre-existing unrelated formatter, linter, or static-analysis violations are tolerated debt. The relevant
-question is whether this change introduces new failures. This does not weaken test pass/fail semantics:
-regression tests still need to pass whenever a full regression is chosen or otherwise required.
+1. **Targeted verification.** Run the project's targeted checks for the changed behavior at the narrowest
+   reliable scope that proves it. Required whenever the project has a meaningful targeted mode.
+2. **Blast-radius verification.** Identify the consumers of what changed — callers, renderers,
+   exporters, reports, persisted formats, configuration readers — and run the tests that cover those
+   consumers, by name. A change to shared behavior is not proven by the tests of the module that changed.
+   Blast-radius verification is never the full suite: running the whole suite is the full-suite decision
+   below, and a discretionary one is asked, however cheap the suite is.
+3. **Code-quality checks** at their narrowest reliable scope. Pre-existing unrelated formatter, linter
+   or static-analysis violations are tolerated debt; the question is whether this change introduces new
+   ones. This never weakens test pass/fail semantics.
+4. Inspect the results for failures, warnings or limitations that affect the claim, and record the
+   content identity they ran at (`rules/evidence.md`).
 
-## Targeted verification before Gate 1
+A change that no test, build or runtime path can read — documentation only, confirmed from the changed
+paths — needs no test run; say so rather than running tests for appearance.
 
-Once the approved implementation is complete, before reporting Gate 1:
+## The full-suite decision
 
-1. Run the project's targeted verification for the changed behavior. This is mandatory when the project
-   provides a meaningful targeted mode; use the narrowest reliable scope that proves the implementation.
-2. Run the applicable formatter/linter/static-analysis checks at their narrowest reliable scope.
-3. Inspect the results for failures, warnings, or limitations that could affect the claim being made.
-4. Then ask the human whether to run the **full regression suite for this issue** or skip it — unless
-   this is a worker in a human-authorized concurrent wave (`rules/sequencing.md`'s "Parallel workers in
-   a delivery/phase milestone"), in which case skip this step; see "Concurrent workers in a parallel
-   wave" below.
+Whether to run the full regression suite for the issue is decided once per issue, before review. First
+establish whether it is already decided; ask only when it is genuinely discretionary.
 
-The targeted check is the required implementation proof. The full suite is a separate regression choice.
-Do not silently decide that a full suite is required merely because the issue is complete.
+**Already established — act on it, do not ask:**
 
-### Full-suite choice
+- the issue's Acceptance Criteria or Tests require a full-suite run, or a passing full suite;
+- project policy requires it before commits or delivery (project instructions, a stack companion,
+  durable project knowledge) — or explicitly allows skipping it for this kind of work;
+- the human already stated a choice for this issue, or a standing instruction that covers it;
+- the change cannot affect any test (see above): no full suite applies.
 
-The full regression suite is a human-controlled choice at the issue boundary.
+State which source established the decision in the Review implementation report.
 
-After targeted verification, present the choice briefly:
+**Discretionary — ask once (stop 1).** When none of the above settles it, do not run the full suite;
+present the choice briefly after targeted and blast-radius verification and before review:
 
-- **Run full suite now.** Recommended when the issue is a standalone Backlog/trunk change, when the
-  affected surface is broad or risky, when targeted coverage leaves meaningful uncertainty, or when the
-  human wants immediate full-regression evidence.
+- **Run full suite now.** Recommended for standalone trunk/Backlog work, broad or risky surfaces, or
+  when targeted coverage leaves meaningful uncertainty.
 - **Skip full suite for this issue.** Reasonable for a low-risk issue inside an active phase milestone
-  when reliable targeted verification is strong and the human intentionally prefers to defer the broader
-  regression check.
+  with strong targeted and blast-radius evidence.
 
-Weigh the full suite's current cost when recommending either option, and present that cost with the
-choice. When the suite is cheap, recommending a run costs little; when it is expensive, a skip for a
-suitable milestone issue is more reasonable. Use an existing recent measurement of the suite; when none
-is available, say the cost is unknown. Do not run the suite to measure it before the human chooses.
-Cost informs the recommendation only; the human still makes the choice.
+Present the suite's current cost from an existing measurement, or say it is unknown; do not run the
+suite to measure it. Cost informs the recommendation; the human makes the choice.
 
-A milestone issue may still be run through the full suite; the distinction is the decision point, not a
-prohibition. Skipping does not claim that the entire milestone is regression-clean. A later milestone
-level check, CI run, or manual-testing pass can provide that broader evidence according to the delivery
-workflow.
+Once decided, the decision persists for the issue (`rules/evidence.md`'s "Human decisions persist"). A
+run uses the project's genuine full-regression mode — uncached and complete when the default mode uses
+impact analysis, caching or replay. A skip is reported as a skip; targeted results are never described
+as full-regression proof. A full-suite result is evidence of regression coverage, not authorization.
 
-If the human chooses to run the full suite, use the project's genuine full-regression mode. If the project
-uses a test-impact-analysis, cache, or replay feature by default and that would prevent proving a fresh
-complete run, use the project's uncached/full mode.
-
-If the human chooses to skip it, report that choice explicitly at Gate 1. Do not describe targeted tests
-as full-regression proof.
+When the full suite is run, it can run concurrently with review: both apply to the same identity.
 
 ### Concurrent workers in a parallel wave
 
-A worker executing as part of a human-authorized concurrent wave does not make the full-suite choice
-above. Final regression verification for its candidate implementation belongs to the wave's combined
-candidate state — decided and run once, for the wave, not per worker (`rules/review-gates.md`'s "Review
-implementation — first approval (Gate 1)" states what this worker still needs before presenting that
-approval).
+A worker in a human-authorized concurrent wave (`rules/sequencing.md`'s "Parallel workers in a
+delivery/phase milestone") does not make the full-suite decision. Final regression verification belongs
+to the wave's combined candidate state, decided once for the wave after every participating worker has
+reached this point — a human-controlled run-or-skip choice, never asked separately of each worker. A
+successful combined run and an explicit wave-level skip both satisfy it. This does not change the
+decision for a single worker running alone.
 
-Like the per-issue choice above, the wave-level decision is itself a human-controlled run-or-skip
-choice — made once for the whole wave, after every participating worker has reached this point, never
-asked separately of each worker. A successful combined run and an explicit wave-level skip both satisfy
-it; neither this rule nor `review-gates.md` requires the combined suite to always be run.
+## Review implementation evidence
 
-This does not change the full-suite choice for a single worker running alone, and does not specify
-how, when, or by whom the combined candidate state is assembled, verified, or evaluated — that stays
-outside this rule.
-
-## Gate 1 evidence
-
-Gate 1 requires:
+Review implementation requires, all at the presented identity:
 
 - approved scope implemented;
-- targeted verification complete;
-- applicable code-quality checks complete;
-- `review-it` clean, or findings fixed and re-reviewed;
-- the human's explicit full-suite choice, including the result if run or an explicit skip — or, for a
-  concurrent worker, the wave's combined-verification decision in its place: a successful combined-suite
-  result if run, or the wave's recorded explicit skip (see "Concurrent workers in a parallel wave"
-  above).
+- targeted, blast-radius and code-quality verification complete;
+- `review-it` clean, or findings fixed, re-verified and re-reviewed;
+- the full-suite decision and its source, with the result if run — or, for a concurrent worker, the
+  wave's combined-verification decision in its place.
 
-When user-facing behavior warrants runtime evidence beyond what the available automated checks
-provide, offer a proportionate runtime check of the affected paths — through a browser or whatever
-tooling the environment has — and say which paths remain unobserved. It is the human's optional
-choice; it complements automated tests, never replaces them, and proves only what it exercised. A
-runtime or browser check that approved scope requires, such as one named in the issue's Tests, is part
-of the issue's required verification, not this optional offer.
+When user-facing behavior warrants runtime evidence beyond the automated checks, offer a proportionate
+runtime check of the affected paths and say which paths remain unobserved. It is optional, complements
+automated tests and proves only what it exercised. A runtime check that the approved scope requires is
+part of the issue's required verification, not this offer.
 
-A full-suite result is evidence of regression coverage, not authorization. Gate 1 remains the human's
-approval of the implementation report.
+## Verification while building commits
 
-## Commit-building verification
+Evidence for the approved identity carries into the commits built from it (`rules/evidence.md`):
 
-After Gate 1 approval, verify each semantic commit at the narrowest reliable scope that proves its
-behavior. Do not reflexively run the full suite after every commit when a reliable narrower check exists.
-Use broader checks only when the tooling cannot meaningfully scope the proof.
+- **The final commit.** When its tree equals the verified identity, its verification is already
+  established. Do not re-run tests for it.
+- **Intermediate commits.** When the approved content is split across several commits, verify each
+  intermediate state at the narrowest reliable scope that proves its behavior — it is content no earlier
+  check ran at. Do not reflexively run the full suite per commit.
+- **Content changed after verification.** Renew verification for what the change can affect before
+  committing (`rules/evidence.md`'s "Deciding what still holds"). If a full suite was chosen and the
+  change can affect it, the earlier result no longer proves the final state; when that matters, ask
+  again whether to run it. Never silently convert a skip into a run, or a run into a skip.
 
-If the human chose a full suite for the issue and the final committed content remains equivalent to what
-was tested, that result may satisfy the issue's completed-issue regression evidence. If the final content or
-relevant environment changed, the earlier result no longer proves the final state. Ask the human again
-whether to run the full suite before completion when that change matters.
+## Cache, replay and impact-analysis results are not fresh-execution proof
 
-If the human originally chose to skip the full suite, the completed issue can be reported with that skip
-unless a later decision, project rule, or risk escalation requires broader regression evidence. Never
-silently convert a skip into a run.
-
-## Cache, replay, and impact-analysis results are not fresh-execution proof
-
-A successful command can represent:
-
-- **freshly executed** checks against the current state;
-- **impact-selected** execution where only a subset ran and the rest was replayed or inferred;
-- **cached/replayed** results from earlier work.
-
-At a boundary that specifically claims a fresh full regression, use the project's uncached/full mode when
-available and state what actually happened. A cached or impact-selected green tally is not evidence that
-the complete suite executed.
+A green command can be freshly executed, impact-selected, or replayed from cache. At a boundary that
+claims a fresh full regression, use the project's uncached/full mode when available and state what
+actually ran. A cached or impact-selected tally is not evidence that the complete suite executed.
 
 ## Isolation verification: deliberate escalation
 
-Use isolation verification only when the correctness of an intermediate committed state itself needs proof,
-for example during history reconstruction, activation-sensitive ordering, or another case where an
-intermediate commit cannot safely be inferred from working-tree verification. It is intentionally expensive
-and is not triggered merely because an issue has multiple commits.
-
-See `isolation-verification.md` for the procedure and `worktree-preservation.md` for its stash-preserving
-mechanics. `commit-reconstruction.md` can mandate isolation verification for its own trigger.
+Use isolation verification only when the correctness of an intermediate committed state itself needs
+proof — history reconstruction, activation-sensitive ordering, or another case where an intermediate
+commit cannot safely be inferred from working-tree verification. It is intentionally expensive and is not
+triggered merely because an issue has several commits. See `isolation-verification.md` and
+`worktree-preservation.md`; `commit-reconstruction.md` can mandate it for its own trigger.
 
 ## Runtime activation and commit ordering
 
-Before finalizing commit order, check whether any commit changes configuration, feature flags, or other
-runtime activation gates that affect what the tests exercise. Ordinary dependency ordering remains required.
-Only when an activation effect is found should `activation-ordering.md` be loaded for its procedure.
+Before finalizing commit order, check whether any commit changes configuration, feature flags or other
+runtime activation gates that affect what the tests exercise. Only when an effect is found, load
+`activation-ordering.md`.
 
 ## Do / Don't
 
 **Do**
-- Require targeted verification before Gate 1.
-- Ask the human after targeted verification whether to run the full suite for the issue or skip it.
-- Recommend the full suite by default for standalone Backlog/trunk work and when risk or uncertainty is
-  materially higher; allow intentional deferral for suitable milestone issues.
-- Discover the project's real tooling and scoping behavior rather than assuming commands.
-- Use the project's canonical full-suite command when one exists, and present the suite's current cost
-  with the run/skip choice.
-- Distinguish fresh execution from cache, replay, and impact-analysis selection.
-- Verify semantic commits at the narrowest reliable scope.
-- Escalate to isolation verification only when an intermediate committed state itself needs proof.
+- Run targeted and blast-radius verification before Review implementation, and record the identity.
+- Settle the full-suite decision from the issue, project policy, the human's instructions or the change's
+  reach before asking; ask only when it is genuinely discretionary, and name its source.
+- Reuse verification whose identity and conditions still match, including for the final commit.
+- Discover the project's real tooling, and use its canonical full-suite command.
+- Distinguish fresh execution from cache, replay and impact selection.
 - Preserve unrelated worktree content using reliable provenance.
 
 **Don't**
-- Treat targeted tests as full-regression proof.
-- Run the full suite automatically merely because an issue reached Gate 1.
-- Treat a human's skip as an error or silently override it.
-- Treat a cached, replayed, or impact-selected result as proof that a complete suite freshly ran.
-- Assume a full-suite result still applies after relevant content or environment changes.
-- Manufacture full clones, reinstalls, or cache purges without evidence that the change is exposed to the
-  corresponding risk.
-- Reach for isolation verification merely because an issue has multiple commits.
+- Ask a full-suite question the issue, project policy or the human has already answered.
+- Run the full suite on your own when the decision is discretionary, including as "blast radius" or
+  because it is cheap.
+- Re-run tests at commit or push time on content already verified at that identity.
+- Treat targeted tests as full-regression proof, or the tests of a changed module as proof for its consumers.
+- Treat a human's skip as an error, or silently override it.
+- Run tests for a documentation-only change merely to show activity.
+- Manufacture full clones, reinstalls or cache purges without evidence of exposure to that risk.
+- Reach for isolation verification merely because an issue has several commits.

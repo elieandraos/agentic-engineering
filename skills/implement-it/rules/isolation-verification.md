@@ -27,7 +27,7 @@ actually apply.
 6. After the final commit, satisfy the completed-issue checkpoint — ordinarily a fresh full-suite
    run with nothing stashed. When step 3's own full-suite run against the final commit's isolated
    state already covered this exact content, with nothing left to stash afterward, that run can
-   itself satisfy `rules/verification.md`'s "Commit-building verification" reuse allowance: the
+   itself satisfy `rules/verification.md`'s "Verification while building commits" reuse allowance: the
    content-match condition holds by construction, since the run executed directly against the final
    committed state, not an earlier one. Still confirm the human actually chose the full suite for this
    issue and that no relevant content or environment changed afterward — the same conditions that
