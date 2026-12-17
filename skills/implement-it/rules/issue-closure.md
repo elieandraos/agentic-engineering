@@ -45,7 +45,10 @@ whether they want to close it now.
 - **Don't close automatically** just because the commits landed and verification passed — closure is
   opt-in, never inferred from a green build.
 - **If the answer is no or not yet**, leave the issue open and don't ask again unprompted. The human
-  will raise it when they're ready; repeating the question uninvited is not this rule's job.
+  will raise it when they're ready; repeating the question uninvited is not this rule's job. The decision
+  persists (`rules/evidence.md`'s "Human decisions persist"): a later "continue", a compaction or a
+  milestone request does not reopen it. When asked what's next, recompute the ready set with this issue
+  still open, so issues it blocks stay blocked, and report that rather than closing it or starting them.
 
 ## When a stated completion criterion can't be satisfied yet
 
