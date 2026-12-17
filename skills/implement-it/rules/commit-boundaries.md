@@ -25,9 +25,9 @@ commit to become structurally valid.
 5. Group changes by decision, not by file location or type.
 6. Order the groups by dependency, checking runtime activation effects when relevant.
 7. Verify each intermediate state would be coherent.
-8. Record the complete commit plan before writing a commit. Present it for approval (Gate 2)
-   when requested or when a genuine unresolved decision warrants a stop; otherwise execute only
-   under explicit delegated commit authorization from Review implementation.
+8. Record the complete commit plan before writing a commit. Present it for approval (Gate 2) only
+   when the human asked to see it or a material unresolved decision warrants a stop; otherwise build it
+   under the commit-and-push approval given at Review implementation (`rules/review-gates.md`).
 
 ## Commit messages and issue references
 

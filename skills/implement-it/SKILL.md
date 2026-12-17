@@ -32,10 +32,14 @@ set is empty"), or once it has performed a correction `ship-it` hands back.
 - Performing the approved implementation itself.
 - Applying project conventions and applicable implementation/testing/tooling skills, and loading an
   applicable custom stack companion when one is available.
-- Mandatory implementation approval and optional separate commit-plan review (**Review implementation** and **Commit plan**, internally
-  Gate 1 and Gate 2), invoking `review-it` only after the required verification decisions have been completed
-  and consuming its result as the implementation approval's third stop condition.
-- Verification, including the regression-baseline treatment of pre-existing lint/format/static debt.
+- Mandatory implementation approval (**Review implementation**, internally Gate 1), which also authorizes
+  commit and push; the commit plan is always derived and presented (**Commit plan**, internally Gate 2) only
+  on request or for a material unresolved decision. `review-it` is invoked once verification and the
+  full-suite decision are settled, and its result is the approval's third stop condition.
+- Evidence: binding verification, review and authorization to the content identity they apply to, reusing
+  what still holds and renewing only what doesn't.
+- Verification, including blast-radius checks and the regression-baseline treatment of pre-existing
+  lint/format/static debt.
 - Semantic commit planning and construction.
 - Authorized push and issue closure — intentionally before the milestone's PR merges.
 - Dependency-ready recalculation and the next-execution recommendation.
@@ -94,7 +98,7 @@ authorized fix to this skill. Accept this entry only once that human authorizati
 accompanies the handoff — `ship-it`'s own determination that a fix stays in scope is necessary but
 never sufficient by itself; without the human's explicit authorization there is nothing yet for this
 skill to perform. Once accepted, perform the correction through this same lifecycle — targeted
-verification, the required full-suite decision, then Review implementation and Commit plan as applicable
+verification, the full-suite decision, then Review implementation (and Commit plan only if needed)
 (invoking `review-it` only after verification is complete and the full-suite decision has been answered),
 commit construction, and authorized push (`rules/push-readiness.md`) — whether or not the original issue
 is still open. This route stays available without requiring an open issue to exist; it does not require
@@ -127,8 +131,32 @@ Trigger on requests shaped like:
 - `what's next in milestone {name}`
 - an authorized delivery correction handed back from `ship-it`
 
+## Lifecycle
+
+```
+branch readiness → companion activation → implement
+  → read rules/verification.md and rules/evidence.md in full, before the first test run
+  → targeted + blast-radius verification
+  → stop 1: full-suite decision — only when the issue, project policy, the human or the change's reach
+    has not already settled it (rules/verification.md)
+  → full suite (if chosen) ‖ review-it
+  → stop 2: Review implementation — approve implementation, commit and push (rules/review-gates.md)
+  → commit plan → commits → trailer checks → push → reachability
+  → stop 3: closure — ask, then close and validate (rules/issue-closure.md) → what's next
+```
+
+Before each stop, commit, push and closure, recompute the content identity and reuse the evidence that
+still applies to it (`rules/evidence.md`). Only the three stops wait for the human: `review-it`'s report
+is input to stop 2, not a place to end the turn — consume it and continue in the same turn to Review
+implementation, or to fixing its findings. Read each rule file in full when its point of need arrives —
+not an excerpt; a partial read can miss the step that governs the boundary being crossed.
+
 ## Rules
 
+- `evidence.md` — content identity (the working tree's Git tree, equal to the final commit's tree when
+  commits are built from verified content), what each kind of evidence applies to, when it holds, when it
+  is stale, approval after a material change, recovery after compaction or resume, and why answered human
+  decisions persist. Consult at the first verification result and before every boundary.
 - `companion-activation.md` — before touching any implementation surface, enumerate available
   implementation, testing, tooling, and stack-companion skills; inspect their trigger descriptions;
   activate every applicable skill through the consuming agent's skill mechanism; load the baseline files
@@ -137,12 +165,11 @@ Trigger on requests shaped like:
   begin implementation until that checkpoint is complete. Reading
   a not-yet-activated skill's rules file is itself the trigger to activate it through the mechanism
   first. Do not treat the first matching skill or a direct file read as sufficient.
-- `review-gates.md` — mandatory **Review implementation** and optional separate **Commit plan** approval,
-  explicit delegated commit-and-push authorization, how implementation approval consumes `review-it`'s
-  result, the approval-validity check
-  before Commit plan and before push, the requirement to state the exact decision and immediate next
-  action at each approval stop, and the conditions that always warrant a stop; consult once
-  implementation is ready to report, and again once a commit plan is ready to execute or propose.
+- `review-gates.md` — **Review implementation**: what it requires, the report (including the evidence
+  identity), the single question that approves the implementation and authorizes commit and push, how it
+  consumes `review-it`'s result, re-review after any later change, the internally derived commit plan and
+  when to present it, approval validity by identity before commit and push, and the conditions that always
+  warrant a stop; consult once implementation and verification are ready to report.
 - [`review-it`](../review-it/) — independently callable implementation review; invoke standalone
   against the completed working tree only after required targeted verification and the full-suite
   run/skip decision are complete, before reporting at Review implementation (`review-gates.md`'s
@@ -157,13 +184,11 @@ Trigger on requests shaped like:
   `commit-boundaries.md` hands off to; consult only for its one specific trigger — a review
   correction belongs to a commit already committed locally but not yet pushed. Ordinary commit
   building, and a correction found before anything is committed, never need it.
-- `verification.md` — verification scope: required targeted verification before Review implementation;
-  the human full-suite run/skip decision that must be surfaced and answered before `review-it` or Review
-  implementation; the completed-issue consequences of that choice; narrowest-reliable verification per
-  commit; cache/TIA/replay distinctions; when isolation escalation is warranted; preserving pre-existing
-  worktree changes using reliable provenance; and runtime-activation checks that route to the specialized
-  rules when required. Consult before reporting Review implementation and while building/ordering
-  commits.
+- `verification.md` — verification scope: required targeted and blast-radius verification; the full-suite
+  decision, settled from the issue, project policy, the human or the change's reach before it is ever asked;
+  evidence reuse while building commits; cache/TIA/replay distinctions; when isolation escalation is
+  warranted; preserving pre-existing worktree changes; and runtime-activation checks. Consult once the
+  implementation is complete, and while building and ordering commits.
 - `activation-ordering.md` — reordering commits when checking one against runtime activation
   (configuration, a feature flag, environment-conditioned behavior) finds an effect; consult only
   once that check finds one — ordinary dependency ordering never needs it.
