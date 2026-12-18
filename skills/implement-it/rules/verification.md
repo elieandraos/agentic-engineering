@@ -6,9 +6,8 @@
 > strength of the check to the claim, and do not repeat a check whose evidence still applies.
 
 This rule owns verification scope and the full-suite decision. Evidence identity and reuse live in
-`rules/evidence.md`; the engineering review in `rules/review.md`; the implementation approval in `rules/approval.md`; commit boundaries in
-`rules/commit-boundaries.md`; the specialized isolation, activation-ordering, reconstruction and
-worktree-preservation procedures in their own rules.
+`rules/evidence.md`; the engineering review in `rules/review.md`; the implementation approval in
+`rules/approval.md`; verifying commit states in `rules/commits.md`.
 
 ## Discover the project's verification tools
 
@@ -31,10 +30,8 @@ drift, caches or impact-analysis state, environment flags — check that boundar
 result. This is proportional: do not manufacture a fresh clone, reinstall or cache purge unless the
 change is actually exposed to that risk.
 
-Distinguish this task's changes from pre-existing worktree content before modifying or verifying
-anything. Use reliable provenance: the session's recorded starting state, reflog evidence for committed
-history, or an explicit human statement. Ask when unresolved provenance would materially affect safe
-continuation. Never invent ownership or discard unrelated work.
+Pre-existing work in the checkout is recorded and kept out of the issue before the first edit
+(`rules/readiness.md`).
 
 When a dependency change only installs through a local bypass or compatibility override that the
 delivery boundary does not normally use, treat that as a reproducibility problem and verify with the
@@ -96,11 +93,11 @@ When the full suite is run, it can run concurrently with review: both apply to t
 
 ### Concurrent workers in a parallel wave
 
-A worker in a human-authorized concurrent wave (`rules/sequencing.md`'s "Parallel workers in a
-delivery/phase milestone") does not make the full-suite decision. Final regression verification belongs
-to the wave's combined candidate state, decided once for the wave after every participating worker has
-reached this point — a human-controlled run-or-skip choice, never asked separately of each worker. A
-successful combined run and an explicit wave-level skip both satisfy it. This does not change the
+A worker in a human-authorized concurrent wave (`rules/readiness.md`'s "Parallel workers") does not
+make the full-suite decision. Final regression verification belongs to the wave's combined candidate
+state, decided once for the wave after every participating worker has reached this point — a
+human-controlled run-or-skip choice, never asked separately of each worker. A successful combined run and
+an explicit wave-level skip both satisfy it. This does not change the
 decision for a single worker running alone.
 
 ## Runtime evidence
@@ -112,37 +109,18 @@ part of the issue's required verification, not this offer.
 
 ## Verification while building commits
 
-Evidence for the approved identity carries into the commits built from it (`rules/evidence.md`):
-
-- **The final commit.** When its tree equals the verified identity, its verification is already
-  established. Do not re-run tests for it.
-- **Intermediate commits.** When the approved content is split across several commits, verify each
-  intermediate state at the narrowest reliable scope that proves its behavior — it is content no earlier
-  check ran at. Do not reflexively run the full suite per commit.
-- **Content changed after verification.** Renew verification for what the change can affect before
-  committing (`rules/evidence.md`'s "Deciding what still holds"). If a full suite was chosen and the
-  change can affect it, the earlier result no longer proves the final state; when that matters, ask
-  again whether to run it. Never silently convert a skip into a run, or a run into a skip.
+Commits built from verified content reuse its evidence; only intermediate states no check ran at need a
+run (`rules/commits.md`'s "Verifying commit states"). If content changed after verification, renew
+verification for what the change can affect before committing (`rules/evidence.md`'s "Deciding what still
+holds"). If a full suite was chosen and the change can affect it, the earlier result no longer proves the
+final state; when that matters, ask again whether to run it. Never silently convert a skip into a run, or a
+run into a skip.
 
 ## Cache, replay and impact-analysis results are not fresh-execution proof
 
 A green command can be freshly executed, impact-selected, or replayed from cache. At a boundary that
 claims a fresh full regression, use the project's uncached/full mode when available and state what
 actually ran. A cached or impact-selected tally is not evidence that the complete suite executed.
-
-## Isolation verification: deliberate escalation
-
-Use isolation verification only when the correctness of an intermediate committed state itself needs
-proof — history reconstruction, activation-sensitive ordering, or another case where an intermediate
-commit cannot safely be inferred from working-tree verification. It is intentionally expensive and is not
-triggered merely because an issue has several commits. See `isolation-verification.md` and
-`worktree-preservation.md`; `commit-reconstruction.md` can mandate it for its own trigger.
-
-## Runtime activation and commit ordering
-
-Before finalizing commit order, check whether any commit changes configuration, feature flags or other
-runtime activation gates that affect what the tests exercise. Only when an effect is found, load
-`activation-ordering.md`.
 
 ## Do / Don't
 
@@ -153,7 +131,6 @@ runtime activation gates that affect what the tests exercise. Only when an effec
 - Reuse verification whose identity and conditions still match, including for the final commit.
 - Discover the project's real tooling, and use its canonical full-suite command.
 - Distinguish fresh execution from cache, replay and impact selection.
-- Preserve unrelated worktree content using reliable provenance.
 
 **Don't**
 - Ask a full-suite question the issue, project policy or the human has already answered.
@@ -164,4 +141,4 @@ runtime activation gates that affect what the tests exercise. Only when an effec
 - Treat a human's skip as an error, or silently override it.
 - Run tests for a documentation-only change merely to show activity.
 - Manufacture full clones, reinstalls or cache purges without evidence of exposure to that risk.
-- Reach for isolation verification merely because an issue has several commits.
+- Run the full suite per commit merely because an issue has several commits.

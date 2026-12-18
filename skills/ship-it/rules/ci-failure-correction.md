@@ -51,7 +51,7 @@ itself, and never substitutes for it.
 4. **A correction that stays within already-approved scope, including an already-closed issue's
    scope, requires explicit human authorization before `implement-it` performs it.** The issue that
    scope belongs to may have already gone through its own approved implementation, review, and
-   closure (`implement-it/rules/issue-closure.md`) — reopening that work implicitly, without asking,
+   closure (`implement-it/rules/delivery.md`) — reopening that work implicitly, without asking,
    would silently bypass the review this workflow already gave it. This does not require reopening
    the closed issue, or creating a new one, to permit the correction. Ask, and only hand the fix to
    `implement-it` once the human explicitly authorizes a direct fix.
@@ -65,10 +65,10 @@ itself, and never substitutes for it.
    issue.
 6. **`implement-it` performs the authorized correction through its own lifecycle** — the engineering
    review (`implement-it/rules/review.md`), the implementation approval
-   (`implement-it/rules/approval.md`), commit construction (`implement-it/rules/commit-boundaries.md`),
+   (`implement-it/rules/approval.md`), commit construction (`implement-it/rules/commits.md`),
    and verification
    (`implement-it/rules/verification.md`) — then pushes once authorized
-   (`implement-it/rules/push-readiness.md`), with no issue closure required for this route. This rule
+   (`implement-it/rules/delivery.md`), with no issue closure required for this route. This rule
    resumes once the correction is verified and pushed: confirm real CI runs again against the PR.
 7. **No merge, milestone closure, or release progression until the PR is genuinely green and the human
    authorizes the next boundary.** A second (or later) real CI failure on the same PR repeats this
@@ -93,10 +93,10 @@ This rule sits downstream of several other contracts and does not redefine any o
   to decide whether a correction stays in scope or needs a new decision. This rule investigates,
   explains, and secures the human's explicit authorization for the correction; only once that
   authorization is given does **`implement-it`'s own lifecycle** — its implementation approval, plus
-  `implement-it/rules/commit-boundaries.md` and `implement-it/rules/verification.md` — actually
+  `implement-it/rules/commits.md` and `implement-it/rules/verification.md` — actually
   perform, commit, and verify it. This rule does not implement, and its own scope determination is
   not itself the authorization.
-- **`implement-it/rules/issue-closure.md`** already closed the issue whose scope a correction may
+- **`implement-it/rules/delivery.md`** already closed the issue whose scope a correction may
   touch — this rule doesn't redecide whether that closure was correct, and doesn't require reopening
   it to authorize a direct fix against its scope.
 - **`rules/milestone-lifecycle.md`** owns the full delivery lifecycle's entry map ("Where this phase

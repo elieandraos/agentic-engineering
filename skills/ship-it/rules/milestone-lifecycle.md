@@ -50,7 +50,7 @@ all milestone issues closed  →  MILESTONE PR READINESS  →  MILESTONE PR CREA
 ```
 
 - **Milestone PR readiness** (`rules/milestone-pr-readiness.md`) starts once the milestone genuinely
-  has zero open issues left — the same condition `implement-it/rules/sequencing.md`'s dependency-ready
+  has zero open issues left — the same condition `implement-it/rules/delivery.md`'s dependency-ready
   recompute reports, checked directly against current GitHub state rather than requiring evidence
   that a specific `implement-it` session produced it. It never starts earlier — issues can close one
   at a time for a long time before this point, and that's expected, not a signal to check readiness
@@ -65,7 +65,7 @@ all milestone issues closed  →  MILESTONE PR READINESS  →  MILESTONE PR CREA
 Each arrow above is a distinct event with its own evidence. None of the earlier ones implies the
 later ones:
 
-- **Issue closure** (`implement-it/rules/issue-closure.md`) closes one issue once its committed work is
+- **Issue closure** (`implement-it/rules/delivery.md`) closes one issue once its committed work is
   approved — intentionally before the milestone's PR merges (see `rules/milestone-pr-readiness.md`'s
   "Issue closure precedes PR merge"). It says nothing about the milestone that issue belongs to —
   other issues in the same milestone may still be open, and more may still be discovered.
@@ -163,7 +163,7 @@ treat a quiet stretch of zero open issues on it as anything worth acting on.
 This file sits alongside, not downstream of, the gates that consult it, and performs no mutation of
 its own:
 
-- **`implement-it/rules/issue-closure.md`** closes each issue, before the milestone's PR merges.
+- **`implement-it/rules/delivery.md`** closes each issue, before the milestone's PR merges.
 - **`plan-it`'s `rules/issue-conventions.md`** owns milestone classification, naming, descriptions,
   and issue drafting; this file consumes that as given.
 - **`rules/milestone-pr-readiness.md`** owns PR readiness and authorized creation.

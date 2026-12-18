@@ -3,7 +3,7 @@
 ## When this applies
 
 Once a delivery/phase milestone genuinely has zero open issues remaining — the same condition
-`implement-it/rules/sequencing.md`'s dependency-ready recompute reports, checked directly against
+`implement-it/rules/delivery.md`'s "What's next" recompute reports, checked directly against
 current GitHub state rather than requiring evidence that a specific `implement-it` session produced
 it — this file governs whether the milestone's shared branch is ready to become a PR, and the
 authorized creation of that PR once it is. See `rules/milestone-lifecycle.md`'s "Where this phase
@@ -26,7 +26,7 @@ milestone is done."
 ### The three conditions
 
 1. **Every issue in the milestone is closed right now.** Re-query fresh against current GitHub
-   state — this is the same condition `implement-it/rules/sequencing.md`'s recompute reports as zero
+   state — this is the same condition `implement-it/rules/delivery.md`'s "What's next" recompute reports as zero
    open issues remaining, distinct from an empty dependency-ready set, which can also occur while
    open issues remain, all blocked (that rule's "When the ready set is empty").
 2. **Final manual testing has actually happened.** This isn't something this rule can verify from
@@ -47,13 +47,13 @@ was discovered during or after the work represented by the original (now-closed)
 this still-open milestone. Re-run this gate from scratch once that new issue closes.
 
 **Do not silently reopen the original closed issue as the default behavior.** Closing that issue was
-already an explicit, approved decision (`implement-it/rules/issue-closure.md`); a new finding doesn't retroactively
+already an explicit, approved decision (`implement-it/rules/delivery.md`); a new finding doesn't retroactively
 undo it. This rule takes no position on whether reopening is ever appropriate in some other
 circumstance — it just isn't the default path a manual-testing finding takes.
 
 ### Issue closure precedes PR merge — intentionally
 
-Every issue in the milestone is closed, per `implement-it/rules/issue-closure.md`, at the completed-issue boundary
+Every issue in the milestone is closed, per `implement-it/rules/delivery.md`, at the completed-issue boundary
 — before the milestone's PR is even opened, let alone merged. This is the confirmed, intentional
 shape of this workflow, not an oversight: an issue's closure marks that its implementation and
 verification are done, not that its commits have reached the trunk branch yet. This gate and
@@ -71,7 +71,7 @@ the human approval that section requires; it is no longer merely a contract this
 without enforcing.
 
 By contrast, a Backlog/hotfix issue worked directly on the trunk branch produces no PR at all
-(`implement-it/rules/sequencing.md`'s "Branch readiness before starting an issue") — the reference convention
+(`implement-it/rules/readiness.md`'s "Branch") — the reference convention
 applies only to a milestone's PR.
 
 ### What this gate does not do
@@ -162,12 +162,12 @@ already-reviewed shape applied to a new mutation, not a new kind of gate.
 
 This rule sits downstream of several other contracts and does not redefine any of them:
 
-- **`implement-it/rules/sequencing.md`** owns recomputing the dependency-ready set and reports zero
+- **`implement-it/rules/delivery.md`** owns recomputing the dependency-ready set and reports zero
   open issues remaining, distinct from an empty ready set that can still hold open, blocked issues —
   that condition is what makes this rule's PR-readiness check applicable, checked directly against
   current GitHub state rather than requiring a live report from a specific session. This rule doesn't
   recompute readiness itself.
-- **`implement-it/rules/issue-closure.md`** closes each issue, intentionally before the milestone's PR merges.
+- **`implement-it/rules/delivery.md`** closes each issue, intentionally before the milestone's PR merges.
   PR readiness's first condition consumes that closed state; this rule doesn't re-decide whether an
   issue should be closed.
 - **`plan-it`'s `rules/discovered-work.md`** owns the intake for a manual-testing

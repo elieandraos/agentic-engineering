@@ -16,7 +16,7 @@ the same turn.
 ## Routing by surface
 
 List every path that differs from the base, untracked files included, at the current identity
-(`rules/evidence.md`). Then:
+(`rules/evidence.md`), leaving out the pre-existing work readiness recorded (`rules/readiness.md`). Then:
 
 - **Documentation already reviewed.** A document written or updated through `document-it` has had its
   review pass (`document-it/rules/review.md`). Record the identity that pass ran at. When it covers the
@@ -61,7 +61,9 @@ the change is same-context and never described as independent.
 
 - **Clean** — cite it at the implementation approval.
 - **Findings within the approved scope** — fix them, renew the verification the fix can affect, and
-  request a delta re-review. Report the findings and their resolution at the approval.
+  invoke `review-it` again for a delta re-review, however small the fix — a one-line or test-only fix
+  included. Checking your own fix inline is not that re-review and is never reported as one. Report the
+  findings and their resolution at the approval.
 - **A finding that exposes an unresolved decision** (architecture, scope, a choice with no clearly better
   answer) — stop and ask (`rules/approval.md`'s "When to stop and ask"), citing the finding.
 - **A material limitation** — if the missing evidence is available to this skill (the issue, the

@@ -81,7 +81,7 @@ Trigger on requests shaped like:
 
 - `milestone-pr-readiness.md` — the three-condition PR-readiness gate (all issues closed + confirmed
   manual testing + no follow-up found), consulted once the milestone genuinely has zero open issues
-  remaining (the same condition `implement-it/rules/sequencing.md`'s recompute reports, checked
+  remaining (the same condition `implement-it/rules/delivery.md`'s "What's next" recompute reports, checked
   directly against current GitHub state); and authorized PR creation once readiness passes —
   convention discovery, existing-PR/interrupted-creation detection, the exact-content approval gate,
   and post-creation validation.

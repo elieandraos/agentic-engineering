@@ -8,7 +8,7 @@
 The same altitude relationship holds at every level of this workflow:
 
 - a **commit** explains one implementation decision — *why this diff, on its own terms*
-  (`implement-it/rules/commit-boundaries.md`);
+  (`implement-it/rules/commits.md`);
 - a **PR** is the integrated change being merged — what the reviewer is approving as a whole;
 - a **release** is the shipped outcome — what a user, operator, or downstream project actually gets,
   and why it's worth noting.
@@ -33,7 +33,7 @@ closure and release do not gate each other."
 - This phase starts only once a PR has been **successfully merged** — not when implementation
   finishes, and not when the last commit lands. A merged PR is the trigger; nothing earlier in the
   lifecycle is. This describes the milestone-PR path specifically; a Backlog/hotfix issue worked
-  directly on the trunk branch (`implement-it/rules/sequencing.md`'s "Branch readiness") has no PR to merge, and
+  directly on the trunk branch (`implement-it/rules/readiness.md`'s "Branch") has no PR to merge, and
   what release cadence, if any, applies to that work is not designed by this rule — there's no
   evidence yet to extract a rule from.
 - **PR creation and merge strategy are not owned by this rule.** However a PR came to be merged is
@@ -210,7 +210,7 @@ gh release create <version> --title "<title>" --target <branch> --notes-file <ap
 
 > A publish command's successful exit code is not proof anything actually landed correctly.
 
-This is the same discipline `implement-it/rules/issue-closure.md` applies to every GitHub mutation in this skill,
+This is the same discipline `implement-it/rules/delivery.md` applies to every GitHub mutation in this skill,
 extended here to releases. Re-fetch the tag and release from the source of truth discovered in step
 1, and validate at minimum:
 
@@ -234,7 +234,7 @@ the whole release body.
 
 ## What this rule does not do
 
-- **It does not close issues.** That already happened, per issue, in `implement-it/rules/issue-closure.md`,
+- **It does not close issues.** That already happened, per issue, in `implement-it/rules/delivery.md`,
   before the PR was even opened.
 - **It does not decide whether or how a PR gets created or merged.** This rule starts from "a PR
   merged," however that happened, and has no opinion on PR creation or merge strategy.

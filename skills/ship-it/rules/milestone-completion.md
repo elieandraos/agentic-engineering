@@ -40,7 +40,7 @@ hold at once, checked fresh at the moment of the closure decision:
    from before authorization, since discovered work may have added an issue since.
 
 If any one of these doesn't hold, do not close the milestone — report what's missing and stop, the
-same discipline `implement-it/rules/issue-closure.md` uses for a declined close: don't ask again unprompted, the
+same discipline `implement-it/rules/delivery.md` uses for a declined close: don't ask again unprompted, the
 human revisits it when ready.
 
 - **An issue remains open** → do not close, regardless of release state. This holds even if the
@@ -125,7 +125,7 @@ This rule sits downstream of several other contracts and does not redefine any o
 
 - **`rules/milestone-lifecycle.md`** owns the shared guidance named in the Principle above —
   condition 1 consumes its classification directly, without restating it.
-- **`implement-it/rules/issue-closure.md`** closes each issue, intentionally before the milestone's PR
+- **`implement-it/rules/delivery.md`** closes each issue, intentionally before the milestone's PR
   merges — this rule's closure gate re-verifies zero open issues at the moment of closure, but doesn't
   re-decide whether any individual issue should have been closed.
 - **`rules/release.md`** owns release drafting, publication, and post-publication validation, and

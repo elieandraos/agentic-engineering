@@ -11,12 +11,12 @@ implement → targeted + blast-radius verification
   → full-suite decision (human, only when discretionary — rules/verification.md)
   → full suite (if chosen) ‖ engineering review (rules/review.md)
   → implementation approval (human) — covers commit and push
-  → commit planning → commits → push (rules/push-readiness.md)
-  → closure decision (human — rules/issue-closure.md)
+  → commits (rules/commits.md) → push (rules/delivery.md)
+  → closure decision (human — rules/delivery.md)
 ```
 
 A clean review or silence never authorizes anything. Issue closure and post-merge release
-(`rules/issue-closure.md`, `ship-it/rules/release.md`) remain separate decisions.
+(`rules/delivery.md`, `ship-it/rules/release.md`) remain separate decisions.
 
 ## When to ask
 
@@ -27,11 +27,20 @@ Ask once, at one content identity (`rules/evidence.md`), when:
 - the engineering review of every changed path is clean, or its findings are resolved, re-verified and
   re-reviewed (`rules/review.md`).
 
-A worker in a human-authorized concurrent wave (`rules/sequencing.md`'s "Parallel workers in a
-delivery/phase milestone") may complete all three, but holds rather than asking until the wave's
-combined-verification decision is resolved — full-suite evidence covering its candidate from the wave's
+A worker in a human-authorized concurrent wave (`rules/readiness.md`'s "Parallel workers") may complete
+all three, but holds rather than asking until the wave's combined-verification decision is resolved — full-suite evidence covering its candidate from the wave's
 combined state, or the human's explicit, recorded decision to skip that run. Cite that decision in place
 of a per-worker full-suite result.
+
+### When the human already asked to deliver existing work
+
+A request to commit (and push) work that is already complete — typically in a fresh session — authorizes
+delivering that content as found. It does not supply the evidence: establish the verification and the
+engineering review it lacks first (`rules/evidence.md`'s "Recovery"), including the full-suite decision.
+If they are clean and nothing changed, deliver without asking again, and say what was established. A
+gap they expose within the issue's approved scope — a review finding, a failing check, an unmet acceptance
+criterion — is fixed like any review finding (`rules/review.md`), without a separate question; the fixed
+content is no longer what the request covered, so ask for the implementation approval at the new identity.
 
 ## The report and the question
 
@@ -60,17 +69,10 @@ can affect, request a delta review (`rules/review.md`'s "After a change"), and a
 identity. A change specified together with approval follows `rules/evidence.md`'s "Approval after a
 material change."
 
-## Commit planning (internal)
+## The commit plan
 
-After approval and before any commit:
-
-1. Inspect the completed diff (`rules/commit-boundaries.md`).
-2. Derive the semantic commit plan: grouping, dependency order (with `rules/activation-ordering.md` only
-   when a runtime activation effect is found), which tests travel with which commit, the one-sentence
-   decision each commit represents, and `Refs #N` for tracked-issue commits.
-3. Keep the plan in the session as part of the delivery evidence.
-
-Show the plan before building only when the human asked to see it, or when it holds a material unresolved
+Commit planning is internal (`rules/commits.md`): derived after approval, never a routine option. Show
+the plan before building only when the human asked to see it, or when it holds a material unresolved
 decision — two defensible decompositions with no clearly better one, a boundary that changes what is
 delivered, a split the approved scope doesn't settle. Then end with: **Create these commits?** That answer
 authorizes the commits; pushing stays covered only by an approval that authorized push for this content.
@@ -78,7 +80,7 @@ A requested change to the plan gets the complete revised plan shown again.
 
 ## Approval validity before commit and before push
 
-Before building commits, and again immediately before push (`rules/push-readiness.md`), recompute the
+Before building commits, and again immediately before push (`rules/delivery.md`), recompute the
 identity and confirm the approval still covers it (`rules/evidence.md`):
 
 - **Unchanged content.** Building commits moves `HEAD` and reshapes the remaining diff; that is not a
@@ -101,7 +103,7 @@ silently choosing. Stop, before approval or during implementation, when:
 - a product or architecture decision is missing;
 - implementation evidence contradicts the approved architecture or assumptions;
 - several valid sequencing choices exist and none is authorized — implementation order, or which
-  dependency-ready issue comes next (`rules/sequencing.md`);
+  dependency-ready issue comes next (`rules/delivery.md`'s "What's next");
 - the commit decomposition has several defensible boundaries and none is clearly better.
 
 Ordinary engineering choices that the scope, conventions, skills and evidence already support are normal
@@ -113,7 +115,8 @@ decision, report the evidence, recommend when the evidence supports it, and ask.
 **Do**
 - Ask for implementation approval once per identity, with verification, review, the full-suite decision's
   source and the identity, ending in one question that covers commit and push.
-- Derive the commit plan every time; show it only on request or for a material unresolved decision.
+- Derive the commit plan every time (`rules/commits.md`); show it only on request or for a material
+  unresolved decision.
 - Check approval validity by identity before committing and before pushing.
 
 **Don't**

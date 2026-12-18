@@ -20,6 +20,10 @@ t=$(mktemp -u) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git 
   && GIT_INDEX_FILE=$t git write-tree; rm -f "$t"
 ```
 
+When the checkout holds pre-existing work that is not this issue's (`rules/readiness.md`), leave those
+paths at `HEAD` in the identity: replace `git add -A` with `git add -A -- . ':(exclude)<path>' ...` for each
+recorded path, so the identity is exactly the issue's content.
+
 - On a clean checkout it equals `git rev-parse HEAD^{tree}`.
 - After commits are built from that content, the final commit's tree (`git rev-parse HEAD^{tree}`)
   equals the identity the content was verified and reviewed at. That equality is how evidence
@@ -37,7 +41,7 @@ environment. Evidence holds only for the identity and conditions it was obtained
 | Verification | targeted, blast-radius and any full-suite runs (`rules/verification.md`) | the identity and conditions it ran at |
 | Engineering review | `review-it`'s or `document-it`'s result (`rules/review.md`) | the identity it reviewed |
 | Implementation approval and delivery authorization | the human's explicit implementation approval (`rules/approval.md`) | the identity and scope the report presented |
-| Remote reachability | `rules/push-readiness.md` | the commits it checked |
+| Remote reachability | the remote read after push (`rules/delivery.md`) | the commits it checked |
 
 Remote presence proves only presence. It is never evidence of verification, review or authorization.
 
@@ -77,9 +81,12 @@ An approval covers the identity and scope it was given for.
 
 Never commit or push content whose identity no current verification, review and authorization covers.
 
-## Recovery after compaction, resume or interruption
+## Recovery after compaction, resume, interruption or a fresh session
 
-Treat the conversation's own record of evidence as the source, and recompute rather than recall:
+Treat the conversation's own record of evidence as the source, and recompute rather than recall. A fresh
+session that picks up existing work (uncommitted changes, local commits, pushed commits) has no recorded
+evidence for it: establish what the requested operation needs, and never infer verification, review or
+approval from the work's existence, a commit message or remote presence.
 
 1. Recompute the current identity.
 2. Find the evidence recorded for earlier identities: each implementation approval report,
