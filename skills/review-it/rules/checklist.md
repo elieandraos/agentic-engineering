@@ -2,9 +2,11 @@
 
 ## When to consult this file
 
-After `rules/scope.md` has established the target, baseline, intended scope, and available
-evidence — while inspecting the reviewed change itself. Read this file in full: each category
-decides its own applicability, so a partial read cannot support a category result.
+After `rules/scope.md` has established the target, scope, evidence and manifest — while inspecting
+the paths the manifest assigns to the checklist (code, tests, configuration, schema, build and data).
+Documentation paths take `document-it`'s review method instead, but requirements compliance, likely
+regressions and scope expansion still consider the whole change. Read this file in full: each
+category decides its own applicability, so a partial read cannot support a category result.
 
 ## Philosophy
 

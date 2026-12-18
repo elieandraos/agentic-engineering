@@ -19,15 +19,15 @@ commit to become structurally valid.
 ## How to derive commit boundaries
 
 1. Finish the implementation.
-2. Pass implementation review (Gate 1).
+2. Obtain the implementation approval (`rules/approval.md`).
 3. Inspect the actual diff.
 4. Identify the implementation decisions the diff actually contains.
 5. Group changes by decision, not by file location or type.
 6. Order the groups by dependency, checking runtime activation effects when relevant.
 7. Verify each intermediate state would be coherent.
-8. Record the complete commit plan before writing a commit. Present it for approval (Gate 2) only
-   when the human asked to see it or a material unresolved decision warrants a stop; otherwise build it
-   under the commit-and-push approval given at Review implementation (`rules/review-gates.md`).
+8. Record the complete commit plan before writing a commit. Show it only when the human asked to see it
+   or a material unresolved decision warrants a stop; otherwise build it under the implementation
+   approval (`rules/approval.md`'s "Commit planning").
 
 ## Commit messages and issue references
 

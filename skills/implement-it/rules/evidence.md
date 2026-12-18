@@ -35,8 +35,8 @@ environment. Evidence holds only for the identity and conditions it was obtained
 | Evidence | Obtained by | Applies to |
 |---|---|---|
 | Verification | targeted, blast-radius and any full-suite runs (`rules/verification.md`) | the identity and conditions it ran at |
-| Review | `review-it`'s result (`rules/review-gates.md`) | the identity it reviewed |
-| Implementation approval and delivery authorization | the human's explicit decision at Review implementation | the identity and scope the report presented |
+| Engineering review | `review-it`'s or `document-it`'s result (`rules/review.md`) | the identity it reviewed |
+| Implementation approval and delivery authorization | the human's explicit implementation approval (`rules/approval.md`) | the identity and scope the report presented |
 | Remote reachability | `rules/push-readiness.md` | the commits it checked |
 
 Remote presence proves only presence. It is never evidence of verification, review or authorization.
@@ -54,16 +54,13 @@ Before each boundary, compare the current identity with each piece of evidence t
   own review, and the authorization still has to cover it.
 - **Changed in content the evidence depends on, or conditions changed.** That evidence is stale.
   Renew it for the affected scope before relying on it: re-verify what the change can affect,
-  re-review the changed surface (`review-it/rules/verification.md`'s staleness rule), and renew the
+  request a delta review (`rules/review.md`'s "After a change"), and renew the
   approval as below.
 
-Renewal is scoped, not repeated. The delta is `git diff <reviewed identity> <current identity>`.
-Re-invoke `review-it` for that delta and the surfaces it can affect (its callers, consumers and the
-tests that cover them), naming the earlier reviewed identity so the unaffected surfaces keep their
-result. Request a complete review only when the delta cannot be bounded — a cross-cutting rename, a
-changed shared contract, or more changed than the original review covered. Content that arrives back
-at an identity already reviewed (a reverted experiment, a rebase with the same tree) needs no new
-review: the identity, not the history, decides.
+Renewal is scoped, not repeated: the delta is `git diff <earlier identity> <current identity>`, and
+only what it can affect is renewed. Content that arrives back at an identity already verified and
+reviewed (a reverted experiment, a rebase with the same tree) needs nothing new: the identity, not the
+history, decides.
 
 ### Approval after a material change
 
@@ -76,7 +73,7 @@ An approval covers the identity and scope it was given for.
   before committing. If renewed evidence shows anything the human did not specify — a failing check,
   a review finding, a scope consequence — stop and ask; the authorization does not cover it.
 - **A change requested before approval** ("before I approve, change X") is new implementation work.
-  Make it, renew verification and review, and present Review implementation again.
+  Make it, renew verification and review, and ask for the implementation approval again.
 
 Never commit or push content whose identity no current verification, review and authorization covers.
 
@@ -85,8 +82,8 @@ Never commit or push content whose identity no current verification, review and 
 Treat the conversation's own record of evidence as the source, and recompute rather than recall:
 
 1. Recompute the current identity.
-2. Find the evidence recorded for earlier identities: each Review implementation report and
-   verification result states the identity it applies to (`rules/review-gates.md`).
+2. Find the evidence recorded for earlier identities: each implementation approval report,
+   review result and verification result states the identity it applies to.
 3. Reuse what still matches. Repeat only what cannot be established — for example, review whose
    result or identity is no longer recorded, or a decision whose answer is not in the record.
 
@@ -105,7 +102,7 @@ ask again, and the question then says what changed.
 
 **Do**
 - Recompute the content identity before each stop, commit, push and closure.
-- State the identity in every verification result and Review implementation report.
+- State the identity in every verification result and implementation approval report.
 - Reuse evidence whose identity and conditions match; renew only what is stale or unestablished.
 - Confirm a "documentation-only" change with the name-level diff between identities.
 - After compaction or resume, rebuild the evidence picture from recorded identities, not from memory.

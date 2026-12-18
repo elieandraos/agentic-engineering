@@ -59,7 +59,7 @@ mutations, and completing one is never a precondition for starting the other (se
 begin policy discovery below until this authorization is explicit.
 
 This is a separate, earlier gate from step 4's approval of the exact release content, the same way
-Gate 1 and Gate 2 in `implement-it/rules/review-gates.md` are separate: "may I start this phase at all" is not the
+`implement-it`'s implementation approval is separate from the work it approves: "may I start this phase at all" is not the
 same question as "is this exact version/title/body correct." Do not treat "the PR merged" as an
 implicit green light to start drafting, and do not treat authorization to start as approval of what
 gets published.
@@ -93,7 +93,7 @@ what this repository actually does, in this order:
    examples.
 3. **If the evidence is ambiguous or conflicting** — no policy file, thin or inconsistent history,
    two competing conventions, or no history at all — stop and ask the human rather than inventing
-   one. This is the same "genuine unknown" stop `implement-it/rules/review-gates.md` applies elsewhere in this
+   one. This is the same "genuine unknown" stop `implement-it/rules/approval.md` applies elsewhere in this
    skill, extended here to release policy: a missing decision does not get invented and presented as
    fact.
 
@@ -164,7 +164,7 @@ Before any publication mutation, present all of the following together and stop:
 - the release title;
 - the complete release body.
 
-This mirrors the two pre-merge review gates (`implement-it/rules/review-gates.md`) and step 0 above: approval of
+This mirrors `implement-it`'s implementation approval (`implement-it/rules/approval.md`) and step 0 above: approval of
 the release *content* is not implicit in the merge having happened, and is not implicit in the step-0
 authorization to begin either — a **merged PR is not publication approval, and authorization to start
 drafting is not approval of what got drafted**. Approving one wording tweak is not the same as

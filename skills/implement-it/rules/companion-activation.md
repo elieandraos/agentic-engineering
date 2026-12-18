@@ -65,9 +65,9 @@ the work needs. Follow them in two parts:
 
 ## Evidence of activation
 
-The activation checkpoint is the evidence of the decision. At Gate 1, report the activated skill set
-again in one concise `Activated skills:` line so the pre-implementation decision remains visible at
-the implementation boundary.
+The activation checkpoint is the evidence of the decision. At the implementation approval, report the
+activated skill set again in one concise `Activated skills:` line so the pre-implementation decision
+remains visible at the implementation boundary.
 
 Do not infer activation from the implementation outcome afterward. When no custom stack companion
 applies, continue with the applicable general implementation skills and do not invent a stack-specific

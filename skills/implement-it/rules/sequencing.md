@@ -44,7 +44,7 @@ this default path does not apply to that case.
 3. If not, recommend a branch name derived from the milestone's actual nature and scope, and ask the
    human before creating or switching to it. Do not silently create or check out a branch.
 4. Only once the correct branch is confirmed active does implementation begin — the rest of the
-   working lifecycle (`rules/review-gates.md` onward) is unchanged.
+   working lifecycle (`SKILL.md`'s "Lifecycle") is unchanged.
 
 ### Parallel workers in a delivery/phase milestone
 
@@ -122,7 +122,7 @@ A parallel-wave recommendation is not authorization. The parallel path above beg
 human explicitly approves concurrent execution of the proposed issues. When several ready issues or
 execution shapes are genuinely comparable and the choice is a real judgment call, present them as
 options instead of silently picking one — this is a sequencing choice, and
-`rules/review-gates.md`'s "multiple valid sequencing choices" stop applies here directly.
+`rules/approval.md`'s "When to stop and ask" (several valid sequencing choices) applies here directly.
 
 Recommendation is not authorization: investigate enough to recommend when possible, but never
 convert a genuine sequencing judgment into an automatic choice. The human always makes the final

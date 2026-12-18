@@ -11,7 +11,7 @@ its correct remote branch, or needs to push commits to reach that state. Current
   it is verified, with no issue closure involved at all.
 - `rules/commit-reconstruction.md` — reads this file's unpushed-range check (step 2 below) to confirm
   every commit a reconstruction touches is still unpublished before rewriting any of it.
-- `rules/review-gates.md`'s "Approval validity before commit and before push" — reads this file's
+- `rules/approval.md`'s "Approval validity before commit and before push" — reads this file's
   reachability check (step 2 below) to distinguish a commit's mere remote presence from proof that it
   was ever reviewed or authorized.
 
@@ -73,19 +73,19 @@ commits are reachable on the correct remote branch.
    already-pushed history is a separate, explicitly authorized path (`rules/commit-boundaries.md`'s
    "Review corrections fold into their semantic commit"), not something this step does on its own.
 4. **Either way, confirm the approval this step relies on is still valid** — per
-   `rules/review-gates.md`'s "Approval validity before commit and before push," which owns the
+   `rules/approval.md`'s "Approval validity before commit and before push," which owns the
    substantive check by content identity (`rules/evidence.md`); this rule only routes to it. Run it on both paths, not only the one that
    pushes — resumed work with nothing left to push still needs its approval confirmed applicable
    before advancing, exactly as much as work that still needs pushing does. Remote presence never
    substitutes for that confirmation. If the check finds missing or stale approval evidence, report it
-   and resolve it the way `rules/review-gates.md` directs — never silently assume the approval still
+   and resolve it the way `rules/approval.md` directs — never silently assume the approval still
    applies.
    - **Already remote (step 2 was empty).** Once approval validity is confirmed, this procedure is
      satisfied; proceed to whatever the caller does next (`rules/issue-closure.md`'s "Ask first," or
      the authorized correction's own next step).
    - **Not remote yet.** Once approval validity is confirmed, ask for explicit authorization to push
      — unless push authorization for this exact content and branch was already granted earlier in
-     this same session (including approval at Review implementation, which covers commit and push) and
+     this same session (including the implementation approval, which covers commit and push) and
      remains applicable, in which case proceed to step 5 without asking a second, redundant time.
      Re-check applicability again immediately before the actual push mutation, even when
      authorization was granted earlier: preserve it if it still demonstrably applies; if it no
@@ -131,7 +131,7 @@ Only once step 2 or step 6 confirms remote reachability is this procedure satisf
 - Push with a plain, non-force push once authorized, and verify the remote ref afterward instead of
   trusting the exit code.
 - Confirm approval validity on both the already-remote and not-yet-remote paths, per
-  `rules/review-gates.md`.
+  `rules/approval.md`.
 
 **Don't**
 - Push a range that hasn't passed the mechanical trailer re-check, or rely on the creation-time check

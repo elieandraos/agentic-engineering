@@ -29,7 +29,7 @@ done on. See "Push readiness" below.
 
 Before "Ask first" below, confirm the issue's commits are reachable on the correct remote branch using
 `rules/push-readiness.md`'s procedure — the same procedure an authorized delivery correction, commit
-reconstruction's unpublished-range check, and `rules/review-gates.md`'s approval-validity check all
+reconstruction's unpublished-range check, and `rules/approval.md`'s approval-validity check all
 consult. This rule does not re-derive, re-perform, or duplicate that procedure; it only requires it to
 be satisfied before asking to close.
 

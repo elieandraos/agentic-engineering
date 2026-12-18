@@ -40,7 +40,7 @@ make it green only because the gate was still hiding what it activates.
 work has yet produced a case where the two orderings actually disagree — this is recorded here as an
 observed non-conflict, not a claim that they can never conflict. No precedence rule is defined for
 if they do. Should that situation actually arise, it's a genuine unresolved decision for
-`rules/review-gates.md`'s "when to stop and ask" to surface, not a default to invent here in advance.
+`rules/approval.md`'s "When to stop and ask" to surface, not a default to invent here in advance.
 
 ## Relationship to isolation verification
 

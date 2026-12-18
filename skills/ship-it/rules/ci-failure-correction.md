@@ -45,7 +45,7 @@ itself, and never substitutes for it.
    the milestone's own issues already approved (a config/workflow file wired up incorrectly, a
    dependency pin that needs adjusting to what was already intended) is different from one that
    touches something no issue in the milestone scoped — determine which this is, per
-   `implement-it/rules/review-gates.md`'s "when to stop and ask" (a commit decomposition or scope
+   `implement-it/rules/approval.md`'s "When to stop and ask" (a commit decomposition or scope
    question with no clearly better answer is exactly that kind of stop), and report the finding and
    the correction it calls for.
 4. **A correction that stays within already-approved scope, including an already-closed issue's
@@ -63,10 +63,10 @@ itself, and never substitutes for it.
    warrants one — this is not automatic for every CI failure; a narrow, already-scoped correction with
    explicit human authorization (step 4) can be the legitimate direct-fix path instead, without a new
    issue.
-6. **`implement-it` performs the authorized correction through its own lifecycle** — Gate 1/Gate 2 as
-   applicable (invoking `review-it` standalone before Gate 1, per
-   `implement-it/rules/review-gates.md`'s "Consuming review-it's result"), commit construction
-   (`implement-it/rules/commit-boundaries.md`), and verification
+6. **`implement-it` performs the authorized correction through its own lifecycle** — the engineering
+   review (`implement-it/rules/review.md`), the implementation approval
+   (`implement-it/rules/approval.md`), commit construction (`implement-it/rules/commit-boundaries.md`),
+   and verification
    (`implement-it/rules/verification.md`) — then pushes once authorized
    (`implement-it/rules/push-readiness.md`), with no issue closure required for this route. This rule
    resumes once the correction is verified and pushed: confirm real CI runs again against the PR.
@@ -89,10 +89,10 @@ This rule sits downstream of several other contracts and does not redefine any o
 - **`plan-it`'s `rules/discovered-work.md`** owns the intake for a finding that reveals real,
   unscoped work — this rule hands off to it rather than defining its own investigation process, the
   same intake `rules/milestone-pr-readiness.md`'s manual-testing finding also hands off to.
-- **`implement-it/rules/review-gates.md`** owns the "when to stop and ask" standard this rule applies
+- **`implement-it/rules/approval.md`** owns the "when to stop and ask" standard this rule applies
   to decide whether a correction stays in scope or needs a new decision. This rule investigates,
   explains, and secures the human's explicit authorization for the correction; only once that
-  authorization is given does **`implement-it`'s own lifecycle** — that same gate, plus
+  authorization is given does **`implement-it`'s own lifecycle** — its implementation approval, plus
   `implement-it/rules/commit-boundaries.md` and `implement-it/rules/verification.md` — actually
   perform, commit, and verify it. This rule does not implement, and its own scope determination is
   not itself the authorization.

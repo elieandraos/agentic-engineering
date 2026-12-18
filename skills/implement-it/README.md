@@ -25,11 +25,11 @@ orchestrator — every issue's lifecycle and every approval stay exactly as they
 Single issue
 
 Implement
-  → targeted verification
-  → human full-suite run/skip decision
-  → review-it
-  → Review implementation
-  → derive commit plan → optional human plan review
+  → targeted + blast-radius verification
+  → full-suite decision (human, only when not already settled)
+  → engineering review (review-it; document-it for documentation)
+  → implementation approval (human; covers commit and push)
+  → commit planning (internal)
   → commits
   → push
   → close
@@ -46,9 +46,9 @@ Worker C ─┘
                ↓
       one combined run/skip decision
                ↓
-        Review implementation
+     implementation approval
                ↓
-          Commit plans (review if requested)
+   commit planning (internal)
                ↓
         authorized commits
                ↓
@@ -58,8 +58,8 @@ Worker C ─┘
 ```
 
 Each worker still owns one issue, still runs its own focused verification and `review-it`, and never
-asks its own full-suite question. Review implementation and commit authorization stay explicit and per-worker; separate commit-plan
-review is optional, and commits stay per-issue. Only the regression-verification decision and the final convergence
+asks its own full-suite question. The implementation approval stays explicit and per-worker, and commits
+stay per-issue. Only the regression-verification decision and the final convergence
 step are shared across the wave — everything else is the same single-issue lifecycle shown on the left,
 run once per worker.
 
@@ -78,15 +78,15 @@ inside implementation without replacing the review and delivery lifecycle.
 
 1. Establish the correct branch, enumerate applicable skills, activate every applicable skill through the consuming agent's skill mechanism, and report the activation checkpoint before writing code.
 2. Implement and verify the issue's scope.
-3. Invoke [`review-it`](../review-it/) against the completed work, fixing and re-reviewing any finding within scope.
-4. Stop for human review at Gate 1, including an `Activated skills:` line. Offer commit and push or review commit plan first; derive the semantic plan in either case and present it when separate review is requested or a decision is unresolved.
+3. Route the engineering review: [`review-it`](../review-it/) for code, tests and configuration, `document-it`'s review for documentation — each path once. Fix findings within scope and re-review only what changed.
+4. Ask for the implementation approval, including an `Activated skills:` line. One answer approves the implementation and authorizes commit and push; the commit plan is derived internally and shown only on request or for an unresolved decision.
 5. Build coherent commits, mechanically verify each actual committed message with a literal command (not a self-reported check) immediately after creating it, re-verify the whole unpushed range before push, and push once authorized.
 6. Close the issue only once its commits are reachable on the remote.
 7. Recompute the milestone's dependency-ready set and recommend the next execution shape — normally one issue, or a safe concurrent subset for explicit human authorization — or, once zero open issues
    remain, hand off to [`ship-it`](../ship-it/).
 
-Verification always requires targeted proof before Gate 1. The full regression suite is a separate human
-choice at the issue boundary rather than an automatic requirement for every issue. Standalone Backlog/trunk
+Verification always requires targeted proof before the engineering review. The full regression suite is a human
+choice at the issue boundary — asked only when the issue, project policy or the human hasn't already settled it. Standalone Backlog/trunk
 work is normally a good reason to recommend running it; an active phase milestone can reasonably defer it
 when targeted verification is strong and the human deliberately chooses to skip it.
 

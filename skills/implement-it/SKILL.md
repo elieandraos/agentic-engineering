@@ -32,10 +32,11 @@ set is empty"), or once it has performed a correction `ship-it` hands back.
 - Performing the approved implementation itself.
 - Applying project conventions and applicable implementation/testing/tooling skills, and loading an
   applicable custom stack companion when one is available.
-- Mandatory implementation approval (**Review implementation**, internally Gate 1), which also authorizes
-  commit and push; the commit plan is always derived and presented (**Commit plan**, internally Gate 2) only
-  on request or for a material unresolved decision. `review-it` is invoked once verification and the
-  full-suite decision are settled, and its result is the approval's third stop condition.
+- Routing the engineering review: every changed path to `review-it` or `document-it`'s review, once
+  verification and the full-suite decision are settled, in this session or a fresh context.
+- The mandatory **implementation approval**, the human decision that also authorizes commit and push.
+- Commit planning, as an internal responsibility: shown to the human only on request or for a material
+  unresolved decision.
 - Evidence: binding verification, review and authorization to the content identity they apply to, reusing
   what still holds and renewing only what doesn't.
 - Verification, including blast-radius checks and the regression-baseline treatment of pre-existing
@@ -98,9 +99,8 @@ authorized fix to this skill. Accept this entry only once that human authorizati
 accompanies the handoff — `ship-it`'s own determination that a fix stays in scope is necessary but
 never sufficient by itself; without the human's explicit authorization there is nothing yet for this
 skill to perform. Once accepted, perform the correction through this same lifecycle — targeted
-verification, the full-suite decision, then Review implementation (and Commit plan only if needed)
-(invoking `review-it` only after verification is complete and the full-suite decision has been answered),
-commit construction, and authorized push (`rules/push-readiness.md`) — whether or not the original issue
+verification, the full-suite decision, the engineering review, the implementation approval, commit
+construction, and authorized push (`rules/push-readiness.md`) — whether or not the original issue
 is still open. This route stays available without requiring an open issue to exist; it does not require
 reopening a closed issue, and it is separate from genuinely new scope, which still goes through
 `plan-it`'s discovered-work intake. Once the correction is verified and pushed, `ship-it` resumes the
@@ -116,10 +116,9 @@ delivery workflow.
 - This skill composes with whatever implementation, testing, and tooling skills the consuming
   project's stack requires, loaded alongside it.
 - Stack-specific knowledge does not belong in this skill.
-- This skill invokes `review-it` standalone before Review implementation, and again before Review
-  implementation of an authorized delivery correction — the same independently callable capability at
-two trigger points, not a procedure this skill owns or duplicates. This skill fixes what `review-it` finds;
-  `review-it` never fixes anything itself.
+- This skill routes each change's engineering review to `review-it` and, for documentation, to
+  `document-it`'s review — independently callable capabilities, not procedures this skill duplicates. It
+  fixes what they find; they never fix anything themselves.
 
 ## Activation
 
@@ -139,8 +138,8 @@ branch readiness → companion activation → implement
   → targeted + blast-radius verification
   → stop 1: full-suite decision — only when the issue, project policy, the human or the change's reach
     has not already settled it (rules/verification.md)
-  → full suite (if chosen) ‖ review-it
-  → stop 2: Review implementation — approve implementation, commit and push (rules/review-gates.md)
+  → full suite (if chosen) ‖ engineering review (rules/review.md)
+  → stop 2: implementation approval — approve the implementation, commit and push (rules/approval.md)
   → commit plan → commits → trailer checks → push → reachability
   → stop 3: closure — ask, then close and validate (rules/issue-closure.md) → what's next
 ```
@@ -165,18 +164,16 @@ not an excerpt; a partial read can miss the step that governs the boundary being
   begin implementation until that checkpoint is complete. Reading
   a not-yet-activated skill's rules file is itself the trigger to activate it through the mechanism
   first. Do not treat the first matching skill or a direct file read as sufficient.
-- `review-gates.md` — **Review implementation**: what it requires, the report (including the evidence
-  identity), the single question that approves the implementation and authorizes commit and push, how it
-  consumes `review-it`'s result, re-review after any later change, the internally derived commit plan and
-  when to present it, approval validity by identity before commit and push, and the conditions that always
-  warrant a stop; consult once implementation and verification are ready to report.
-- [`review-it`](../review-it/) — independently callable implementation review; invoke standalone
-  against the completed working tree only after required targeted verification and the full-suite
-  run/skip decision are complete, before reporting at Review implementation (`review-gates.md`'s
-  "Consuming review-it's result").
+- `review.md` — the engineering review: routing every changed path by surface, invoking `review-it`, the
+  review context, consuming the result, and delta re-review after a change; consult once required
+  verification is complete.
+- `approval.md` — the **implementation approval**: when to ask, the report and the single question that
+  authorizes commit and push, internal commit planning and when to show it, approval validity by identity
+  before commit and push, and the conditions that always warrant a stop; consult once the review is
+  consumed.
 - `commit-boundaries.md` — how to turn an approved diff into semantic commits: boundary reasoning,
   message content, the `Refs #N` reference line, and where a review correction lands; consult while
-  inspecting the diff and building the commit plan, after Review implementation. Includes the no-Git-
+  inspecting the diff and building the commit plan, after the implementation approval. Includes the no-Git-
   trailers policy (no exception) and the mechanical, command-based check required immediately after
   every commit (and amend) — not a self-reported "inspect and verify" pass — to confirm no Git trailer
   landed in the actual committed message.
@@ -206,7 +203,7 @@ not an excerpt; a partial read can miss the step that governs the boundary being
   authorization, the push itself, and post-push reachability verification. Consult once commits exist
   and the applicable verification has passed — before asking to close an issue (`issue-closure.md`'s
   "Ask first"), before pushing an authorized delivery correction (no issue closure involved), from
-  `commit-reconstruction.md` to confirm a range is still unpublished, and from `review-gates.md`'s
+  `commit-reconstruction.md` to confirm a range is still unpublished, and from `approval.md`'s
   approval-validity check.
 - `issue-closure.md` — whether and how to close an issue: asking first, the closing recipe, and
   post-mutation validation; consult once `push-readiness.md` confirms the issue's commits are

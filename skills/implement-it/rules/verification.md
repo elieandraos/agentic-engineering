@@ -6,7 +6,7 @@
 > strength of the check to the claim, and do not repeat a check whose evidence still applies.
 
 This rule owns verification scope and the full-suite decision. Evidence identity and reuse live in
-`rules/evidence.md`; review gates in `rules/review-gates.md`; commit boundaries in
+`rules/evidence.md`; the engineering review in `rules/review.md`; the implementation approval in `rules/approval.md`; commit boundaries in
 `rules/commit-boundaries.md`; the specialized isolation, activation-ordering, reconstruction and
 worktree-preservation procedures in their own rules.
 
@@ -41,7 +41,7 @@ delivery boundary does not normally use, treat that as a reproducibility problem
 project's actual strict delivery mechanism. A project-wide override that is itself the delivery
 mechanism is fine.
 
-## Required verification before Review implementation
+## Required verification before the engineering review
 
 Once the approved implementation is complete:
 
@@ -74,7 +74,7 @@ establish whether it is already decided; ask only when it is genuinely discretio
 - the human already stated a choice for this issue, or a standing instruction that covers it;
 - the change cannot affect any test (see above): no full suite applies.
 
-State which source established the decision in the Review implementation report.
+State which source established the decision in the implementation approval report.
 
 **Discretionary — ask once (stop 1).** When none of the above settles it, do not run the full suite;
 present the choice briefly after targeted and blast-radius verification and before review:
@@ -103,15 +103,7 @@ reached this point — a human-controlled run-or-skip choice, never asked separa
 successful combined run and an explicit wave-level skip both satisfy it. This does not change the
 decision for a single worker running alone.
 
-## Review implementation evidence
-
-Review implementation requires, all at the presented identity:
-
-- approved scope implemented;
-- targeted, blast-radius and code-quality verification complete;
-- `review-it` clean, or findings fixed, re-verified and re-reviewed;
-- the full-suite decision and its source, with the result if run — or, for a concurrent worker, the
-  wave's combined-verification decision in its place.
+## Runtime evidence
 
 When user-facing behavior warrants runtime evidence beyond the automated checks, offer a proportionate
 runtime check of the affected paths and say which paths remain unobserved. It is optional, complements
@@ -155,7 +147,7 @@ runtime activation gates that affect what the tests exercise. Only when an effec
 ## Do / Don't
 
 **Do**
-- Run targeted and blast-radius verification before Review implementation, and record the identity.
+- Run targeted and blast-radius verification before the engineering review, and record the identity.
 - Settle the full-suite decision from the issue, project policy, the human's instructions or the change's
   reach before asking; ask only when it is genuinely discretionary, and name its source.
 - Reuse verification whose identity and conditions still match, including for the final commit.
