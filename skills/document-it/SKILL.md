@@ -16,6 +16,7 @@ documentation request does not require a fresh investigation to begin.
 | Document a technical system or approved design                              | A new Markdown document                         |
 | Reconcile a document with verified current reality, or change it on request | The same document, updated at its existing path |
 | Evaluate whether a document serves its purpose                              | A findings report, not a rewrite                |
+| Review the documentation paths of a change (from `implement-it`/`review-it`) | A compact result: outcome, identity, coverage   |
 
 ## Evidence: reuse first, route to `lab-it` only when needed
 
@@ -71,8 +72,10 @@ procedure, from locating the target to the final review pass.
 ## Review a document
 
 Triggered when the user asks whether a document is complete, accurate, or still fit for its
-purpose. A standalone review reports findings only and changes nothing. `rules/review.md` owns the
-evaluation; authoring and maintenance also call it before they finish.
+purpose, or when `implement-it` or `review-it` routes the documentation paths of a code change here.
+A review reports findings only and changes nothing. `rules/review.md` owns the evaluation; authoring
+and maintenance also call it before they finish, and that pass is the change's documentation review —
+it is not repeated.
 
 ## Ownership and handoff
 
