@@ -26,13 +26,14 @@ state, and it doesn't implement code itself.
 ## What normally happens
 
 1. Confirm the milestone's three PR-readiness conditions.
-2. Discover the project's PR conventions, propose the PR, and create it once approved.
+2. Prepare the PR from the project's policy and create it when asked; its content is shown first
+   only on request.
 3. If CI fails on the open PR, investigate, explain the correction, and request the human's
    authorization for it — once given, [`implement-it`](../implement-it/) performs the fix using
    project guidance and applicable stack/implementation skills, and this skill resumes once it's
    verified and CI is green.
-4. Once the human confirms the PR merged and authorizes the post-merge progression, close the
-   milestone and draft, approve, publish, and validate the release.
+4. After the merge, close the milestone when asked, and prepare the release; publish it only once the
+   human approves its version, target and content, then validate it.
 
 ## Ownership
 

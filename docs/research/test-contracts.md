@@ -286,10 +286,10 @@ Sources: [review-it](skills/review-it/SKILL.md),
 ### Milestone delivery and release
 
 Sources: [ship-it](skills/ship-it/SKILL.md),
-[PR readiness and creation](skills/ship-it/rules/milestone-pr-readiness.md),
-[CI corrections](skills/ship-it/rules/ci-failure-correction.md),
-[milestone closure](skills/ship-it/rules/milestone-completion.md),
-[release](skills/ship-it/rules/release.md).
+[PR readiness and creation](https://github.com/elieandraos/agentic-engineering/blob/ab65c7396bb1b3b98bd5cc519c484a49e2cbf97f/skills/ship-it/rules/milestone-pr-readiness.md),
+[CI corrections](https://github.com/elieandraos/agentic-engineering/blob/ab65c7396bb1b3b98bd5cc519c484a49e2cbf97f/skills/ship-it/rules/ci-failure-correction.md),
+[milestone closure](https://github.com/elieandraos/agentic-engineering/blob/ab65c7396bb1b3b98bd5cc519c484a49e2cbf97f/skills/ship-it/rules/milestone-completion.md),
+[release](https://github.com/elieandraos/agentic-engineering/blob/ab65c7396bb1b3b98bd5cc519c484a49e2cbf97f/skills/ship-it/rules/release.md) (retired in v3.0.0; linked at the reconciled commit).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
