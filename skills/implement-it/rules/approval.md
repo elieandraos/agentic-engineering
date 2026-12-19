@@ -15,8 +15,8 @@ implement → targeted + blast-radius verification
   → closure decision (human — rules/delivery.md)
 ```
 
-A clean review or silence never authorizes anything. Issue closure and post-merge release
-(`rules/delivery.md`, `ship-it/rules/release.md`) remain separate decisions.
+A clean review or silence never authorizes anything. Issue closure (`rules/delivery.md`) and
+`ship-it`'s project-level delivery remain separate decisions.
 
 ## When to ask
 
@@ -41,6 +41,27 @@ If they are clean and nothing changed, deliver without asking again, and say wha
 gap they expose within the issue's approved scope — a review finding, a failing check, an unmet acceptance
 criterion — is fixed like any review finding (`rules/review.md`), without a separate question; the fixed
 content is no longer what the request covered, so ask for the implementation approval at the new identity.
+
+### An authorized bounded delivery correction
+
+When `ship-it` hands over a correction (`SKILL.md`'s "Delivery corrections") and the human's
+authorization covers correcting, verifying, reviewing, committing and pushing it, that authorization is
+the implementation approval for content within its scope. Perform the correction and establish its
+verification (targeted and blast-radius, and the full suite as policy and the correction's risk settle
+it in `rules/verification.md`) and its delta review. Then build the commits and push without asking
+again, and report what was established. The approval-validity checks below still apply.
+
+Stop and ask instead, at the current identity, when:
+
+- the correction expands materially beyond the authorized scope;
+- it needs a new product or architecture decision;
+- it carries risk outside what was authorized (persisted data, a shared contract, security);
+- an assurance failure stays unresolved: failing verification, a finding not fixed and re-reviewed, an
+  inconclusive review.
+
+An authorization that covers only part of the delivery (correct and verify, say) authorizes only that
+part; the rest goes through the implementation approval as usual. This is a specific route, not a
+general removal of the implementation approval.
 
 ## The report and the question
 

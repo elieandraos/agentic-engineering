@@ -35,14 +35,21 @@ decides when it is shown):
 
 ## Building the commits
 
-Build each commit by staging exactly its planned content, so the working tree never changes:
+Two guarantees are absolute: unrelated work is never staged, committed or altered, and the final
+commit's tree equals the approved identity.
+
+By default, build each commit by staging exactly its planned content, so the working tree never
+changes:
 
 - stage the commit's paths (`git add -- <paths>`) or hunks (`git add -p`); for a file state that never
   existed in the working tree, write that version straight into the index (`git hash-object -w` on the
   intermediate content, then `git update-index --cacheinfo`), leaving the working file untouched;
-- never `git add -A`, `git add .` or `git commit -a` while the checkout holds pre-existing work, and never
-  stash, reset `--hard`, `checkout -- <path>`, `restore` the working tree or `clean` to build commits;
 - before each commit, `git diff --cached --stat` must show exactly the planned group.
+
+Another construction is allowed when it keeps both guarantees and leaves the working tree as it was.
+Whatever the method, never `git add -A`, `git add .` or `git commit -a` while the checkout holds
+pre-existing work, and never stash, reset `--hard`, `checkout -- <path>`, `restore` or `clean` anything
+that holds pre-existing work.
 
 After the last commit, `git rev-parse HEAD^{tree}` must equal the approved identity
 (`rules/evidence.md`) and `git status --porcelain` must show only the pre-existing work readiness
@@ -70,8 +77,10 @@ change").
 
 ## Messages
 
-- Subject: one concise sentence stating the implementation outcome — not a file-by-file summary. Add a
-  body only for a short, durable guarantee or boundary the history would otherwise lose.
+A commit's purpose is why this change (`shared/writing.md`).
+
+- Subject: one concise sentence stating the implementation outcome. Add a body only for a short, durable
+  guarantee or boundary the history would otherwise lose.
 - A commit implementing a tracked issue carries the reference line `Refs #N`, on its own line, the same
   for every commit of the issue — never `Closes`, `Fixes` or `Resolves`; closing is a human decision. Never
   invent a reference for untracked work.
@@ -91,16 +100,21 @@ git log -1 --format=%B | git interpret-trailers --parse | grep -q .
 ```
 
 No output (exit 1) is the only pass; quote the command and the result. Any output fails, whatever produced
-it: amend at once with a freshly written clean message (`git commit --amend -m "<subject>" -m "Refs #N"`),
-never by editing the flagged text, and run the check again. The range check before push
-(`rules/delivery.md`) is a second, independent layer, not a substitute.
+it. Correct it only once `git branch -r --contains <sha>` prints nothing, confirming the commit is on no
+remote ref; a published commit is reported, never rewritten without the human's explicit authorization.
+With nothing staged (`git diff --cached --quiet`), amend with a freshly written clean message
+(`git commit --amend -m "<subject>" -m "Refs #N"`), never by editing the flagged text. The amend must
+preserve the tree and the author: `git rev-parse <sha>^{tree}` and `git log -1 --format=%an%n%ae <sha>`
+give the same output for the old and the new commit. Run the check again and report the old and new
+hashes (`<old> → <new>`). The range check before push (`rules/delivery.md`) is a second, independent
+layer, not a substitute.
 
 ## Correcting an unpublished commit
 
 When a correction belongs in a commit that exists locally but is not on the remote, fold it into that
-commit; never add a fixup commit. Confirm every commit from the owning one to `HEAD` is unpublished
-(`rules/delivery.md`'s range check); a pushed commit is rewritten only with the human's explicit
-authorization.
+commit; never add a fixup commit. Confirm every commit from the owning one to `HEAD` is unpublished:
+`git branch -r --contains <sha>` prints nothing for each. A pushed commit is rewritten only with the
+human's explicit authorization.
 
 1. `git reset --mixed <parent of the owning commit>`: commits are undone, the index returns to the parent,
    and the working tree — the correction and any pre-existing work included — is untouched. If the index

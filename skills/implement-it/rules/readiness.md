@@ -12,15 +12,14 @@ Readiness runs once, before the first edit. It reads the current state rather th
 
 ### Find the policy
 
-Read the project's recorded branch and delivery policy before choosing a branch: project instructions
-(`CLAUDE.md`, `AGENTS.md`, rule directories they point to), contribution guides, the applicable stack
-companion, and durable project knowledge. Discover the trunk branch from the repository rather than
+Read the project's branch and delivery policy before choosing a branch (`shared/project-policy.md`),
+including the applicable stack companion. Discover the trunk branch from the repository rather than
 assuming a name. The project's policy overrides the defaults below wherever they differ.
 
 Defaults, used only where the project records nothing:
 
 - **Backlog or hotfix issue** (no delivery milestone, or a persistent catch-all milestone as `plan-it`'s
-  `rules/issue-conventions.md` classifies it): worked on the trunk branch.
+  issue conventions classify it): worked on the trunk branch.
 - **Delivery milestone issue**: every issue in the milestone shares one milestone branch, cut from the
   trunk.
 
@@ -32,7 +31,8 @@ Defaults, used only where the project records nothing:
   next message; this is acting on a recorded decision, not a question.
 - **Not established** — no policy and no branch settle it (a milestone with no branch yet and no naming
   convention), or the policy is ambiguous for this issue. Recommend a branch and its base, and ask
-  before creating or switching. Do not edit anything until it is answered. Derive the name from what the
+  before creating or switching, as `shared/project-policy.md` describes (including the offer to record
+  the answer). Do not edit anything until it is answered. Derive the name from what the
   milestone or issue is; observed name patterns are examples, not a taxonomy.
 - **Trunk work** happens only where the policy, or the default when there is no policy, allows it. When
   the checked-out branch is not the one readiness selects, never implement on it.

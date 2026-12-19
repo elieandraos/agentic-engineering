@@ -1,6 +1,6 @@
 ---
 name: plan-it
-description: "Plans a feature end-to-end into GitHub milestone/label metadata and a reviewed, drafted set of issues — classify, scope, draft, review, and create only after approval. Trigger when asked to plan, scope, or scaffold a feature, or to turn an approved plan.md initiative into milestones/issues. When `lab-it` has already produced an approved, initiative-specific `plan.md` section, treat it as canonical input instead of re-deriving decisions from conversation. Also trigger when an unexpected finding needs investigation before deciding whether it's issue-worthy. Only plans, drafts, and reviews GitHub milestones/issues; does not implement code, and does not produce or amend `plan.md` itself (that's `lab-it`'s job)."
+description: "Plans a feature end-to-end into GitHub milestone/label metadata and a reviewed, drafted set of issues — classify, scope, draft, review, and create only after approval. Trigger when asked to plan, scope, or scaffold a feature, or to turn an approved plan.md initiative into milestones/issues. When `lab-it` has already produced an approved, initiative-specific `plan.md` section, treat it as canonical input instead of re-deriving decisions from conversation. Also trigger when an unexpected finding needs investigation before deciding whether it's issue-worthy, or to configure Agentic Engineering for this project or record project policy. Only plans, drafts, and reviews GitHub milestones/issues; does not implement code, and does not produce or amend `plan.md` itself (that's `lab-it`'s job)."
 ---
 
 # plan-it
@@ -89,6 +89,9 @@ structure/messages, fixing a defect it discovers, and deciding when a milestone 
   planning waves, and dependency-safe creation order.
 - `rules/review.md` — issue quality, structural/rendered/content integrity, and post-mutation
   validation.
+- `shared/project-policy.md` — the project's recorded policy, including the delivery policy read when
+  placing issues, and optional onboarding ("configure Agentic Engineering for this project", "record
+  project policy"). Identical in every skill that carries it.
 
 ## Handoff
 

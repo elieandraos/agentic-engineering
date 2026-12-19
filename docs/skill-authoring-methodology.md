@@ -432,6 +432,12 @@ Three distinct categories, not one indivisible standard:
   a required runtime instruction. Check a citation against what actually reaches the consuming
   environment, not only the source repository's own working tree, where an unshipped file can still
   resolve and mask the gap.
+- Guidance that belongs to no single skill but is needed by several is bundled as an identical copy
+  in each consuming skill's own `shared/` folder, since installation copies skill directories only. Each
+  shared file has one canonical authoring source in the repository-root `shared/` folder, which is never
+  installed. Edit only the canonical source, run `shared/sync.sh` to distribute it, and
+  `shared/sync.sh --check` must pass before anything is committed; it fails on any missing, differing or
+  unlisted copy. A skill cites only its own copy (`shared/<file>`), never another skill's.
 
 Scope the search by dependency, not by convenience and not by an unbounded full-repository re-read:
 inspect the owning file itself; inspect its known callers, summaries, indexes, and any direct or

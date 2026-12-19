@@ -21,7 +21,7 @@ scope evidence actually available and states what was missing.
 |---|---|---|
 | Standalone | a human: "review this branch", "review PR #n", "review my current changes" | the request; scope evidence is discovered |
 | Engineering review before implementation approval | `implement-it` (`implement-it/rules/review.md`) | the approved issue, the content identity, and any paths already routed to `document-it` |
-| Authorized delivery correction | `implement-it`, on `ship-it`'s handoff (`ship-it/rules/ci-failure-correction.md`) | the authorized correction scope and its evidence |
+| Authorized delivery correction | `implement-it`, on `ship-it`'s handoff of a CI correction | the authorized correction scope and its evidence |
 
 The procedure is the same for every entry; only the available evidence differs, and the report says
 which evidence existed.

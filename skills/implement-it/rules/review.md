@@ -19,14 +19,13 @@ List every path that differs from the base, untracked files included, at the cur
 (`rules/evidence.md`), leaving out the pre-existing work readiness recorded (`rules/readiness.md`). Then:
 
 - **Documentation already reviewed.** A document written or updated through `document-it` has had its
-  review pass (`document-it/rules/review.md`). Record the identity that pass ran at. When it covers the
+  review pass. Record the identity that pass ran at. When it covers the
   path's current content, it is the path's review: cite it, and pass the path to `review-it` as routed. A
   correction made after the pass — even one the pass asked for — is a change (see "After a change").
 - **Documentation-only change otherwise.** Invoke `document-it`'s documentation review of a change for
   those paths. `review-it` is not invoked: there is no code to review.
 - **Everything else** — code, tests, configuration and any documentation not yet reviewed — goes to one
-  `review-it` invocation, which assigns each path its method (`review-it/SKILL.md`'s "Surfaces and
-  methods").
+  `review-it` invocation, which assigns each path its method.
 
 No path is reviewed twice, and none is left out.
 
@@ -61,9 +60,10 @@ the change is same-context and never described as independent.
 
 - **Clean** — cite it at the implementation approval.
 - **Findings within the approved scope** — fix them, renew the verification the fix can affect, and
-  invoke `review-it` again for a delta re-review, however small the fix — a one-line or test-only fix
-  included. Checking your own fix inline is not that re-review and is never reported as one. Report the
-  findings and their resolution at the approval.
+  request a delta re-review proportionate to the affected delta, through the capability that owns the
+  surface: `review-it` for code, tests and configuration, `document-it`'s review for documentation (see
+  "After a change"). Checking your own fix inline is not that re-review and is never reported as one.
+  Report the findings and their resolution at the approval.
 - **A finding that exposes an unresolved decision** (architecture, scope, a choice with no clearly better
   answer) — stop and ask (`rules/approval.md`'s "When to stop and ask"), citing the finding.
 - **A material limitation** — if the missing evidence is available to this skill (the issue, the

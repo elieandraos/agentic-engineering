@@ -39,9 +39,11 @@ Push once commits exist for approved content, or when the human asks for commits
    done
    ```
 
-   No `violation:` line is the only pass; quote the command and result. A violation in an unpushed commit
-   is corrected before pushing — an amend for `HEAD`, otherwise the rebuild in `rules/commits.md` — and the
-   check repeated. A violation already on the remote is reported, never silently rewritten.
+   No `violation:` line is the only pass; quote the command and result. A violation is corrected before
+   pushing only once `git branch -r --contains <sha>` prints nothing for it: an amend for `HEAD`,
+   otherwise the rebuild in `rules/commits.md`, preserving the tree and the author. Repeat the check and
+   report the old and new hashes (`<old> → <new>`). A violation on any remote ref is reported, never
+   rewritten without the human's explicit authorization.
 4. **Authorization.** The push needs an authorization that covers this content and branch: the
    implementation approval (`rules/approval.md`) or the human's explicit request to push these commits.
    Confirm it still applies by identity immediately before pushing. A push request authorizes the push
@@ -81,10 +83,11 @@ When the decision is to close:
    origin/<branch>`), whether this session pushed them or not.
 2. Update the body: check every task that is done, and only those; explain a deferred or trimmed task in
    the comment instead.
-3. Write the closing comment, a durable summary rather than a transcript: what was implemented; the
-   verification evidence as it actually exists — what ran, at which commit or identity, reused or
-   fresh — and, when none exists in this session, say so instead of restating an earlier claim; the
-   delivered commit SHAs; and discoveries a future maintainer would otherwise have to reconstruct.
+3. Write the closing comment to its purpose in `shared/writing.md`: implementation outcomes and
+   verification, not a transcript. State the verification evidence as it actually exists — what ran, at
+   which commit or identity, reused or fresh — and, when none exists in this session, say so instead of
+   restating an earlier claim. Include the delivered commit SHAs and the discoveries a future maintainer
+   would otherwise have to reconstruct.
 4. `gh issue edit <n> --body-file <file>`, `gh issue comment <n> --body-file <file>`, `gh issue close <n>`.
 5. Validate by reading back: `state` is `CLOSED`, the checked-task count matches the tasks done, and the
    comment is present.
@@ -93,14 +96,17 @@ Report the validated result in one line with a link; don't reprint the body or c
 
 ## Consequences for other issues
 
-Before closing, compare what was delivered with the open issues it touches: issues that depend on it, and
+Before closing, compare what was delivered with the issues it touches: open issues that depend on it,
 issues whose text the delivered work makes stale (an assumption it no longer holds, a deferred follow-up,
-a decision made here that they must know).
+a decision made here that they must know), and an earlier closed issue whose recorded outcome this work
+now contradicts.
 
 - Report each consequence concisely: the issue, what changed, what it means for that issue.
 - Update another issue only when the human authorized it — a request to update affected issues covers it;
-  otherwise ask. Add only the context the later issue needs (a short comment, or a body correction when
-  its stated assumption is now false), never expand its scope, then read the issue back to validate.
+  otherwise ask. Write a cross-issue technical note to its purpose in `shared/writing.md`: a short
+  comment, or a body correction when its stated assumption is now false. Never expand its scope. A
+  retrospective correction to a closed issue's record is made only when the inaccuracy would mislead.
+  Read the issue back to validate.
 - Look only at the issues this work touches; don't sweep the milestone for unrelated context.
 
 ## What's next
@@ -114,9 +120,11 @@ After a validated closure, or when the human asks what's next:
    reason (it unblocks the most, or continues the same context), or a concurrent subset only when the
    issues are independent enough that it materially helps, saying why it is safe. When the choice is a
    genuine judgment call, present the options.
-4. When nothing is ready, distinguish: **zero open issues** — hand off to `ship-it`'s milestone PR
-   readiness; **open issues all blocked** — report the blockers; the milestone is not done. A Backlog or
-   hotfix issue has no milestone graph to recompute.
+4. When nothing is ready, distinguish: **zero open issues** — recommend `ship-it`'s next capability
+   the project's policy (`shared/project-policy.md`) puts here, normally the milestone's PR readiness;
+   **open issues all blocked** — report the blockers; the milestone is not done. A Backlog or hotfix
+   issue has no milestone graph to recompute: recommend what policy puts after it, such as a PR through
+   `ship-it` or nothing further.
 
 A recommendation is not authorization. This pass ends here: never start the next issue in the same pass,
 even on an immediate answer; that is a new `implement-it` pass with its own authorization.
