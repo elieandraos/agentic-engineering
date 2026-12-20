@@ -74,8 +74,10 @@ also shows whether agents kept the promise, and whether that result still applie
 | The scenario passes, but your situation was different | Add a scenario for it. Here, perhaps a plan with two phases. Start from the fixture `plan-approved` uses |
 | No contract covers it | Decide with the owner what the skill should promise, then add the contract and its scenario |
 
-**4. See it fail first.** Run the scenario on the current skills. If it passes, you haven't captured the problem yet, and a
-change couldn't prove anything.
+**4. See it fail first.** Run the scenario on the current skills. Agents don't act the same way every time, so a problem may
+appear in only some runs. One success doesn't mean that the scenario missed it: repeat the run, and compare the situation with
+the real session. If it still never fails, you can't yet show that a change fixes anything. Note how often it failed, because
+the changed version has to do clearly better than that.
 
 **5. Make the smallest change.** Decide which skill owns the problem. Perhaps `lab-it` doesn't mark its decisions as settled,
 or perhaps `plan-it` doesn't look. Change the one that owns it, and update what depends on it.
