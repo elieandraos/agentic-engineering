@@ -35,20 +35,21 @@ Push once commits exist for approved content, or when the human asks for commits
 
    ```
    for sha in $(git log origin/<branch>..HEAD --format=%H); do
-     git log -1 --format=%B "$sha" | git interpret-trailers --parse | grep -q . && echo "violation: $sha"
+     echo "$sha"; git log -1 --format=%B "$sha" | git interpret-trailers --parse
    done
    ```
 
-   No `violation:` line is the only pass; quote the command and result. A violation is corrected before
-   pushing only once `git branch -r --contains <sha>` prints nothing for it: an amend for `HEAD`,
-   otherwise the rebuild in `rules/commits.md`, preserving the tree and the author. Repeat the check and
-   report the old and new hashes (`<old> → <new>`). A violation on any remote ref is reported, never
-   rewritten without the human's explicit authorization.
+   Each commit must show exactly the project's convention (`rules/commits.md`'s "Trailers"); quote the
+   command and result. When no convention is settled and a commit carries a trailer, ask before pushing:
+   keep it or remove it. A violation is corrected before pushing only once
+   `git branch -r --contains <sha>` prints nothing for it: an amend for `HEAD`, otherwise the rebuild in
+   `rules/commits.md`, preserving the tree and the author. Repeat the check and report the old and new
+   hashes (`<old> → <new>`). A violation on any remote ref is reported, never rewritten without the human's
+   explicit authorization.
 4. **Authorization.** The push needs an authorization that covers this content and branch: the
    implementation approval (`rules/approval.md`) or the human's explicit request to push these commits.
-   Confirm it still applies by identity immediately before pushing. A push request authorizes the push
-   only: run no tests for it. When verification or review for these commits is not established in the
-   session, say so and never claim it.
+   Confirm it still applies by identity immediately before pushing. When verification or review for these
+   commits is not established in the session, say so and never claim it.
 5. **Push** plainly (`git push origin <branch>`; `-u` for a new branch). Never `--force` or an equivalent.
    A rejected push is a problem to report, not to override.
 6. **Validate against the remote**: `git ls-remote origin refs/heads/<branch>` must name the local `HEAD`

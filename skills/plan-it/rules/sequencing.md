@@ -5,7 +5,7 @@
 This rule owns two connected decisions: decomposing canonical scope into coherent issues, and
 connecting and ordering them by real prerequisites. It does not decide implementation order, which
 ready issue gets worked next, branch strategy, or commit structure — those belong to
-`implement-it` (its `rules/readiness.md`, `rules/commits.md` and `rules/delivery.md`).
+`implement-it`.
 
 ## Decompose canonical scope into coherent issues
 

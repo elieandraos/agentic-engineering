@@ -78,7 +78,7 @@ State the reviewed content precisely enough to tell it from any other state:
     && GIT_INDEX_FILE=$t git write-tree; rm -f "$t"
   ```
 
-  This is the same identity `implement-it` uses (`implement-it/rules/evidence.md`), so a caller can
+  This is the same identity `implement-it` uses, so a caller can
   compare it directly; `git diff --name-only <earlier> <current>` gives a delta.
 - **Branch or PR** — the head SHA, the resolved base, the merge-base SHA, and the comparison method. The
   head SHA alone is not enough: the same head against another base is another diff.

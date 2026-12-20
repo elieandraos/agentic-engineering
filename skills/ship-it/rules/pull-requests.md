@@ -49,7 +49,9 @@ Preparation needs no permission.
 2. **Existing PR.** Look for an open PR with this head and base in this repository; a matching title is
    not identity. A failed or timed-out query is not proof that none exists: retry it.
 3. **Content.** Title and description under `shared/writing.md`'s PR purpose. A milestone's PR references
-   the milestone it integrates. Follow a PR template the project requires.
+   the milestone it integrates. Follow a PR template the project requires. Add an attribution line (a
+   "Generated with" footer or similar) only when the project's convention calls for it
+   (`shared/project-policy.md`'s "Commit and PR attribution").
 
 ## Creation
 
@@ -69,7 +71,7 @@ When an existing PR is found:
 ## Validation
 
 Re-read the created or updated PR by number: base, head, title, description and milestone reference must
-match what was prepared. Report the validated PR in one line with its link.
+match what was prepared, the attribution convention included. Report the validated PR in one line with its link.
 
 Creating the PR starts the project's CI (`rules/ci.md`). The human reviews, approves and merges it.
 Recommend the next action: watching CI, or what policy puts after the merge.

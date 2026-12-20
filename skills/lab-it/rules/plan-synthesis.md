@@ -164,8 +164,7 @@ of truth for the subsequent `plan-it` pass, and that implementation details stil
 verifying against the codebase when individual issues are built.
 
 This statement marks the document's intended handoff role. It is not evidence that the user has
-approved the draft — only explicit user approval makes the plan canonical, per
-`plan-it/rules/plan-md-input.md`.
+approved the draft — only explicit user approval makes the plan canonical.
 
 ## Internal review before presenting the plan
 
@@ -205,6 +204,6 @@ user's explicit approval.
 
 Before approval, the plan is a draft: the handoff statement does not make it canonical, don't hand
 it to `plan-it`, and don't imply its decisions are settled. After approval, the
-matching initiative-specific section becomes canonical input under
-`plan-it/rules/plan-md-input.md`. Don't invent a persistent approval marker or an
+matching initiative-specific section becomes canonical input for
+`plan-it`. Don't invent a persistent approval marker or an
 exact required phrase to check for.

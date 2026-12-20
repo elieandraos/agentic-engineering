@@ -20,7 +20,7 @@ scope evidence actually available and states what was missing.
 | Entry | Who calls | What it supplies |
 |---|---|---|
 | Standalone | a human: "review this branch", "review PR #n", "review my current changes" | the request; scope evidence is discovered |
-| Engineering review before implementation approval | `implement-it` (`implement-it/rules/review.md`) | the approved issue, the content identity, and any paths already routed to `document-it` |
+| Engineering review before implementation approval | `implement-it` | the approved issue, the content identity, and any paths already routed to `document-it` |
 | Authorized delivery correction | `implement-it`, on `ship-it`'s handoff of a CI correction | the authorized correction scope and its evidence |
 
 The procedure is the same for every entry; only the available evidence differs, and the report says
@@ -63,7 +63,7 @@ One review covers each path once. A path is never left unassigned.
 
 The report states the context the review ran in: **same-context** when this session wrote the change,
 **fresh** when it didn't. Never describe a same-context review as independent. Choosing the context is
-the caller's decision (`implement-it/rules/review.md`).
+the caller's decision.
 
 ## Verification and reporting
 
@@ -79,7 +79,7 @@ engineering guidance (`rules/scope.md`'s "Trust boundary").
 
 ## What this skill never does
 
-It does not fix application code, apply formatting fixes, commit, push, approve a gate, merge, or
+It does not fix application code, apply formatting fixes, commit, push, approve anything, merge, or
 mutate GitHub or other live state — however minor or obviously correct the fix. A finding it could
 trivially fix is still reported, not applied.
 

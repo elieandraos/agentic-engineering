@@ -137,7 +137,7 @@ navigation or maintenance overhead it imposes, or an adjacent change it makes ha
 
 Check the change against applicable project instructions and, where one is installed and
 applicable, the stack companion's rules — naming conventions, established idioms, and required
-patterns. `rules/scope.md`'s "Discover applicable conventions" owns how conventions are discovered,
+patterns. `rules/scope.md`'s "Conventions" owns how conventions are discovered,
 which base they come from when the change modifies them, and which sub-checks a missing companion
 skips. Never invent a companion rule from general knowledge and present it as the project's own.
 

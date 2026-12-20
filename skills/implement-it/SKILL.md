@@ -109,7 +109,7 @@ issue, never reopens a closed one, and is separate from genuinely new scope, whi
 ## Composition
 
 - When the human requests pair programming, activate `pair-it` if available. Its collaborative
-  checkpoints supplement this lifecycle; they do not replace verification or review and delivery gates.
+  checkpoints supplement this lifecycle; they do not replace verification, review or the human decisions below.
 
 - Git and GitHub are intentional core substrate for this methodology, not an abstraction to be
   swapped out.
@@ -166,8 +166,8 @@ presence:
 | implement #N | readiness | the whole lifecycle |
 | implement #N and #M in parallel, or continue such a wave | readiness; what each worktree already holds | the wave (`rules/parallel.md`) |
 | commit / push #N, work complete | readiness of the branch; verification and review missing for the content | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
-| commit / push, no issue named | whether the work belongs to an issue: the conversation, the branch's policy, the changes against its open issues, `Refs` in unpushed commits | an issue's work: as the matching row, with the issue stated. No issue's work: an ordinary Git operation — do exactly what was asked, without this lifecycle, keeping the no-trailer check |
-| push the commits for #N | the unpushed range, its trailer check | pushes and validates; reports any verification or review not established |
+| commit / push, no issue named | whether the work belongs to an issue: the conversation, the branch's policy, the changes against its open issues, `Refs` in unpushed commits | an issue's work: as the matching row, with the issue stated. No issue's work: an ordinary Git operation — do exactly what was asked, without this lifecycle, keeping the trailer check (`rules/commits.md`) |
+| push the commits for #N | the unpushed range, its trailer check | pushes what is already committed, running no tests for it, and validates the remote; reports any verification or review not established |
 | close #N | the issue's commits on the remote | closes and validates — the request is the closure decision — then consequences and what's next |
 | what's next | milestone state through REST | report and recommendation only |
 
@@ -197,8 +197,8 @@ presence:
 - `commits.md` — the commit context kept while engineering, the commit plan (decisions, tests with
   behavior, dependency and activation order), building commits (index-only by default; unrelated work
   untouched and the final tree equal to the approved identity, always), verifying intermediate commit
-  states in a temporary worktree, messages and `Refs #N`, the no-trailer policy and its mechanical check
-  after every commit, and correcting a commit confirmed unpublished. Consult after the
+  states in a temporary worktree, messages and `Refs #N`, the project's trailer convention and its mechanical
+  check after every commit, and correcting a commit confirmed unpublished. Consult after the
   implementation approval, before the first commit.
 - `delivery.md` — authoritative GitHub reads, push (range trailer check, authorization, plain push,
   validation against the remote), the closure decision and validated closure, consequences for other

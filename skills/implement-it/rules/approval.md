@@ -72,8 +72,11 @@ Outcome first, concise:
 End with one question, through the consuming agent's question mechanism when available:
 
 > **Approve the implementation, commit and push?** Approving authorizes building the semantic commits for
-> exactly this reviewed content (`Refs #N`, no trailers) and pushing them to `<remote branch>`. It does
-> not close the issue.
+> exactly this reviewed content (`Refs #N`, `<trailer convention>`) and pushing them to `<remote branch>`.
+> It does not close the issue.
+
+When the trailer convention is not settled and needs asking (`shared/project-policy.md`'s "Commit and PR
+attribution"), put its options and recommendation here, so one stop answers both.
 
 Wait for an explicit answer; a reply that only discusses the work is not approval. Honor exactly what was
 authorized — the human can ask to see the commit plan, decline delivery, or approve without pushing.

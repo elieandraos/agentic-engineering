@@ -25,7 +25,7 @@ state, and it doesn't implement code itself.
 
 ## What normally happens
 
-1. Confirm the milestone's three PR-readiness conditions.
+1. Confirm the milestone's four PR-readiness conditions.
 2. Prepare the PR from the project's policy and create it when asked; its content is shown first
    only on request.
 3. If CI fails on the open PR, investigate, explain the correction, and request the human's
