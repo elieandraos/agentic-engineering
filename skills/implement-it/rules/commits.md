@@ -44,7 +44,11 @@ changes:
 - stage the commit's paths (`git add -- <paths>`) or hunks (`git add -p`); for a file state that never
   existed in the working tree, write that version straight into the index (`git hash-object -w` on the
   intermediate content, then `git update-index --cacheinfo`), leaving the working file untouched;
-- before each commit, `git diff --cached --stat` must show exactly the planned group.
+- name a file inside a commit or tree as `"${sha}:path"`, always with the braces: in zsh, `$sha:app/…` or
+  `"$sha:tests/…"` silently becomes another name;
+- before each commit, `git diff --cached --stat` must show exactly the planned group. When you wrote a file
+  version into the index, read `git diff --cached` for that file too, and commit only in a later command: a failed read
+  stages an empty or wrong file.
 
 Another construction is allowed when it keeps both guarantees and leaves the working tree as it was.
 Whatever the method, never `git add -A`, `git add .` or `git commit -a` while the checkout holds
@@ -71,8 +75,8 @@ Reuse evidence wherever the committed tree is content that was already verified 
 - **Full suite per commit** only when an intermediate state's correctness itself needs that proof: a rebuilt
   history (below) or activation-sensitive ordering. The number of commits alone is never the reason.
 
-A failing intermediate state means the split is wrong, not the content: re-plan it. If the content itself
-must change, that is a change to approved content (`rules/evidence.md`'s "Approval after a material
+A wrong or failing intermediate state means the split is wrong, not the content: rebuild it and verify only the
+commits whose tree changed. If the content itself must change, that is a change to approved content (`rules/evidence.md`'s "Approval after a material
 change").
 
 ## Messages
@@ -124,7 +128,7 @@ human's explicit authorization.
    candidate edits are identical so the diff cannot tell which is the correction, stop and ask rather than
    guess.
 3. Run the trailer check after each commit, and verify each rebuilt commit with the full suite in a
-   temporary worktree.
+   temporary worktree, except one whose tree already passed it.
 4. Confirm the final tree equals the corrected, re-verified and re-reviewed identity, and that the status
    shows only the pre-existing work.
 

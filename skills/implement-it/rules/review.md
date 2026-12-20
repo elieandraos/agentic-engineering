@@ -43,8 +43,8 @@ Invoke it through the skill mechanism, never as an inline check: a check done in
 
 Independence is proportionate to risk. Review in this session by default: the manifest makes the review
 read every path from its content, not from memory of writing it. Run it in a **fresh context** — a
-subagent that receives only the target, the scope source, the identity and the routed paths, and invokes
-`review-it` itself — when risk, complexity or uncertainty justify an independent view, for example:
+subagent that receives only the target, the scope source, the identity, the routed paths and the test commands
+already passed at that identity, and invokes `review-it` itself — when risk, complexity or uncertainty justify an independent view, for example:
 
 - a defect would be costly or hard to detect later: security, authorization, money, persisted data, a
   shared contract;

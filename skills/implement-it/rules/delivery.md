@@ -47,8 +47,8 @@ Push once commits exist for approved content, or when the human asks for commits
 4. **Authorization.** The push needs an authorization that covers this content and branch: the
    implementation approval (`rules/approval.md`) or the human's explicit request to push these commits.
    Confirm it still applies by identity immediately before pushing. A push request authorizes the push
-   only: when verification or review for these commits is not established in the session, say so and
-   never claim it.
+   only: run no tests for it. When verification or review for these commits is not established in the
+   session, say so and never claim it.
 5. **Push** plainly (`git push origin <branch>`; `-u` for a new branch). Never `--force` or an equivalent.
    A rejected push is a problem to report, not to override.
 6. **Validate against the remote**: `git ls-remote origin refs/heads/<branch>` must name the local `HEAD`

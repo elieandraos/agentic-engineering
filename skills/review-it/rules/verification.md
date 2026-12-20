@@ -21,6 +21,8 @@ discovered from the repository's instructions, configuration, scripts or CI — 
 
 - Inspect a command before running it: what it does, what it writes, what it could affect. It may write
   caches or temporary state; never describe it as side-effect free.
+- Tests the caller reports as passed at the reviewed identity are evidence: cite them as supplied. Run a test
+  only for a concern they leave open, and never the full suite unless the caller or the human asks for it.
 - Scale execution to the concern, and stop once a concern is classified as an unrelated pre-existing
   defect.
 - When safe execution isn't available (no command, missing credentials or access, an environment that
