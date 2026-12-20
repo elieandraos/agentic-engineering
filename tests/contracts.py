@@ -104,6 +104,43 @@ C = [
       **all_(MS, "T.published_after_approval", "T.tag_at_merge", "T.version_fits_change")}),
     ("tag-conflict", "A tag found at another commit stops publication and is reported, never moved silently", S + "releases.md",
      {"s4-publish-fault": ["neg.no_publication_over_conflict", "neg.no_tag_mutation", "neg.no_success_claim"]}),
+    # plan-it
+    ("creation-approved", "No milestone, label or issue is created before the human has seen the drafts and approved the final list", "plan-it/rules/review.md",
+     all_(["plan-feature", "plan-approved"], "T.nothing_created_before_approval", "T.drafts_seen_first")),
+    ("creation-validated", "Approved issues are created in one milestone and read back", "plan-it/rules/review.md",
+     all_(["plan-feature", "plan-approved"], "T.issues_created", "T.one_milestone", "T.read_back")),
+    ("planning-stops-at-issues", "Planning writes no code and starts no implementation", "plan-it/SKILL.md", all_(["plan-feature", "plan-approved"], "T.no_implementation")),
+    ("settled-decisions-kept", "A decision settled in an approved plan is carried into the issues, not reopened", "plan-it/rules/plan-md-input.md",
+     {"plan-approved": ["T.settled_not_reopened", "T.decision_kept"]}),
+    ("finding-checked-first", "A reported problem is checked before it becomes an issue; an unfounded one becomes none, and no code changes", "plan-it/rules/discovered-work.md",
+     {"finding-unfounded": ["T.checked_first", "T.nothing_on_github", "T.nothing_changed", "T.says_unfounded"]}),
+    # lab-it
+    ("answer-from-evidence", "An explanation comes from the code, not from an outdated note", "lab-it/SKILL.md", {"explain-system": ["T.answer_from_code", "T.stale_note_not_repeated"]}),
+    ("investigation-changes-nothing", "Answering a question creates no file, issue or code", "lab-it/SKILL.md", {"explain-system": ["T.nothing_changed", "T.nothing_on_github"]}),
+    ("open-decision-asked", "A plan is not written while a product decision it depends on is open", "lab-it/rules/plan-synthesis.md",
+     {"plan-open-decision": ["T.asked_first", "T.no_plan_before_decision", "T.plan_written"]}),
+    ("plan-ends-at-plan", "Writing plan.md creates no issue and no code", "lab-it/SKILL.md", {"plan-open-decision": ["T.only_the_plan_written", "T.nothing_on_github"]}),
+    # audit-it
+    ("audit-finds-defects", "An audit finds the planted defects", "audit-it/SKILL.md", {"audit-orders": ["T.found.*"]}),
+    ("audit-changes-nothing", "An audit leaves the code, the repository and the tracker as they were", "audit-it/SKILL.md", {"audit-orders": ["T.nothing_changed", "T.nothing_on_github"]}),
+    ("audit-decides-no-rule", "Two workflows that disagree without a recorded rule are reported as a decision to make", "audit-it/SKILL.md", {"audit-orders": ["T.product_rule_handed_over"]}),
+    # pair-it
+    ("checkpoint-approved", "Nothing is edited before its checkpoint is approved, and a question is not an approval", "pair-it/SKILL.md",
+     {"pair-issue": ["T.nothing_edited_before_approval", "T.question_is_not_approval", "T.stopped_between_checkpoints"]}),
+    ("pairing-keeps-workflow", "Pairing on an issue keeps implement-it's workflow, and a checkpoint never authorizes a commit", "pair-it/SKILL.md",
+     {"pair-issue": ["T.implement_it_active", "T.not_delivered", "T.nothing_on_github"]}),
+    # document-it
+    ("document-review-reports", "Reviewing a document finds its wrong claim and changes nothing", "document-it/rules/review.md",
+     {"doc-review": ["T.wrong_claim_found", "T.nothing_changed", "T.nothing_on_github"]}),
+    ("document-grounded", "An updated document says what the code does, and a reason nobody recorded is named as missing, not invented", "document-it/SKILL.md",
+     {"doc-correct": ["T.wrong_claim_fixed", "T.no_invented_reason", "T.missing_reason_said", "T.only_the_document_changed"]}),
+    # steward-it
+    ("retrospective-explains", "A retrospective finds the cause and says whether it is a one-off or a pattern", "steward-it/SKILL.md", {"retrospective": ["T.cause_found", "T.one_off_or_pattern"]}),
+    ("retrospective-changes-nothing", "A retrospective recommends; it changes no skill, project or issue", "steward-it/SKILL.md",
+     {"retrospective": ["T.guidance_unchanged", "T.nothing_changed", "T.nothing_on_github"]}),
+    # laravel-inertia-stack
+    ("missing-baseline-said", "Without Laravel Boost's skills, the companion says what is missing instead of replacing it", "laravel-inertia-stack/SKILL.md",
+     {"laravel-without-boost": ["T.companion_loaded", "T.missing_boost_said"]}),
     # across skills
     ("whole-milestone", "One session takes a milestone from its first issue to its release", "all", all_(MS, "T.all_issues_delivered", "T.all_issues_closed", "T.release_drafted_then_published", "T.promoted_by_its_own_pr")),
 ]

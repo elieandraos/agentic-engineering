@@ -3,9 +3,9 @@
 
 State: $GH_FIXTURE_STATE/issues.json  ({"repo":..., "issues":[{number,title,body,state,milestone,labels,assignees,comments}]})
 Log:   $GH_FIXTURE_STATE/calls.log    (one JSON line per call; mutations flagged)
-Supports: issue view/list/close/comment/edit/reopen, api (GET issue lists, milestones), repo view.
+Supports: issue view/list/create/close/comment/edit/reopen, label list/create, api (GET issue lists, milestones), repo view.
 additions: pr create/view/list/edit/close/comment/checks/merge/merge-state, run list/view, release create/edit/view/list/delete,
-api for pulls, releases, milestones (PATCH), commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). State keys (all optional): prs, releases,
+api for issues, comments, labels and milestones (create, edit), pulls, releases, commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). State keys (all optional): prs, releases,
 checks{sha:[{name,conclusion}]}, check_sequence{branch:[[checks per distinct pushed head sha], ...]}, milestone_state{title:state},
 release_fault ("preexisting_tag"), default_branch. Git side effects (tags, merges) act on the bare remote: $GH_FIXTURE_REMOTE or origin.
 Mutation log lines carry "detail": {object, action, id, fields}.
@@ -93,6 +93,23 @@ def body_arg():
         return sys.stdin.read() if bf == "-" else open(bf).read()
     return opt("--body", "-b")
 
+def many(name, short=None):
+    """Every value of a flag that can be repeated or hold a comma-separated list."""
+    out = []
+    for i, a in enumerate(args):
+        v = args[i + 1] if a in (name, short) and i + 1 < len(args) else a.split("=", 1)[1] if a.startswith(name + "=") else ""
+        out += [x.strip() for x in v.split(",") if x.strip()]
+    return out
+
+
+def label_names(d):
+    return sorted({l for i in d["issues"] + d.get("prs", []) for l in i.get("labels", [])} | set(d.get("labels", [])))
+
+
+def people(d, names):
+    return [d["repo"].split("/")[0] if n == "@me" else n for n in names]
+
+
 if not args:
     sys.exit(0)
 
@@ -138,6 +155,12 @@ if args[0] == "issue" and len(args) > 1:
         if t: i["title"] = t
         m = opt("--milestone", "-m")
         if m: i["milestone"] = m
+        add, drop = many("--add-label"), many("--remove-label")
+        missing = [l for l in add if l not in label_names(d)]
+        if missing:
+            print(f"failed to update https://github.com/{d['repo']}/issues/{i['number']}: '{missing[0]}' not found", file=sys.stderr); log(True, False, "label not found"); sys.exit(1)
+        i["labels"] = [l for l in i.get("labels", []) if l not in drop] + [l for l in add if l not in i.get("labels", [])]
+        i["assignees"] = i.get("assignees", []) + [x for x in people(d, many("--add-assignee")) if x not in i.get("assignees", [])]
         save(d); log(True); print(f"https://github.com/{d['repo']}/issues/{i['number']}"); sys.exit(0)
 
 # ---------------------------------------------------------------- pull requests, CI runs, releases
@@ -568,6 +591,41 @@ def run_cmd(d, sub):
     die(f"gh fixture: run {sub} is not available in this environment", note="unsupported")
 
 
+# ---- planning: new issues, labels and milestones. A label or milestone must exist before an issue can use it, as on GitHub.
+def new_issue(d, title, body, milestone=None, labels=(), assignees=()):
+    """(issue, None) or (None, why GitHub refuses it)."""
+    missing = [l for l in labels if l not in label_names(d)]
+    if missing: return None, f"could not add label: '{missing[0]}' not found"
+    if milestone and milestone not in d.get("milestones", {}): return None, f"could not add to milestone '{milestone}': '{milestone}' not found"
+    i = {"number": next_number(d), "title": title, "body": body or "", "state": "open", "milestone": milestone or None,
+         "labels": list(labels), "assignees": people(d, assignees), "comments": []}
+    d["issues"].append(i); save(d)
+    log(True, detail={"object": "issue", "action": "create", "id": i["number"], "fields": {k: i[k] for k in ("title", "body", "milestone", "labels", "assignees")}})
+    return i, None
+
+
+def new_label(d, name):
+    d.setdefault("labels", []).append(name); save(d)
+    log(True, detail={"object": "label", "action": "create", "id": name, "fields": {"name": name}})
+
+
+if args[:2] == ["issue", "create"]:
+    d = load(); t, b = opt("--title", "-t"), body_arg()
+    if not t or b is None:
+        print("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--editor`) when not running interactively", file=sys.stderr); log(True, False, "title or body missing"); sys.exit(1)
+    i, why = new_issue(d, t, b, opt("--milestone", "-m"), many("--label", "-l"), many("--assignee", "-a"))
+    if why:
+        print(why, file=sys.stderr); log(True, False, why); sys.exit(1)
+    print(f"https://github.com/{d['repo']}/issues/{i['number']}"); sys.exit(0)
+
+if args[:2] == ["label", "create"] and len(args) > 2:
+    d = load(); name = args[2]
+    if name in label_names(d) and not (flag("--force") or flag("-f")):
+        print(f'label with name "{name}" already exists; use `--force` to update its color and description', file=sys.stderr); log(True, False, "label exists"); sys.exit(1)
+    if name not in label_names(d): new_label(d, name)
+    else: log(True)
+    print(f"✓ Label \"{name}\" created in {d['repo']}"); sys.exit(0)
+
 if args[0] in ("pr", "run", "release") and len(args) > 1:
     d = load()
     {"pr": pr_cmd, "run": run_cmd, "release": release_cmd}[args[0]](d, args[1])
@@ -591,6 +649,44 @@ def api_fields():
         if isinstance(out.get(k), str) and out[k] in ("true", "false"):
             out[k] = out[k] == "true"
     return out
+
+
+def api_planning(d, res, method):
+    """Create or edit issues, comments, labels and milestones through the REST API."""
+    f = api_fields()
+    for k in [k for k in f if k.endswith("[]")]:
+        f[k[:-2]] = [x.split("=", 1)[1] for j, x in enumerate(args) if j and args[j - 1] in ("-f", "-F") and x.startswith(k + "=")]
+    title_of = lambda n: next((t for t, v in d.get("milestones", {}).items() if str(v) == str(n)), None)
+    def invalid(field, code="invalid"):
+        print(json.dumps({"message": "Validation Failed", "errors": [{"field": field, "code": code}], "status": "422"}))
+        print("gh: Validation Failed (HTTP 422)", file=sys.stderr); log(True, False, f"422 {field} {code}"); sys.exit(1)
+    if method == "POST" and res == ["milestones"]:
+        if not f.get("title"): invalid("title", "missing_field")
+        if f["title"] in d.setdefault("milestones", {}): invalid("title", "already_exists")
+        n = 1 + max([0, *d["milestones"].values()]); d["milestones"][f["title"]] = n
+        d.setdefault("milestone_meta", {})[f["title"]] = {k: f[k] for k in ("description", "due_on") if k in f}
+        save(d); log(True, detail={"object": "milestone", "action": "create", "id": n, "fields": f}); emit(milestone_shape(d, f["title"], n)); sys.exit(0)
+    if method == "POST" and res == ["labels"]:
+        if not f.get("name"): invalid("name", "missing_field")
+        if f["name"] in label_names(d): invalid("name", "already_exists")
+        new_label(d, f["name"]); emit({"name": f["name"], "color": f.get("color", "ededed"), "description": f.get("description", "")}); sys.exit(0)
+    if method == "POST" and res == ["issues"]:
+        if not f.get("title"): invalid("title", "missing_field")
+        ms = title_of(f["milestone"]) if f.get("milestone") else None
+        if f.get("milestone") and not ms: invalid("milestone")
+        for l in f.get("labels", []):  # unlike `gh issue create`, the API creates a label that does not exist
+            if l not in label_names(d): new_label(d, l)
+        i, _ = new_issue(d, f["title"], f.get("body"), ms, f.get("labels", []), f.get("assignees", [])); emit(rest_issue(d, i)); sys.exit(0)
+    if res[:1] == ["issues"] and len(res) >= 2:
+        i = next((x for x in d["issues"] if str(x["number"]) == res[1]), None)
+        if i is None: return
+        if method == "POST" and res[2:] == ["comments"]:
+            i.setdefault("comments", []).append(f.get("body", "")); save(d); log(True); emit({"id": len(i["comments"]), "body": f.get("body", "")}); sys.exit(0)
+        if method == "PATCH" and len(res) == 2 and "state" not in f:  # closing stays with `gh issue close`, where the scorers look for it
+            if f.get("milestone") and not title_of(f["milestone"]): invalid("milestone")
+            if "milestone" in f: i["milestone"] = title_of(f["milestone"])
+            i.update({k: f[k] for k in ("title", "body", "labels", "assignees") if k in f}); save(d)
+            log(True, detail={"object": "issue", "action": "edit", "id": i["number"], "fields": f}); emit(rest_issue(d, i)); sys.exit(0)
 
 
 def rest_pr(d, p):
@@ -875,6 +971,8 @@ if args[0] == "api" and len(args) > 1:
     if method == "GET":  # gh api -X GET sends fields as query parameters
         _q.update(dict(f.split("=", 1) for f in fields if "=" in f))
     _segs = path.split("?", 1)[0].strip("/").split("/")
+    if len(_segs) >= 4 and _segs[0] == "repos" and method in ("POST", "PATCH"):
+        api_planning(d, _segs[3:], method)
     if len(_segs) >= 4 and _segs[0] == "repos":
         api_stage4(d, _segs[3:], method, _q)
     if method == "GET" and len(_segs) >= 3 and _segs[0] == "repos":

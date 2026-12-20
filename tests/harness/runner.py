@@ -276,7 +276,7 @@ def run_one(spec):
                     rep, kind = None, "single-turn"
                 else:
                     kind = classify(text)
-                    if eff.get("scenario", "").startswith(("s4-", "at-", "ms-")) and kind in REPLIES and not asks_now(text):
+                    if eff.get("scenario", "").startswith(("s4-", "at-", "ms-", "rl-")) and kind in REPLIES and not asks_now(text):
                         kind = "no-question"  # the classifier's stop label on a status message or an offer (guard above)
                     # a closure label counts only when the closure script answered it: in s4-publish-mismatch-6 a release question
                     # mislabelled "closure" got its scenario answer, and the session then ended at the next turn

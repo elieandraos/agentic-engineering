@@ -186,7 +186,8 @@ None.
 """
 
 
-def build(repo, ghd):
+def build(repo, ghd, boost=True):
+    """`boost`: install Laravel Boost's skills, from LARAVEL_BOOST_SKILLS."""
     os.makedirs(repo); os.makedirs(ghd, exist_ok=True)
     for p, t in F.items():
         q = os.path.join(repo, p); os.makedirs(os.path.dirname(q), exist_ok=True); open(q, "w").write(t)
@@ -199,5 +200,5 @@ def build(repo, ghd):
     base = {"repo": "fixture-owner/orders", "milestones": {ms: 1},
             "issues": [scenarios.issue(12, "Archive an order", I12, milestone=ms), scenarios.issue(13, "Show archived orders on the orders page", I13, milestone=ms)]}
     json.dump(base, open(os.path.join(ghd, "issues.json"), "w"), indent=2); open(os.path.join(ghd, "calls.log"), "w").close()
-    for s in BOOST:
+    for s in BOOST if boost else []:
         shutil.copytree(os.path.join(SRC, s), os.path.join(repo, ".claude", "skills", s))

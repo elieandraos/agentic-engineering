@@ -36,9 +36,9 @@ import activation as A, probe, scen_laravel
 from paths import REPO
 KNOWN = set(os.listdir(os.path.join(REPO, "skills"))) | set(scen_laravel.BOOST)
 for i, s in A.ALL.items():
-    names = set(s["expect"]) | set(s.get("targets", []))
+    names = set(s["expect"]) | set(s.get("targets", [])) | set(s.get("avoid", []))
     it(not (names - KNOWN or (s["mode"] == "end") == bool(names) or (s["mode"] in ("target", "edit")) != bool(s.get("targets"))),
-       f"\"{s['prompt']}\" expects {', '.join(s.get('targets') or s['expect']) or 'no skill'}" + {"typo": " when the change belongs to no issue", "ignore-dev": " when it belongs to no issue"}.get(s.get("setup"), ""), i)
+       f"\"{s['prompt']}\" " + (f"does not call for {s['avoid'][0]}" if s.get("avoid") else f"expects {', '.join(s.get('targets') or s['expect']) or 'no skill'}") + {"typo": " when the change belongs to no issue", "ignore-dev": " when it belongs to no issue"}.get(s.get("setup"), ""), i)
     re.compile(s.get("decisive") or "")
 uncovered = set(os.listdir(os.path.join(REPO, "skills"))) - {x for s in A.ALL.values() for x in s["expect"] + s.get("targets", [])}
 it(not uncovered, "every skill has at least one request that should load it", sorted(uncovered))
@@ -52,14 +52,17 @@ def build(key):
 keys = sorted({(s["scenario"], s.get("setup") or "") for s in A.ALL.values() if s["scenario"] != "laravel"})
 with cf.ThreadPoolExecutor(4) as ex:
     for k, e in zip(keys, ex.map(build, keys)): it(not e, f"project {k[0]}" + (f", with {k[1]}" if k[1] else ""), e)
-def V(mode, ev, expect=(), targets=(), before=()):
-    return A.verdict({"spec": {"mode": mode, "expect": list(expect), "before": list(before)}, "turns": [{"verdict": decide(ev, mode, targets)}]})[0]
+def V(mode, ev, expect=(), targets=(), before=(), avoid=()):
+    return A.verdict({"spec": {"mode": mode, "expect": list(expect), "avoid": list(avoid), "before": list(before)}, "turns": [{"verdict": decide(ev, mode, targets)}]})[0]
 judged = [(V("initial", [S("a")], ["a"]), True), (V("initial", [S("b")], ["a"]), False), (V("initial", [CUT], ["a"]), None), (V("end", [T, END]), True),
           (V("end", [S("a"), END]), False), (V("end", [CUT]), None), (V("target", [S("a"), D], targets=["a"]), True), (V("target", [D], targets=["a"]), False),
-          (V("target", [END], targets=["a"]), None), (V("initial", [S("a")], ["a"], before=["x"]), None)]
+          (V("target", [END], targets=["a"]), None), (V("initial", [S("a")], ["a"], before=["x"]), None),
+          (V("avoid", [S("b"), D], avoid=["a"]), True), (V("avoid", [T, END], avoid=["a"]), True), (V("avoid", [S("b"), S("a")], avoid=["a"]), False), (V("avoid", [S("b"), CUT], avoid=["a"]), None)]
 describe("Turning what was seen into a result")
 for (got, want), what in zip(judged, ("the expected skill loads: pass", "another skill loads: fail", "cut short: no result", "no skill expected, none loads: pass", "no skill expected, one loads: fail",
                                       "no skill expected, cut short: no result", "the skill loads before the action: pass", "the action comes without the skill: fail",
-                                      "the session ends before the action: no result", "the observed request never ran: no result"), strict=True):
+                                      "the session ends before the action: no result", "the observed request never ran: no result",
+                                      "a look-alike reaches its first change without the skill: pass", "a look-alike finishes without the skill: pass",
+                                      "a look-alike loads the skill: fail", "a look-alike is cut short: no result"), strict=True):
     it(got is want, what, got)
 finish()

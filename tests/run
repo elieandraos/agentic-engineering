@@ -4,6 +4,7 @@
 No AI model:
   tests/run check [--quick] [--verbose]  deterministic checks (--quick: without the suite's self-tests; --verbose or -v: every case)
   tests/run list [QUERY]                scenarios and the contracts they prove
+  tests/run coverage [QUERY|--verbose]  what the suite can test, what agents were tested on and what is missing; QUERY: a skill, contract or scenario
 
 Agent-behaviour experiments, with real Claude sessions on your account:
   tests/run QUERY... [options]          agent runs; QUERY is a scenario, a group, a contract or a skill
@@ -17,6 +18,7 @@ Agent-behaviour experiments, with real Claude sessions on your account:
 Results of those experiments, no AI model:
   tests/run score RUN_DIR...            score finished runs again and print their contracts
   tests/run report EXP [SKILLS]         contract results of an experiment
+  tests/run record EXP... --skills SNAPSHOT --name NAME [--audit FILE] [--only ID,ID]     add audited results to evidence.json, for coverage
   tests/run affected SNAPSHOT [REF]     stored runs whose loaded skill files differ between a snapshot and REF (default: the working tree)
 
 Environment: AE_TEST_HOME (runs, snapshots, logs), AE_LIMIT_5H and AE_LIMIT_7D (usage ceilings, 0 to 1).
@@ -93,8 +95,21 @@ def label_of(rd):
     if sp.get("contract_label"):
         return sp["contract_label"]
     same = {k: s for k, s in catalog.ALL.items() if s["scenario"] == sp["scenario"]}  # runs stored before the suite existed
-    by = [k for k, s in same.items() if sp.get("label") in (k, s.get("label"))] or [k for k, s in same.items() if s["prompt"] == sp.get("prompt")]
+    talk = lambda s: [s.get("prompt"), s.get("script") or {}, [m["body"] for m in s.get("mutate") or []], s.get("compact_before") or []]
+    by = [k for k, s in same.items() if sp.get("label") in (k, s.get("label"))] or [k for k, s in same.items() if talk(s) == talk(sp)] or [k for k, s in same.items() if s["prompt"] == sp.get("prompt")]
     return by[0] if by else sp.get("label") or sp["scenario"]
+
+
+def commit_of(root):
+    """The newest commit whose skills/ a snapshot equals, or "" when that content was never committed."""
+    from paths import REPO
+    files = {os.path.relpath(p, root): open(p, "rb").read() for p in glob.glob(root + "/[!_]*/**/*", recursive=True) if os.path.isfile(p)}
+    blobs = {f: subprocess.run(["git", "hash-object", "--stdin"], input=b, cwd=REPO, capture_output=True).stdout.decode().strip() for f, b in files.items() if not f.endswith("README.md")}
+    for c in subprocess.run(["git", "log", "--format=%h %cs", "-60", "--", "skills"], cwd=REPO, capture_output=True, text=True).stdout.splitlines():
+        ls = subprocess.run(["git", "ls-tree", "-r", c.split()[0], "skills/"], cwd=REPO, capture_output=True, text=True).stdout.splitlines()
+        tree = {l.split("\t")[1][7:]: l.split()[2] for l in ls}
+        if {f: h for f, h in tree.items() if not f.endswith("README.md")} == blobs: return c
+    return ""
 
 
 def contracts_of(rd, fresh=False):
@@ -205,12 +220,21 @@ def main(a):
     if cmd == "list" and a == ["activation"]:
         import activation as A
         for i, s in A.ALL.items():
-            print(f"{i:16} ${s['est']:<5} {', '.join(s.get('targets') or s['expect']) or 'no skill':62} {s['prompt']}")
+            print(f"{i:16} ${s['est']:<5} {', '.join(s.get('targets') or s['expect']) or ('not ' + s['avoid'][0] if s.get('avoid') else 'no skill'):62} {s['prompt']}")
         return 0
     if cmd == "list":
         for l in select(a) if a else catalog.ALL:
             print(f"{l:24} ${catalog.ALL[l]['cost_est']:<5} {', '.join(c[0] for c in contracts.C if l in c[3])}")
         return 0
+    if cmd == "coverage":
+        import coverage
+        v = [x for x in a if x in ("--verbose", "-v")]; q = [x for x in a if x not in v]
+        return coverage.show(q[0] if q else None, bool(v))
+    if cmd == "record":
+        import coverage
+        arm, name, audit, only = take(a, "--skills"), take(a, "--name"), take(a, "--audit"), take(a, "--only")
+        if not (a and arm and name): raise SystemExit("usage: tests/run record EXP... --skills SNAPSHOT --name NAME [--audit FILE] [--only ID,ID]")
+        return coverage.record(sys.modules[__name__], a, arm, name, json.load(open(audit)) if audit else {}, only and only.split(","))
     if cmd == "score":
         return report([os.path.abspath(x) for x in a], fresh=True)
     if cmd == "report":

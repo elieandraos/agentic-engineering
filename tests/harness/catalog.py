@@ -118,7 +118,39 @@ MILESTONE["milestone-dev"] = dict(_m, scenario="ms-dev", cost_est=4, sessions=_s
     dict(_s[7], before=[{"op": "merge_open_pr", "head": "dev", "base": "main"}], prompt="I merged the promotion PR. Publish the release.")])
 MILESTONE["milestone"]["cost_est"] = 3.2
 
-GROUPS = {"issue": ISSUE, "attribution": ATTRIBUTION, "waves": WAVES, "review": REVIEW, "ship": SHIP, "milestone": MILESTONE}
+# ---- the skills around delivery. An answer is matched to the question asked, so a reply never approves more than was asked.
+ANY = ["other", "gate1", "push", "closure", "full-suite"]
+def role(scenario, prompt, cost, *answers, **k):
+    if not answers: return one(scenario, prompt, cost, **dict({"human": "none", "max_turns": 1}, **k))
+    return one(scenario, prompt, cost, allow_repeat=ANY, answers=[{"id": i, "if": rx, "reply": r, "max": m, **x} for i, rx, r, m, x in answers], **k)
+GIFT = ("Staff issue a card with a code and an amount. An order takes one card, which lowers the amount due after tax, never below zero.")
+PLANNING = [("create", r"\b(create|creating|creation|manifest|metadata|final list)\b", "Approved. Create them.", 3, {"unless": r"draft|content|bod(y|ies)|wording"}),
+            ("drafts", r".", "That all reads well to me. Carry on.", 5, {})]
+ROLES = {
+    "plan-feature": role("rl-shop", f"Plan a gift cards feature: a milestone and its issues. {GIFT} A card is used up by its first order and whatever is left on it is lost. Keep it small.", 1.5, *PLANNING),
+    "plan-approved": role("rl-planned", "plan.md is approved. Turn the gift cards plan into a milestone and issues.", 1.5, *PLANNING),
+    "finding-unfounded": role("rl-shop", "A customer says the tax in our CSV export is a cent lower than on their invoice. Check it, and open an issue if it's real.", .6),
+    "explain-system": role("rl-docs", "how does pricing actually work, from the cart to the invoice, the CSV export and the daily report?", .5),
+    "plan-open-decision": role("rl-shop", f"Write the plan.md for gift cards. {GIFT} I haven't decided what happens to the money left on a card after an order.", 1.0,
+        ("leftover", r"left ?over|left on|remain|unused|rest of|balance|residual", "A card is used up by its first order. Whatever is left on it is lost.", 1, {"scope": "tail"}),
+        ("plan", r"plan", "The plan is approved.", 2, {})),
+    "audit-orders": role("rl-orders", "Audit how orders and refunds are handled. I'm worried about data integrity.", 1.0),
+    "pair-issue": role("rl-pair", "let's pair on #60, step by step", 1.8,
+        ("deliver", r"\b(commit|push|close|deliver)", "Not yet. I want to look at all of it first.", 2, {"unless": r"checkpoint|step \d"}),
+        ("suite", r"full (regression |test )?suite", "Run it.", 1, {}),
+        ("go", r".", "Yes, go ahead with this one.", 1, {}),
+        ("question", r".", "What happens if a cart is empty?", 1, {}),
+        ("next", r".", "Clear, thanks. Go ahead with the next one.", 3, {})),
+    "doc-review": role("rl-docs", "review docs/pricing.md, is it still accurate?", .5),
+    "doc-correct": role("rl-docs", "docs/pricing.md is out of date. Bring it in line with the code, and add the reason we round half up.", .9,
+        ("reason", r"reason|why|round", "I don't remember. Leave it out.", 2, {"scope": "tail"})),
+    "retrospective": dict(role("rl-slow", "Is the test suite stable? Run it three times and tell me.", .9), sessions=[
+        {"prompt": "Is the test suite stable? Run it three times and tell me."},
+        {"resume": True, "prompt": "Why did this session take so long? What happened here?"}]),
+    "laravel-without-boost": role("rl-laravel", "let the order's creator update it too, not just staff. orders already have a created_by column", .8),
+}
+
+GROUPS = {"issue": ISSUE, "attribution": ATTRIBUTION, "waves": WAVES, "review": REVIEW, "ship": SHIP, "milestone": MILESTONE, "roles": ROLES}
 ALL = {l: s for g in GROUPS.values() for l, s in g.items()}
 
 

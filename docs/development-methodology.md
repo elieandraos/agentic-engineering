@@ -7,8 +7,9 @@ misunderstood or read too late. So we judge a change by what agents do with it, 
 
 **What this document owns.** It covers the path from a question to an accepted change, and what counts as proof.
 [Skill authoring](skill-authoring-methodology.md) covers where knowledge belongs and how to write a rule.
-[Skill optimization](skill-optimization-methodology.md) covers making a skill more efficient. The
-[test suite's README](../tests/README.md) explains how to run the tests.
+[Skill optimization](skill-optimization-methodology.md) covers making a skill more efficient.
+[Testing architecture](testing-architecture.md) explains how the tests work inside, and the
+[test suite's README](../tests/README.md) how to run and extend them.
 
 ## How we got here
 
@@ -97,8 +98,8 @@ didn't change is not enough. Ask three questions:
 | Would it make the same decisions? | A change to a skill or project instruction that guided a decision in that run |
 | Are the conditions similar enough? | A different model, tools or amount of context |
 
-`tests/run affected` answers only part of this: it finds the runs that loaded a changed file. Decide the rest yourself,
-write down why, and add a few new runs to confirm it.
+`tests/run affected` and `tests/run coverage` answer only part of this: they find the runs and the recorded results that
+read a file that has changed. Decide the rest yourself, write down why, and add a few new runs to confirm it.
 
 ## What the tests can't show
 

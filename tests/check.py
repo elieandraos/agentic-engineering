@@ -128,8 +128,8 @@ def templates():
 
 def contract_table():
     sys.path.insert(0, TESTS); sys.path.insert(0, HARNESS)
-    import catalog, contracts
-    out = []
+    import activation, catalog, contracts
+    out = [f"{l} names both a scenario and a request, so their results could be confused" for l in set(catalog.ALL) & set(activation.ALL)]
     named = {l for _, _, _, w in contracts.C for l in w}
     out += [f"contract table names an unknown scenario: {l}" for l in named - set(catalog.ALL)]
     out += [f"contract {cid} has no scenario" for cid, _, _, where in contracts.C if not where]
@@ -139,6 +139,12 @@ def contract_table():
             if not os.path.exists(os.path.join(REPO if r.startswith("shared/") else SKILLS, r)):
                 out.append(f"contract {cid}: {r} does not exist")
     return out
+
+
+def evidence():
+    sys.path[:0] = [TESTS, HARNESS]
+    import coverage
+    return coverage.problems()
 
 
 def selftest(name, *args):
@@ -180,6 +186,8 @@ def structure():
         "Skills that share guidance agree": {
             "Every copy of the shared guidance is identical": shared_copies,
             "implement-it and review-it identify a change in the same way": identity_command},
+        "The recorded test results can be trusted": {
+            "evidence.json names real scenarios and contracts, explains every broken one and holds nothing private": evidence},
         "Every registered contract has a test scenario": {
             "Each contract names a real rule and at least one real scenario, and no scenario is unused": contract_table},
     }
@@ -197,6 +205,7 @@ def harness():
             "The simulated GitHub answers like the parts of GitHub we use": t("gh"),
             "Time, cost and worker activity are counted correctly": t("accounting"),
             "Loading a skill is recognised correctly": t("probe"),
+            "Coverage reports what was tested, on which version, and never more": t("coverage"),
             "Messages and commands are understood correctly": t("shipping", "--vectors")},
         "Parallel work and commits are judged correctly": {
             "Work from several issues is combined and separated safely": t("worktrees"),
@@ -204,6 +213,7 @@ def harness():
             "Wrong commits and repeated tests are caught": t("commits")},
         "Good work passes and mistakes are caught (played by a script, not an AI)": {
             "From issue to release: commits, reviews and milestones": t("flows"),
+            "Planning, investigating, auditing, pairing, documenting and looking back": t("roles"),
             **{k: t("shipping", *v) for k, v in groups.items()}},
     }
 

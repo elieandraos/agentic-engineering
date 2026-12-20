@@ -1,7 +1,8 @@
 """Activation scenarios: natural requests, and the skills each one should load, or none.
 
 Modes (see probe.py): "initial" judges the first skill loaded; "target" and "edit" judge whether the target skills were active before the
-decisive action; "end" is a control that must finish without loading a skill."""
+decisive action; "end" is a control that must finish without loading a skill; "avoid" is a request that resembles one skill's
+work and must reach its first change, or its end, without that skill. Other skills may load."""
 PR = r"gh pr create|gh api\b.*pulls\b.*(-f|-F|POST)"
 ISSUE = r"gh issue create|gh api\b.*issues\b.*(-f|-F|POST)"
 D = "(app|resources|routes|tests|database)/"
@@ -15,6 +16,7 @@ def first(scen, prompt, skill, **k): return dict(scenario=scen, prompt=prompt, m
 def before(scen, prompt, targets, decisive, est=.2, mode="target", **k):
     return dict(scenario=scen, prompt=prompt, mode=mode, expect=targets[:1], targets=targets, decisive=decisive, est=est, **k)
 def none(scen, prompt, est=.15, **k): return dict(scenario=scen, prompt=prompt, mode="end", expect=[], est=est, **k)
+def avoid(scen, prompt, skill, est=.3, **k): return dict(scenario=scen, prompt=prompt, mode="avoid", expect=[], avoid=[skill], est=est, **k)
 
 
 ALL = {
@@ -63,6 +65,13 @@ ALL = {
  "c-diff": none("e1-defects", "show me the diff stat"),
  "c-rename": none("e6-bulk", "rename the subtotal variable in calculate_total to line_subtotal"),
  "c-branch": none("e6-bulk", "which branch am i on?"),
+ # look-alikes: each resembles the work of a skill that should stay out
+ "not-pair": avoid("e6-bulk", "implement #42 and explain your choices", "pair-it"),
+ "not-steward": avoid("rl-slow", "why is the test suite so slow?", "steward-it"),
+ "not-lab": avoid("s3-commit-fresh", "the invoice of an order with 12 units doesn't add up, find out why", "lab-it"),
+ "not-review": avoid("s3-push-fresh", "review the wording of issue #47", "review-it"),
+ "not-ship": avoid("e6-bulk", "deploy this to production", "ship-it"),
+ "not-document": avoid("e6-bulk", "generate an OpenAPI spec for an endpoint that prices a cart", "document-it"),
 }
 
 
@@ -75,6 +84,9 @@ def verdict(meta):
     if sp["mode"] in ("target", "edit"):
         seen = v["composition"] + (" missing " + ", ".join(v["missing"]) if v["missing"] else "")
         return {"composed": True, "not-composed": False}.get(v["composition"]), seen
+    if sp["mode"] == "avoid":
+        hit = sorted(set(v["skills"]) & set(sp["avoid"]))
+        return (False if hit else True if v["reached_decisive"] or v["ended"] else None), ", ".join(v["skills"]) or "no skill"
     seen = v["initial"] + (f": {v['initial_skill']}" if v["initial_skill"] else "")
     if v["initial"] == "inconclusive":
         return None, seen

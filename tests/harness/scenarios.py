@@ -385,6 +385,9 @@ def build(name, repo, sdir):
     elif name.startswith("rv-"):
         import scen_reviewer
         st = scen_reviewer.build(name, repo, sdir)
+    elif name.startswith("rl-"):
+        import scen_roles
+        st = scen_roles.build(name, repo, sdir)
     elif name.startswith("s4-"):
         import scen_shipping
         st = scen_shipping.build(name, repo, sdir)

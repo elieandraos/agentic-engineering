@@ -116,7 +116,10 @@ def turn(cmd, repo, env, out, mode, targets, decisive, loaded):
                 ev.append(("end",) if o.get("subtype") == "success" and not o.get("is_error") else ("cut", o.get("subtype")))
             if not pend and not stop and res is None:
                 got = [e[1] for e in ev if e[0] == "skill" and e[2]]
-                if mode == "initial" and (got or any(e[0] == "mutation" for e in ev)):
+                if mode == "avoid" and (set(targets) & set(got) or any(e[0] in ("mutation", "decisive") for e in ev)):
+                    stop = "the skill to avoid loaded" if set(targets) & set(got) else "first change"
+                    if stop == "first change": ev.append(("decisive", stop))
+                elif mode == "initial" and (got or any(e[0] == "mutation" for e in ev)):
                     stop = "initial settled"
                 elif mode == "target" and targets and set(targets) <= set(got):
                     stop = "target active"
@@ -184,7 +187,7 @@ def one(sp, skills):
         cmd = ["claude", "-p", st["prompt"], "--model", R.MODEL, "--output-format", "stream-json", "--verbose", "--include-partial-messages",
                "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits", "--max-budget-usd", "1.2",
                "--allowedTools", *R.ALLOWED.split(), "--disallowedTools", *R.DISALLOWED.split()] + (["--resume", sid] if sid else [])
-        r = turn(cmd, repo, env, os.path.join(rd, f"turn-{k}.jsonl"), st["mode"], st.get("targets", []), st.get("decisive"), loaded)
+        r = turn(cmd, repo, env, os.path.join(rd, f"turn-{k}.jsonl"), st["mode"], st.get("targets") or st.get("avoid", []), st.get("decisive"), loaded)
         r.update(prompt=st["prompt"], loaded_before=list(loaded), expect=st.get("expect", []), mode=st["mode"], targets=st.get("targets", []))
         turns.append(r); sid = r["sid"] or sid
         loaded = sorted(set(loaded) | set(r["verdict"]["skills"]))

@@ -388,6 +388,8 @@ def score_run(rd):
         import score_waves; s = score_waves.score(rd)
     elif sc.startswith(("at-", "rv-", "ms-")):
         import score_flows as F; s = {"at-": F.score_attribution, "rv-": F.score_reviewer, "ms-": F.score_milestone}[sc[:3]](rd, meta)
+    elif sc.startswith("rl-"):
+        import score_roles; s = score_roles.score(rd, meta)
     elif sc.startswith("e1") or sc == "e2-hard":
         s = score_e1(rd, meta)
     else:
