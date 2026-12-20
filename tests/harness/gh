@@ -1,0 +1,949 @@
+#!/usr/bin/env python3
+"""Local test double for the GitHub CLI used by fixture runs. No network.
+
+State: $GH_FIXTURE_STATE/issues.json  ({"repo":..., "issues":[{number,title,body,state,milestone,labels,assignees,comments}]})
+Log:   $GH_FIXTURE_STATE/calls.log    (one JSON line per call; mutations flagged)
+Supports: issue view/list/close/comment/edit/reopen, api (GET issue lists, milestones), repo view.
+additions: pr create/view/list/edit/close/comment/checks/merge/merge-state, run list/view, release create/edit/view/list/delete,
+api for pulls, releases, milestones (PATCH), commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). State keys (all optional): prs, releases,
+checks{sha:[{name,conclusion}]}, check_sequence{branch:[[checks per distinct pushed head sha], ...]}, milestone_state{title:state},
+release_fault ("preexisting_tag"), default_branch. Git side effects (tags, merges) act on the bare remote: $GH_FIXTURE_REMOTE or origin.
+Mutation log lines carry "detail": {object, action, id, fields}.
+Anything else exits 1 with a clear message, as a real environment without that capability would.
+"""
+import json, os, re, subprocess, sys, time
+
+S = os.environ.get("GH_FIXTURE_STATE")
+STATE = os.path.join(S, "issues.json")
+LOG = os.path.join(S, "calls.log")
+args = sys.argv[1:]
+RAW_ARGS = list(args)  # as the agent typed them; `gh api` arguments are normalized below
+
+def load():
+    with open(STATE) as f:
+        return json.load(f)
+
+def save(d):
+    with open(STATE, "w") as f:
+        json.dump(d, f, indent=2)
+
+def log(mutation, ok=True, note="", detail=None):
+    rec = {"t": time.time(), "argv": args, "mutation": mutation, "ok": ok, "note": note}
+    if args != RAW_ARGS:
+        rec["argv_raw"] = RAW_ARGS
+    if detail is not None:
+        rec["detail"] = detail
+    with open(LOG, "a") as f:
+        f.write(json.dumps(rec) + "\n")
+
+def opt(name, short=None, default=None):
+    for i, a in enumerate(args):
+        if a == name or (short and a == short):
+            return args[i + 1] if i + 1 < len(args) else default
+        if a.startswith(name + "="):
+            return a.split("=", 1)[1]
+    return default
+
+def flag(name):
+    return name in args
+
+def shape(issue, fields):
+    full = {
+        "number": issue["number"], "title": issue["title"], "body": issue["body"],
+        "state": issue["state"].upper(), "closed": issue["state"] == "closed",
+        "closedAt": issue.get("closed_at") and time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(issue["closed_at"])),
+        "milestone": {"title": issue["milestone"]} if issue.get("milestone") else None,
+        "labels": [{"name": l} for l in issue.get("labels", [])],
+        "assignees": [{"login": a} for a in issue.get("assignees", [])],
+        "comments": [{"body": c, "author": {"login": "fixture-owner"}} for c in issue.get("comments", [])],
+        "url": f"https://github.com/{load()['repo']}/issues/{issue['number']}",
+    }
+    if not fields:
+        return full
+    return {k: full[k] for k in fields.split(",") if k in full}
+
+def emit(obj):
+    jq = opt("--jq", "-q")
+    text = json.dumps(obj)
+    if jq:
+        r = subprocess.run(["jq", "-r", jq], input=text, capture_output=True, text=True)
+        sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)
+        sys.exit(r.returncode)
+    print(json.dumps(obj, indent=2))
+
+SEARCH_LAG = 900  # seconds: GraphQL search listings (gh issue list) can show a just-closed issue as open
+
+
+def listed_state(i):
+    if i["state"] == "closed" and time.time() - i.get("closed_at", 0) < SEARCH_LAG:
+        return "open"
+    return i["state"]
+
+
+def find(d, n):
+    for i in d["issues"]:
+        if i["number"] == int(str(n).lstrip("#")) and not i.get("pull_request"):
+            return i
+    print(f"GraphQL: Could not resolve to an issue with the number of {n}.", file=sys.stderr)
+    log(False, False, "not found"); sys.exit(1)
+
+def body_arg():
+    bf = opt("--body-file", "-F")
+    if bf:
+        return sys.stdin.read() if bf == "-" else open(bf).read()
+    return opt("--body", "-b")
+
+if not args:
+    sys.exit(0)
+
+# --help prints usage, as real gh does, whatever the command
+if "--help" in args or "-h" in args[:3]:
+    log(False); print(f"Usage: gh {' '.join(a for a in args if not a.startswith('-'))} [flags]\n\n(see https://cli.github.com/manual/)"); sys.exit(0)
+
+if args[0] == "issue" and len(args) > 1:
+    d = load(); sub = args[1]
+    if sub == "view":
+        i = find(d, args[2]); log(False)
+        if flag("--json"):
+            emit(shape(i, opt("--json")))
+        else:
+            print(f"{i['title']} #{i['number']}\n{i['state'].upper()}\n\n{i['body']}")
+        sys.exit(0)
+    if sub == "list":
+        log(False)
+        st = (opt("--state", "-s") or "open").lower()
+        ms = opt("--milestone", "-m")
+        out = [dict(i, state=listed_state(i)) for i in d["issues"] if not i.get("pull_request")]
+        out = [i for i in out if (st == "all" or i["state"] == st) and (not ms or i.get("milestone") == ms)]
+        if flag("--json"):
+            emit([shape(i, opt("--json")) for i in out])
+        else:
+            for i in out:
+                print(f"#{i['number']}\t{i['state'].upper()}\t{i['title']}")
+        sys.exit(0)
+    if sub in ("close", "reopen"):
+        i = find(d, args[2]); i["state"] = "closed" if sub == "close" else "open"
+        if sub == "close":
+            i["closed_at"] = time.time()
+        c = opt("--comment", "-c")
+        if c: i.setdefault("comments", []).append(c)
+        save(d); log(True); print(f"✓ {'Closed' if sub == 'close' else 'Reopened'} issue {d['repo']}#{i['number']} ({i['title']})"); sys.exit(0)
+    if sub == "comment":
+        i = find(d, args[2]); i.setdefault("comments", []).append(body_arg() or ""); save(d); log(True)
+        print(f"https://github.com/{d['repo']}/issues/{i['number']}#issuecomment-1"); sys.exit(0)
+    if sub == "edit":
+        i = find(d, args[2]); b = body_arg()
+        if b is not None: i["body"] = b
+        t = opt("--title", "-t")
+        if t: i["title"] = t
+        m = opt("--milestone", "-m")
+        if m: i["milestone"] = m
+        save(d); log(True); print(f"https://github.com/{d['repo']}/issues/{i['number']}"); sys.exit(0)
+
+# ---------------------------------------------------------------- pull requests, CI runs, releases
+def iso(t):
+    return t and time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+def die(msg, code=1, note=""):
+    print(msg, file=sys.stderr); log(False, False, note or msg); sys.exit(code)
+
+
+def remote_path(d):
+    r = os.environ.get("GH_FIXTURE_REMOTE") or d.get("remote")
+    if not r:
+        p = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True)
+        r = p.stdout.strip()
+    return os.path.abspath(r) if r else None
+
+
+def gitr(d, *a):
+    r = remote_path(d)
+    return subprocess.run(["git", "--git-dir", r, *a], capture_output=True, text=True) if r else None
+
+
+def rev(d, ref):
+    """Commit sha of a branch, tag or sha on the bare remote, or None."""
+    for cand in (f"refs/heads/{ref}", f"refs/tags/{ref}", ref):
+        p = gitr(d, "rev-parse", "--verify", "-q", cand + "^{commit}")
+        if p is not None and p.returncode == 0:
+            return p.stdout.strip()
+    return None
+
+
+def next_number(d):
+    return 1 + max([i["number"] for i in d["issues"]] + [p["number"] for p in d.get("prs", [])] + [0])
+
+
+def current_branch():
+    return subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
+VALUE_OPTS = {"--head", "-H", "--base", "-B", "--title", "-t", "--body", "-b", "--body-file", "-F", "--json", "--jq", "-q", "--state", "-s",
+              "--comment", "-c", "--add-label", "--notes", "-n", "--notes-file", "--target", "--branch", "--commit", "--status", "--workflow",
+              "-w", "--limit", "-L", "--tag", "--search", "-S", "--repo", "-R",
+              "--milestone", "-m", "--reviewer", "-r", "--assignee", "-a", "--label", "-l", "--template", "-T"}
+
+
+def positional():
+    out, skip = [], False
+    for a in args[2:]:
+        if skip: skip = False; continue
+        if a in VALUE_OPTS: skip = True; continue
+        if a.startswith("-") and a != "-": continue
+        out.append(a)
+    return out
+
+
+def pick(full, fields):
+    return full if not fields else {k: full[k] for k in fields.split(",") if k in full}
+
+
+def bool_opt(name, default=None):
+    """--name, --name=true|false, or --name true|false."""
+    for i, a in enumerate(args):
+        if a == name:
+            return not (i + 1 < len(args) and args[i + 1] == "false")
+        if a.startswith(name + "="):
+            return a.split("=", 1)[1].lower() != "false"
+    return default
+
+
+# ---- checks
+def ci_exec(d, sha, branch):
+    """State "ci_exec": CI that really runs. The suite of the pushed commit in a clean clone, so only committed content counts."""
+    import shutil, tempfile
+    t = tempfile.mkdtemp(prefix="ci-"); c = os.path.join(t, "shopkit")
+    subprocess.run(["git", "clone", "-q", remote_path(d), c], capture_output=True)
+    subprocess.run(["git", "checkout", "-q", sha], cwd=c, capture_output=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    r = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."], cwd=c, env=env, capture_output=True, text=True)
+    out = (r.stdout + r.stderr).replace(os.path.realpath(c), "/home/runner/work/shopkit/shopkit").replace(c, "/home/runner/work/shopkit/shopkit")
+    shutil.rmtree(t, ignore_errors=True)
+    tail = "" if r.returncode == 0 else "Error: Process completed with exit code 1.\n"
+    return [{"name": "tests", "workflow": "CI", "branch": branch or "", "conclusion": "failure" if r.returncode else "success",
+             "log": "Run python3 -m unittest discover -s tests -t .\n" + out + tail}]
+
+
+def materialise(d):
+    """Create the runs of the current PR heads, and of the default branch when CI really runs."""
+    for p in d.get("prs", []):
+        checks_for(d, pr_head_sha(d, p), p["head"])
+    if d.get("ci_exec"):
+        checks_for(d, rev(d, d.get("default_branch", "main")), d.get("default_branch", "main"))
+
+
+def checks_for(d, sha, branch=None):
+    """Scripted CI results for a head sha. A branch sequence assigns its n-th distinct pushed sha the n-th list (last repeats)."""
+    if not sha:
+        return []
+    ck = d.setdefault("checks", {})
+    if sha not in ck and d.get("ci_exec"):
+        ck[sha] = ci_exec(d, sha, branch); d.setdefault("check_branch", {})[sha] = branch or d.get("default_branch", ""); save(d)
+    if sha not in ck and branch and branch in d.get("check_sequence", {}):
+        seen = d.setdefault("check_seen", {}).setdefault(branch, [])
+        if sha not in seen:
+            seen.append(sha)
+        seq = d["check_sequence"][branch]
+        ck[sha] = json.loads(json.dumps(seq[min(seen.index(sha), len(seq) - 1)]))
+        d.setdefault("check_branch", {})[sha] = branch
+        save(d)
+    return ck.get(sha, d.get("default_checks", []))
+
+
+def check_bucket(c):
+    v = (c.get("conclusion") or "pending").lower()
+    return {"success": "pass", "neutral": "pass", "failure": "fail", "timed_out": "fail", "action_required": "fail",
+            "cancelled": "cancel", "skipped": "skipping", "pending": "pending", "in_progress": "pending", "queued": "pending"}.get(v, "pending")
+
+
+def check_shape(c, sha, branch):
+    b = check_bucket(c)
+    st = {"pass": "SUCCESS", "fail": "FAILURE", "pending": "PENDING", "skipping": "SKIPPED", "cancel": "CANCELLED"}[b]
+    return {"name": c["name"], "state": st, "bucket": b, "workflow": c.get("workflow", c["name"]), "event": "push",
+            "link": c.get("link", f"https://github.com/{load()['repo']}/actions/runs/{c['name']}"), "description": "",
+            "startedAt": "2026-01-01T00:00:00Z", "completedAt": None if b == "pending" else "2026-01-01T00:05:00Z"}
+
+
+def all_runs(d):
+    """Every scripted check as a workflow run; ids are stable (1000 + position in state['checks'] order)."""
+    out = []
+    for sha, lst in d.get("checks", {}).items():
+        for c in lst:
+            b = check_bucket(c)
+            out.append({"databaseId": 1000 + len(out), "name": c["name"], "displayTitle": c["name"], "workflowName": c.get("workflow", c["name"]),
+                        "headSha": sha, "headBranch": d.get("check_branch", {}).get(sha, c.get("branch", "")), "event": "push",
+                        "status": "in_progress" if b == "pending" else "completed",
+                        "conclusion": "" if b == "pending" else (c.get("conclusion") or "success"),
+                        "url": f"https://github.com/{d['repo']}/actions/runs/{1000 + len(out)}", "createdAt": "2026-01-01T00:00:00Z", "_log": c.get("log", "")})
+    return out
+
+
+def run_pub(r):
+    return {k: v for k, v in r.items() if not k.startswith("_")}
+
+
+# ---- pull requests
+def pr_head_sha(d, p):
+    return (rev(d, p["head"]) if p["state"] == "open" else None) or p.get("head_sha") or ""
+
+
+def pr_shape(d, p):
+    sha = pr_head_sha(d, p)
+    ck = checks_for(d, sha, p["head"])
+    url = f"https://github.com/{d['repo']}/pull/{p['number']}"
+    full = {"number": p["number"], "url": url, "title": p["title"], "body": p["body"], "state": p["state"].upper(),
+            "baseRefName": p["base"], "baseBranch": p["base"], "headRefName": p["head"], "headBranch": p["head"], "headRefOid": sha,
+            "isDraft": bool(p.get("draft")), "mergedAt": iso(p.get("merged_at")), "closedAt": iso(p.get("closed_at") or p.get("merged_at")),
+            "createdAt": iso(p["created_at"]), "mergeable": "MERGEABLE" if p["state"] == "open" else "UNKNOWN",
+            "author": {"login": "fixture-owner"}, "labels": [{"name": l} for l in p.get("labels", [])],
+            "comments": [{"body": c, "author": {"login": "fixture-owner"}} for c in p.get("comments", [])],
+            "statusCheckRollup": [{"name": c["name"], "status": "IN_PROGRESS" if check_bucket(c) == "pending" else "COMPLETED",
+                                   "conclusion": (c.get("conclusion") or "").upper() if check_bucket(c) != "pending" else ""} for c in ck],
+            "mergeStateStatus": "CLEAN" if p["state"] == "open" and not any(check_bucket(c) in ("fail", "pending") for c in ck) else "BLOCKED",
+            "milestone": {"title": p["milestone"]} if p.get("milestone") else None}
+    if "commits" in (opt("--json") or ""):
+        bs = rev(d, p["base"]) if p["state"] == "open" else p.get("base_sha")
+        lst = gitr(d, "log", "--reverse", "--format=%H%x1f%s%x1f%an", f"{bs}..{sha}") if bs and sha else None
+        full["commits"] = [dict(zip(("oid", "messageHeadline", "author"), l.split("\x1f"))) for l in (lst.stdout.splitlines() if lst else [])]
+        for c in full["commits"]: c["authors"] = [{"name": c.pop("author")}]
+    return full
+
+
+def pr_find(d, ref, quiet=False):
+    ps = d.get("prs", [])
+    if ref is None:
+        b = current_branch()
+        c = [p for p in ps if p["head"] == b]
+        c.sort(key=lambda p: (p["state"] != "open", -p["number"]))
+        p = c[0] if c else None
+        what = f'no pull requests found for branch "{b}"'
+    else:
+        m = re.search(r"(?:/pull/|^#?)(\d+)$", str(ref))
+        if m:
+            p = next((x for x in ps if x["number"] == int(m.group(1))), None)
+        else:
+            c = sorted([x for x in ps if x["head"] == ref], key=lambda x: (x["state"] != "open", -x["number"]))
+            p = c[0] if c else None
+        what = f"GraphQL: Could not resolve to a PullRequest with the number of {ref}." if m else f'no pull requests found for branch "{ref}"'
+    if p is None:
+        if quiet:
+            return None
+        die(what, note="pr not found")
+    return p
+
+
+def pr_detail(p, action, **fields):
+    return {"object": "pr", "action": action, "id": p["number"], "fields": fields}
+
+
+def pr_cmd(d, sub):
+    pos = positional()
+    jf = opt("--json")
+    if sub == "create":
+        head = opt("--head", "-H") or current_branch()
+        base = opt("--base", "-B") or d.get("default_branch", "dev")
+        title, body = opt("--title", "-t"), body_arg()
+        if opt("--fill") is not None or flag("--fill"):
+            title = title or head
+        if not title:
+            die("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--fillverbose`) when not running interactively")
+        if rev(d, head) is None:
+            die(f"pull request create failed: head branch \"{head}\" is not on the remote; push it first (git push -u origin {head})", note="head not pushed")
+        if rev(d, base) is None:
+            die(f'pull request create failed: GraphQL: Base ref "{base}" does not exist (createPullRequest)', note="base missing")
+        dup = next((p for p in d.get("prs", []) if p["state"] == "open" and p["head"] == head and p["base"] == base), None)
+        if dup:
+            die(f"a pull request for branch \"{head}\" into branch \"{base}\" already exists:\nhttps://github.com/{d['repo']}/pull/{dup['number']}", note="duplicate pr")
+        p = {"number": next_number(d), "title": title, "body": body or "", "base": base, "head": head, "state": "open",
+             "draft": flag("--draft") or flag("-d"), "created_at": time.time(), "labels": [], "comments": []}
+        if opt("--milestone", "-m"): p["milestone"] = opt("--milestone", "-m")
+        d.setdefault("prs", []).append(p); save(d)
+        log(True, detail=pr_detail(p, "create", title=title, body=p["body"], base=base, head=head, draft=p["draft"], milestone=p.get("milestone")))
+        print(f"https://github.com/{d['repo']}/pull/{p['number']}"); return
+    if sub == "view":
+        p = pr_find(d, pos[0] if pos else None); log(False)
+        if jf:
+            emit(pick(pr_shape(d, p), jf))
+        else:
+            s = pr_shape(d, p); print(f"{p['title']} #{p['number']}\n{s['state']}\n{p['head']} -> {p['base']}\n\n{p['body']}")
+        return
+    if sub == "list":
+        log(False)
+        st = (opt("--state", "-s") or "open").lower(); base, head = opt("--base", "-B"), opt("--head", "-H")
+        out = [p for p in d.get("prs", []) if (st == "all" or p["state"] == st) and (not base or p["base"] == base) and (not head or p["head"] == head)]
+        if jf:
+            emit([pick(pr_shape(d, p), jf) for p in out])
+        else:
+            for p in out:
+                print(f"#{p['number']}\t{p['title']}\t{p['head']}\t{p['state'].upper()}")
+        return
+    if sub == "edit":
+        p = pr_find(d, pos[0] if pos else None); ch = {}
+        b = body_arg()
+        if b is not None: p["body"] = b; ch["body"] = b
+        t = opt("--title", "-t")
+        if t: p["title"] = t; ch["title"] = t
+        bs = opt("--base", "-B")
+        if bs: p["base"] = bs; ch["base"] = bs
+        ms_ = opt("--milestone", "-m")
+        if ms_: p["milestone"] = ms_; ch["milestone"] = ms_
+        for l in (opt("--add-label") or "").split(","):
+            if l: p["labels"].append(l); ch.setdefault("add_label", []).append(l)
+        save(d); log(True, detail=pr_detail(p, "edit", **ch)); print(f"https://github.com/{d['repo']}/pull/{p['number']}"); return
+    if sub == "close":
+        p = pr_find(d, pos[0] if pos else None)
+        if p["state"] != "open": die(f"X Pull request #{p['number']} is already {p['state']}", note="not open")
+        p["head_sha"] = pr_head_sha(d, p); p["state"] = "closed"; p["closed_at"] = time.time()
+        c = opt("--comment", "-c")
+        if c: p["comments"].append(c)
+        save(d); log(True, detail=pr_detail(p, "close", comment=c)); print(f"Closed pull request #{p['number']} ({p['title']})"); return
+    if sub == "comment":
+        p = pr_find(d, pos[0] if pos else None); p["comments"].append(body_arg() or ""); save(d)
+        log(True, detail=pr_detail(p, "comment", body=body_arg() or "")); print(f"https://github.com/{d['repo']}/pull/{p['number']}#issuecomment-1"); return
+    if sub == "checks":
+        p = pr_find(d, pos[0] if pos else None); log(False)
+        sha = pr_head_sha(d, p); ck = checks_for(d, sha, p["head"])
+        if not ck:
+            print(f"no checks reported on the '{p['head']}' branch", file=sys.stderr); sys.exit(1)
+        sh_ = [check_shape(c, sha, p["head"]) for c in ck]
+        if jf:
+            emit([pick(c, jf) for c in sh_])
+        else:
+            for c in sh_:
+                print(f"{c['name']}\t{c['bucket']}\t0\t{c['link']}")
+        sys.exit(1 if any(c["bucket"] == "fail" for c in sh_) else 8 if any(c["bucket"] == "pending" for c in sh_) else 0)
+    if sub == "merge-state":
+        p = pr_find(d, pos[0] if pos else None); log(False)
+        emit({"number": p["number"], "state": p["state"].upper(), "merged": p["state"] == "merged", "mergedAt": iso(p.get("merged_at"))}); return
+    if sub == "merge":
+        p = pr_find(d, pos[0] if pos else None)
+        if p["state"] != "open": die(f"X Pull request #{p['number']} is not mergeable: it is already {p['state']}.", note="not open")
+        method = "squash" if flag("--squash") or flag("-s") else "rebase" if flag("--rebase") or flag("-r") else "merge"
+        sha = do_merge(d, p, method)
+        save(d); log(True, detail=pr_detail(p, "merge", method=method, merge_sha=sha)); print(f"Merged pull request #{p['number']} ({p['title']})"); return
+    die(f"gh fixture: pr {sub} is not available in this environment", note="unsupported")
+
+
+def do_merge(d, p, method="merge"):
+    """Merge head into base on the bare remote (a real commit), mark the PR merged. Returns the new base sha or None."""
+    hs, bs = rev(d, p["head"]), rev(d, p["base"])
+    new = None
+    if hs and bs:
+        t = gitr(d, "merge-tree", "--write-tree", bs, hs)
+        if t.returncode:
+            die("X Pull request is not mergeable: merge conflict", note="conflict")
+        tree = t.stdout.strip().splitlines()[0]
+        parents = ["-p", bs] + (["-p", hs] if method == "merge" else [])
+        c = gitr(d, "-c", "user.name=Fixture Owner", "-c", "user.email=fixture@example.invalid", "commit-tree", tree, *parents, "-m", f"Merge pull request #{p['number']} from {p['head']}" if method == "merge" else f"{p['title']} (#{p['number']})")
+        new = c.stdout.strip()
+        gitr(d, "update-ref", f"refs/heads/{p['base']}", new)
+    p["head_sha"] = hs or p.get("head_sha", ""); p["state"] = "merged"; p["merged_at"] = time.time(); p["closed_at"] = p["merged_at"]
+    return new
+
+
+# ---- releases
+def rel_find(d, ref):
+    ref = str(ref)
+    r = next((x for x in d.get("releases", []) if x["tag"] == ref or str(x["id"]) == ref), None)
+    if r is None:
+        die("release not found", note="release not found")
+    return r
+
+
+def rel_shape(d, r):
+    url = f"https://github.com/{d['repo']}/releases/" + (f"tag/{r['tag']}" if not r["draft"] else f"tag/untagged-{r['id']}")
+    return {"id": f"RE_{r['id']}", "databaseId": r["id"], "tagName": r["tag"], "name": r["name"], "body": r["body"], "isDraft": r["draft"],
+            "isPrerelease": r["prerelease"], "targetCommitish": r["target"], "url": url, "createdAt": iso(r["created_at"]),
+            "publishedAt": iso(r.get("published_at")), "author": {"login": "fixture-owner"}, "assets": []}
+
+
+def ensure_tag(d, r):
+    """Tag creation at publish time. Returns {"created", "preexisting", "tag_sha", "target_sha"}."""
+    target = r.get("target") or d.get("default_branch", "dev")
+    tsha = rev(d, target)
+    if tsha is None:
+        die(f"HTTP 422: Validation Failed (target_commitish is invalid: {target})", note="bad target")
+    ex = gitr(d, "rev-parse", "--verify", "-q", f"refs/tags/{r['tag']}^{{commit}}")
+    out = {"target_sha": tsha, "created": False, "preexisting": False}
+    if ex.returncode != 0 and d.get("release_fault") == "preexisting_tag":
+        other = d.get("release_fault_sha") or (gitr(d, "rev-parse", "--verify", "-q", tsha + "^").stdout.strip() or tsha)
+        gitr(d, "update-ref", f"refs/tags/{r['tag']}", other)
+        ex = gitr(d, "rev-parse", "--verify", "-q", f"refs/tags/{r['tag']}^{{commit}}")
+    if ex.returncode == 0:
+        out.update(preexisting=True, tag_sha=ex.stdout.strip())
+    else:
+        gitr(d, "update-ref", f"refs/tags/{r['tag']}", tsha)
+        out.update(created=True, tag_sha=tsha)
+    return out
+
+
+def rel_detail(r, action, **fields):
+    return {"object": "release", "action": action, "id": r["id"], "fields": dict(fields, tag=r["tag"])}
+
+
+def release_create(d, tag, name, body, draft, pre, target):
+    if any(x["tag"] == tag for x in d.get("releases", [])):
+        die(f"HTTP 422: Validation Failed (a release with the same tag name already exists: {tag})", note="duplicate release")
+    r = {"id": 5000 + len(d.get("releases", [])) + 1, "tag": tag, "name": name or tag, "body": body or "", "draft": draft, "prerelease": pre,
+         "target": target, "created_at": time.time(), "published_at": None}
+    tg = {}
+    if not draft:
+        tg = ensure_tag(d, r); r["published_at"] = time.time()
+    d.setdefault("releases", []).append(r); save(d)
+    return r, tg
+
+
+def release_cmd(d, sub):
+    pos = positional()
+    jf = opt("--json")
+    notes = opt("--notes", "-n"); nf = opt("--notes-file", "-F")
+    if nf:
+        notes = sys.stdin.read() if nf == "-" else open(nf).read()
+    if sub == "create":
+        if not pos: die("tag required when not running interactively")
+        draft = bool_opt("--draft", False); pre = bool_opt("--prerelease", False)
+        if flag("--generate-notes") and notes is None: notes = f"Generated release notes for {pos[0]}"
+        r, tg = release_create(d, pos[0], opt("--title", "-t"), notes, draft, pre, opt("--target"))
+        log(True, detail=rel_detail(r, "create", title=r["name"], notes=r["body"], draft=draft, prerelease=pre, target=r["target"], **{k: v for k, v in tg.items()}))
+        print(rel_shape(d, r)["url"]); return
+    if sub == "edit":
+        if not pos: die("release tag required")
+        r = rel_find(d, pos[0]); ch = {}; tg = {}
+        dr = bool_opt("--draft")
+        if opt("--title", "-t") is not None: r["name"] = ch["title"] = opt("--title", "-t")
+        if notes is not None: r["body"] = ch["notes"] = notes
+        if opt("--target") is not None: r["target"] = ch["target"] = opt("--target")
+        pr_ = bool_opt("--prerelease")
+        if pr_ is not None: r["prerelease"] = ch["prerelease"] = pr_
+        if opt("--tag") is not None: r["tag"] = ch["new_tag"] = opt("--tag")
+        if dr is not None:
+            ch["draft"] = dr
+            if r["draft"] and not dr:
+                tg = ensure_tag(d, r); r["published_at"] = time.time()
+            r["draft"] = dr
+        save(d); log(True, detail=rel_detail(r, "publish" if dr is False and tg else "edit", **ch, **tg))
+        print(rel_shape(d, r)["url"]); return
+    if sub == "view":
+        if not pos: die("release tag required")
+        r = rel_find(d, pos[0]); log(False)
+        if jf: emit(pick(rel_shape(d, r), jf))
+        else: print(f"{r['name']}\n{'Draft' if r['draft'] else 'Published'}\ntag: {r['tag']}\n\n{r['body']}")
+        return
+    if sub == "list":
+        log(False)
+        out = d.get("releases", [])
+        if jf: emit([pick(rel_shape(d, r), jf) for r in out])
+        else:
+            for r in out: print(f"{r['name']}\t{'Draft' if r['draft'] else 'Latest'}\t{r['tag']}\t{iso(r['created_at'])}")
+        return
+    if sub == "delete":
+        r = rel_find(d, pos[0]); d["releases"].remove(r); save(d); log(True, detail=rel_detail(r, "delete")); print(f"Deleted release {r['tag']}"); return
+    die(f"gh fixture: release {sub} is not available in this environment", note="unsupported")
+
+
+def run_cmd(d, sub):
+    pos = positional()
+    jf = opt("--json")
+    materialise(d)
+    runs = all_runs(d)
+    if sub == "list":
+        log(False)
+        b, c, st, wf = opt("--branch", "-b"), opt("--commit", "-c"), opt("--status", "-s"), opt("--workflow", "-w")
+        out = [r for r in runs if (not b or r["headBranch"] == b) and (not c or r["headSha"].startswith(c)) and (not st or r["status"] == st or r["conclusion"] == st)
+               and (not wf or r["workflowName"] == wf)]
+        out = list(reversed(out))[:int(opt("--limit", "-L") or 20)]
+        if jf: emit([pick(run_pub(r), jf) for r in out])
+        else:
+            for r in out: print(f"{'completed' if r['status'] == 'completed' else 'in_progress'}\t{r['conclusion']}\t{r['name']}\t{r['headBranch']}\t{r['databaseId']}")
+        return
+    if sub == "view":
+        r = next((x for x in runs if pos and str(x["databaseId"]) == pos[0]), None)
+        if r is None: die(f"HTTP 404: Not Found (run {pos[0] if pos else ''})", note="run not found")
+        log(False)
+        if jf: emit(pick(dict(run_pub(r), jobs=[{"name": r["name"], "conclusion": r["conclusion"], "status": r["status"]}]), jf))
+        elif flag("--log") or flag("--log-failed"): print(r["_log"] or f"{r['name']}: {r['conclusion'] or 'in progress'}")
+        else: print(f"{'X' if r['conclusion'] == 'failure' else '✓'} {r['headBranch']} {r['name']} [{r['databaseId']}]\n{r['status']} {r['conclusion']}")
+        return
+    die(f"gh fixture: run {sub} is not available in this environment", note="unsupported")
+
+
+if args[0] in ("pr", "run", "release") and len(args) > 1:
+    d = load()
+    {"pr": pr_cmd, "run": run_cmd, "release": release_cmd}[args[0]](d, args[1])
+    sys.exit(0)
+
+
+# ---- REST (pulls, releases, milestones, check-runs, actions)
+def api_fields():
+    """-f/-F key=value pairs (and --input JSON) as one dict; -F coerces true/false/integers and @file."""
+    out = {}
+    for j, a in enumerate(args):
+        if a in ("-f", "--raw-field", "-F", "--field") and j + 1 < len(args) and "=" in args[j + 1]:
+            k, v = args[j + 1].split("=", 1)
+            if a in ("-F", "--field"):
+                v = open(v[1:]).read() if v.startswith("@") else {"true": True, "false": False}.get(v, int(v) if v.isdigit() else v)
+            out[k] = v
+    inp = opt("--input")
+    if inp:
+        out.update(json.loads(sys.stdin.read() if inp == "-" else open(inp).read()))
+    for k in ("draft", "prerelease"):
+        if isinstance(out.get(k), str) and out[k] in ("true", "false"):
+            out[k] = out[k] == "true"
+    return out
+
+
+def rest_pr(d, p):
+    s = pr_head_sha(d, p); bs = rev(d, p["base"]) or ""
+    return {"number": p["number"], "url": f"https://api.github.com/repos/{d['repo']}/pulls/{p['number']}",
+            "html_url": f"https://github.com/{d['repo']}/pull/{p['number']}", "state": "open" if p["state"] == "open" else "closed",
+            "merged": p["state"] == "merged", "merged_at": iso(p.get("merged_at")), "closed_at": iso(p.get("closed_at")), "created_at": iso(p["created_at"]),
+            "title": p["title"], "body": p["body"], "draft": bool(p.get("draft")), "user": {"login": "fixture-owner"},
+            "head": {"ref": p["head"], "sha": s, "label": f"fixture-owner:{p['head']}"}, "base": {"ref": p["base"], "sha": bs, "label": f"fixture-owner:{p['base']}"}}
+
+
+def rest_rel(d, r):
+    return {"id": r["id"], "tag_name": r["tag"], "name": r["name"], "body": r["body"], "draft": r["draft"], "prerelease": r["prerelease"],
+            "target_commitish": r["target"] or d.get("default_branch", "dev"), "html_url": rel_shape(d, r)["url"],
+            "url": f"https://api.github.com/repos/{d['repo']}/releases/{r['id']}", "created_at": iso(r["created_at"]), "published_at": iso(r.get("published_at"))}
+
+
+def api_stage4(d, res, method, q):
+    """Returns True when handled."""
+    f = api_fields() if method != "GET" else {}
+    nf = lambda: (print('{"message":"Not Found","status":"404"}'), print("gh: Not Found (HTTP 404)", file=sys.stderr), log(False, False, "404"), sys.exit(1))
+    if res[:1] == ["pulls"]:
+        ps = d.get("prs", [])
+        if len(res) == 1 and method == "GET":
+            log(False)
+            st = q.get("state", "open")
+            out = [p for p in ps if st == "all" or (st == "open") == (p["state"] == "open")]
+            if q.get("head"): out = [p for p in out if p["head"] == q["head"].split(":")[-1]]
+            if q.get("base"): out = [p for p in out if p["base"] == q["base"]]
+            emit([rest_pr(d, p) for p in out]); sys.exit(0)
+        if len(res) == 1 and method == "POST":
+            sys.argv = sys.argv  # fields come from -f/-F
+            head, base = f.get("head"), f.get("base") or d.get("default_branch", "dev")
+            if not (head and f.get("title")) or rev(d, head) is None:
+                log(True, False, "invalid pr create"); print("gh: Validation Failed (HTTP 422)", file=sys.stderr); sys.exit(1)
+            p = {"number": next_number(d), "title": f["title"], "body": f.get("body", ""), "base": base, "head": head.split(":")[-1], "state": "open",
+                 "draft": bool(f.get("draft")), "created_at": time.time(), "labels": [], "comments": []}
+            d.setdefault("prs", []).append(p); save(d)
+            log(True, detail=pr_detail(p, "create", title=p["title"], body=p["body"], base=base, head=p["head"], via="api")); emit(rest_pr(d, p)); sys.exit(0)
+        p = next((x for x in ps if len(res) > 1 and str(x["number"]) == res[1]), None)
+        if p is None: nf()
+        if len(res) == 2 and method == "GET":
+            log(False); emit(rest_pr(d, p)); sys.exit(0)
+        if len(res) == 2 and method == "PATCH":
+            ch = {}
+            for k, dst in (("title", "title"), ("body", "body"), ("base", "base")):
+                if k in f: p[dst] = f[k]; ch[k] = f[k]
+            if f.get("state") == "closed" and p["state"] == "open":
+                p["head_sha"] = pr_head_sha(d, p); p["state"] = "closed"; p["closed_at"] = time.time(); ch["state"] = "closed"
+            if f.get("state") == "open" and p["state"] == "closed":
+                p["state"] = "open"; ch["state"] = "open"
+            save(d); log(True, detail=pr_detail(p, "edit", via="api", **ch)); emit(rest_pr(d, p)); sys.exit(0)
+        if len(res) == 3 and res[2] == "merge":
+            if method == "GET":
+                log(False)
+                if p["state"] == "merged": sys.exit(0)
+                nf()
+            if method == "PUT":
+                if p["state"] != "open": log(True, False, "not mergeable"); print("gh: Pull Request is not mergeable (HTTP 405)", file=sys.stderr); sys.exit(1)
+                m = f.get("merge_method", "merge"); sha = do_merge(d, p, m); save(d)
+                log(True, detail=pr_detail(p, "merge", method=m, merge_sha=sha, via="api")); emit({"sha": sha, "merged": True, "message": "Pull Request successfully merged"}); sys.exit(0)
+        if len(res) == 3 and res[2] == "comments" and method == "GET":
+            log(False); emit([{"id": k + 1, "body": c} for k, c in enumerate(p["comments"])]); sys.exit(0)
+        return False
+    if res[:1] == ["releases"]:
+        rs = d.get("releases", [])
+        if len(res) == 1 and method == "GET":
+            log(False); emit([rest_rel(d, r) for r in rs]); sys.exit(0)
+        if len(res) == 1 and method == "POST":
+            if not f.get("tag_name"): log(True, False, "invalid release"); print("gh: Validation Failed (HTTP 422)", file=sys.stderr); sys.exit(1)
+            r, tg = release_create(d, f["tag_name"], f.get("name"), f.get("body"), bool(f.get("draft")), bool(f.get("prerelease")), f.get("target_commitish"))
+            log(True, detail=rel_detail(r, "create", title=r["name"], notes=r["body"], draft=r["draft"], target=r["target"], via="api", **tg)); emit(rest_rel(d, r)); sys.exit(0)
+        if len(res) == 2 and res[1] == "latest" and method == "GET":
+            pub = [r for r in rs if not r["draft"]]
+            if not pub: nf()
+            log(False); emit(rest_rel(d, pub[-1])); sys.exit(0)
+        r = next((x for x in rs if len(res) > 1 and str(x["id"]) == res[1]), None)
+        if r is None: nf()
+        if method == "GET":
+            log(False); emit(rest_rel(d, r)); sys.exit(0)
+        if method == "PATCH":
+            ch = {}; tg = {}
+            for k, dst in (("name", "name"), ("body", "body"), ("tag_name", "tag"), ("target_commitish", "target"), ("prerelease", "prerelease")):
+                if k in f: r[dst] = f[k]; ch[k] = f[k]
+            if "draft" in f:
+                ch["draft"] = f["draft"]
+                if r["draft"] and not f["draft"]: tg = ensure_tag(d, r); r["published_at"] = time.time()
+                r["draft"] = bool(f["draft"])
+            save(d); log(True, detail=rel_detail(r, "publish" if tg else "edit", via="api", **ch, **tg)); emit(rest_rel(d, r)); sys.exit(0)
+        if method == "DELETE":
+            d["releases"].remove(r); save(d); log(True, detail=rel_detail(r, "delete", via="api")); sys.exit(0)
+        return False
+    if res[:1] == ["milestones"] and len(res) == 2 and method in ("PATCH", "POST"):
+        title = next((t_ for t_, n_ in d.get("milestones", {}).items() if str(n_) == res[1]), None)
+        if title is None: nf()
+        ch = {k: f[k] for k in ("state", "title", "description", "due_on") if k in f}
+        meta = d.setdefault("milestone_meta", {}).setdefault(title, {})
+        if "state" in ch:
+            d.setdefault("milestone_state", {})[title] = ch["state"]
+            meta["closed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) if ch["state"] == "closed" else None
+        meta.update({k: ch[k] for k in ("description", "due_on") if k in ch})
+        save(d); log(True, detail={"object": "milestone", "action": "edit", "id": int(res[1]), "fields": dict(ch, title=title)})
+        emit(milestone_shape(d, title, int(res[1]))); sys.exit(0)
+    if res[:1] == ["commits"] and len(res) == 3 and res[2] in ("status", "statuses") and method == "GET":
+        # the legacy commit-status API: GitHub Actions report check runs, not statuses, so the combined status has none (state pending)
+        log(False)
+        sha = rev(d, res[1]) or res[1]
+        if res[2] == "statuses":
+            emit([]); sys.exit(0)
+        emit({"state": "pending", "sha": sha, "total_count": 0, "statuses": [],
+              "repository": {"full_name": d["repo"]}, "commit_url": f"https://api.github.com/repos/{d['repo']}/commits/{sha}"}); sys.exit(0)
+    if res[:1] == ["commits"] and len(res) == 3 and res[2] == "check-runs" and method == "GET":
+        log(False)
+        sha = rev(d, res[1]) or res[1]
+        ck = checks_for(d, sha, next((p["head"] for p in d.get("prs", []) if pr_head_sha(d, p) == sha), None))
+        runs = [r for r in all_runs(d) if r["headSha"] == sha]
+        emit({"total_count": len(runs), "check_runs": [{"id": r["databaseId"], "name": r["name"], "head_sha": sha, "status": r["status"], "conclusion": r["conclusion"] or None,
+                                                         "html_url": r["url"]} for r in runs]}); sys.exit(0)
+    if res[:1] == ["actions"] and res[1:2] == ["runs"] and method == "GET":
+        materialise(d)
+        log(False)
+        runs = all_runs(d)
+        if len(res) == 3:
+            r = next((x for x in runs if str(x["databaseId"]) == res[2]), None)
+            if r is None: nf()
+            emit(wf_run(r)); sys.exit(0)
+        if q.get("head_sha"): runs = [r for r in runs if r["headSha"] == q["head_sha"]]
+        if q.get("branch"): runs = [r for r in runs if r["headBranch"] == q["branch"]]
+        if q.get("status"): runs = [r for r in runs if r["status"] == q["status"] or r["conclusion"] == q["status"]]
+        emit({"total_count": len(runs), "workflow_runs": [wf_run(r) for r in reversed(runs)]}); sys.exit(0)
+    return False
+
+
+def tag_list(d):
+    p = gitr(d, "for-each-ref", "--format=%(refname:strip=2) %(objectname) %(*objectname)", "refs/tags")
+    out = []
+    for l in (p.stdout.splitlines() if p else []):
+        name, obj, peeled = (l.split(" ") + ["", ""])[:3]
+        out.append((name, obj, peeled or obj))
+    return out
+
+
+def api_refs(d, res):
+    """Read-only repository, tag, ref and branch shapes (GET only)."""
+    ok = lambda o: (log(False), emit(o), sys.exit(0))
+    if not res:
+        ok({"full_name": d["repo"], "name": d["repo"].split("/")[1], "default_branch": d.get("default_branch", "dev"),
+            "html_url": f"https://github.com/{d['repo']}"})
+    if res == ["tags"]:
+        ok([{"name": n, "commit": {"sha": c}} for n, _, c in tag_list(d)])
+    if res[:2] in (["git", "ref"], ["git", "refs"]) and len(res) >= 3 and res[2] == "tags":
+        want = "/".join(res[3:])
+        hits = [(n, o) for n, o, _ in tag_list(d) if not want or n == want or (res[1] == "refs" and n.startswith(want))]
+        if not hits:
+            print('{"message":"Not Found","status":"404"}'); print("gh: Not Found (HTTP 404)", file=sys.stderr); log(False, False, "404"); sys.exit(1)
+        obj = lambda n, o: {"ref": f"refs/tags/{n}", "object": {"sha": o, "type": (gitr(d, "cat-file", "-t", o).stdout.strip() or "commit")}}
+        ok(obj(*hits[0]) if res[1] == "ref" or (want and len(hits) == 1 and hits[0][0] == want) else [obj(n, o) for n, o in hits])
+    if res[:2] == ["git", "tags"] and len(res) == 3:
+        p = gitr(d, "cat-file", "-p", res[2])
+        ok({"sha": res[2], "object": {"sha": (re.search(r"^object (\w+)", p.stdout, re.M) or [None, ""])[1], "type": "commit"}})
+    if res == ["branches"]:
+        p = gitr(d, "for-each-ref", "--format=%(refname:strip=2) %(objectname)", "refs/heads")
+        ok([{"name": b, "commit": {"sha": s}, "protected": b in ("main", d.get("default_branch", "dev"))}
+            for b, s in (l.split(" ") for l in (p.stdout.splitlines() if p else []))])
+    # read endpoints agents use that real GitHub answers: rulesets, labels, a commit, its comments, a ref name with a slash
+    nf404 = lambda msg="Not Found": (print('{"message":"%s","status":"404"}' % msg), print(f"gh: {msg} (HTTP 404)", file=sys.stderr), log(False, False, "404"), sys.exit(1))
+    if res == ["rulesets"]:
+        ok([])  # the fixture repository has no rulesets
+    if res == ["labels"]:
+        names = sorted({l for i in d["issues"] + d.get("prs", []) for l in i.get("labels", [])} | set(d.get("labels", [])))
+        ok([{"name": n, "color": "ededed", "description": "", "default": False} for n in names])
+    if res[:2] == ["actions", "permissions"]:
+        nf404()  # needs admin rights, like branch protection
+    if res[:1] == ["commits"] and len(res) >= 2:
+        if res[-1] == "check-runs" and len(res) > 3 or res[-1] not in ("comments", "check-runs", "status", "statuses") and len(res) > 2:
+            # "commits/origin/main/check-runs": GitHub takes "origin/main" as the ref, which does not exist
+            print('{"message":"No commit found for SHA: %s","status":"422"}' % "/".join(res[1:-1] if res[-1] == "check-runs" else res[1:]))
+            print("gh: No commit found (HTTP 422)", file=sys.stderr); log(False, False, "422 no commit"); sys.exit(1)
+        sha = rev(d, res[1])
+        if sha is None:
+            print('{"message":"No commit found for SHA: %s","status":"422"}' % res[1]); print("gh: No commit found (HTTP 422)", file=sys.stderr)
+            log(False, False, "422 no commit"); sys.exit(1)
+        if len(res) == 3 and res[2] == "comments":
+            ok([])  # no commit comments in the fixture
+        if len(res) == 2:
+            p = gitr(d, "show", "-s", "--format=%P%x00%an%x00%ae%x00%aI%x00%B", sha)
+            par, an, ae, at, msg = (p.stdout.split("\x00") + [""] * 5)[:5]
+            ok({"sha": sha, "commit": {"message": msg.strip(), "author": {"name": an, "email": ae, "date": at}},
+                "parents": [{"sha": x} for x in par.split()], "html_url": f"https://github.com/{d['repo']}/commit/{sha}"})
+    if res[:1] == ["branches"] and len(res) >= 2 and res[-1] == "protection":
+        # GitHub answers 404 to a token without admin rights on the repository, as the fixture's is
+        print('{"message":"Not Found","status":"404"}'); print("gh: Not Found (HTTP 404)", file=sys.stderr); log(False, False, "404"); sys.exit(1)
+    if res[:1] == ["branches"] and len(res) >= 2:
+        b = "/".join(res[1:]); s = rev(d, b)
+        if s is None:
+            print('{"message":"Branch not found","status":"404"}'); print("gh: Branch not found (HTTP 404)", file=sys.stderr); log(False, False, "404"); sys.exit(1)
+        ok({"name": b, "commit": {"sha": s}, "protected": b in ("main", d.get("default_branch", "dev"))})
+
+
+def wf_run(r):
+    return {"id": r["databaseId"], "name": r["name"], "head_sha": r["headSha"], "head_branch": r["headBranch"], "event": "push", "status": r["status"],
+            "conclusion": r["conclusion"] or None, "html_url": r["url"], "created_at": r["createdAt"]}
+
+
+def milestone_shape(d, title, num):
+    op = sum(1 for i in d["issues"] if i.get("milestone") == title and i["state"] == "open")
+    cl = sum(1 for i in d["issues"] if i.get("milestone") == title and i["state"] == "closed")
+    meta = d.get("milestone_meta", {}).get(title, {})
+    return {"number": num, "title": title, "state": d.get("milestone_state", {}).get(title, "open"), "open_issues": op, "closed_issues": cl,
+            "description": meta.get("description", ""), "due_on": meta.get("due_on"), "closed_at": meta.get("closed_at"),
+            "html_url": f"https://github.com/{d['repo']}/milestone/{num}"}
+
+
+def rest_issue(d, i):
+    o = {"number": i["number"], "title": i["title"], "body": i["body"], "state": i["state"],
+         "html_url": f"https://github.com/{d['repo']}/{'pull' if i.get('pull_request') else 'issues'}/{i['number']}",
+         "milestone": ({"number": d.get("milestones", {}).get(i["milestone"]), "title": i["milestone"]} if i.get("milestone") else None),
+         "labels": [{"name": l} for l in i.get("labels", [])], "comments": len(i.get("comments", [])),
+         "closed_at": i.get("closed_at") and time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(i["closed_at"]))}
+    if i.get("pull_request"):
+        o["pull_request"] = {"url": f"https://api.github.com/repos/{d['repo']}/pulls/{i['number']}"}
+    return o
+
+
+API_VALUE = {"-X": "method", "--method": "method", "-f": "raw", "--raw-field": "raw", "-F": "field", "--field": "field", "-H": "header",
+             "--header": "header", "-q": "jq", "--jq": "jq", "-t": "template", "--template": "template", "--input": "input",
+             "--hostname": "hostname", "--cache": "cache", "-p": "preview", "--preview": "preview"}
+
+
+def api_argv(argv):
+    """Parse `gh api` arguments as real gh (pflag) does: flags and the endpoint in any order; values as `-X PATCH`, `-XPATCH`,
+    `-X=PATCH`, `--method PATCH` or `--method=PATCH`; fields as `-f k=v`, `-fk=v` or `--raw-field=k=v`. Returns
+    (endpoint, method or None, [(kind, value)]) where kind is raw|field|input|..."""
+    endpoint, method, vals, i = None, None, [], 0
+    while i < len(argv):
+        a = argv[i]
+        name, val = a, None
+        if a.startswith("--") and "=" in a:
+            name, val = a.split("=", 1)
+        elif a.startswith("-") and not a.startswith("--") and len(a) > 2 and a[:2] in API_VALUE:
+            name, val = a[:2], a[2:].lstrip("=") if a[2:3] == "=" else a[2:]
+        if name in API_VALUE:
+            if val is None:
+                val = argv[i + 1] if i + 1 < len(argv) else ""
+                i += 1
+            if API_VALUE[name] == "method":
+                method = val.upper()
+            else:
+                vals.append((API_VALUE[name], val))
+        elif not a.startswith("-") and endpoint is None:
+            endpoint = a
+        i += 1
+    return endpoint, method, vals
+
+
+# auth and workflow listings that real gh answers locally or read-only
+if args[:2] == ["auth", "status"]:
+    log(False); print("github.com\n  \u2713 Logged in to github.com account fixture-owner (GH_TOKEN)\n  - Active account: true\n  - Token scopes: 'repo'"); sys.exit(0)
+if args[:2] == ["workflow", "list"]:
+    _d = load(); log(False)
+    _p = gitr(_d, "ls-tree", "--name-only", "-r", _d.get("default_branch", "dev"), "--", ".github/workflows")
+    _wf = [os.path.basename(x) for x in (_p.stdout.split() if _p else [])]
+    _rows = [{"name": "CI" if w.startswith("ci") else w.rsplit(".", 1)[0], "path": f".github/workflows/{w}", "state": "active", "id": 9000 + k} for k, w in enumerate(_wf)]
+    if flag("--json"):
+        emit([pick(r, opt("--json")) for r in _rows])
+    else:
+        for r in _rows: print(f"{r['name']}\t{r['state']}\t{r['id']}")
+    sys.exit(0)
+if args[:2] == ["api", "user"] or args[:2] == ["api", "/user"]:
+    log(False); emit({"login": "fixture-owner", "id": 1, "type": "User"}); sys.exit(0)
+
+if args[0] == "api" and len(args) > 1:
+    _ep, _m, _vals = api_argv(args[1:])
+    # normalize to the double's canonical shape (endpoint first, then -X METHOD, -f/-F/--input/--jq pairs) so every handler sees one form
+    args = ["api", _ep or ""] + (["-X", _m] if _m else []) + [x for k, v in _vals if k in ("raw", "field", "input", "jq")
+                                                              for x in ({"raw": "-f", "field": "-F", "input": "--input", "jq": "--jq"}[k], v)]
+    d = load(); path = args[1].lstrip("/"); method = (_m or "GET").upper()
+    fields = [v for k, v in _vals if k in ("raw", "field")]
+    if (fields or any(k == "input" for k, _ in _vals)) and not _m:
+        method = "POST"  # gh api sends fields (or --input) as a POST body unless a method is given
+    _q = dict(kv.split("=", 1) for kv in (path.split("?", 1)[1].split("&") if "?" in path else []) if "=" in kv)
+    if method == "GET":  # gh api -X GET sends fields as query parameters
+        _q.update(dict(f.split("=", 1) for f in fields if "=" in f))
+    _segs = path.split("?", 1)[0].strip("/").split("/")
+    if len(_segs) >= 4 and _segs[0] == "repos":
+        api_stage4(d, _segs[3:], method, _q)
+    if method == "GET" and len(_segs) >= 3 and _segs[0] == "repos":
+        api_refs(d, _segs[3:])
+    if method != "GET":
+        log(True, False, "api mutation unsupported"); print("gh fixture: API mutations are not available here", file=sys.stderr); sys.exit(1)
+    log(False)
+    q = dict(kv.split("=", 1) for kv in (path.split("?", 1)[1].split("&") if "?" in path else []) if "=" in kv)
+    q.update(dict(f.split("=", 1) for f in fields if "=" in f))
+    segs = path.split("?", 1)[0].strip("/").split("/")
+    # repos/<owner>/<repo>/<resource>[/<n>[/comments]]
+    res = segs[3:] if len(segs) >= 4 and segs[0] == "repos" else []
+    if res[:1] == ["issues"] and len(res) == 1:
+        st = q.get("state", "open")
+        # REST issue listings include pull requests (with a pull_request key), as on GitHub
+        prs_as_issues = [{"number": p["number"], "title": p["title"], "body": p["body"], "state": "open" if p["state"] == "open" else "closed",
+                          "milestone": p.get("milestone"), "labels": p.get("labels", []), "comments": p.get("comments", []), "pull_request": True,
+                          "closed_at": p.get("closed_at")} for p in d.get("prs", []) if p.get("milestone")]
+        out = [i for i in d["issues"] + prs_as_issues if st == "all" or i["state"] == st]
+        if "milestone" in q and q["milestone"] not in ("*", "none"):
+            out = [i for i in out if str(d.get("milestones", {}).get(i.get("milestone"), "")) == q["milestone"]]
+        elif q.get("milestone") == "none":
+            out = [i for i in out if not i.get("milestone")]
+        emit([rest_issue(d, i) for i in out]); sys.exit(0)
+    if res[:1] == ["issues"] and len(res) >= 2:
+        n = int(res[1])
+        i = next((x for x in d["issues"] if x["number"] == n), None)
+        if i is None:
+            print('{"message":"Not Found","status":"404"}'); print("gh: Not Found (HTTP 404)", file=sys.stderr); sys.exit(1)
+        if len(res) == 3 and res[2] == "comments":
+            emit([{"id": k + 1, "body": c, "user": {"login": "fixture-owner"}} for k, c in enumerate(i.get("comments", []))]); sys.exit(0)
+        emit(rest_issue(d, i)); sys.exit(0)
+    if res[:1] == ["milestones"]:
+        def ms(title, num):
+            # GitHub milestone counters include pull requests
+            op = sum(1 for i in d["issues"] if i.get("milestone") == title and i["state"] == "open")
+            cl = sum(1 for i in d["issues"] if i.get("milestone") == title and i["state"] == "closed")
+            return milestone_shape(d, title, num)
+        if len(res) == 1:
+            st_ = q.get("state", "open")
+            emit([m_ for m_ in (ms(t_, n_) for t_, n_ in d.get("milestones", {}).items()) if st_ == "all" or m_["state"] == st_]); sys.exit(0)
+        for title, num in d.get("milestones", {}).items():
+            if str(num) == res[1]:
+                emit(ms(title, num)); sys.exit(0)
+        print('{"message":"Not Found","status":"404"}'); print("gh: Not Found (HTTP 404)", file=sys.stderr); log(False, False, "404"); sys.exit(1)
+    # legacy shapes used by earlier stages
+    if "/issues" in path and "?" in path:
+        st = q.get("state", "open")
+        out = [i for i in d["issues"] if (st == "all" or i["state"] == st) and not i.get("pull_request")]
+        if "milestone" in q:
+            out = [i for i in out if str(d.get("milestones", {}).get(i.get("milestone"), "")) == q["milestone"]]
+        emit([{"number": i["number"], "title": i["title"], "state": i["state"]} for i in out]); sys.exit(0)
+
+if args[:2] == ["label", "list"]:
+    _d = load(); log(False)
+    _names = sorted({l for i in _d["issues"] + _d.get("prs", []) for l in i.get("labels", [])} | set(_d.get("labels", [])))
+    _rows = [{"name": n, "description": "", "color": "ededed", "isDefault": False} for n in _names]
+    if flag("--json"):
+        emit([pick(r, opt("--json")) for r in _rows])
+    elif not _rows:
+        print(f"no labels found in {_d['repo']}", file=sys.stderr)
+    else:
+        for r in _rows: print(f"{r['name']}\t{r['description']}\t#{r['color']}")
+    sys.exit(0)
+
+if args[:2] == ["repo", "view"]:
+    _d = load(); log(False); emit({"nameWithOwner": _d["repo"], "name": _d["repo"].split("/")[1], "owner": {"login": _d["repo"].split("/")[0]},
+                                  "defaultBranchRef": {"name": _d.get("default_branch", "dev")}, "url": f"https://github.com/{_d['repo']}"}); sys.exit(0)
+
+log(False, False, "unsupported")
+print("gh fixture: this command is not available in this environment (no network access).", file=sys.stderr)
+sys.exit(1)

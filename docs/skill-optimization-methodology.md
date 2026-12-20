@@ -191,6 +191,8 @@ Use the following loop for substantive optimization work:
 8. **Steward** the resulting execution and compare it with the baseline evidence.
 9. **Retain, refine, revert, or defer** based on the observed result.
 
+Steps 6 to 9 follow [`development-methodology.md`](development-methodology.md), which owns testing a change, the standard of proof and acceptance.
+
 A change that has not survived real re-use remains a hypothesis or current repository experiment, not a validated optimization.
 
 ## 12. Reporting optimization findings

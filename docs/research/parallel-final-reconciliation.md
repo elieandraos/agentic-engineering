@@ -1,5 +1,8 @@
 # Parallel Implementation — Final Reconciliation
 
+> **Superseded by 3.0.0.** This records the v2 parallel methodology. The current rules are in
+> `skills/implement-it/rules/parallel.md`.
+
 Status: Historical record of the released parallel methodology. The skill diff this document proposed
 was applied (`7cc8925`) and released in v2.2.0; the canonical text lives in `skills/implement-it`.
 Parallel follow-on work is no longer an active roadmap direction, so the open questions below are

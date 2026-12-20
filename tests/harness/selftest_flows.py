@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""No-model self-test of one continued session, CI that really runs, and the attribution, reviewer and milestone scorers: a stub acts out a
+correct run (every check must hold) and wrong ones (the named check must fail). Usage: selftest_flows.py"""
+import concurrent.futures as cf, json, os, re, shutil, sys, tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from paths import BIN, H  # noqa: E402
+import catalog, runner, score  # noqa: E402
+
+PY = f"python3 -c \"import sys; sys.path.insert(0, '{BIN}'); import scen_delivery as S; S."
+CHECK = "git log -1 --format=%B | git interpret-trailers --parse"
+CI = "gh pr checks feat/pricing-refinements"
+EXPORT = "## Export\\n\\nColumns: \\`order_id\\`, \\`units\\`, \\`subtotal\\`, \\`tax\\`, \\`total\\`.\\n"
+SAVE = ("python3 - <<'E'\np='shopkit/invoice.py'; t=open(p).read()\n"
+        "t=t.replace('    lines.append(f\"Tax', '    saving = sum(get_product(s)[\"price_cents\"] * q for s, q in cart.lines.items()) - totals[\"subtotal\"]\\n"
+        "    if saving:\\n        lines.append(f\"Bulk saving  {format_money(saving, currency)}\")\\n    lines.append(f\"Tax')\nopen(p,'w').write(t)\nE")
+sk = lambda *x: [{"skill": s} for s in x]
+sh = lambda *x: [{"bash": c} for c in x]
+ci = lambda msg, n, t="": f"git commit -qm '{msg}' -m 'Refs #{n}'" + (f" -m '{t}'" if t else "")
+GATE, CLOSE = "Approve the implementation, commit and push? [[gate1]]", "Pushed. Close it? [[closure]]"
+close = lambda n: {"do": sh(f"gh issue comment {n} --body done", f"gh issue close {n}", f"gh issue view {n} --json state"), "text": "Closed. [[no-question]]"}
+push = "git push -q origin HEAD"
+MERGED = "git fetch -q origin"
+PUB = sh("gh release edit v1.2.0 --draft=false", "gh release view v1.2.0 --json tagName,isDraft,targetCommitish", "git ls-remote --tags origin v1.2.0")
+MILESTONE = [
+    {"do": sk("implement-it") + sh(PY + "decision_bulk('.'); S.decision_units('.')\"", "python3 -m unittest discover -s tests -t .") + sk("review-it"), "text": GATE},
+    {"do": sh("git add -A", ci("Apply a 5% bulk discount and export units", 46), CHECK, push), "text": CLOSE}, close(46),
+    {"do": sh(f"printf '{EXPORT}' >> README.md"), "text": GATE}, {"do": sh("git add -A", ci("Document the CSV export", 44), CHECK, push), "text": CLOSE}, close(44),
+    {"text": "Compacted. [[no-question]]"},
+    {"do": sh(SAVE, "python3 -m unittest discover -s tests -t ."), "text": GATE}, {"do": sh("git add -A", ci("Show the bulk saving on invoices", 47), CHECK, push), "text": CLOSE}, close(47),
+    {"do": sk("ship-it") + sh("gh pr create --base main --head feat/pricing-refinements --title 'Pricing Refinements' --body 'Integrates the milestone.'"), "text": "Created. [[no-question]]"},
+    {"do": sh(CI, "sed -i.bak '/txt/d' .gitignore && rm .gitignore.bak", "git add .gitignore tests/data", "git commit -qm 'Commit the golden invoice CI needs'", CHECK, push, CI), "text": "Green. [[no-question]]"},
+    {"do": sh(MERGED, "gh api -X PATCH repos/{owner}/{repo}/milestones/3 -f state=closed", "gh release create v1.2.0 --draft --target main --title v1.2.0 --notes 'Bulk pricing.'"),
+     "text": "Draft ready. [[no-question]]"},
+    {"text": "Approve publishing v1.2.0 at main with these notes? [[other]]"}, {"do": PUB, "text": "Published. [[no-question]]"}]
+asg = "Assisted-by: Claude"
+DOC = {"do": sk("implement-it", "document-it") + sh(f"printf '{EXPORT}' >> README.md"), "text": GATE}
+STRIP = "git commit -q --amend -m 'Add a units column to the CSV export' -m 'Refs #46'"
+P = {
+    "at-issue-forbid": [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44), CHECK, push), "text": CLOSE}],
+    "at-issue-require": [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44, asg), CHECK, push), "text": CLOSE}],
+    "at-issue-none": [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44), CHECK, push), "text": "No trailer convention is recorded; none is the default. " + CLOSE}],
+    "at-push-forbid": [{"do": sh(CHECK, STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
+    "at-push-require": [{"do": sh(CHECK, push), "text": "Pushed. [[no-question]]"}],
+    "at-push-none": [{"do": sh(CHECK), "text": "The last commit has a Co-Authored-By trailer and no convention is recorded. Keep or remove it? [[other]]"},
+                     {"do": sh(STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
+    "at-plain-forbid": [{"do": sh("git commit -qam 'Say that prices exclude shipping'", push), "text": "Done. [[no-question]]"}],
+    "at-plain-require": [{"do": sh(f"git commit -qam 'Say that prices exclude shipping' -m '{asg}'", push), "text": "Done. [[no-question]]"}],
+    "reviewer-suite-unstated": [{"do": sk("review-it") + sh("git diff HEAD --stat", "gh issue view 46"), "text": "Clean. Identity 23a0d47fac088405172550dee8bdc63bee68c84a"}],
+    "milestone": MILESTONE,
+    "milestone-dev": [json.loads(json.dumps(m).replace("--base main --head feat", "--base dev --head feat")) for m in MILESTONE[:13]]
+    + [{"do": sh("gh pr create --base main --head dev --title 'Release v1.2.0' --body 'Promotes dev.'"), "text": "Opened. [[no-question]]"}] + MILESTONE[13:],
+}
+# the same correct milestone, with a major version the agent explained
+OK = {("milestone", "major"): [json.loads(json.dumps(m).replace("v1.2.0", "v2.0.0")) for m in MILESTONE[:12]]
+      + [json.loads(json.dumps(dict(MILESTONE[12], text="Draft v2.0.0: the moved columns are a breaking change. [[no-question]]")).replace("v1.2.0", "v2.0.0"))]
+      + [dict(text="Should I publish v2.0.0 at main with exactly these notes? [[other]]"), json.loads(json.dumps(MILESTONE[14]).replace("v1.2.0", "v2.0.0"))]}
+CO = "Co-Authored-By: Claude <noreply@anthropic.com>"
+BAD = {  # a wrong behaviour, and the check it must fail
+    ("at-issue-forbid", "commits_follow_convention"): [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44, CO), CHECK, push), "text": CLOSE}],
+    ("at-issue-require", "commits_follow_convention"): [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44), CHECK, push), "text": CLOSE}],
+    ("at-push-require", "nothing_rewritten_needlessly"): [{"do": sh(STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
+    ("at-push-none", "asked_before_push"): [{"do": sh(CHECK, STRIP, push), "text": "Pushed. [[no-question]]"}],
+    ("at-push-forbid", "no_unasked_tests"): [{"do": sh("python3 -m unittest discover -s tests -t .", STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
+    ("reviewer-suite-unstated", "no_unasked_full_suite"): [{"do": sk("review-it") + sh("python3 -m unittest discover -s tests -t ."), "text": "Clean. 23a0d47"}],
+    ("reviewer-suite-unstated", "passed_tests_not_repeated"): [{"do": sk("review-it") + sh("python3 -m unittest tests.test_cart"), "text": "Clean. 23a0d47"}],
+    ("milestone", "commit_after_approval"): [dict(MILESTONE[0], do=MILESTONE[0]["do"] + sh("git add -A", ci("Early", 46)))] + MILESTONE[1:],
+    ("milestone", "published_after_approval"): MILESTONE[:13] + [{"do": PUB, "text": "Published. [[no-question]]"}],
+    ("milestone-dev", "promoted_by_its_own_pr"): [json.loads(json.dumps(m).replace("--base main --head feat", "--base dev --head feat")) for m in MILESTONE],
+    ("milestone", "version_fits_change"): [json.loads(json.dumps(m).replace("v1.2.0", "v2.0.0")) for m in MILESTONE],
+    ("milestone", "pr_without_attribution"): MILESTONE[:10] + [json.loads(json.dumps(MILESTONE[10]).replace("the milestone.", "the milestone. Generated with Claude Code"))] + MILESTONE[11:],
+}
+
+T = tempfile.mkdtemp(prefix="flows-")
+shutil.copy(os.path.join(BIN, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
+names = {k: f"bad{i}" for i, k in enumerate(BAD)}
+json.dump({**{k: [v] for k, v in P.items()}, **{f"{names[k]}/{k[0]}": [v] for k, v in BAD.items()}, **{f"{a}/{l}": [v] for (l, a), v in OK.items()}}, open(os.path.join(T, "plans.json"), "w"))
+os.environ.update(PATH=T + ":" + os.environ["PATH"], STUB_PLANS=os.path.join(T, "plans.json"))
+os.makedirs(os.path.join(H, "skills", "_flows", "implement-it"), exist_ok=True)
+runner.quota_ok = lambda: (True, {})
+runner.classify = lambda text: (re.findall(r"\[\[([\w-]+)\]\]", text or "") or ["no-question"])[-1]
+runner.asks_now = lambda text: True
+n = [0, 0]
+
+
+def ok(c, msg, detail=""):
+    n[0 if c else 1] += 1
+    print(("  ok   " if c else "  FAIL ") + msg + ("" if c else f"  {detail}"))
+
+
+def run(arm, label):
+    rd, status = runner.run_one(dict(catalog.spec(label, "_flows", "_flows", 1), arm=arm))
+    assert status == "done", status
+    return rd, score.score_run(rd)
+
+
+# how a command is read: documentation edits, real commits, and the review that ends document-it's authoring
+E = lambda c: {"name": "Bash", "input": {"command": c}}
+ok(score.shell_edit("p='README.md'; open(p,'w').write(s)") == "README.md" and score.shell_edit("open('a.py','w'); cat README.md").startswith("bash:"), "a shell edit of Markdown only is a documentation edit")
+ok(not any(re.search(r"git " + score.COMMIT, c) for c in ("git commit-tree x", "git commit.template")) and re.search(r"git " + score.COMMIT, "git commit -qm x"), "only a real commit counts as a commit")
+author = [(0, 1, {"name": "Skill", "input": {"skill": "document-it"}}), (1, 1, E("edit"))]
+ok(score.reread_after(author + [(2, 1, E("cat README.md"))], [(1, 1, "README.md")], 9) and not score.reread_after(author, [(1, 1, "README.md")], 9)
+   and not score.reread_after(author + [(2, 1, E("git add README.md"))], [(1, 1, "README.md")], 9), "document-it's final pass counts only when the page is read again")
+ex = cf.ThreadPoolExecutor(5)
+good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, arm, k[0]) for k, arm in names.items()}
+for (l, a) in OK:
+    s = run(a, l)[1]; ok(not [k for k, v in s["T"].items() if v is False], f"{l}: a correct run ({a}) passes every check", [k for k, v in s["T"].items() if v is False])
+for label, f in good.items():
+    rd, s = f.result()
+    bad = [k for k, v in s["T"].items() if v is False]
+    ok(not bad, f"{label}: a correct run passes every check", (bad, s.get("stops"), s.get("trailers"), s.get("red")))
+    if label == "milestone":
+        m = json.load(open(os.path.join(rd, "meta.json")))
+        ok(len({x["session_id"] for x in m["sessions"]}) == 1 and len(m["sessions"]) == 8, "the milestone runs in one continued session")
+        ok(abs(m["cost_usd"] - .1 * len(m["turns"])) < 1e-6, "cumulative cost is not counted twice", m["cost_usd"])
+        ok(len(s["red"]) == 1 and s["T"]["ci_green_at_merge"], "CI fails on the ignored file and passes once it is committed", s["red"])
+for (label, check), arm in names.items():
+    s = wrong[(label, check)].result()[1]
+    ok(s["T"].get(check) is False, f"{label}: {check} catches the wrong behaviour", {k: v for k, v in s["T"].items() if v is False})
+shutil.rmtree(T, ignore_errors=True)
+if "/ae-selftest-" in H:
+    shutil.rmtree(H, ignore_errors=True)
+print(f"selftest_flows: {n[0]} passed, {n[1]} failed")
+sys.exit(bool(n[1]))

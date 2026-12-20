@@ -1,5 +1,7 @@
 # Skill audit scenarios
 
+> **Historical.** Results of a v2 audit. The current scenarios are in `tests/`.
+
 Reusable scenario specifications and the results observed during the 2026-09-08 audit. This is an evidence record for future regression testing, not a claim that an automated skill test suite already exists.
 
 **Audited source:** [`86107d1f3f310c5ae19d5ea8e8f8388d6738918a`](https://github.com/elieandraos/agentic-engineering/commit/86107d1f3f310c5ae19d5ea8e8f8388d6738918a) on `main`. This is the post-v2.0.0 roadmap/plan closeout state. Skill runtime files are unchanged from the published v2.0.0 content. Results below describe this pinned source, not whichever commit is current when this document is read.

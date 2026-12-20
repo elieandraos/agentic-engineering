@@ -45,8 +45,9 @@ npx skills add <owner>/<repo> --skill <skill-name>
 ```
 
 The CLI discovers skills under the source's `skills/` directory (and a handful of other recognized
-locations) directly from the repository's current default-branch content — no release, tag, or
-package publication needs to exist first. `-s/--skill` narrows installation to named skills instead
+locations) directly from the repository's current default-branch content, or from a tag, branch or
+commit when the source names one (`<owner>/<repo>#<ref>`). No release, tag or package publication needs to
+exist first. `-s/--skill` narrows installation to named skills instead
 of everything the source publishes; `-a/--agent` targets specific agent(s) (e.g. `claude-code`);
 `-y/--yes` skips interactive prompts for scripted or CI use.
 
@@ -105,10 +106,10 @@ no network call and no dependency on the source repository still being reachable
 
 It proves that the files currently installed under the managed directory match a content hash
 computed from the source at install or update time — that nothing has silently drifted between what
-the lock file claims was installed and what's actually on disk.
+the lock file claims was installed and what's actually on disk. It also records the source commit and, when
+the install named one, the ref.
 
-It does not prove the source hasn't changed since, that a specific commit or tag was used (a GitHub
-source tracks the source repository's default branch at install/update time, not a pinned ref), or
+It does not prove the source hasn't changed since, or
 that the installed content is semantically correct for the consuming project. Reviewing what changed
 and validating the affected skills after an update remains the consuming project's own
 responsibility — the lock file is an integrity record, not a correctness guarantee.
@@ -159,6 +160,10 @@ skips the interactive scope prompt so the script runs unattended. Naming the man
 explicitly keeps a refresh scoped to what the project actually installed, rather than picking up
 anything unrelated.
 
+A project that prefers published versions installs a tag instead
+(`skills add <owner>/<repo>#<tag> -s <skill>... -y`). If the script picks the newest tag by itself, check how
+it sorts pre-releases: Git's version sort places `v3.0.0-beta` above `v2.6.6`.
+
 ## 10. Proportional validation after a refresh
 
 A refresh can touch some managed skills and leave others untouched. Diff the update before
@@ -192,7 +197,7 @@ environment to opt out entirely.
 
 Releases, tags, npm publication of the skill content itself, and a Claude Code plugin marketplace
 manifest are all optional. A GitHub source installs and updates straight off its default-branch
-content; a plugin manifest is one additional, opt-in discovery path the CLI also recognizes, not a
+content unless the install names a ref; a plugin manifest is one additional, opt-in discovery path the CLI also recognizes, not a
 requirement for installation or for skills.sh listing.
 
 ## 15. Stack companions are installed selectively

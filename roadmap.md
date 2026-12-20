@@ -10,25 +10,13 @@ This roadmap records practical next steps and longer-term possibilities, not com
 
 ## Skill testing
 
-Explore repeatable testing using [`test-contracts.md`](docs/research/test-contracts.md) for expected behavior and [`scenarios.md`](docs/research/scenarios.md) for the case inventory and recorded evidence. Begin with a small selection of executable fixtures and explicit success criteria, preserving the distinction between source walkthroughs and observed runtime results.
+The regression suite lives in [`tests/`](tests/README.md): deterministic checks, targeted agent runs on disposable fixtures with a scripted human and a GitHub double, and comparative runs for redesigns. [`docs/development-methodology.md`](docs/development-methodology.md) describes when each is used. It replaces the earlier Promptfoo direction.
 
-- **Deterministic checks:** validate skill metadata and test shipped code, templates, and Git recipes against concrete expected outputs and state-preservation assertions.
-- **Agent behavior evaluations:** exercise skill selection, review accuracy, scope boundaries, and approval handling in controlled project fixtures. Inspect actual actions and results, and repeat runs to assess consistency.
-- **Framework choice:** an initial [Promptfoo](https://www.promptfoo.dev/docs/guides/test-agent-skills/) feasibility spike on `review-it` was reported successful; its record is not yet in this repository. [Anthropic's Skill Creator](https://claude.com/plugins/skill-creator) and the experimental [NVIDIA SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) remain alternatives to consider.
+Still open: running the deterministic checks in CI; a fixture for a second stack; waves of more than three issues; and comparing models per kind of task against the same contracts.
 
-The direction the spike established: isolated temporary Git fixtures; real installed skills from a pinned repository version; Claude Agent SDK sessions; assertions against skill contracts, findings, tool usage and repository state; explicit trust boundaries and mutation restrictions; cost and execution measurements; and repeatable fixture setup and cleanup. Expansion beyond `review-it` — individual skill contracts, discovery and activation, routing, and cross-skill workflows — is its own initiative, not part of a guidance-refinement release. CI integration remains a future decision.
+## Skill activation
 
-## Skill discovery, activation and routing
-
-A dedicated investigation, separate from guidance refinements, into whether an agent:
-
-- **discovers** that a relevant skill exists;
-- **activates** it, loading it at the right time;
-- **complies** with the loaded instructions;
-- **routes** responsibility to the appropriate skill;
-- reaches a correct engineering outcome.
-
-The aim is to tell guidance deficiencies apart from discovery, activation and execution deficiencies. A loading baseline exists for `laravel-inertia-stack`: in one consuming project's transcripts from 3–30 November 2026, before the v2.6.0 restructure, 54 sessions activated the companion or read its files and 32 of them loaded only `SKILL.md`. That observation placed the responsibility map in `SKILL.md`; whether the v2.6.0 routing changes those loading counts is unmeasured. Earlier practical evidence showed that explicit routing to `review-it` improved its activation, and v2.6.2 addressed companion activation before PHP work. Scope and method remain to be decided.
+Version 3.0.0 reworked skill descriptions so that natural requests activate the right skill, measured with activation probes. Still open: whether a loaded stack companion leads to the right rule files being read in real projects. A baseline exists: in one consuming project's transcripts from 3–30 November 2026, before the v2.6.0 restructure, 54 sessions activated `laravel-inertia-stack` or read its files and 32 of them loaded only `SKILL.md`.
 
 ## Consumer-side Agent
 
@@ -44,9 +32,9 @@ The exact artifact, runtime integration, installation mechanism, persistence mod
 
 ## Historical execution-layer research
 
-Parallel implementation and orchestration work is no longer an active roadmap direction. The implemented worker-level conclusions are already reflected in the released methodology, and the research behind them has been consolidated. Neither document below is a commitment to an orchestrator, model router, worker-provisioning layer, or other execution architecture.
+`implement-it` supports several issues in parallel on request (`skills/implement-it/rules/parallel.md`). An orchestrator, model router or worker-provisioning layer is not planned, and neither document below is a commitment to one.
 
-[`docs/research/parallel-final-reconciliation.md`](docs/research/parallel-final-reconciliation.md) is the single historical record of the released parallel methodology; the earlier smoke tests, dry runs, and orchestration analyses it reconciled remain available at tag `v2.2.2`. [`docs/research/model-routing.md`](docs/research/model-routing.md) retains the dormant runtime-model investigation.
+[`docs/research/parallel-final-reconciliation.md`](docs/research/parallel-final-reconciliation.md) is the historical record of the v2 parallel methodology; the earlier smoke tests, dry runs, and orchestration analyses it reconciled remain available at tag `v2.2.2`. [`docs/research/model-routing.md`](docs/research/model-routing.md) retains the dormant runtime-model investigation.
 
 ## Future directions
 

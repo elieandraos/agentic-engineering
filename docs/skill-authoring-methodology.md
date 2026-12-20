@@ -7,7 +7,8 @@ earns its place, and how to keep a skill's supporting files internally consisten
 **Authority boundary.** This document owns authoring judgment and knowledge disposition — how a
 skill is written, generalized, and kept reconciled. It does not own the operational behavior of any
 specific skill; each skill's own `SKILL.md`, `README.md`, and rule/reference files remain
-authoritative for their own runtime contract. Section 12 states this boundary explicitly against
+authoritative for their own runtime contract. How a change is tested and accepted belongs to
+[`development-methodology.md`](development-methodology.md). Section 12 states this boundary explicitly against
 operational skills and packaging tooling.
 
 **Revision rule.** When authoring work turns up a case that disproves or refines a principle here,
@@ -482,7 +483,8 @@ internals.
 
 ## 13. Pre-publication validation
 
-Before treating an authoring pass as complete, check:
+Before treating an authoring pass as complete, run `tests/run check`, which covers frontmatter limits, links,
+rule references, shared copies and template syntax. It cannot judge meaning. Check:
 
 - **structure** — headings, tables, and lists render correctly, and the document's own section
   order matches its actual content rather than a template copied from an unrelated file;

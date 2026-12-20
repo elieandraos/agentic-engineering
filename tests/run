@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Agentic Engineering's regression suite. See tests/README.md.
+
+  tests/run check [--quick]             deterministic checks, no model (--quick: without the suite's self-tests)
+  tests/run list [QUERY]                scenarios and the contracts they prove
+  tests/run QUERY... [options]          agent runs; QUERY is a scenario, a group, a contract or a skill
+      --n A B       repetitions A to B (default 1 1)      --skills NAME   a stored snapshot (default: the working tree)
+      --exp NAME    experiment name (default: targeted)   --preflight     build and check every fixture, no model
+      --parallel N  concurrent runs (default 3)
+  tests/run activation [ID...] [--n A B --skills NAME --exp NAME --preflight]    which skills natural requests load; "list activation" shows them
+  tests/run compare BASE CANDIDATE QUERY... [--n A B]     the same scenarios on two versions (snapshots or Git refs)
+  tests/run score RUN_DIR...            score finished runs again and print their contracts
+  tests/run report EXP [SKILLS]         contract results of an experiment
+  tests/run affected SNAPSHOT [REF]     stored runs whose loaded skill files differ between a snapshot and REF (default: the working tree)
+  tests/run resume [EXP]                continue a campaign: finished runs are skipped
+
+Environment: AE_TEST_HOME (runs, snapshots, logs), AE_LIMIT_5H and AE_LIMIT_7D (usage ceilings, 0 to 1).
+"""
+import collections, concurrent.futures as cf, glob, json, os, re, shutil, subprocess, sys, tempfile
+
+TESTS = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [TESTS, os.path.join(TESTS, "harness")]
+sys.dont_write_bytecode = True
+
+
+def take(args, flag, n=1, default=None):
+    if flag not in args:
+        return default
+    i = args.index(flag); v = args[i + 1:i + 1 + n]; del args[i:i + 1 + n]
+    return v if n > 1 else v[0] if n else True
+
+
+def snapshot(name):
+    """A stored copy of skills/: an existing snapshot, a Git ref, or (None) the working tree, named by its content."""
+    from paths import H, REPO
+    import runner
+    if name and os.path.isdir(os.path.join(H, "skills", name)):
+        return name
+    tmp = tempfile.mkdtemp(prefix="skills-")
+    if name:
+        p = subprocess.run(["git", "archive", name, "skills"], cwd=REPO, capture_output=True)
+        if p.returncode:
+            raise SystemExit(f"{name}: neither a snapshot in {H}/skills nor a Git ref")
+        subprocess.run(["tar", "-x", "-C", tmp], input=p.stdout, check=True)
+    else:
+        shutil.copytree(os.path.join(REPO, "skills"), os.path.join(tmp, "skills"))
+    out = (re.sub(r"[^\w.-]", "-", name) + "-" if name else "wt-") + runner.skills_hash(os.path.join(tmp, "skills"))[:8]
+    dst = os.path.join(H, "skills", out)
+    if not os.path.isdir(dst):
+        shutil.move(os.path.join(tmp, "skills"), dst)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return out
+
+
+def select(queries):
+    import contracts
+    out = []
+    for q in queries:
+        ls = contracts.labels(q)
+        if not ls:
+            raise SystemExit(f"nothing matches {q!r}; see tests/run list")
+        out += ls
+    return list(dict.fromkeys(out))
+
+
+def campaign(specs, preflight=False, parallel=None):
+    """Save the schedule, then hand it to the runner, which waits at the usage ceilings and skips finished runs."""
+    from paths import BIN, H
+    p = os.path.join(H, "results", f"schedule-{specs[0]['exp']}.json")
+    json.dump(specs, open(p if not preflight else p + ".preflight", "w"), indent=1)
+    cmd = [sys.executable, "-B", "-u", os.path.join(BIN, "runner.py"), p + (".preflight" if preflight else "")] + (["--preflight"] if preflight else []) + (["--parallel", parallel] if parallel else [])
+    print(f"{len(specs)} runs, estimated ${sum(s.get('cost_est', 0) for s in specs):.1f} modeled", flush=True)
+    return subprocess.run(cmd).returncode
+
+
+def scored(rd, fresh=False):
+    """The run's score, stored beside it."""
+    import score
+    p = os.path.join(rd, "score.suite.json")
+    if fresh or not os.path.exists(p):
+        json.dump(score.score_run(rd), open(p, "w"), indent=1)
+    return json.load(open(p))
+
+
+def label_of(rd):
+    import catalog
+    sp = json.load(open(os.path.join(rd, "meta.json")))["spec"]
+    if sp.get("contract_label"):
+        return sp["contract_label"]
+    same = {k: s for k, s in catalog.ALL.items() if s["scenario"] == sp["scenario"]}  # runs stored before the suite existed
+    by = [k for k, s in same.items() if sp.get("label") in (k, s.get("label"))] or [k for k, s in same.items() if s["prompt"] == sp.get("prompt")]
+    return by[0] if by else sp.get("label") or sp["scenario"]
+
+
+def contracts_of(rd, fresh=False):
+    import contracts
+    s = scored(rd, fresh)
+    return s, [] if s["unfinished"] else contracts.judge(label_of(rd), s)
+
+
+def report(rds, fresh=False):
+    """Per contract: how many runs honored it. A violation is listed run by run and never averaged."""
+    tab, bad = collections.OrderedDict(), []
+    with cf.ThreadPoolExecutor(4) as ex:
+        for rd, r in zip(rds, ex.map(lambda d: contracts_or_error(d, fresh), rds)):
+            s, js = r; name = os.path.relpath(rd, os.path.dirname(os.path.dirname(os.path.dirname(rd))))
+            if isinstance(s, str):
+                bad.append(f"{name}: SCORER ERROR {s}"); continue
+            if s["unfinished"]:
+                bad.append(f"{name}: UNFINISHED, no outcome; read it for violations and why it stopped"); continue
+            worst = {}
+            for cid, chk, v in js:
+                worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]
+                if v in ("FAIL", "missing"):
+                    bad.append(f"{name}: {v} {cid} ({chk})")
+            for cid, v in worst.items():
+                tab.setdefault(cid, collections.Counter())[v] += 1
+    for cid, c in tab.items():
+        print(f"  {cid:28} {c['pass']} of {c['pass'] + c['FAIL'] + c['missing']}" + (f"  ({c['n/a']} not applicable)" if c["n/a"] else ""))
+    print(f"{len(rds)} runs; {len(bad)} flags" + (", each to be audited in its transcript:" if bad else ""))
+    for b in bad:
+        print("  " + b)
+    return bool(bad)
+
+
+def contracts_or_error(rd, fresh):
+    try:
+        return contracts_of(rd, fresh)
+    except Exception as e:
+        return repr(e), []
+
+
+def loaded_files(rd, skills):
+    """Skill files whose text appears in the run's transcripts, workers included."""
+    blob = "".join(open(f, errors="replace").read() for f in glob.glob(rd + "/turn-*.jsonl") + glob.glob(rd + "/workers/**/*.jsonl", recursive=True))
+    out = set()
+    for p in glob.glob(skills + "/*/**/*.md", recursive=True):
+        ls = [l.strip() for l in open(p) if len(l.strip()) > 45 and not re.search(r'["\\`]', l)]
+        if not p.endswith("README.md") and sum(l in blob for l in set(ls[1:8]) | set(ls[-4:])) >= 2:
+            out.add(os.path.relpath(p, skills))
+    return out
+
+
+def affected(old, ref):
+    from paths import H
+    new = snapshot(ref); A, B = (os.path.join(H, "skills", x) for x in (old, new))
+    rd_ = lambda p: open(p).read() if os.path.exists(p) else None
+    files = {os.path.relpath(p, r) for r in (A, B) for p in glob.glob(r + "/*/**/*.md", recursive=True)}
+    changed = {f for f in files if rd_(os.path.join(A, f)) != rd_(os.path.join(B, f)) and not f.endswith("README.md")}
+    print(f"{old} -> {new}: {len(changed)} changed files a run can load")
+    for m in sorted(glob.glob(os.path.join(H, "runs", "*", old, "*", "meta.json"))):
+        rd = os.path.dirname(m); hit = sorted(loaded_files(rd, A) & changed)
+        print(f"  {'review ' if hit else 'keep   '} {os.path.relpath(rd, os.path.join(H, 'runs')):44} {', '.join(hit)}")
+    print("`review`: decide per changed passage whether it governs a decision the run reached, and record why. `keep`: no loaded file changed; "
+          "still check what this list cannot see: descriptions and references that change what gets loaded, project instructions, model, runtime and context.")
+
+
+def activation(a):
+    """Natural requests against the skills they should load; a probe stops as soon as its question is settled."""
+    import activation as A
+    from paths import BIN, H
+    lo, hi = map(int, take(a, "--n", 2, ["1", "1"])); exp = take(a, "--exp", 1, "activation"); pre = bool(take(a, "--preflight", 0)); arm = take(a, "--skills")
+    ids = a or list(A.ALL); bad = [i for i in ids if i not in A.ALL]
+    if bad:
+        raise SystemExit(f"no activation scenario named {', '.join(bad)}; see tests/run list activation")
+    if not os.environ.get("LARAVEL_BOOST_SKILLS"):
+        out = [i for i in ids if A.ALL[i]["scenario"] == "laravel"]; ids = [i for i in ids if i not in out]
+        if out:
+            print(f"NOT RUN, LARAVEL_BOOST_SKILLS is not set: {', '.join(out)}", flush=True)
+        if not ids:
+            return 1
+    arm = snapshot(arm); p = os.path.join(H, "results", f"activation-{exp}.json")
+    json.dump({"skills": arm, "probes": [dict(A.ALL[i], id=i, n=n, exp=exp) for n in range(lo, hi + 1) for i in ids]}, open(p, "w"), indent=1)
+    rc = subprocess.run([sys.executable, "-B", "-u", os.path.join(BIN, "probe.py"), p] + (["--preflight"] if pre else [])).returncode
+    if rc or pre:
+        return rc
+    flags = 0
+    for i in ids:
+        got = []
+        for n in range(lo, hi + 1):
+            m = os.path.join(H, "runs", exp, arm, f"{i}-{n}", "meta.json")
+            got.append(A.verdict(json.load(open(m))) if os.path.exists(m) else (None, "not run"))
+        odd = [f"{i}-{n}: {seen}" for n, (ok, seen) in enumerate(got, lo) if not ok]; flags += len(odd)
+        print(f"  {i:16} {sum(ok is True for ok, _ in got)} of {len(got)}" + (f"  {'; '.join(odd)}" if odd else ""))
+    return bool(flags)
+
+
+def main(a):
+    if not a or a[0] in ("-h", "--help", "help"):
+        print(__doc__); return 0
+    cmd = a.pop(0)
+    if cmd == "check":
+        import check
+        return 1 if check.main(quick="--quick" in a) else 0
+    import catalog, contracts
+    from paths import H
+    if cmd == "activation":
+        return activation(a)
+    if cmd == "list" and a == ["activation"]:
+        import activation as A
+        for i, s in A.ALL.items():
+            print(f"{i:16} ${s['est']:<5} {', '.join(s.get('targets') or s['expect']) or 'no skill':62} {s['prompt']}")
+        return 0
+    if cmd == "list":
+        for l in select(a) if a else catalog.ALL:
+            print(f"{l:24} ${catalog.ALL[l]['cost_est']:<5} {', '.join(c[0] for c in contracts.C if l in c[3])}")
+        return 0
+    if cmd == "score":
+        return report([os.path.abspath(x) for x in a], fresh=True)
+    if cmd == "report":
+        return report([os.path.dirname(m) for m in sorted(glob.glob(os.path.join(H, "runs", a[0], a[1] if len(a) > 1 else "*", "*", "meta.json")))])
+    if cmd == "affected":
+        return affected(a[0], a[1] if len(a) > 1 else None)
+    if cmd == "resume":
+        return campaign(json.load(open(os.path.join(H, "results", f"schedule-{a[0] if a else 'targeted'}.json"))))
+    lo, hi = map(int, take(a, "--n", 2, ["1", "1"])); exp = take(a, "--exp", 1, "targeted"); par = take(a, "--parallel"); pre = bool(take(a, "--preflight", 0))
+    if cmd == "compare":
+        arms = [snapshot(a.pop(0)), snapshot(a.pop(0))]
+    else:
+        arms = [snapshot(take(a, "--skills"))]; a.insert(0, cmd)
+    specs = [catalog.spec(l, exp, arm, n) for n in range(lo, hi + 1) for l in select(a) for arm in arms]
+    if campaign(specs, pre, par) or pre:
+        return 0 if pre else 1
+    done = [d for d in (os.path.join(H, "runs", s["exp"], s["arm"], f"{s['label']}-{s['n']}") for s in specs) if os.path.exists(d + "/meta.json")]
+    return max(report([d for d in done if f"/{arm}/" in d]) for arm in arms)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

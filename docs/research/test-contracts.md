@@ -1,5 +1,9 @@
 # Test contracts and strategy
 
+> **Superseded by 3.0.0.** Historical contracts for v2, kept as research. Some no longer hold, such as a routine
+> commit-plan approval and a mandatory full suite, and some links point to files that have since moved. The current
+> contracts are in `tests/contracts.py`.
+
 An executable test suite should describe the engineering behavior a contributor can expect: what
 the agent may start, what it must verify, when it needs a human decision, and what state it must
 leave behind. This document is the framework-independent specification for that future suite.
