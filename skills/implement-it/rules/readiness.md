@@ -43,15 +43,6 @@ and stop and ask if a switch would overwrite, conflict with, or require setting 
 The branch selected here is the push target (`rules/delivery.md`). Push a newly created branch with
 upstream tracking; never push to a branch readiness did not select.
 
-### Parallel workers
-
-When the human has explicitly authorized running several dependency-ready issues of one milestone
-concurrently, each worker gets a temporary issue branch cut from the confirmed milestone branch, which
-stays the convergence target. Converging approved worker commits onto it, one at a time, is normal
-progression, not a new permission question; stop only for a real conflict, unexpected drift of the
-milestone tip, a stale approval, or an ambiguous target. Convergence never skips any delivery step for
-that issue.
-
 ## Dependencies
 
 Read the issue's dependencies the way the project's issue convention records them (`plan-it` owns that

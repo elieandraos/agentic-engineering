@@ -125,6 +125,7 @@ issue, never reopens a closed one, and is separate from genuinely new scope, whi
 Trigger on requests shaped like:
 
 - `implement issue {xxx}`
+- `implement issues {xxx} and {yyy} in parallel`
 - `commit issue {xxx}` / `push issue {xxx}`
 - `close issue {xxx}`
 - `what's next in milestone {name}`
@@ -163,6 +164,7 @@ presence:
 | Request | Establishes first | Then |
 |---|---|---|
 | implement #N | readiness | the whole lifecycle |
+| implement #N and #M in parallel, or continue such a wave | readiness; what each worktree already holds | the wave (`rules/parallel.md`) |
 | commit / push #N, work complete | readiness of the branch; verification and review missing for the content | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
 | push the commits for #N | the unpushed range, its trailer check | pushes and validates; reports any verification or review not established |
 | close #N | the issue's commits on the remote | closes and validates — the request is the closure decision — then consequences and what's next |
@@ -172,7 +174,7 @@ presence:
 
 - `readiness.md` — before the first edit: the branch from the project's policy (act when established, ask
   when not, trunk only where allowed, never switch silently), dependency readiness, recording
-  pre-existing work so it stays untouched, and parallel workers' branches.
+  pre-existing work so it stays untouched.
 - `evidence.md` — content identity (the working tree's Git tree, excluding pre-existing work, equal to the
   final commit's tree when commits are built from verified content), what each kind of evidence applies
   to, when it holds, when it is stale, approval after a material change, recovery after compaction or in a
@@ -206,6 +208,9 @@ presence:
   validation against the remote), the closure decision and validated closure, consequences for other
   issues and authorized updates, and what's next. Consult once commits exist, and for any close, push or
   what's-next request.
+- `parallel.md` — several issues engineered at once on the human's request: eligibility and worktrees, the
+  worker contract and handoff, integrating into one candidate, wave-level decisions, per-issue delivery,
+  recovery and cleanup. Read before starting or continuing a wave, and by a worker before it starts.
 
 Shared guidance, identical in every skill that carries it:
 

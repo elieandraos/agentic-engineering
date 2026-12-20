@@ -9,15 +9,12 @@ Take an approved GitHub issue from implementation through verified commits and c
 - Performing a delivery correction that the human has explicitly authorized and [`ship-it`](../ship-it/) has handed back.
 
 It is the implementation stage of `Lab -> Plan -> Implement -> Review -> Ship` and handles one approved
-issue at a time.
+issue at a time, or several in parallel when you ask for it.
 
-When the human has explicitly authorized concurrent execution of more than one dependency-ready issue
-in the same milestone, each concurrent worker still owns exactly one issue's lifecycle above — its own
-temporary branch, its own verification and `review-it`. The only change from the single-issue case: the
-human's regression-verification decision is coordinated once for the whole wave instead of once per
-issue, and approved issues converge back onto the shared milestone branch afterward, without ever
-skipping push readiness or issue closure. This coordination does not turn `implement-it` into an
-orchestrator — every issue's lifecycle and every approval stay exactly as they are for a single issue.
+When you ask for several independent, dependency-ready issues in parallel, each one is engineered by its own
+background agent in its own Git worktree. The agents only engineer. The main session combines their work in your
+checkout, reviews each issue, asks for your decisions and delivers the commits issue by issue, as if the
+issues had been done one after another.
 
 ### Single issue vs. authorized parallel wave
 
@@ -39,29 +36,26 @@ Implement
 Authorized parallel wave
 
 Worker A ─┐
-Worker B ─┼→ implement + focused verification + review-it
+Worker B ─┼→ implement + targeted and blast-radius verification → handoff
 Worker C ─┘
                ↓
-          candidate-ready
+  combined in your checkout, one issue at a time (main session)
                ↓
-      one combined run/skip decision
+  combination verified, each issue reviewed
                ↓
-     implementation approval
+  one full-suite decision for the wave
                ↓
-   commit planning (internal)
+  implementation approval (asked once; each issue can be approved, changed or rejected)
                ↓
-        authorized commits
+  commits, issue by issue
                ↓
-     sequential convergence
+  one push
                ↓
-       normal push + closure
+  closure, decided per issue
 ```
 
-Each worker still owns one issue, still runs its own focused verification and `review-it`, and never
-asks its own full-suite question. The implementation approval stays explicit and per-worker, and commits
-stay per-issue. Only the regression-verification decision and the final convergence
-step are shared across the wave — everything else is the same single-issue lifecycle shown on the left,
-run once per worker.
+An issue waiting on a decision never holds up the others. A requested change goes back to the agent that
+built the issue, and a worktree is kept until its work is delivered or you discard it.
 
 ## Boring prompts
 

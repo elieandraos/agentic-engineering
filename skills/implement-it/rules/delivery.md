@@ -28,7 +28,7 @@ Decisions rest on authoritative reads:
 Push once commits exist for approved content, or when the human asks for commits to be pushed.
 
 1. **Target.** The branch readiness selected (`rules/readiness.md`); for an authorized delivery
-   correction, the open PR's branch. A parallel worker's temporary branch is never a push target.
+   correction, the open PR's branch.
 2. **Unpushed range.** `git fetch origin <branch>`, then `git log origin/<branch>..HEAD --oneline` (for a
    new branch, every commit since its base). Empty means nothing to push.
 3. **Range trailer check**, one commit at a time, before anything leaves the repository:

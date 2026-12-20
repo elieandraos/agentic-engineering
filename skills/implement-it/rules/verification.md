@@ -91,15 +91,6 @@ as full-regression proof. A full-suite result is evidence of regression coverage
 
 When the full suite is run, it can run concurrently with review: both apply to the same identity.
 
-### Concurrent workers in a parallel wave
-
-A worker in a human-authorized concurrent wave (`rules/readiness.md`'s "Parallel workers") does not
-make the full-suite decision. Final regression verification belongs to the wave's combined candidate
-state, decided once for the wave after every participating worker has reached this point — a
-human-controlled run-or-skip choice, never asked separately of each worker. A successful combined run and
-an explicit wave-level skip both satisfy it. This does not change the
-decision for a single worker running alone.
-
 ## Runtime evidence
 
 When user-facing behavior warrants runtime evidence beyond the automated checks, offer a proportionate

@@ -27,11 +27,6 @@ Ask once, at one content identity (`rules/evidence.md`), when:
 - the engineering review of every changed path is clean, or its findings are resolved, re-verified and
   re-reviewed (`rules/review.md`).
 
-A worker in a human-authorized concurrent wave (`rules/readiness.md`'s "Parallel workers") may complete
-all three, but holds rather than asking until the wave's combined-verification decision is resolved — full-suite evidence covering its candidate from the wave's
-combined state, or the human's explicit, recorded decision to skip that run. Cite that decision in place
-of a per-worker full-suite result.
-
 ### When the human already asked to deliver existing work
 
 A request to commit (and push) work that is already complete — typically in a fresh session — authorizes

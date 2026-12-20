@@ -88,6 +88,9 @@ session that picks up existing work (uncommitted changes, local commits, pushed 
 evidence for it: establish what the requested operation needs, and never infer verification, review or
 approval from the work's existence, a commit message or remote presence.
 
+In a parallel wave, read `rules/parallel.md` again before acting: its rules still apply, and a requested change
+still goes to the worker that built the issue.
+
 1. Recompute the current identity.
 2. Find the evidence recorded for earlier identities: each implementation approval report,
    review result and verification result states the identity it applies to.
