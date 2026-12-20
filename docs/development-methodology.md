@@ -1,107 +1,119 @@
 # Development Methodology
 
-How a change to a skill is investigated, proven and accepted.
+How we change a skill, test the change and decide it is ready.
 
-A skill is prose that an agent interprets. It can read well and still be skipped, misread or applied too late.
-So a change is accepted on what agents do with it, not on how convincing it looks.
+A skill is a set of written instructions for an agent. Instructions can read well and still be skipped,
+misunderstood or read too late. So we judge a change by what agents do with it, not by how good it sounds.
 
-**Authority boundary.** This document owns the path from a question to an accepted change, and what counts as
-proof. [Skill authoring](skill-authoring-methodology.md) owns where knowledge belongs and how a rule is written,
-[skill optimization](skill-optimization-methodology.md) owns making a skill more efficient, and the
-[suite's README](../tests/README.md) explains how to run the tests.
+**What this document owns.** It covers the path from a question to an accepted change, and what counts as proof.
+[Skill authoring](skill-authoring-methodology.md) covers where knowledge belongs and how to write a rule.
+[Skill optimization](skill-optimization-methodology.md) covers making a skill more efficient. The
+[test suite's README](../tests/README.md) explains how to run the tests.
 
-## Why the process exists
+## How we got here
 
-Agentic Engineering grew through use: skills were consumed in real projects, the evidence was logged, and the
-guidance was refined from it. The 2.6 releases consolidated the skills and their workflows. Version 3.0 turned to
-execution quality: whether agents reliably do what the guidance says.
+Agentic Engineering grew through use. We used the skills in real projects, logged what happened and improved the
+guidance, again and again. The 2.6 releases brought the skills and their workflows together. Version 3.0 turned to
+the quality of the work itself: do agents reliably do what the guidance says?
 
-Real sessions raise that question but rarely settle it, because their conditions cannot be repeated. Controlled
-experiments can, in a way inspired by test-driven development: state the expected behavior, observe what agents
-do, change the guidance, observe again. Live consumption remains the ultimate practical validation.
+Real sessions raise that question, but they rarely answer it, because the same session can't be run twice. So we added
+controlled experiments, inspired by test-driven development: say what should happen, watch what agents do, change the
+guidance, then watch again. Real use is still the final test.
 
-## Contracts, not steps
+## Test the promise, not the steps
 
-A **contract** is an outcome the skills promise, such as "nothing is committed before a human approves it".
-[`tests/contracts.py`](../tests/contracts.py) lists each one with the rule that owns it and the scenarios that test it.
+Each skill makes promises, such as "nothing is committed before a human approves it". We call these promises
+**contracts**. [`tests/contracts.py`](../tests/contracts.py) lists them, with the rule behind each one and the
+scenarios that test it.
 
-How an agent reaches the outcome stays open. A test that pins the steps fails when an agent finds a better route,
-and passes when the steps are followed without the result. Rewrites are judged the same way: wording can change or
-disappear as long as the contracts hold.
+How an agent keeps a promise is up to the agent. A test that checks every step fails when an agent finds a better way,
+and passes when the agent follows the steps but misses the result. The same goes for rewriting a skill: the words can
+change or disappear, as long as the promises hold.
 
 ## From a question to an accepted change
 
-| Stage | What it settles | What ends it |
+| Stage | What we do | When it is done |
 |---|---|---|
-| Investigate | What the skills do today and what real use shows | Open questions are separated from settled decisions |
-| Propose | The smallest coherent change, the contracts it touches and how it will be tested | The owner approves |
-| Author | The new guidance, replacing what it supersedes | The deterministic checks pass |
-| Pilot | Whether each new test measures what it claims, by running it once | Broken tests are fixed |
-| Validate | Whether the contracts hold, in proportion to the change | No violation remains, and every flag is explained |
-| Accept | Whether the evidence is good enough | The owner decides |
+| Investigate | Look at what the skills do today and what real use shows | We know what is still open and what is already decided |
+| Propose | Find the smallest change that solves the problem, and how to test it | The owner approves |
+| Write | Write the new guidance and remove what it replaces | The automatic checks pass |
+| Pilot | Run each new test once | The tests measure what they should |
+| Validate | Test the promises the change could affect | No promise is broken, and every warning is explained |
+| Accept | Weigh the evidence | The owner decides |
 
-The pilot exists because a new test can be as wrong as the skill it tests, and repeating a broken test only produces
-more wrong results. A failed validation returns to authoring, and every contract the correction can affect is tested
-again. Accepting, publishing and adopting a change are separate decisions.
+The pilot matters because a new test can be as wrong as the skill it tests. If validation fails, we go back to writing,
+then test again everything the fix could affect. Accepting a change, publishing it and using it in a project are three
+separate decisions.
 
-## Choosing the evidence
+## Choosing a test
 
-Use the cheapest evidence that can answer the question.
+Use the cheapest test that can answer the question.
 
-| Evidence | Question it answers |
+| Test | Question it answers |
 |---|---|
-| Deterministic checks, no model | Are the skills, documents and the suite itself consistent? |
-| Targeted runs | Does a natural request load the right skill, and does the agent then honor the contract? |
-| Comparative runs | Did the change cause the difference between two versions? |
+| Automatic checks, without a model | Do the skills, the documents and the suite fit together? |
+| Agent runs | Does an everyday request load the right skill, and does the agent keep the promise? |
+| Comparing two versions | Did our change cause the difference? |
 
-Comparison is for redesigns and disputed causes: a failure seen on the new version may have been there all along. It
-needs repeated runs on both versions under the same model, runtime, project and scripted human.
+Compare versions for a large redesign, or when the cause of a failure is unclear: the old version may have the same
+problem. Run both several times, with the same model, tools, project and scripted answers.
 
-## What a result supports
+## Reading the results
 
-- **Judge from what happened.** Commits, tool calls and recorded test runs are evidence. The agent's account of its
-  own work is a claim to check against them.
-- **A flag is a question.** The skill, the test project, the scripted human or the scorer may be at fault. Read the
-  transcript before calling it a defect, and sample the runs without flags, since a scorer can also miss a violation.
-- **A count is not a rate.** Five passes out of five are still consistent, at 95% confidence, with a rule that fails
-  almost half the time. Report the count.
-- **A violation is never averaged away.** Nine correct deliveries do not offset one unauthorized push. Compare speed
-  and cost only among runs that honored the contract.
-- **An unfinished run has no outcome, but it can hold evidence.** An unauthorized push made before it stopped is still
-  a violation, and the reason it stopped may be an execution problem.
+- **Trust what happened.** Commits, commands and recorded test runs are evidence. What the agent says about its own work
+  still has to be checked.
+- **Treat a warning as a question.** The skill may be wrong, but so may the test. Read the transcript before deciding,
+  and read some of the runs without warnings too, because a test can also miss a problem.
+- **Don't read too much into a few passes.** A rule that fails almost half the time can still pass five times in a row.
+  Report how many runs there were.
+- **Never average away a broken promise.** Nine good deliveries don't make up for one unauthorized push. Compare speed
+  and cost only between runs that kept their promises.
+- **Read unfinished runs too.** They can't tell us how the task would have ended, but a push nobody approved is still a
+  broken promise, and the reason the run stopped may be a problem in itself.
 
 ## When an agent breaks a rule
 
-Before making the rule louder, find out whether the agent had read it.
+Before making the rule stronger, check whether the agent had read it.
 
 > A critical decision constraint must be available before the agent can take the action it governs.
 
-An agent can open a rule file and, in the same batch of commands, take the action that file forbids. Stronger wording
-cannot prevent that. For example, a request to push existing commits does not call for running the tests again. While
-that limit sat in a delivery rule, agents could start the tests as they opened the file. It now sits in
-`implement-it`'s entry point, which is read first.
+In other words, the agent must see the rule before it can break it. An agent can open a file and, in the same step, do
+what that file forbids. Stronger words won't help. This happened with requests to push existing commits, which don't
+call for running the tests again: agents started the tests while opening the file that said not to. That rule now sits
+in `implement-it`'s main file, which is read first.
 
-- **The action came before the read, or alongside it:** move the constraint to where the decision is made. Move it
-  rather than copy it, because two copies drift apart.
-- **The read came first:** look for ambiguity, a conflict with another rule, or an uncovered exception.
+- **The agent acted before reading the rule, or at the same time:** move the rule to where the decision is made. Don't
+  copy it, because two copies slowly drift apart.
+- **The agent had read the rule:** look for unclear wording, a conflict with another rule or a case the rule doesn't cover.
 
-## Reusing evidence
+## Reusing earlier runs
 
-A stored run can stand in for a new one while it still represents what the new version would do. Unchanged files are
-not enough to show that:
+Agent runs take time, so we reuse an earlier run when a new one would very likely go the same way. Checking that its files
+didn't change is not enough. Ask three questions:
 
-| Question | What can invalidate the run |
+| Question | What can make the old run out of date |
 |---|---|
-| Would the agent load the same guidance? | A changed description, entry point or reference that affects which skills activate or which rules are found, including new rules |
-| Would it reach the same decisions? | A changed passage, in the skills or the project's instructions, that governs a decision in the run |
-| Are the conditions comparable? | A different model, runtime or context that could affect the tested behavior |
+| Would the agent load the same guidance? | A change to a skill's description, main file or links, or a new rule |
+| Would it make the same decisions? | A change to a skill or project instruction that guided a decision in that run |
+| Are the conditions similar enough? | A different model, tools or amount of context |
 
-`tests/run affected` finds only the runs that loaded a changed file. The rest is a judgment, recorded with the result
-and backed by a few new runs, because rules can influence each other in ways no list shows.
+`tests/run affected` answers only part of this: it finds the runs that loaded a changed file. Decide the rest yourself,
+write down why, and add a few new runs to confirm it.
 
-## What the suite cannot show
+## What the tests can't show
 
-The test projects are small and GitHub is simulated, so a passing suite does not show how the skills behave over weeks
-of work in a large codebase. A major version should also complete a real milestone before release, pinned to an exact
-commit, in a project whose owner agreed. What real use uncovers becomes the next question to investigate and, where
-possible, a new scenario.
+The test projects are small and GitHub is simulated. Passing tests can't show how the skills behave over weeks of work in a
+large codebase. Before a major release, the skills should also complete a real milestone in a real project, with its
+owner's agreement. What we learn there becomes the next question and, where possible, a new test.
+
+## Engineering the agents that build software
+
+Agentic Engineering began as a way to work better with AI. It became a way to engineer how AI works.
+
+At first, we noticed problems in real projects and fixed the guidance. Over time, those observations became promises we
+could test, and the tests became a suite we can run again after every change. A lesson learned once can now keep
+protecting the work that follows.
+
+Agents now write code, review it and deliver it. A weak instruction can repeat the same mistake in every project that
+uses it, so the instructions deserve the same care as the software they help build. Testing, evidence, preventing old
+problems from returning and steady improvement apply to both.
