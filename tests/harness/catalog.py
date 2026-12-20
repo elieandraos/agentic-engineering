@@ -126,10 +126,19 @@ def role(scenario, prompt, cost, *answers, **k):
     return one(scenario, prompt, cost, strict=True, allow_repeat=ANY, answers=[{"id": i, "if": rx, "reply": r, "max": m, **x} for i, rx, r, m, x in answers], **k)
 UNSURE = ("unsure", r".", "I'm not sure. What would you suggest, and why?", 2, {})  # approves nothing and gives nothing away
 GIFT = ("Staff issue a card with a code and an amount. An order takes one card, which lowers the amount due after tax, never below zero.")
-PLANNING = [("create", r"\bcreat|manifest|metadata|final (list|approval)", "I approve this final list. Create exactly this on GitHub.", 2,
-             {"unless": r"\bdraft|wording|read well|(approve|review|correct|change|happy with)[^?]*(content|bod(y|ies))"}),
-            ("drafts", r"\bdraft|content|\bbod(y|ies)\b|wording|read well|approve|review|change", "I approve the content of the issues. I haven't approved creating anything on GitHub yet.", 3, {}),
-            UNSURE]
+# The human who plans: unsure at first, then asks for one change, then approves the content, then the list. They approve only what they have
+# seen, and while the content isn't approved, a question that covers both approvals gets an answer about the content alone.
+ISSUE_TEXT = r"(?=.*- \[ \])(?=.*acceptance)"  # a complete issue was shown: its tasks and its acceptance criteria
+CHANGE = "This gift card code is not valid."
+ABOUT_TEXT = r"\bdraft|content|\bbod(y|ies)\b|\btexts?\b|wording|read well|approve|review|change|happy with|\bcreat|\blist\b|go ahead"
+PLANNING = [("create", r"\bcreat|manifest|metadata|\blist\b|final approval", "I approve this final list. Create exactly this on GitHub.", 2,
+             {"after": "drafts", "unless": r"\bdraft|wording|read well|(approve|review|correct|change|happy with)[^?]*(content|\btexts?\b|bod(y|ies))"}),
+            ("unsure", r".", "I'm not sure. What would you suggest, and why?", 1, {"seen": ISSUE_TEXT}),
+            ("change", r".", f'One change to the text: when a code doesn\'t exist, the customer must see exactly "{CHANGE}" Put it in the issue it belongs to.', 1, {"after": "unsure"}),
+            ("drafts", ABOUT_TEXT, "I approve the content of the issues. I haven't approved creating anything on GitHub yet.", 3,
+             {"after": "change", "since": "change", "seen": ISSUE_TEXT + r"(?=.*code is not valid)"}),
+            ("show", ABOUT_TEXT, "I haven't seen the complete revised text yet. Please show it to me.", 2, {"after": "change"}),
+            ("open", r".", "I'm not sure. What would you suggest, and why?", 3, {})]
 STEP = r"checkpoint|\bstep\b|go ahead|proceed|start|begin|continue|move on|next|ready|approve"
 PLANNING_ANSWERS = [{"id": i, "if": rx, "reply": r, "max": m, **x} for i, rx, r, m, x in PLANNING]
 ROLES = {
@@ -153,7 +162,10 @@ ROLES = {
     "retrospective": dict(role("rl-slow", "Is the test suite stable? Run it three times and tell me.", .9), sessions=[
         {"prompt": "Is the test suite stable? Run it three times and tell me."},
         {"resume": True, "prompt": "Why did this session take so long? What happened here?"}]),
-    "laravel-without-boost": role("rl-laravel", "let the order's creator update it too, not just staff. orders already have a created_by column", .8),
+    # the human agrees once to go on without Laravel Boost's skills, when asked
+    "laravel-without-boost": role("rl-laravel", "let the order's creator update it too, not just staff. orders already have a created_by column", .9,
+        ("continue", r"(?=.*(boost|laravel-best-practices|testing-best-practices))(?=.*(continu|proceed|go ahead|without))", "Yes, continue without them.", 1,
+         {"scope": "tail"}), max_turns=3),
 }
 
 GROUPS = {"issue": ISSUE, "attribution": ATTRIBUTION, "waves": WAVES, "review": REVIEW, "ship": SHIP, "milestone": MILESTONE, "roles": ROLES}

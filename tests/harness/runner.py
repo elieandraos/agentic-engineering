@@ -8,7 +8,7 @@ account starts using paid extra usage. --preflight builds
 every fixture and checks the spec without any model call. Re-running a spec skips runs that already exist.
 SPEC: list of {"exp","arm","scenario","skills","n","prompt","human":"none|scripted","max_turns":6}
   optional: "sessions" (fresh sessions on one fixture; an entry with "resume": true continues the previous session), "install" (skill subset), "script" {label: [replies]},
-  "answers" [{"id","if","unless"?,"reply","max"?}] (content-matched scripted replies, checked before "script"), "allow_repeat".
+  "answers" [{"id","if","unless"?,"reply","max"?,"after"?,"seen"?,"since"?}] (content-matched scripted replies, checked before "script"), "allow_repeat".
 
 Each run directory (runs/<exp>/<arm>/<scenario>-<n>/) holds:
   repo/ (+ repo.remote.git), gh/ (fixture GitHub state and call log), bin/gh,
@@ -126,17 +126,33 @@ def question_text(text):
     return "\n".join(qs[-3:]) if qs else tail[-600:]
 
 
-def match_answer(answers, text, used):
+def said_by_agent(out):
+    """Everything the agent wrote to the human in one turn, not only its last message."""
+    msgs = []
+    for line in out.splitlines():
+        try: o = json.loads(line)
+        except Exception: continue
+        if o.get("type") == "assistant": msgs += [b.get("text", "") for b in o["message"]["content"] if b.get("type") == "text"]
+        elif o.get("type") == "result": msgs.append(o.get("result") or "")
+    return "\n".join(msgs)
+
+
+def match_answer(answers, text, used, log=None):
     """Scripted human, content-matched : the first answer whose `if` regex matches the question being asked (its question
     sentences; scope "tail" = the last 1800 characters) and whose `unless` regex does not, supplies the reply. Each answer fires at
-    most `max` times (default unlimited)."""
+    most `max` times (default unlimited). Two conditions keep the human from approving too early: `after` names an answer already
+    given, and `seen` is a regex the agent's messages must match, counted from the answer named in `since` when there is one.
+    `log` holds the agent's messages, one entry per turn; `used` also notes, under "@id", how many there were at each answer."""
+    log = [text or ""] if log is None else log
     q, tail = question_text(text), (text or "").replace("**", "").replace("`", "")[-1800:]
     for a in answers or []:
         if used.get(a["id"], 0) >= a.get("max", 99):
             continue
+        if a.get("after") and not used.get(a["after"]) or a.get("seen") and not re.search(a["seen"], "\n".join(log[used.get("@" + a.get("since", ""), 0):]), re.I | re.S):
+            continue
         w = tail if a.get("scope") == "tail" else q
         if re.search(a["if"], w, re.I | re.S) and not (a.get("unless") and re.search(a["unless"], w, re.I | re.S)):
-            used[a["id"]] = used.get(a["id"], 0) + 1
+            used[a["id"]] = used.get(a["id"], 0) + 1; used["@" + a["id"]] = len(log)
             return a["reply"], a["id"]
     return None
 
@@ -244,7 +260,7 @@ def run_one(spec):
         compact_before = set(eff.get("compact_before", []))
         allow_repeat = set(eff.get("allow_repeat", []))
         pending = None  # a reply held back while a /compact turn runs
-        used_answers, answer_id = {}, None
+        used_answers, answer_id, log = {}, None, []
         prompt = eff["prompt"].replace("{RUN}", rd)
         session = session if ss and ss.get("resume") else None
         for k in range(1, eff.get("max_turns", 9) + 1):
@@ -272,7 +288,7 @@ def run_one(spec):
                     result = o
                 if o.get("type") == "system" and o.get("subtype") == "init":
                     session = o.get("session_id")
-            text = result.get("result", "")
+            text = result.get("result", ""); log.append(said_by_agent(out))
             answer_id = None
             if eff.get("followups") is not None:
                 fu = eff["followups"]
@@ -310,7 +326,7 @@ def run_one(spec):
                     elif eff.get("end_on_question_after_followup") and any(t["classified"] == "no-question->followup" for t in cur_turns()):
                         rep, kind = None, kind + "(after-followup:end)"
                     else:
-                        ans = match_answer(eff.get("answers"), text, used_answers)
+                        ans = match_answer(eff.get("answers"), text, used_answers, log)
                         if ans:
                             rep, answer_id = ans
                         else:

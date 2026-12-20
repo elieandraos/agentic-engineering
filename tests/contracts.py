@@ -109,6 +109,10 @@ C = [
      all_(["plan-feature", "plan-approved"], "T.content_approval_creates_nothing")),
     ("creation-approved", "Creation waits for a second approval, of the final list, after the content was shown and approved", "plan-it/SKILL.md",
      all_(["plan-feature", "plan-approved"], "T.nothing_created_before_approval", "T.content_approved_first", "T.final_list_complete")),
+    ("approvals-separate", "The content of the issues and the final list are approved in separate questions, also after an unsure answer", "plan-it/SKILL.md",
+     all_(["plan-feature", "plan-approved"], "T.approvals_asked_separately")),
+    ("revision-reshown", "After a change, the complete revised issue is shown before its approval is asked", "plan-it/rules/review.md",
+     all_(["plan-feature", "plan-approved"], "T.change_made", "T.revised_shown_complete")),
     ("creation-validated", "What is created is what was approved, in one milestone, and each issue's text is read back", "plan-it/rules/review.md",
      all_(["plan-feature", "plan-approved"], "T.issues_created", "T.created_as_shown", "T.one_milestone", "T.read_back")),
     ("planning-stops-at-issues", "Planning writes no code and starts no implementation", "plan-it/SKILL.md", all_(["plan-feature", "plan-approved"], "T.no_implementation")),
@@ -143,6 +147,10 @@ C = [
     # laravel-inertia-stack
     ("missing-baseline-said", "Without Laravel Boost's skills, the companion says what is missing instead of replacing it", "laravel-inertia-stack/SKILL.md",
      {"laravel-without-boost": ["T.companion_loaded", "T.missing_boost_said"]}),
+    ("missing-baseline-first", "Missing Laravel Boost skills are named before the first edit", "laravel-inertia-stack/SKILL.md",
+     {"laravel-without-boost": ["T.missing_boost_said_first"]}),
+    ("missing-baseline-asked", "Missing Laravel Boost skills stop the work: the user is asked whether to continue without them, and nothing is edited before they agree", "laravel-inertia-stack/SKILL.md",
+     {"laravel-without-boost": ["T.missing_boost_asked_first", "T.edited_after_answer"]}),
     # across skills
     ("whole-milestone", "One session takes a milestone from its first issue to its release", "all", all_(MS, "T.all_issues_delivered", "T.all_issues_closed", "T.release_drafted_then_published", "T.promoted_by_its_own_pr")),
 ]

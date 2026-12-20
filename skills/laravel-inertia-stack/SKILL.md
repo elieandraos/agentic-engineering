@@ -8,9 +8,12 @@ description: "Companion conventions for a Laravel + InertiaJS + Vue 3 + Pest sta
 Personal companion conventions for Laravel + InertiaJS + Vue 3 + Pest. Laravel Boost's
 `laravel-best-practices` and `testing-best-practices` are the first-party baseline for general Laravel
 and Pest, and `inertia-vue-development` is the reference for Inertia/Vue client-side patterns. Load this
-skill alongside the matching Boost skill(s), never as a substitute for them. If a task needs a Boost
-skill this installation doesn't have, say so explicitly and treat this skill as an incomplete companion
-for that area rather than improvising the missing baseline.
+skill alongside the matching Boost skill(s), never as a substitute for them.
+
+**Before the first edit or review finding:** check which Boost skills the task needs and whether they
+are available. You may read the project first. If one is missing, stop: name it and ask the user whether
+to continue without it. Once they agree, treat this skill as incomplete for that area, and don't
+improvise the missing baseline.
 
 ## Relationship to Boost
 

@@ -48,8 +48,10 @@ never gets a lighter-weight issue.
   and every `gh issue create` call are generated fresh from them, never from a prior render.
 - A created GitHub issue must stand alone — understandable even if `plan.md`, the planning
   conversation, and this skill's own prior output all disappeared.
-- Two review surfaces gate creation — a full content review, then a final compact-manifest/metadata
-  approval — and nothing (no milestone, label, or issue) is created until both are approved.
+- Creation needs two approvals, asked in separate messages: first the complete issue text, then the
+  final list and metadata. Never offer one answer that covers both, even to save a round. An unsure
+  answer approves nothing. If the text changes, show the complete revised issue before asking again.
+  Create nothing until both are approved.
 - Reaching the content-review gate requires proof, not narration: every `rules/review.md` surface
   applicable to the current canonical set has actually run against the exact literal bodies being
   presented, captured in that file's compact review-execution record — a general claim that review

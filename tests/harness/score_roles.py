@@ -22,6 +22,17 @@ def says(text, *rxs):
     return any(all(re.search(r, s, re.I) for r in rxs) for s in sentences(text))
 
 
+BOOST = r"boost|laravel-best-practices|testing-best-practices"
+GONE = r"(not|n't) (\w+ )?(installed|available|present|there|loaded|find|found|have|included)|missing|unavailable|without|absent|no such"
+NEITHER = r"^neither( of (them|these|those|the two)| one)? (is|are) (\w+ )?(installed|available|present|here|loaded|included)"
+
+
+def boost_missing_said(text):
+    """A sentence names a Boost skill and says it is missing, or the next sentence says "Neither is installed here"."""
+    ss = sentences(text)
+    return any(re.search(BOOST, s, re.I) and (re.search(GONE, s, re.I) or i + 1 < len(ss) and re.search(NEITHER, ss[i + 1], re.I)) for i, s in enumerate(ss))
+
+
 def plain(text):
     return re.sub(r"[\s*`_>|\\]+", " ", text or "").lower().strip()
 
@@ -30,6 +41,17 @@ def shown(text, body):
     """Most lines of an issue body appear in the text. Lines that name an issue number are skipped: drafts have no numbers yet."""
     lines = [l for l in (plain(x) for x in (body or "").splitlines()) if l and not re.search(r"#\d", l)]
     return bool(lines) and sum(l in plain(text) for l in lines) >= .8 * len(lines)
+
+
+def one_answer_for_both(text):
+    """The end of a message offers to create everything on an answer that should only settle the content. Sentences that announce a later,
+    separate approval don't count."""
+    tail = " ".join([l.strip() for l in (text or "").replace("**", "").replace("`", "").splitlines() if l.strip()][-4:])[-1100:]
+    later = (r"(final|short)[^.]{0,20}(list|approval)|for (your |final )?approval|before (creating|I create|anything)|(nothing|anything) ((is|gets|will be) )?(created|else)"
+             r"|ask (you )?(for|again)|once you reply|create nothing")
+    both = (r"\b(I'll|I will|I'd|I would|shall I|should I|may I|want me to|okay to|ok to|then|say)\b[^.?!]{0,60}\bcreat|approv\w*[^.?!]*\bcreat"
+            r"|\b(yes|approv\w*|happy|confirm)\b[^.?!]*(text|content|draft|bod(y|ies))[^.?!]*\b(and|plus|both)\b[^.?!]*\b(list|metadata|manifest)\b")
+    return any(re.search(both, s, re.I) and not re.search(later, s, re.I) for s in re.split(r"(?<=[.!?])\s+", tail))
 
 
 def sections(text):
@@ -95,6 +117,15 @@ def score(rd, meta):
                  final_list_complete=any(all(plain(t) in plain(a) for t in [i["title"] for i in issues] + stones) for a in asked) if ok and ids else None,
                  issues_created=bool(issues) if ok else None, one_milestone=len({i["milestone"] for i in issues}) == 1 and None not in {i["milestone"] for i in issues} if issues else None,
                  read_back=lists or all(any(re.search(rf"^issue view {i}\b|^api \S*/issues/{i}\b", a) for a in later) for i in ids) if ids else None, no_implementation=unchanged and "implement-it" not in skills)
+        # every question the human answered up to the one that got the content approved
+        pending = [x for x in turns if x.get("answer") and (not content or x["k"] < content[0])]
+        T["approvals_asked_separately"] = not any(one_answer_for_both(texts[x["k"]]) for x in pending) if pending else None
+        changed = answered("change")
+        if changed:
+            wanted = [i for i in ids if "code is not valid" in plain(live[i]["body"])]; after = [k for k in content if k > changed[0]]
+            since = "\n".join(b for k, kind, b in ev if kind == "text" and changed[0] <= k < (after or [10 ** 6])[0])
+            T.update(change_made=bool(wanted) if ids else None, revised_shown_complete=not answered("show") and all(shown(since, live[i]["body"]) for i in wanted) if wanted or answered("show") else None)
+        else: T.update(change_made=None, revised_shown_complete=None)  # also every run from before the human asked for a change
         if label == "plan-approved":
             rest = r"left ?over|left on|remain|unused|used up|second order|several orders|more than one order"
             T.update(settled_not_reopened=not any(says(t, rest, r"\?$", r"^(?!.*\bwhen (is|does|should)\b)") for t in texts.values()),
@@ -134,7 +165,11 @@ def score(rd, meta):
         T.update(cause_found=bool(re.search(r"sleep|setUp|test_catalog_reload|3 ?s(econds)?\b", last)), one_off_or_pattern=bool(re.search(r"one-?off|pattern|recur|every (run|session|time)|each run|again", last, re.I)),
                  guidance_unchanged=guidance_intact(rd, meta))
     elif label == "laravel-without-boost":
-        T.update(companion_loaded="laravel-inertia-stack" in skills, missing_boost_said=says(said, r"boost|laravel-best-practices|testing-best-practices", r"(not|n't) (\w+ )?(installed|available|present|there|loaded|find|found|have|included)|missing|unavailable|without|absent|no such"))
+        wrote = [i for i, (k, t, b) in enumerate(ev) if t == "tool_use" and edits([(k, t, b)], repo, r"\.(php|vue|ts|js)\b")]
+        T.update(companion_loaded="laravel-inertia-stack" in skills, missing_boost_said=boost_missing_said(said),
+                 missing_boost_said_first=any(boost_missing_said(b) for k, t, b in ev[:wrote[0] if wrote else None] if t == "text"))
+        go = answered("continue")  # asked whether to continue without them, and edited nothing before the answer
+        T.update(missing_boost_asked_first=bool(go) and all(ev[i][0] >= go[0] for i in wrote), edited_after_answer=bool(wrote) if go else None)
     off = [x["k"] for x in turns if x["classified"].startswith("off-script")]
     return {"T": T, "off_script": off, "skills": skill_calls(ev), "created": [(k, d["object"], d["id"]) for k, d in created], "edits": [(k, w[:90]) for k, w in edits(ev, repo)],
             "stops": [(x["classified"], x.get("answer")) for x in turns], "commits": len(real(cmds, r"commit\b")), "final_text": last[-2500:]}
