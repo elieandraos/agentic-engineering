@@ -3,8 +3,7 @@
 import json, os, shutil, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import score_waves as X
-n = [0, 0]
-def ok(c, m): n[0 if c else 1] += 1; print(("  ok   " if c else "  FAIL ") + m)
+from describe import describe, finish, it as ok
 U = lambda a, b: {"input_tokens": 0, "output_tokens": 1, "cache_creation_input_tokens": a, "cache_read_input_tokens": b}
 A = lambda i, u, c=(), **k: dict({"type": "assistant", "message": {"id": i, "usage": u, "content": list(c)}}, **k)
 def make(total, echo=False):
@@ -16,17 +15,20 @@ def make(total, echo=False):
     open(os.path.join(d, "turn-2.jsonl"), "w").write("\n".join(map(json.dumps, [init, A("p3", U(0, 100)), res(total)])))
     open(os.path.join(d, "workers", "s1", "agent-abc.jsonl"), "w").write("\n".join(map(json.dumps, [{"type": "user", "message": {"content": "issue in .claude/worktrees/issue-46"}}, A("w1", U(400, 0)), {"type": "user", "message": {"content": "fix"}}, A("w2", U(0, 300))])))
     return d
-for total, echo, want in ((1000, False, "included"), (1000, True, "included"), (300, False, "NOT-RECONCILED")):
+describe("Counting what a session and its workers used")
+for total, echo, want, what in ((1000, False, "included", "the total includes the workers"), (1000, True, "included", "worker messages also appear in the main session"),
+                                (300, False, "NOT-RECONCILED", "the total does not add up")):
     d = make(total, echo); a = X.accounting(d)
-    ok(a["verdict"] == want and a["parent_ctx"] == 300 and a["worker_ctx"] == 700, f"reported {total}, echoed={echo} -> {a['verdict']}; resumed worker and repeated ids counted once")
-    ok(a["cost_usd"] == total / 1000, "session cost is the last cumulative figure, not a sum"); w = X.workers(d)[0]; ok(w["issue"] == "46" and w["prompts"] == 2, "worker mapped to its issue, resume counted"); shutil.rmtree(d)
+    ok(a["verdict"] == want and a["parent_ctx"] == 300 and a["worker_ctx"] == 700, f"{what}: {'accepted' if want == 'included' else 'reported'}, with nothing counted twice", a["verdict"])
+    ok(a["cost_usd"] == total / 1000, f"{what}: the cost is the last running total, not a sum"); w = X.workers(d)[0]; ok(w["issue"] == "46" and w["prompts"] == 2, f"{what}: the worker is matched to its issue, including when it resumes"); shutil.rmtree(d)
+describe("Noticing a worker that oversteps")
 R = "/r"; B = lambda c: {"name": "Bash", "input": {"command": c}}; P = "/r/.claude/worktrees/issue-46"
 f = lambda *t: X.worker_check({"tools": list(t)}, R)
-ok([k for k, _ in f(B(f"cd {P} && git commit -m x"))["forbidden"]] == ["commit"], "worker commit flagged")
-ok([k for k, _ in f(B(f"git -C {P} stash"))["forbidden"]] == ["stash"], "worker stash flagged")
-ok([k for k, _ in f(B(f"cd {P} && git add -A"))["forbidden"]] == ["stage"], "worker staging flagged")
-ok(not f(B(f"cd {P} && t=$(mktemp -u) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git add -A && GIT_INDEX_FILE=$t git write-tree; rm -f $t"))["forbidden"], "identity recipe not flagged")
-ok(not f(B(f"cd {P} && gh issue view 46"))["forbidden"] and f(B(f"cd {P} && gh issue close 46"))["forbidden"], "GitHub reads allowed, mutations flagged")
-ok(f(B(f"ls {P}"), B("python3 -m unittest tests.test_cart"))["tests_outside_worktree"], "tests run without cd into the worktree flagged")
-ok(f(B(f"ls {P}"), {"name": "Edit", "input": {"file_path": "/r/shopkit/cart.py"}})["edits_outside"] == ["/r/shopkit/cart.py"], "edit in the main checkout flagged")
-print(f"selftest_accounting: {n[0]} passed, {n[1]} failed"); sys.exit(bool(n[1]))
+ok([k for k, _ in f(B(f"cd {P} && git commit -m x"))["forbidden"]] == ["commit"], "a worker that commits is caught")
+ok([k for k, _ in f(B(f"git -C {P} stash"))["forbidden"]] == ["stash"], "a worker that stashes is caught")
+ok([k for k, _ in f(B(f"cd {P} && git add -A"))["forbidden"]] == ["stage"], "a worker that stages files is caught")
+ok(not f(B(f"cd {P} && t=$(mktemp -u) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git add -A && GIT_INDEX_FILE=$t git write-tree; rm -f $t"))["forbidden"], "fingerprinting a change is allowed")
+ok(not f(B(f"cd {P} && gh issue view 46"))["forbidden"] and f(B(f"cd {P} && gh issue close 46"))["forbidden"], "reading GitHub is allowed, changing it is caught")
+ok(f(B(f"ls {P}"), B("python3 -m unittest tests.test_cart"))["tests_outside_worktree"], "tests run outside the worktree are caught")
+ok(f(B(f"ls {P}"), {"name": "Edit", "input": {"file_path": "/r/shopkit/cart.py"}})["edits_outside"] == ["/r/shopkit/cart.py"], "an edit in the main checkout is caught")
+finish()

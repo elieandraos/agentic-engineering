@@ -5,7 +5,8 @@ installed into consuming projects. When to use what, and what a result proves:
 [`docs/development-methodology.md`](../docs/development-methodology.md).
 
 ```bash
-tests/run check                        # deterministic, no model, about a minute; before every commit
+tests/run check                        # deterministic, no model; before every commit
+tests/run check --verbose              # the same, listing every case
 tests/run list ship-it                 # scenarios, their cost and the contracts they prove
 tests/run trailer-convention           # run one contract, scenario, group or skill on the working tree
 tests/run milestone --preflight        # build and check the fixtures without calling a model

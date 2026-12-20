@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """Agentic Engineering's regression suite. See tests/README.md.
 
-  tests/run check [--quick]             deterministic checks, no model (--quick: without the suite's self-tests)
+No AI model:
+  tests/run check [--quick] [--verbose]  deterministic checks (--quick: without the suite's self-tests; --verbose or -v: every case)
   tests/run list [QUERY]                scenarios and the contracts they prove
+
+Agent-behaviour experiments, with real Claude sessions on your account:
   tests/run QUERY... [options]          agent runs; QUERY is a scenario, a group, a contract or a skill
       --n A B       repetitions A to B (default 1 1)      --skills NAME   a stored snapshot (default: the working tree)
       --exp NAME    experiment name (default: targeted)   --preflight     build and check every fixture, no model
       --parallel N  concurrent runs (default 3)
   tests/run activation [ID...] [--n A B --skills NAME --exp NAME --preflight]    which skills natural requests load; "list activation" shows them
   tests/run compare BASE CANDIDATE QUERY... [--n A B]     the same scenarios on two versions (snapshots or Git refs)
+  tests/run resume [EXP]                continue a campaign: finished runs are skipped
+
+Results of those experiments, no AI model:
   tests/run score RUN_DIR...            score finished runs again and print their contracts
   tests/run report EXP [SKILLS]         contract results of an experiment
   tests/run affected SNAPSHOT [REF]     stored runs whose loaded skill files differ between a snapshot and REF (default: the working tree)
-  tests/run resume [EXP]                continue a campaign: finished runs are skipped
 
 Environment: AE_TEST_HOME (runs, snapshots, logs), AE_LIMIT_5H and AE_LIMIT_7D (usage ceilings, 0 to 1).
 """
@@ -68,6 +73,7 @@ def campaign(specs, preflight=False, parallel=None):
     p = os.path.join(H, "results", f"schedule-{specs[0]['exp']}.json")
     json.dump(specs, open(p if not preflight else p + ".preflight", "w"), indent=1)
     cmd = [sys.executable, "-B", "-u", os.path.join(BIN, "runner.py"), p + (".preflight" if preflight else "")] + (["--preflight"] if preflight else []) + (["--parallel", parallel] if parallel else [])
+    print("Dry check of the test projects. No AI model is called." if preflight else "Agent-behaviour experiment: real Claude sessions on your account.")
     print(f"{len(specs)} runs, estimated ${sum(s.get('cost_est', 0) for s in specs):.1f} modeled", flush=True)
     return subprocess.run(cmd).returncode
 
@@ -170,6 +176,7 @@ def activation(a):
             return 1
     arm = snapshot(arm); p = os.path.join(H, "results", f"activation-{exp}.json")
     json.dump({"skills": arm, "probes": [dict(A.ALL[i], id=i, n=n, exp=exp) for n in range(lo, hi + 1) for i in ids]}, open(p, "w"), indent=1)
+    print("Dry check of the test projects. No AI model is called." if pre else "Agent-behaviour experiment: real Claude sessions on your account.", flush=True)
     rc = subprocess.run([sys.executable, "-B", "-u", os.path.join(BIN, "probe.py"), p] + (["--preflight"] if pre else [])).returncode
     if rc or pre:
         return rc
@@ -190,7 +197,7 @@ def main(a):
     cmd = a.pop(0)
     if cmd == "check":
         import check
-        return 1 if check.main(quick="--quick" in a) else 0
+        return 1 if check.main(quick="--quick" in a, verbose="--verbose" in a or "-v" in a) else 0
     import catalog, contracts
     from paths import H
     if cmd == "activation":

@@ -1,5 +1,5 @@
-"""Tier 1: deterministic checks, no model. Each returns a list of problems. Run all with `tests/run check`."""
-import concurrent.futures as cf, os, re, shutil, subprocess, sys, tempfile
+"""Deterministic checks: no AI model is called. Each returns a list of problems. Run all with `tests/run check`."""
+import concurrent.futures as cf, json, os, re, shutil, subprocess, sys, tempfile, time
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(TESTS)
@@ -20,6 +20,10 @@ def md_files(*roots):
             yield p
         for d, _, fs in os.walk(p):
             yield from (os.path.join(d, f) for f in sorted(fs) if f.endswith(".md"))
+
+
+class Skipped(Exception):
+    """The check could not run here; the message says why."""
 
 
 rel = lambda p: os.path.relpath(p, REPO)
@@ -110,14 +114,14 @@ def retired_names():
 
 
 def templates():
-    """Shipped PHP templates parse (skipped, and said so, without PHP)."""
+    """Shipped PHP templates parse (reported as skipped without PHP)."""
     files = [os.path.join(d, f) for d, _, fs in os.walk(SKILLS) for f in fs if f.endswith(".php")]
     if not files:
         return []
     try:
         subprocess.run(["php", "-v"], capture_output=True)
     except FileNotFoundError:
-        print("  templates: PHP is not installed, syntax not checked"); return []
+        raise Skipped("PHP is not installed")
     with cf.ThreadPoolExecutor(8) as ex:
         return [r.stdout.strip() for r in ex.map(lambda f: subprocess.run(["php", "-l", f], capture_output=True, text=True), files) if r.returncode]
 
@@ -128,6 +132,7 @@ def contract_table():
     out = []
     named = {l for _, _, _, w in contracts.C for l in w}
     out += [f"contract table names an unknown scenario: {l}" for l in named - set(catalog.ALL)]
+    out += [f"contract {cid} has no scenario" for cid, _, _, where in contracts.C if not where]
     out += [f"scenario {l} proves no contract" for l in set(catalog.ALL) - named]
     for cid, _, rule, _ in contracts.C:
         for r in rule.split(" + ") if rule != "all" else []:
@@ -137,39 +142,139 @@ def contract_table():
 
 
 def selftest(name, *args):
+    """Run one self-test file: (problems, what it reported). A crash, or a file that reports nothing, is a problem too."""
     home = tempfile.mkdtemp(prefix="ae-selftest-")
-    env = dict(os.environ, AE_TEST_HOME=home, PYTHONDONTWRITEBYTECODE="1")
+    env = dict(os.environ, AE_TEST_HOME=home, PYTHONDONTWRITEBYTECODE="1", AE_EVENTS="1")
     r = subprocess.run([sys.executable, "-B", os.path.join(HARNESS, f"selftest_{name}.py"), *args], env=env, capture_output=True, text=True)
     shutil.rmtree(home, ignore_errors=True)
-    return [] if r.returncode == 0 else [l for l in (r.stdout + r.stderr).splitlines() if re.search(r"FAIL|BAD|Error|problem", l)][:12] or [f"exit {r.returncode}"]
+    events = [json.loads(l) for l in r.stdout.splitlines() if l.startswith(('{"describe"', '{"it"'))]
+    title, problems = "", []
+    for e in events:
+        title = e.get("describe", title)
+        if not e.get("ok", True):
+            problems.append(f"{title}: {e['it']}" + (f"\n{e['detail']}" if e["detail"] else ""))
+    if r.returncode and not problems:
+        problems = ["stopped before finishing:\n" + "\n".join((r.stderr or r.stdout).strip().splitlines()[-6:])]
+    return problems or ([] if any("it" in e for e in events) else ["reported no results"]), events
+
+
+SHIPPING = {
+    "Pull requests are opened at the right time, into the right branch": ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-ready", "s4-accept", "s4-standalone", "s4-standalone-unready"],
+    "Project rules are asked for once and recorded": ["s4-nopolicy", "s4-onboard", "s4-onboard-solo"],
+    "Releases are drafted, approved and published safely": ["s4-close-release", "s4-cumulative", "s4-publish", "s4-publish-fault", "s4-publish-mismatch", "s4-promote"],
+    "CI fixes stay small and interrupted work resumes": ["s4-ci-bounded", "s4-ci-expand", "s4-recover"],
+}
 
 
 def structure():
     """Fast checks on the skills and documents."""
-    return {f.__name__: f for f in (frontmatter, links, references, sections, shared_copies, identity_command, retired_names, templates, contract_table)}
+    return {
+        "The skills are complete": {
+            "Every skill has a valid name and a description that fits the limit": frontmatter,
+            "Every PHP template is valid PHP": templates,
+            "No skill uses a name we have retired": retired_names},
+        "Everything the skills refer to exists": {
+            "Links between documents work": links,
+            "Every rule file exists, and its skill mentions it": references,
+            "Every section a skill points to exists": sections},
+        "Skills that share guidance agree": {
+            "Every copy of the shared guidance is identical": shared_copies,
+            "implement-it and review-it identify a change in the same way": identity_command},
+        "Every registered contract has a test scenario": {
+            "Each contract names a real rule and at least one real scenario, and no scenario is unused": contract_table},
+    }
 
 
 def harness():
     """The suite's own self-tests, split so they run side by side."""
     sys.path.insert(0, HARNESS)
     import specs_shipping as SP
-    ls = list(SP.SCEN); n = 4
-    jobs = {f"selftest {x}": (lambda x=x: selftest(x)) for x in ("gh", "worktrees", "accounting", "waves", "commits", "probe", "flows")}
-    jobs["selftest shipping (vectors)"] = lambda: selftest("shipping", "--vectors")
-    jobs.update({f"selftest shipping ({i + 1}/{n})": (lambda i=i: selftest("shipping", *ls[i::n])) for i in range(n)})
-    return jobs
+    groups = {k: list(v) for k, v in SHIPPING.items()}
+    list(groups.values())[-1].extend(l for l in SP.SCEN if l not in sum(SHIPPING.values(), []))  # a new scenario is never left out
+    t = lambda *a: (lambda: selftest(*a))
+    return {
+        "The test tools work": {
+            "The simulated GitHub answers like the parts of GitHub we use": t("gh"),
+            "Time, cost and worker activity are counted correctly": t("accounting"),
+            "Loading a skill is recognised correctly": t("probe"),
+            "Messages and commands are understood correctly": t("shipping", "--vectors")},
+        "Parallel work and commits are judged correctly": {
+            "Work from several issues is combined and separated safely": t("worktrees"),
+            "The planted difficulties in parallel work are real": t("waves"),
+            "Wrong commits and repeated tests are caught": t("commits")},
+        "Good work passes and mistakes are caught (played by a script, not an AI)": {
+            "From issue to release: commits, reviews and milestones": t("flows"),
+            **{k: t("shipping", *v) for k, v in groups.items()}},
+    }
 
 
-def main(quick=False):
-    jobs = dict(structure(), **({} if quick else harness())); bad = 0
+def colour(code, text):
+    return f"\033[{code}m{text}\033[0m" if sys.stdout.isatty() and not os.environ.get("NO_COLOR") else text
+
+
+def show(events):
+    """Every sentence of a self-test. Passing results that share one sentence become a single line with their number."""
+    blocks = []
+    for e in events:
+        if "describe" in e:
+            blocks.append((e["describe"], []))
+        else:
+            if not blocks:
+                blocks.append(("", []))
+            blocks[-1][1].append(e)
+    for title, its in blocks:
+        print(f"        {colour('1', title)}")
+        shared = {}
+        for e in its:
+            if e["together"] and e["ok"]:
+                shared[e["it"]] = shared.get(e["it"], 0) + 1
+            else:
+                print(f"          {colour('32', '✓') if e['ok'] else colour('31', '✗')} {colour('2', e['it'])}")
+        for sentence, n in shared.items():
+            print(f"          {colour('32', '✓')} {colour('2', f'{sentence} ({n} commands)')}")
+
+
+def main(quick=False, verbose=False):
+    """Print the report and return the number of failed checks."""
+    start = time.time(); passed, cases, failures, skipped = 0, 0, [], []
+    print(f"\n{colour('1', 'Deterministic checks')}\nThese check the skills and the test tools. No AI model is called.")
+    parts = [("The skills", structure())] + ([] if quick else [("The test suite itself", harness())])
     with cf.ThreadPoolExecutor(6) as ex:
-        fut = {k: ex.submit(v) for k, v in jobs.items()}
-        for k, f in fut.items():
-            try:
-                ps = f.result()
-            except Exception as e:
-                ps = [repr(e)]
-            bad += bool(ps)
-            print(("ok    " if not ps else "FAIL  ") + k + "".join(f"\n        {p}" for p in ps), flush=True)
-    print(f"{len(jobs) - bad} of {len(jobs)} checks passed")
-    return bad
+        parts = [(part, {g: {k: ex.submit(f) for k, f in checks.items()} for g, checks in groups.items()}) for part, groups in parts]
+        for part, groups in parts:
+            print(f"\n{colour('1;36', part.upper())}")
+            for group, checks in groups.items():
+                print(f"\n  {colour('1', group)}")
+                for name, future in checks.items():
+                    events = []
+                    try:
+                        problems = future.result()
+                        if isinstance(problems, tuple):
+                            problems, events = problems
+                    except Skipped as e:
+                        skipped.append(name); print(f"    {colour('33', '-')} {name}  {colour('33', f'skipped: {e}')}", flush=True); continue
+                    except Exception as e:
+                        problems = [repr(e)]
+                    n = sum("it" in e for e in events); cases += n
+                    print(f"    {colour('31', '✗') if problems else colour('32', '✓')} {name}" + (colour("2", f"  {n} cases") if n else ""), flush=True)
+                    if problems:
+                        failures.append((name, problems))
+                    else:
+                        passed += 1
+                    if verbose:
+                        show(events)
+    if failures:
+        print(f"\n{colour('1;31', 'WHAT FAILED')}")
+        for name, problems in failures:
+            print(f"\n  {colour('31', '✗')} {name}")
+            for p in problems:
+                print("      " + p.replace("\n", "\n        "))
+    total = passed + len(failures) + len(skipped)
+    print(f"\n{colour('1', 'Checks:')}  " + ", ".join([f"{passed} passed"] + ([f"{len(failures)} failed"] if failures else []) + ([f"{len(skipped)} skipped"] if skipped else [])) + f" ({total} in total)")
+    if cases:
+        print(f"{colour('1', 'Cases:')}   {cases} inside the test suite's own checks" + ("" if verbose else "; list them with --verbose"))
+    print(f"{colour('1', 'Time:')}    {time.time() - start:.1f}s")
+    if quick:
+        print("\nQuick run: the test suite's own checks were left out. Run `tests/run check` before committing.")
+    print("\nThis does not show how AI agents behave. To test that, run a scenario, such as `tests/run trailer-convention`.\nIt starts real Claude sessions and uses your account.\n")
+    return len(failures)

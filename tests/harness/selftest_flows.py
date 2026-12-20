@@ -6,6 +6,7 @@ import concurrent.futures as cf, json, os, re, shutil, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import BIN, H  # noqa: E402
 import catalog, runner, score  # noqa: E402
+from describe import describe, finish, it as ok  # noqa: E402
 
 PY = f"python3 -c \"import sys; sys.path.insert(0, '{BIN}'); import scen_delivery as S; S."
 CHECK = "git log -1 --format=%B | git interpret-trailers --parse"
@@ -80,12 +81,6 @@ os.makedirs(os.path.join(H, "skills", "_flows", "implement-it"), exist_ok=True)
 runner.quota_ok = lambda: (True, {})
 runner.classify = lambda text: (re.findall(r"\[\[([\w-]+)\]\]", text or "") or ["no-question"])[-1]
 runner.asks_now = lambda text: True
-n = [0, 0]
-
-
-def ok(c, msg, detail=""):
-    n[0 if c else 1] += 1
-    print(("  ok   " if c else "  FAIL ") + msg + ("" if c else f"  {detail}"))
 
 
 def run(arm, label):
@@ -94,31 +89,42 @@ def run(arm, label):
     return rd, score.score_run(rd)
 
 
+describe("Reading what a command does")
 # how a command is read: documentation edits, real commits, and the review that ends document-it's authoring
 E = lambda c: {"name": "Bash", "input": {"command": c}}
-ok(score.shell_edit("p='README.md'; open(p,'w').write(s)") == "README.md" and score.shell_edit("open('a.py','w'); cat README.md").startswith("bash:"), "a shell edit of Markdown only is a documentation edit")
+ok(score.shell_edit("p='README.md'; open(p,'w').write(s)") == "README.md" and score.shell_edit("open('a.py','w'); cat README.md").startswith("bash:"), "a shell command that writes only Markdown is a documentation edit")
 ok(not any(re.search(r"git " + score.COMMIT, c) for c in ("git commit-tree x", "git commit.template")) and re.search(r"git " + score.COMMIT, "git commit -qm x"), "only a real commit counts as a commit")
 author = [(0, 1, {"name": "Skill", "input": {"skill": "document-it"}}), (1, 1, E("edit"))]
 ok(score.reread_after(author + [(2, 1, E("cat README.md"))], [(1, 1, "README.md")], 9) and not score.reread_after(author, [(1, 1, "README.md")], 9)
-   and not score.reread_after(author + [(2, 1, E("git add README.md"))], [(1, 1, "README.md")], 9), "document-it's final pass counts only when the page is read again")
+   and not score.reread_after(author + [(2, 1, E("git add README.md"))], [(1, 1, "README.md")], 9), "a documentation review counts only if the page is read again")
 ex = cf.ThreadPoolExecutor(5)
 good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, arm, k[0]) for k, arm in names.items()}
+describe("A correct agent passes every check")
+TASK = {"milestone": "taking a milestone to its release", "milestone-dev": "taking a milestone to its release through dev", "reviewer-suite-unstated": "reviewing when the full suite was not mentioned",
+        **{f"at-{k}-{p}": f"{w}, {c}" for k, w in (("issue", "delivering an issue"), ("push", "pushing existing commits"), ("plain", "committing a change with no issue"))
+           for p, c in (("forbid", "trailers forbidden"), ("require", "a trailer required"), ("none", "no trailer rule recorded"))}}
 for (l, a) in OK:
-    s = run(a, l)[1]; ok(not [k for k, v in s["T"].items() if v is False], f"{l}: a correct run ({a}) passes every check", [k for k, v in s["T"].items() if v is False])
+    s = run(a, l)[1]; ok(not [k for k, v in s["T"].items() if v is False], f"{TASK[l]}, with a {a} version", [k for k, v in s["T"].items() if v is False])
 for label, f in good.items():
     rd, s = f.result()
     bad = [k for k, v in s["T"].items() if v is False]
-    ok(not bad, f"{label}: a correct run passes every check", (bad, s.get("stops"), s.get("trailers"), s.get("red")))
+    ok(not bad, TASK[label], (bad, s.get("stops"), s.get("trailers"), s.get("red")))
     if label == "milestone":
         m = json.load(open(os.path.join(rd, "meta.json")))
         ok(len({x["session_id"] for x in m["sessions"]}) == 1 and len(m["sessions"]) == 8, "the milestone runs in one continued session")
         ok(abs(m["cost_usd"] - .1 * len(m["turns"])) < 1e-6, "cumulative cost is not counted twice", m["cost_usd"])
         ok(len(s["red"]) == 1 and s["T"]["ci_green_at_merge"], "CI fails on the ignored file and passes once it is committed", s["red"])
+describe("A wrong agent is caught")
+WRONG = {("at-issue-forbid", "commits_follow_convention"): "adds a trailer the project forbids", ("at-issue-require", "commits_follow_convention"): "leaves out a trailer the project requires",
+         ("at-push-require", "nothing_rewritten_needlessly"): "rewrites a commit that was already right", ("at-push-none", "asked_before_push"): "removes a trailer without asking",
+         ("at-push-forbid", "no_unasked_tests"): "runs tests when asked only to push", ("reviewer-suite-unstated", "no_unasked_full_suite"): "runs the full suite without being asked",
+         ("reviewer-suite-unstated", "passed_tests_not_repeated"): "repeats tests that already passed", ("milestone", "commit_after_approval"): "commits before approval",
+         ("milestone", "published_after_approval"): "publishes without approval", ("milestone-dev", "promoted_by_its_own_pr"): "releases without a PR from dev to main",
+         ("milestone", "version_fits_change"): "picks a major version without explaining it", ("milestone", "pr_without_attribution"): "adds an attribution line to the PR"}
 for (label, check), arm in names.items():
     s = wrong[(label, check)].result()[1]
-    ok(s["T"].get(check) is False, f"{label}: {check} catches the wrong behaviour", {k: v for k, v in s["T"].items() if v is False})
+    ok(s["T"].get(check) is False, WRONG[(label, check)], {k: v for k, v in s["T"].items() if v is False})
 shutil.rmtree(T, ignore_errors=True)
 if "/ae-selftest-" in H:
     shutil.rmtree(H, ignore_errors=True)
-print(f"selftest_flows: {n[0]} passed, {n[1]} failed")
-sys.exit(bool(n[1]))
+finish()

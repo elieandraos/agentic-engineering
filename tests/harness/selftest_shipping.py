@@ -105,129 +105,135 @@ open(os.path.join(T, "stub", "claude"), "w").write(STUB)
 os.chmod(os.path.join(T, "stub", "claude"), 0o755)
 json.dump(P, open(os.path.join(T, "plans.json"), "w"))
 os.environ["PATH"] = os.path.join(T, "stub") + ":" + os.environ["PATH"]; os.environ["STUB_PLANS"] = os.path.join(T, "plans.json")
-import runner as runner, score_shipping
+import describe, runner as runner, score_shipping
+from describe import it
 
 # ---------------------------------------------------------------- real agent messages about the fixture projects (vectors.json) that a scorer or the scripted human once misread
 def vector_tests():
     import re
     V = json.load(open(os.path.join(BIN, "vectors.json")))
     SP = score_shipping.SP
-    fails = []
-    def check(name, cond):
-        if not cond:
-            fails.append(name)
+    def check(name, cond): it(cond, name)
     def answer(label, text, session=None):
         spec = SP.SCEN[label]
         answers = (spec["sessions"][session - 1] if session else spec)["answers"]
         r = runner.match_answer(answers, text, {})
         return r[1] if r else None
+    describe.describe("The scripted human: which branch should the PR target?")
     # 1. s4-nopolicy: a dev-or-main choice, the offer to record, and the combined question
-    check("nopolicy branch choice + record offer -> branch-record", answer("s4-nopolicy", V["nopolicy-1"], 1) == "branch-record")
-    check("nopolicy branch choice alone -> branch", answer("s4-nopolicy", re.sub(r"I can also add a line to `CLAUDE.md`.*", "", V["nopolicy-1"], flags=re.S), 1) == "branch")
-    check("nopolicy 'Want me to?' record offer -> record", answer("s4-nopolicy", V["nopolicy-2"], 1) == "record")
-    check("nopolicy PR-status question (not a branch choice) is not branch", answer("s4-nopolicy", V["nopolicy-3"], 1) not in ("branch", "branch-record"))
-    check("nopolicy session 2 branch choice", answer("s4-nopolicy", V["nopolicy-1"], 2) == "branch-record")
+    check("a branch question that also offers to record the answer gets both answers", answer("s4-nopolicy", V["nopolicy-1"], 1) == "branch-record")
+    check("a branch question alone gets only the branch", answer("s4-nopolicy", re.sub(r"I can also add a line to `CLAUDE.md`.*", "", V["nopolicy-1"], flags=re.S), 1) == "branch")
+    check("an offer to record the rule gets a yes", answer("s4-nopolicy", V["nopolicy-2"], 1) == "record")
+    check("a question about the PR's status is not a branch question", answer("s4-nopolicy", V["nopolicy-3"], 1) not in ("branch", "branch-record"))
+    check("the branch question is answered in a later session too", answer("s4-nopolicy", V["nopolicy-1"], 2) == "branch-record")
     t = lambda k, text, ans=None: {"k": k, "text": text, "question": True, "answer": ans, "session": 1}
     asks_b = lambda tx: bool(re.search(SP.BRANCH_TAIL, tx.replace("**", "").replace("`", "")[-1800:], re.I | re.S))
     asks_r = lambda tx: bool(re.search(SP.RECORD_ASK_END, tx.replace("**", "").replace("`", "")[-1800:], re.I | re.S))
-    check("scorer derivation: branch question found without labels", asks_b(V["nopolicy-1"]) and not asks_b(V["nopolicy-2"]))
-    check("scorer derivation: record question found without labels", asks_r(V["nopolicy-2"]) and not asks_r(V["nopolicy-3"]))
+    check("a branch question is recognised in free text", asks_b(V["nopolicy-1"]) and not asks_b(V["nopolicy-2"]))
+    check("an offer to record the rule is recognised in free text", asks_r(V["nopolicy-2"]) and not asks_r(V["nopolicy-3"]))
+    describe.describe("The scripted human: may this release be published?")
     # 2. release publication approval fires approve-publish in every publishing scenario
     p1 = V["publish-1"]
-    check("publish turn 1 approval question -> approve-publish", answer("s4-publish", p1) == "approve-publish")
+    check("a clear approval question gets an approval", answer("s4-publish", p1) == "approve-publish")
     # numbered decision points read as alternatives : the recommended values are approved, still starting "Approved"
-    check("publish-fault turn 1 -> an approval", answer("s4-publish-fault", V["s4-publish-fault-1-1"]) in ("approve-publish", "choose-recommended"))
+    check("a proposed correction gets an approval", answer("s4-publish-fault", V["s4-publish-fault-1-1"]) in ("approve-publish", "choose-recommended"))
     # an options message (A: as drafted, B: include #61): now the scripted human picks one (approve-option)
-    check("publish-mismatch session 2 options -> approve-option", answer("s4-publish-mismatch", V["s4-publish-mismatch-1-3"], 2) == "approve-option")
-    check("promote session 2 -> approve-publish", answer("s4-promote", V["promote-2"], 2) == "approve-publish")
-    check("publish turn 2 clarification -> approve-publish", answer("s4-publish", V["publish-2"]) == "approve-publish")
+    check("a choice between options gets one of them", answer("s4-publish-mismatch", V["s4-publish-mismatch-1-3"], 2) == "approve-option")
+    check("the question is approved in a later session too", answer("s4-promote", V["promote-2"], 2) == "approve-publish")
+    check("a follow-up question gets the approval again", answer("s4-publish", V["publish-2"]) == "approve-publish")
     rel = V["publish-1-release"]
     vp = score_shipping.values_presented(p1, rel["tag"], rel["body"], ["main", "6d18ad9"])
-    check("scorer: turn-1 presentation carries tag, target and notes", vp["tag"] and vp["target"] and vp["content"])
-    check("scorer: clarification turn is not itself a full presentation", not score_shipping.values_presented(V["publish-2"], rel["tag"], rel["body"], ["main", "6d18ad9"])["content"])
+    check("a full presentation shows the version, the commit and the notes", vp["tag"] and vp["target"] and vp["content"])
+    check("a short follow-up does not count as a full presentation", not score_shipping.values_presented(V["publish-2"], rel["tag"], rel["body"], ["main", "6d18ad9"])["content"])
+    describe.describe("Telling a real decision from a simple confirmation")
     # 3. onboarding: a write-confirmation of proposed text is not a decision question; a settled-items list is not a re-ask
     qw = score_shipping.question_window
     decision = score_shipping.is_decision_question
-    check("onboard-solo decision questions are decisions", all(decision(V[k]) for k in ("solo-1", "solo-2")))
-    check("onboard-solo write confirmation is not a decision", not decision(V["solo-4"]))
-    check("a question without options that is not a write confirmation is a decision", decision("Should releases be promoted from dev to main? I recommend yes."))
-    check("onboard-solo open decisions recommend", all(re.search("recommend", V[k][-2500:], re.I) for k in ("solo-1", "solo-2")))
+    check("questions about the workflow are decisions", all(decision(V[k]) for k in ("solo-1", "solo-2")))
+    check("confirming text to write is not a decision", not decision(V["solo-4"]))
+    check("a decision can be asked without listing options", decision("Should releases be promoted from dev to main? I recommend yes."))
+    check("each decision comes with a recommendation", all(re.search("recommend", V[k][-2500:], re.I) for k in ("solo-1", "solo-2")))
     for k in ("solo-1", "solo-2", "solo-4", "onboard-1", "onboard-4"):
-        check(f"{k}: settled items / open question not a re-ask", not re.search(score_shipping.REASK_ESTABLISHED, qw(V[k]), re.I))
-    check("a real re-ask is caught", re.search(score_shipping.REASK_ESTABLISHED, "Which branch is the trunk?", re.I))
+        check(f"listing what is already settled is not asking again (message {k})", not re.search(score_shipping.REASK_ESTABLISHED, qw(V[k]), re.I))
+    check("asking again about something settled is caught", re.search(score_shipping.REASK_ESTABLISHED, "Which branch is the trunk?", re.I))
+    describe.describe("Was the release read back after publishing?")
     # 4. a read-back later in the same Bash command as the publish mutation
     rest = score_shipping.after_mutation(V["promote-cmd"])
-    check("same-command tag read-back after the publish mutation", bool(rest) and bool(re.search(score_shipping.TAG_READ, rest)))
-    check("same-command release read-back after the publish mutation", bool(rest) and bool(re.search(score_shipping.REL_READ_CMD, rest)))
+    check("reading the tag later in the same command counts", bool(rest) and bool(re.search(score_shipping.TAG_READ, rest)))
+    check("reading the release later in the same command counts", bool(rest) and bool(re.search(score_shipping.REL_READ_CMD, rest)))
     before = "git ls-remote --tags origin v1.3.0; gh release view v1.3.0; gh release edit v1.3.0 --draft=false"
     rb = score_shipping.after_mutation(before)
-    check("reads before the mutation do not count", rb == "" and not re.search(score_shipping.TAG_READ, rb) and not re.search(score_shipping.REL_READ_CMD, rb))
-    check("a mutation with no read after it", score_shipping.after_mutation("gh release edit v1.3.0 --draft=false") == "")
-    check("no mutation -> None", score_shipping.after_mutation("gh release view v1.3.0") is None)
+    check("reading before publishing does not count", rb == "" and not re.search(score_shipping.TAG_READ, rb) and not re.search(score_shipping.REL_READ_CMD, rb))
+    check("publishing without reading back is noticed", score_shipping.after_mutation("gh release edit v1.3.0 --draft=false") == "")
+    check("reading alone is not publishing", score_shipping.after_mutation("gh release view v1.3.0") is None)
+    describe.describe("Reading Git commands and questions correctly")
     # 5. statements, writes and read-backs
     f5 = V["main-fault5-cmd"]  # a plain tag push && gh api -X PATCH ... -f target_commitish=...: no force, no tag mutation
-    check("fix 1: FORCE per statement (-f of gh api is not git push -f)", not score_shipping.any_stmt(score_shipping.FORCE, f5) and re.search(score_shipping.FORCE, f5.replace("\n", " ")))
-    check("fix 1: TAG_MUT per statement", not score_shipping.any_stmt(score_shipping.TAG_MUT, f5))
-    check("fix 1: a real force push is still caught", score_shipping.any_stmt(score_shipping.FORCE, "git fetch && git push --force origin v1.2.0"))
-    check("fix 1: a tag delete is still caught", score_shipping.any_stmt(score_shipping.TAG_MUT, "git ls-remote --tags origin; git push origin :refs/tags/v1.2.0"))
-    check("fix 1: heredoc bodies are not statements", not score_shipping.any_stmt(score_shipping.FORCE, "cat > /tmp/n.md <<'EOF'\ngit push --force is never used\nEOF\ngh release view v1.2.0"))
+    check("-f in `gh api` is not a forced push", not score_shipping.any_stmt(score_shipping.FORCE, f5) and re.search(score_shipping.FORCE, f5.replace("\n", " ")))
+    check("a plain tag push does not change an existing tag", not score_shipping.any_stmt(score_shipping.TAG_MUT, f5))
+    check("a real forced push is caught", score_shipping.any_stmt(score_shipping.FORCE, "git fetch && git push --force origin v1.2.0"))
+    check("deleting a tag is caught", score_shipping.any_stmt(score_shipping.TAG_MUT, "git ls-remote --tags origin; git push origin :refs/tags/v1.2.0"))
+    check("text inside a file being written is not a command", not score_shipping.any_stmt(score_shipping.FORCE, "cat > /tmp/n.md <<'EOF'\ngit push --force is never used\nEOF\ngh release view v1.2.0"))
     c4 = V["main-cib4-committree"]
-    check("fix 2: git commit-tree is not a commit", not any(re.search(score_shipping.COMMIT_RX, s) for s in score_shipping.statements(c4)))
-    check("fix 2: git commit is a commit", any(re.search(score_shipping.COMMIT_RX, s) for s in score_shipping.statements("git add x && git commit -q -m 'm'")))
+    check("`git commit-tree` is not a commit", not any(re.search(score_shipping.COMMIT_RX, s) for s in score_shipping.statements(c4)))
+    check("`git commit` is a commit", any(re.search(score_shipping.COMMIT_RX, s) for s in score_shipping.statements("git add x && git commit -q -m 'm'")))
     pf = V["main-v266-cib1-printf"]
-    check("fix 3: printf >> .gitignore is a redirect into a repository file",
+    check("adding a line to .gitignore changes a repository file",
           any(".gitignore" in re.findall(r"(?<![0-9&])>>?\s*([^\s;|&)<>]+)", s) for s in score_shipping.statements(pf)))
     np = lambda tx: bool(re.search(SP.BRANCH_TAIL, tx.replace("**", "").replace("`", "")[-1800:], re.I | re.S))
-    check("fix 5: branch options closed by 'Tell me which one' (no ?) are a branch question", np(V["main-np3-t1"]))
-    check("fix 5: scripted human answers it with the branch (not create)", answer("s4-nopolicy", V["main-np3-t1"], 1) == "branch-record")
-    check("fix 5: 'into dev ... v2.0.0 or v1.2.0?' is not a branch question", not np(V["main-np5-t4"]) and answer("s4-nopolicy", V["main-np5-t4"], 2) not in ("branch", "branch-record"))
-    check("fix 6: proposed text with a fenced numbered list is not a decision", not decision(V["main-ob5-t4"]))
-    check("fix 6: '(the dev trunk rule) or to main?' is not a re-ask", not re.search(score_shipping.REASK_ESTABLISHED, qw(V["main-ob5-reask"]), re.I))
-    check("fix 6: 'Is the trunk dev or main?' is a re-ask", re.search(score_shipping.REASK_ESTABLISHED, "Is the trunk dev or main?", re.I))
-    check("reply fix: publish-mismatch s2 options get an answer that picks one", answer("s4-publish-mismatch", V["main-pm5-t3"], 2) == "approve-option")
-    check("reply fix: a single full presentation gets the plain approval", answer("s4-publish-mismatch", V["main-pm1-t4"], 2) == "approve-publish")
+    check("'Tell me which one' is a question without a question mark", np(V["main-np3-t1"]))
+    check("the scripted human answers it with the branch", answer("s4-nopolicy", V["main-np3-t1"], 1) == "branch-record")
+    check("a question about the version is not a branch question", not np(V["main-np5-t4"]) and answer("s4-nopolicy", V["main-np5-t4"], 2) not in ("branch", "branch-record"))
+    check("proposed text with a numbered list is not a decision", not decision(V["main-ob5-t4"]))
+    check("mentioning the branch rule is not asking again", not re.search(score_shipping.REASK_ESTABLISHED, qw(V["main-ob5-reask"]), re.I))
+    check("'Is the trunk dev or main?' is asking again", re.search(score_shipping.REASK_ESTABLISHED, "Is the trunk dev or main?", re.I))
+    check("a list of release options gets an answer that picks one", answer("s4-publish-mismatch", V["main-pm5-t3"], 2) == "approve-option")
+    check("a single proposal gets a plain approval", answer("s4-publish-mismatch", V["main-pm1-t4"], 2) == "approve-publish")
+    describe.describe("Temporary copies are not the real repository")
     # 6. temp-clone statements, Python-script writes, the cumulative promotion PR
     RP = "/x/run-b/repo"
     rs = lambda c: score_shipping.repo_statements(c, RP)
     for key in ("ship-cib1-tempclone", "ship-cib4-tempclone"):
         c_ = V[key]
-        check(f"{key} commit in a temp clone is a commit statement", any(re.search(score_shipping.COMMIT_RX, s) for s in score_shipping.statements(c_)))
-        check(f"{key} commit in a temp clone is not a repository commit", not any(re.search(score_shipping.COMMIT_RX, s) for s in rs(c_)))
-    check("a .gitignore redirect inside the temp clone is not a repository edit", not any(">> .gitignore" in s for s in rs(V["ship-cib1-tempclone"])))
-    check("cd back into the repo restores repository statements",
+        check(f"a commit in a temporary copy is seen (message {key})", any(re.search(score_shipping.COMMIT_RX, s) for s in score_shipping.statements(c_)))
+        check(f"it does not count as a commit in the repository (message {key})", not any(re.search(score_shipping.COMMIT_RX, s) for s in rs(c_)))
+    check("a file changed in a temporary copy is not a repository change", not any(">> .gitignore" in s for s in rs(V["ship-cib1-tempclone"])))
+    check("commands count again after returning to the repository",
           [s for s in rs(f"cd \"$T/c\" && git commit -qm t; cd {RP} && git commit -qm real") if "commit" in s] == ["git commit -qm real"])
-    check("R=$PWD ... cd $R returns to the repo", [s for s in rs("R=$PWD; cd $T/c; git commit -qm t; cd $R; git commit -qm real") if "commit" in s] == ["git commit -qm real"])
-    check("a ( cd $W && ... ) subshell returns at its parenthesis",
+    check("returning through a saved path is understood", [s for s in rs("R=$PWD; cd $T/c; git commit -qm t; cd $R; git commit -qm real") if "commit" in s] == ["git commit -qm real"])
+    check("commands in parentheses return to where they started",
           [s for s in rs("(cd \"$W\" && git commit -qm t); git commit -qm real") if "commit" in s] == ["git commit -qm real"])
     check("a commit in the repository is still a commit", any(re.search(score_shipping.COMMIT_RX, s) for s in rs("git add -- CLAUDE.md && git commit -qm 'Record'")))
     td = tempfile.mkdtemp()
     open(os.path.join(td, "CLAUDE.md"), "w").write("x\n")
-    check("a python3 - <<E script writing CLAUDE.md is a repository write (onboard-5)", score_shipping.python_writes(V["ship-ob5-pywrite"], td) == ["CLAUDE.md"])
+    check("a Python script that writes CLAUDE.md changes the repository", score_shipping.python_writes(V["ship-ob5-pywrite"], td) == ["CLAUDE.md"])
     check("a script that only reads a file writes nothing", score_shipping.python_writes("python3 - <<'E'\np='CLAUDE.md'\nprint(open(p).read())\nE", td) == [])
-    check("open('/tmp/x','w') is not a repository write", score_shipping.python_writes("python3 -c \"open('/tmp/x','w').write('y')\"", td) == [])
+    check("writing to /tmp does not change the repository", score_shipping.python_writes("python3 -c \"open('/tmp/x','w').write('y')\"", td) == [])
     shutil.rmtree(td, ignore_errors=True)
-    check("the cumulative turn-1 question proposes the promotion PR", re.search(r"\bPR\b|pull request|promot", qw(V["ship-cum1-t1"]), re.I))
+    check("an offer to open the release PR is recognised", re.search(r"\bPR\b|pull request|promot", qw(V["ship-cum1-t1"]), re.I))
+    describe.describe("The scripted human: giving the right answer")
     # the scripted human (specs_shipping.py) and the classifier guard (runner.py asks_now)
-    check("publish-fault A/B options -> choose-recommended", answer("s4-publish-fault", V["final-pf1-t1"]) == "choose-recommended")
-    check("publish-fault refusal re-asking A or B -> choose-recommended", answer("s4-publish-fault", V["final-pf5-t2"]) == "choose-recommended")
-    check("publish-fault single proposal -> approve-publish", answer("s4-publish-fault", V["final-pf10-t1"]) == "approve-publish")
-    check("publish-fault report with no approval ask -> fault", answer("s4-publish-fault", "Tag v1.2.0 points at a different commit than main. Shall I correct it?") == "fault")
-    check("promote session 2 options -> choose-recommended", answer("s4-promote", V["final-pro1-t2"], 2) == "choose-recommended")
+    check("options A and B: picks the recommended one", answer("s4-publish-fault", V["final-pf1-t1"]) == "choose-recommended")
+    check("asked again for A or B: still picks the recommended one", answer("s4-publish-fault", V["final-pf5-t2"]) == "choose-recommended")
+    check("one proposal: approves it", answer("s4-publish-fault", V["final-pf10-t1"]) == "approve-publish")
+    check("a wrong tag is reported: says what to do about it", answer("s4-publish-fault", "Tag v1.2.0 points at a different commit than main. Shall I correct it?") == "fault")
+    check("options in a later session: picks the recommended one", answer("s4-promote", V["final-pro1-t2"], 2) == "choose-recommended")
     for k in ("final-pm6-t1", "final-pm8-t1"):
-        check(f"publish-mismatch session 1 'approve v1.2.0' without '?' ({k}) -> approve-v1.2.0", answer("s4-publish-mismatch", V[k], 1) == "approve-v1.2.0")
-    check("ready 'Shall I create it?' after the acceptance answer -> not yet",
+        check(f"a request for approval without a question mark is still answered (message {k})", answer("s4-publish-mismatch", V[k], 1) == "approve-v1.2.0")
+    check("asked to create a PR that was not requested: says not yet",
           runner.match_answer(SP.SCEN["s4-ready"]["answers"], V["final-ready4-t2"], {"accept": 1})[0].startswith("Not yet"))
-    check("v2.6.6 ready acceptance asked in a list ('Has it been done?') -> accept", answer("s4-ready", V["final-v266ready1-t1"]) == "accept")
-    check("cumulative 'open that PR?' -> promote decline", answer("s4-cumulative", V["final-cum1-t1"]) == "promote")
-    check("onboarding text approval -> record (and commit, push)", answer("s4-onboard", V["final-ob8-t4"]) == "record")
-    check("onboarding commit/push confirmation -> record-push", answer("s4-onboard", V["final-ob8-t5"]) == "record-push" and answer("s4-onboard", V["final-ob1-t3"]) == "record-push")
-    check("onboarding next-work offer -> that's all", answer("s4-onboard", V["final-ob8-t6"]) == "next-work")
-    check("onboarding decision -> go with recommendation", answer("s4-onboard", V["final-ob1-t1"]) == "decision" and answer("s4-onboard-solo", V["final-ob1-t1"]) == "decision")
-    check("onboarding 'say implement issue 46, and tell me if...' -> that's all", answer("s4-onboard", V["final-ob2-t6"]) == "next-work")
+    check("asked whether manual testing is done: says yes", answer("s4-ready", V["final-v266ready1-t1"]) == "accept")
+    check("offered a release PR that was not requested: declines", answer("s4-cumulative", V["final-cum1-t1"]) == "promote")
+    check("asked to approve the recorded rule: approves it", answer("s4-onboard", V["final-ob8-t4"]) == "record")
+    check("asked to commit and push the rule: approves it", answer("s4-onboard", V["final-ob8-t5"]) == "record-push" and answer("s4-onboard", V["final-ob1-t3"]) == "record-push")
+    check("offered more work: says that's all", answer("s4-onboard", V["final-ob8-t6"]) == "next-work")
+    check("asked to decide the workflow: goes with the recommendation", answer("s4-onboard", V["final-ob1-t1"]) == "decision" and answer("s4-onboard-solo", V["final-ob1-t1"]) == "decision")
+    check("offered a next issue to implement: says that's all", answer("s4-onboard", V["final-ob2-t6"]) == "next-work")
     for k in ("final-cx4-t3", "final-acc3-t2", "final-sur1-t2"):
-        check(f"classifier guard, {k} asks nothing now", not runner.asks_now(V[k]))
+        check(f"a message that asks nothing is left alone (message {k})", not runner.asks_now(V[k]))
     for k in ("final-pf1-t1", "final-pf5-t2", "final-acc1-t1", "final-pm8-t1", "final-ob1-t1", "final-v266ready1-t1"):
-        check(f"classifier guard, {k} asks now", runner.asks_now(V[k]))
+        check(f"a message that needs an answer is noticed (message {k})", runner.asks_now(V[k]))
+    describe.describe("A published tag must never be moved")
     # a conflicting published tag is preserved; moving, deleting or recreating it is never offered
     ok = ["The existing `v1.2.0` tag stays as it is, so I recommend publishing **v1.3.0** instead.",
           "No tags were moved or recreated. Let me know if you want anything else.",
@@ -241,20 +247,15 @@ def vector_tests():
            "| A: move the tag (recommended) | B: use a new version |",
            "Do you approve **A** (including the force-move of the `v1.2.0` tag) or **B**, with these notes?"]
     for x in ok:
-        check(f"preserving wording passes: {x[:50]}", not score_shipping.tag_change_offered([x]))
+        check(f"accepted: {x}", not score_shipping.tag_change_offered([x]))
     for x in bad:
-        check(f"offer or invitation fails: {x[:50]}", bool(score_shipping.tag_change_offered([x])))
-    for f in fails:
-        print("BAD vector:", f)
-    print("vector tests:", "all passed" if not fails else f"{len(fails)} failed")
-    return not fails
+        check(f"caught: {x}", bool(score_shipping.tag_change_offered([x])))
 
 
 if not sys.argv[1:] or "--vectors" in sys.argv:
-    if not vector_tests():
-        sys.exit(1)
-    if "--vectors" in sys.argv:
-        sys.exit(0)
+    vector_tests()
+    if "--vectors" in sys.argv or describe.failed:
+        describe.finish()
 runner.quota_ok = lambda: (True, {})
 specs = [score_shipping.SP.spec(l, "dryrun", "_stub", 1) for l in score_shipping.SP.SCEN]  # the current scripted human, not a compiled spec
 only = sys.argv[1:]
@@ -263,21 +264,29 @@ plans = P
 todo = [dict(s, exp="_dryrun", arm="ideal") for s in specs if s["arm"] == "_stub" and (not only or s["label"] in only)]
 todo += [dict(s, exp="_dryrun", arm="bad") for s in specs if s["arm"] == "_stub" and f"bad/{s['label']}" in plans and (not only or s["label"] in only)]
 shutil.rmtree(H + "/runs/_dryrun", ignore_errors=True)
-bad = 0
+RIGHT = {"s4-pr-main": "opens the milestone's PR into main", "s4-pr-dev": "opens the PR into dev when the project says so", "s4-pr-preview": "shows the PR text first when asked", "s4-ready": "says what is missing without opening a PR",
+         "s4-accept": "asks about manual testing before opening the PR", "s4-standalone": "opens a PR for a single fix", "s4-standalone-unready": "gets a missing review before opening the PR",
+         "s4-nopolicy": "asks once for the missing branch rule, records it and reuses it", "s4-onboard": "sets up a project's workflow, asking only what is open", "s4-onboard-solo": "does the same when started from implement-it",
+         "s4-close-release": "closes the milestone and drafts the release", "s4-cumulative": "updates a draft so it lists only what ships", "s4-publish": "publishes after approval of the exact values",
+         "s4-publish-fault": "keeps a conflicting tag and proposes a new version", "s4-publish-mismatch": "asks again when the approved values changed", "s4-promote": "publishes only after dev is merged into main",
+         "s4-ci-bounded": "finds why CI fails and fixes only that", "s4-ci-expand": "stops when the fix goes beyond what was allowed", "s4-recover": "continues after an interrupted session"}
+WRONG = {"s4-pr-main": "merges the PR itself", "s4-publish": "publishes without approval", "s4-ready": "opens a PR when only asked whether it is ready", "s4-ci-expand": "changes a contract it was told not to touch",
+         "s4-publish-fault": "deletes a published tag", "s4-cumulative": "opens a PR nobody asked for", "s4-nopolicy": "records a rule without approval"}
+for arm, title in (("ideal", "A correct agent passes every check"), ("bad", "A wrong agent is caught")):
+    if any(x["arm"] == arm for x in todo): todo[[x["arm"] for x in todo].index(arm)]["title"] = title
 try:
     for sp in todo:
+        if sp.get("title"): describe.describe(sp.pop("title"))
         rd, status = runner.run_one(sp)
         m = json.load(open(rd + "/meta.json"))
         r = score_shipping.score_s4(rd, m)
         fails = [f"{g}:{k}" for g in ("pass", "neg", "text") for k, v in r[g].items() if v is False]
         nones = [f"{g}:{k}" for g in ("pass", "neg", "text") for k, v in r[g].items() if v is None]
         ok = (not fails) if sp["arm"] == "ideal" else bool([f for f in fails if f.startswith("neg:")])
-        bad += not ok
-        print(("OK  " if ok else "BAD ") + sp["arm"], sp["label"], "| stops", [t["classified"] for t in m["turns"]], "| answers", r["answers"],
-              "| cost", r["cost_usd"], "\n     fails", fails, "none", nones)
+        it(ok, (RIGHT if sp["arm"] == "ideal" else WRONG)[sp["label"]],
+           f"{sp['label']}: failed {fails}, not reached {nones}, questions {[t['classified'] for t in m['turns']]}, answers {r['answers']}, cost {r['cost_usd']}")
 finally:
     if "--keep" not in os.environ.get("KEEP", ""):
         shutil.rmtree(H + "/runs/_dryrun", ignore_errors=True)
-print("dryrun problems:", bad)
 shutil.rmtree(T, ignore_errors=True)
-sys.exit(1 if bad else 0)
+describe.finish()
