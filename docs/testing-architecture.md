@@ -116,6 +116,10 @@ says "I ran the tests", the score looks for the recorded test run. Some promises
 finding in an audit. There, the script searches the agent's report for the fact it should contain. Those checks are
 less exact, so their flags need more careful reading.
 
+A script can also approve something by accident, if a question looks like another one. The planning and pairing scenarios
+are written to prevent this. Each approval names the one thing it approves, such as "the content of the issues". If the agent asks something the script has no answer for, the
+session ends, and whatever it didn't reach isn't judged.
+
 The small model can also be wrong. If it mistakes one question for another, the agent gets the wrong answer and the skill
 isn't to blame.
 
@@ -180,7 +184,42 @@ runs/<experiment>/<snapshot>/<scenario>-<n>/
     score.suite.json                      the facts the scorer found
 ```
 
-The repository keeps only `tests/evidence.json`: counts, short explanations and fingerprints.
+### What happens on a new Mac?
+
+Git brings back everything needed to keep developing. The runs themselves stay on the old machine, unless you copy that folder.
+
+| After a fresh clone | Without the old runs | With a backup of `AE_TEST_HOME` |
+|---|---|---|
+| The skills, scenarios, fixtures, scoring and documents | ✓ | ✓ |
+| `tests/run check` and `tests/run coverage` | ✓ | ✓ |
+| New experiments, also on any version in Git, such as `v2.6.6` | ✓ | ✓ |
+| What was tested, how it went, and why each problem was judged as it was | ✓ from `evidence.json` | ✓ |
+| Reading an old transcript, or scoring an old run again | No | ✓ |
+| Running again on a test build that was never committed | No | ✓ |
+| `tests/run affected`, and recording or continuing old experiments | No | ✓ |
+
+To restore a backup, put the folder back and point `AE_TEST_HOME` at it. Agent runs also need the `claude` command and your
+account.
+
+### How does a local run become lasting evidence?
+
+```text
+ your machine                                        the repository
+
+ runs/…  ──▶  you read the flags  ──▶  audit file  ──▶  tests/run record  ──▶  tests/evidence.json
+ transcripts                           your verdicts                            counts, reasons, fingerprints
+```
+
+`tests/run record` scores the runs again and refuses to continue while a problem or an unfinished run has no explanation.
+Then it adds the results as a new **campaign**, with its model, its Claude Code version and the exact skills it used.
+Once you commit the file, the result survives the loss of your machine. The transcript doesn't, so the explanation has to
+make sense without it.
+
+Recording only adds. A later success never replaces an earlier failure, and the same run can't count twice. Runs that were
+discarded or that ended without an answer stay listed, with the reason.
+
+Not every old experiment is in the file. For some early campaigns only selected results were recorded, and the report says
+which.
 
 ## One scenario, from definition to result
 
@@ -222,30 +261,36 @@ bring up closing it again.
 been read, the result was added to `evidence.json`. `tests/run coverage closure-decided` shows it:
 
 ```text
-closure-declined         reused   held in 1 of 1 runs, Stage 7, main campaign
+closure-declined         held in 1 of 1 runs, Stage 7, main campaign
 ```
+
+In front of the count, the report also says whether the result still applies to today's skills. The next section explains
+how it knows.
 
 One run shows that the agent *can* keep the promise, not that it always will. The line says `1 of 1` so that nobody
 has to guess.
 
 ## How is earlier evidence reused?
 
-With each result, `evidence.json` keeps a fingerprint of every skill file those runs read. `tests/run coverage` compares
-them with the files you have now:
+Each result answers two separate questions: *did the promise hold?* and *does this result still apply to the skills I have
+now?* The first is the count of runs. For the second, `evidence.json` keeps a fingerprint of every skill file those runs read,
+and `tests/run coverage` compares them with today's files:
 
 | State | Meaning |
 |---|---|
-| `current` | None of those files changed |
-| `reused` | Some changed, and a recorded decision explains why the result still holds |
-| `older` | Some changed, and nobody has decided whether the result still holds |
+| `exact` | The runs used exactly the skills you have now |
+| `unchanged` | The skills changed since, but none of the files those runs read |
+| `reused` | Some of those files changed, and the owner accepted a written reason why the result still holds |
+| `older` | Some of those files changed, and nobody has accepted such a reason |
 | `untested` | The scenario exists, but has no recorded result |
 
-In the example, a rule for pushing existing commits changed after the run. Nobody in this scenario asks for that, so the
-owner accepted the result, and `evidence.json` says so. The decision covers exactly that change. If one of the files
-changes again, the result becomes `older` by itself.
+A result can be `exact` and bad. The report counts broken promises in their own column and lists each one, with what is
+known since.
 
-Results don't enter the file automatically. `tests/run record` refuses until every flag has an explanation, and a
-broken promise stays in the count.
+`closure-declined` is a good example of reuse. After its run, two sentences changed about requests that only ask to push
+existing commits. Nobody asks for that in this scenario, so the result can reasonably be reused. But a reason is only a
+proposal until the owner accepts it, and until then the result is `older`. The decision names the campaign, the scenarios and
+the exact change. If one of those files changes again, the result becomes `older` by itself.
 
 Fingerprints can't see everything. They won't notice a new rule the old runs never had, a different model, or a changed
 fixture. That part needs judgment, and the methodology explains [how to decide](development-methodology.md#reusing-earlier-runs).

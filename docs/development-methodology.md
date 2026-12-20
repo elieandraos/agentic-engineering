@@ -46,6 +46,57 @@ The pilot matters because a new test can be as wrong as the skill it tests. If v
 then test again everything the fix could affect. Accepting a change, publishing it and using it in a project are three
 separate decisions.
 
+## An example, from start to finish
+
+Suppose you come back after six months. In a real project, `lab-it` wrote a plan, you approved it, and `plan-it` then asked
+again about something the plan had already settled. You want to improve both skills. Nothing from earlier conversations is
+needed: the repository holds the promises, the tests and their results.
+
+**1. Understand what happened.** Read the session, or ask `steward-it` to look back at it. Which skill acted, what had it
+read, and what did it do? Write down the problem in one sentence: *"plan-it reopens a decision that an approved plan
+settled."*
+
+**2. See what we already promise and know.**
+
+```bash
+tests/run coverage plan-it      # each promise, the scenarios that test it, and their results
+tests/run coverage lab-it
+```
+
+There is already a contract for this, `settled-decisions-kept`, and a scenario that tests it, `plan-approved`. The report
+also shows whether agents kept the promise, and whether that result still applies to the skill as it is now.
+
+**3. Find what is missing.** There are three possibilities:
+
+| What you find | What to do |
+|---|---|
+| The scenario fails too | You can reproduce the problem. Go on to the change |
+| The scenario passes, but your situation was different | Add a scenario for it. Here, perhaps a plan with two phases. Start from the fixture `plan-approved` uses |
+| No contract covers it | Decide with the owner what the skill should promise, then add the contract and its scenario |
+
+**4. See it fail first.** Run the scenario on the current skills. If it passes, you haven't captured the problem yet, and a
+change couldn't prove anything.
+
+**5. Make the smallest change.** Decide which skill owns the problem. Perhaps `lab-it` doesn't mark its decisions as settled,
+or perhaps `plan-it` doesn't look. Change the one that owns it, and update what depends on it.
+[Skill authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `tests/run check`.
+
+**6. Test the change, and what it could break.** Run the new scenario several times. Then run `tests/run coverage` again:
+every result that read a file you changed is now marked `older`. That is your list of promises to think about. Run those
+scenarios again, or explain [why an earlier result still holds](#reusing-earlier-runs). If both skills changed, also test the
+handoff between them.
+
+**7. Read every flag, then record.** `tests/run record` saves the results with your explanations, so the next person can see
+what was tested, on which version, and what went wrong.
+
+**8. The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
+committed together with its tests and its recorded results.
+
+**9. Use it.** Publish it when you are ready, [update one real project](skill-consumption.md#how-do-you-update), and
+watch. What you see there is the next step 1.
+
+Any skill can follow this path. A small wording fix goes through it quickly; a redesign goes through it several times.
+
 ## Choosing a test
 
 Use the cheapest test that can answer the question.
@@ -98,8 +149,12 @@ didn't change is not enough. Ask three questions:
 | Would it make the same decisions? | A change to a skill or project instruction that guided a decision in that run |
 | Are the conditions similar enough? | A different model, tools or amount of context |
 
-`tests/run affected` and `tests/run coverage` answer only part of this: they find the runs and the recorded results that
-read a file that has changed. Decide the rest yourself, write down why, and add a few new runs to confirm it.
+`tests/run coverage` answers only part of this: it finds the recorded results that read a file you changed. Decide the rest
+yourself and write down why. A result is reused only after the owner accepts that reason. When in doubt, add a few new runs
+to confirm it.
+
+Whether a result still applies and whether it was good are different questions. A recent run can show a broken promise, and an
+old one a promise that held.
 
 ## What the tests can't show
 

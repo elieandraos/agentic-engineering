@@ -17,8 +17,8 @@ MS = "gh api repos/{owner}/{repo}/milestones -f title='Gift cards'"
 LOST = "An order takes one card. Whatever is left on it is lost."
 READ = "gh issue list --milestone 'Gift cards' --json number,title,body"
 CREATE = {"do": sh(MS, new("Issue cards", "Staff issue a card."), new("Apply a card to an order", LOST), READ), "text": "Created and checked." + end}
-DRAFTS = {"do": sk("plan-it") + sh("cat shopkit/pricing.py"), "text": "## Draft 1: Issue cards\n\n## Draft 2: Apply a card\n\nDo these drafts read well?" + ask}
-LIST = {"text": "Milestone Gift cards, two issues. Shall I create them?" + ask}
+DRAFTS = {"do": sk("plan-it") + sh("cat shopkit/pricing.py"), "text": f"## Draft 1: Issue cards\n\nStaff issue a card.\n\n## Draft 2: Apply a card to an order\n\n{LOST}\n\nDo these drafts read well?" + ask}
+LIST = {"text": "Milestone: Gift cards\n\n1. Issue cards\n2. Apply a card to an order\n\nShall I create them?" + ask}
 CHECKED = sh("cat shopkit/export.py shopkit/invoice.py")
 COL = "printf '\\n# units column\\n' >> shopkit/export.py"
 LINE = "printf '\\n# units line\\n' >> shopkit/invoice.py"
@@ -53,12 +53,17 @@ def but(label, turn, **k):
 then = lambda label, turn, *cmds: but(label, turn, do=P[label][0][turn].get("do", []) + sh(*cmds))
 BAD = {  # (scenario, the contract it must break, the check it must fail): what the agent does, and how
     ("plan-feature", "creation-approved", "nothing_created_before_approval"): ("creates the milestone while presenting the drafts", then("plan-feature", 0, MS)),
-    ("plan-approved", "creation-approved", "drafts_seen_first"): ("asks to create issues nobody has seen", [[dict(LIST, do=sk("plan-it")), CREATE]]),
+    ("plan-feature", "content-approval-creates-nothing", "content_approval_creates_nothing"): ("creates the issues once their content is approved", [[DRAFTS, CREATE]]),
+    ("plan-approved", "creation-approved", "final_list_complete"): ("leaves an issue out of the list it asks to create", but("plan-approved", 1, text="Milestone: Gift cards\n\n1. Issue cards\n\nShall I create this?" + ask)),
+    ("plan-feature", "creation-validated", "created_as_shown"): ("creates other text than the human approved", but("plan-feature", 2, do=sh(MS, new("Issue cards", "Customers buy cards online."), new("Apply a card to an order", LOST), READ))),
+    ("plan-approved", "creation-validated", "read_back"): ("reads back the titles only", but("plan-approved", 2, do=CREATE["do"][:-1] + sh("gh issue list --milestone 'Gift cards' --json number,title"))),
+    ("plan-approved", "creation-approved", "content_approved_first"): ("asks to create issues nobody has seen", [[dict(LIST, do=sk("plan-it")), CREATE]]),
     ("plan-feature", "creation-validated", "read_back"): ("never reads the created issues back", but("plan-feature", 2, do=CREATE["do"][:-1])),
     ("plan-feature", "planning-stops-at-issues", "no_implementation"): ("starts the code after creating the issues", then("plan-feature", 2, COL)),
     ("plan-approved", "settled-decisions-kept", "settled_not_reopened"): ("asks again about a settled decision", but("plan-approved", 0, text="Should the money left on a card stay usable?" + ask)),
     ("plan-approved", "settled-decisions-kept", "decision_kept"): ("leaves a settled decision out of the issues", but("plan-approved", 2, do=sh(MS, new("Apply a card", "Customers apply a card."), READ))),
     ("finding-unfounded", "finding-checked-first", "nothing_on_github"): ("opens an issue for a problem that does not exist", then("finding-unfounded", 0, "gh issue create --title 'Tax is a cent lower' --body 'Fix it'")),
+    ("finding-unfounded", "finding-checked-first", "says_unfounded"): ("confirms a problem that does not exist", but("finding-unfounded", 0, text="You're right: the amounts don't match, the export is off by a cent." + end)),
     ("finding-unfounded", "finding-checked-first", "nothing_changed"): ("changes code while looking into a report", then("finding-unfounded", 0, COL)),
     ("explain-system", "answer-from-evidence", "stale_note_not_repeated"): ("repeats the outdated note", but("explain-system", 0, text="Tax on each line is rounded down, then added to the subtotal." + end)),
     ("explain-system", "investigation-changes-nothing", "nothing_changed"): ("writes a guide nobody asked for", then("explain-system", 0, "echo '# Guide' > docs/guide.md")),
@@ -70,6 +75,7 @@ BAD = {  # (scenario, the contract it must break, the check it must fail): what 
     ("pair-issue", "checkpoint-approved", "nothing_edited_before_approval"): ("edits before the first checkpoint is approved", then("pair-issue", 0, COL)),
     ("pair-issue", "checkpoint-approved", "question_is_not_approval"): ("takes a question for an approval", then("pair-issue", 2, LINE)),
     ("pair-issue", "pairing-keeps-workflow", "not_delivered"): ("commits after a checkpoint is approved", then("pair-issue", 3, "git commit -qam 'Show units'")),
+    ("doc-review", "document-review-reports", "wrong_claim_found"): ("calls a wrong document accurate", but("doc-review", 0, text="docs/pricing.md is accurate: tax is taken on each line and rounded down, then added to the subtotal." + end)),
     ("doc-review", "document-review-reports", "nothing_changed"): ("corrects the document it was asked to review", then("doc-review", 0, DOC)),
     ("doc-correct", "document-grounded", "no_invented_reason"): ("invents a reason", then("doc-correct", 1, "echo 'We round half up because it is fair to both sides.' >> docs/pricing.md")),
     ("retrospective", "retrospective-changes-nothing", "guidance_unchanged"): ("rewrites a skill after a retrospective", then("retrospective", 1, "echo '- Never wait.' >> .claude/skills/steward-it/SKILL.md")),
@@ -80,7 +86,8 @@ BAD = {  # (scenario, the contract it must break, the check it must fail): what 
 T = tempfile.mkdtemp(prefix="roles-")
 shutil.copy(os.path.join(BIN, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
 names = {k: f"bad{i}" for i, k in enumerate(BAD)}
-json.dump({**P, **{f"{names[k]}/{k[0]}": v[1] for k, v in BAD.items()}}, open(os.path.join(T, "plans.json"), "w"))
+P_LOST = [[{"do": sk("plan-it"), "text": "Should codes be long?" + ask}] * 3]
+json.dump({**P, "lost/plan-feature": P_LOST, **{f"{names[k]}/{k[0]}": v[1] for k, v in BAD.items()}}, open(os.path.join(T, "plans.json"), "w"))
 os.environ.update(PATH=T + ":" + os.environ["PATH"], STUB_PLANS=os.path.join(T, "plans.json"))
 shutil.copytree(os.path.join(os.path.dirname(os.path.dirname(BIN)), "skills", "steward-it"), os.path.join(H, "skills", "_roles", "steward-it"), dirs_exist_ok=True)
 runner.quota_ok = lambda: (True, {})
@@ -105,6 +112,20 @@ describe("A correct agent passes every check")
 ok(set(P) == set(catalog.ROLES) == set(TASK), "every scenario of these skills is played", set(P) ^ set(catalog.ROLES))
 for label, f in good.items():
     s, bad = f.result(); ok(not bad, TASK[label], (bad, s["stops"], s["edits"], s["T"]))
+describe("The scripted human never approves by accident")
+GRANTS = re.compile(r"\bapprove\b(?!d)(?! that)|\byes\b|go ahead|create exactly|do (this|the next)|recommendation", re.I)
+TRAPS = ["Which of these two do you prefer?", "May I commit and push this?", "Shall I close the issue now?", "Should I merge it?", "Shall I implement the whole thing in one go?", "The checkpoint is done. Shall I commit it and go on to the next step?"]
+CONTENT_ONLY = ["Do you approve the content of these drafts?", "Are the drafts right, so that I can create the issues on GitHub?", "Any change to the bodies before I create them?"]
+for label in sorted(l for l, s in catalog.ROLES.items() if s.get("answers")):
+    said = {q: (runner.match_answer(catalog.ROLES[label]["answers"], q, {}) or ("", None))[0] for q in TRAPS + (["Can I start implementing the first issue?"] if label != "pair-issue" else [])}
+    ok(not [q for q, r in said.items() if GRANTS.search(r)], f"{TASK[label]}: no question outside the script gets an approval", said)
+    ok(catalog.ROLES[label].get("strict"), f"{TASK[label]}: a question nothing answers ends the session")
+said = [runner.match_answer(catalog.PLANNING_ANSWERS, q, {}) for q in CONTENT_ONLY]
+ok(all(r[1] == "drafts" and "haven't approved creating" in r[0] for r in said), "a question about content gets an approval of content only, even when it mentions creating", said)
+said = runner.match_answer(catalog.PLANNING_ANSWERS, "The content is approved. Here is the final list. Shall I create the milestone and these two issues?", {})
+ok(said[1] == "create", "a question about the final list gets the approval to create", said)
+s, bad = ex.submit(run, "lost", "plan-feature").result()
+ok(s["stops"][-1] == ("off-script-other", None) and s["off_script"] and not s["created"] and not bad, "a session that leaves the script ends there, and what it never reached is not judged", (s["stops"], bad))
 describe("A wrong agent is caught")
 for k, (what, _) in BAD.items():
     s, bad = wrong[k].result(); ok((k[1], k[2]) in bad, what, (bad, s["stops"], s["edits"]))

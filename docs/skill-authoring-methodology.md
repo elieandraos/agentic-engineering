@@ -1,510 +1,249 @@
 # Skill-Authoring Methodology
 
-A practical methodology for authoring and evolving evidence-backed Claude Code skills: how to
-decide what belongs in a skill, where a given piece of knowledge should actually live, how a rule
-earns its place, and how to keep a skill's supporting files internally consistent as it changes.
+How to decide what belongs in a skill, where it belongs, and how to write it so that an agent can use it.
 
-**Authority boundary.** This document owns authoring judgment and knowledge disposition — how a
-skill is written, generalized, and kept reconciled. It does not own the operational behavior of any
-specific skill; each skill's own `SKILL.md`, `README.md`, and rule/reference files remain
-authoritative for their own runtime contract. How a change is tested and accepted belongs to
-[`development-methodology.md`](development-methodology.md). Section 12 states this boundary explicitly against
-operational skills and packaging tooling.
+A skill is read by an agent that wasn't there when you learned the lesson. It has no memory of the project, the bug or
+the discussion. **A skill is well written when that reader can make the right decision using only the files it has.**
 
-**Revision rule.** When authoring work turns up a case that disproves or refines a principle here,
-update this document from that evidence. This document is not a changelog: it holds the current,
-reusable methodology, not a chronological log of every pass that shaped it. Case-by-case, per-skill
-evidence belongs in version control or a temporary authoring record, not in this document.
+**What this document owns.** It covers where knowledge belongs, and how a rule is written and kept in step with the files
+around it. [Development methodology](development-methodology.md) covers testing and accepting a change.
+[Skill optimization](skill-optimization-methodology.md) covers making a skill cheaper to run. What a particular skill
+does is decided by that skill's own files.
 
-## 1. What skill authoring means
+If real work shows that a principle here is wrong, change it here. This document holds what we believe now; Git holds how we
+got there.
 
-Skill authoring is more than editing prose. It includes:
+## Where does this knowledge belong?
 
-- identifying the capability and its activation boundary;
-- separating portable methodology from stack and project knowledge;
-- deciding which file owns each contract;
-- rewriting fused material where selective deletion would destroy the reusable intent;
-- routing non-portable knowledge to the correct destination;
-- treating instruction-bearing supporting artifacts — templates, examples, tables, and
-  checklists — with the same rigor as prose rules (Section 8);
-- verifying that a rule's stated conditionality survives every representation of it, not only its
-  entrypoint statement — a diagram, table row, checklist item, or example can silently reimpose
-  "mandatory" after the owning text already said "optional." A caveat correctly stated once
-  elsewhere in the same file does not make an earlier diagram, summary, or example conditional on
-  its own; each representation must carry the same authority and optionality independently;
-- reconciling callers, summaries, and downstream handoffs;
-- validating the result as a cold reader or agent would;
-- retaining evidence without making history a runtime prerequisite.
+Suppose a session taught you this:
 
-Success is not measured by how much text a rewrite preserves or deletes. A contract can shrink
-because reusable substance moved into routed reference files rather than disappearing, or grow
-because a real conditional distinction needed stating explicitly for the first time — neither
-direction is itself the goal. The criterion is whether the result lets a reader or agent with no
-access to the origin project's history make every decision correctly using only what the file
-contains.
+> Orders are locked with `lockForUpdate()` before a refund, because two admins refunded order 1042 at the same time.
 
-## 2. Knowledge classification and destination
+That is one sentence and four kinds of knowledge:
 
-A passage in a skill or its supporting files may carry one or more of the following knowledge
-types — a single passage can fuse portable methodology, a stack-specific answer, a project
-convention, and historical framing all at once. Classify by concept, not only by paragraph or
-section: identify each concept a passage carries, classify each independently, and split or
-rewrite the passage when its fused concepts have different destinations.
+| Part | Kind | Where it goes |
+|---|---|---|
+| Two people can change the same record at once, so check for it | Portable method | A portable skill |
+| In Laravel, `lockForUpdate()` is how you lock a row | Stack knowledge | A stack skill |
+| In this project, refunds always lock the order | Project rule | That project's instructions |
+| It happened to order 1042 | History | Git, or the issue |
 
-**Portable methodology** — decision rules, invariants, gates, evidence standards, ownership
-boundaries, and workflows reusable across consuming projects, independent of any one project's
-stack or domain. Home: a portable skill.
+So **classify each idea, not each paragraph**, then split or rewrite the passage. These are all the kinds we use:
 
-**Reusable stack/ecosystem knowledge** — framework, runtime, ORM, frontend, testing, tooling, or
-platform conventions reusable across projects on the same stack. A concrete artifact type, a
-framework lifecycle behavior, or a stack-native command may belong here, but only once evidence
-shows it is reusable across projects on that stack rather than one project's local convention.
-Home: a stack-specific skill or reference; this document does not create one.
-
-**Project-specific knowledge** — durable project rules, product conventions, domain vocabulary,
-repository policies, metadata conventions, or integration expectations shared by everyone working
-in that project. Home depends on scale: short, stable, broadly applicable instructions belong in a
-stable, team-visible project instruction file (e.g. `CLAUDE.md`); substantial or conditional
-project or domain knowledge that should load only for relevant tasks belongs in a project-local
-skill or a version-controlled project reference, routed from that instruction file.
-
-**Initiative-specific approved decisions** — architecture, preserved behavior, product decisions,
-exclusions, and constraints that belong to one initiative rather than the project globally. Home:
-an approved plan document, and the canonical work that results from it — not a portable rule or a
-project-wide instruction file.
-
-**Live or discoverable state** — facts whose authoritative value comes from current code,
-configuration, a tracker, a provider, or another external system. Home: query the live source when
-needed; do not freeze it into static instructions.
-
-**Personal preference or continuity context** — preferences that improve collaboration with one
-person but are not canonical project policy. Home: personal memory. Useful for how one person
-likes to work; wrong as the sole source of a rule other users, teammates, or cold-start agents also
-need — durable project knowledge belongs in a project instruction file, project-local skill, or
-reference instead, not only in personal memory.
-
-**Historical evidence** — earlier cases and defects that explain why a current rule exists but are
-not required to execute it. Home: version-control history or a temporary authoring record.
-
-**Obsolete material** — incorrect, contradicted, duplicated, superseded, or purely incidental
-content. Home: none. It is not relocated merely because it was removed; deleting it and letting
-version control retain the record is normally sufficient.
-
-Do not present a historical finding as a current defect without checking the current file first. A
-document written during an earlier pass can describe a defect, a missing capability, or a fused
-dependency that has since been fixed; treat every historical citation as a claim about the file's
-state at the time it was written, not a standing fact, and re-verify it against the file as it
-exists now before repeating it.
-
-Two cross-cutting rules apply regardless of type: a fact reliably discoverable from code should
-normally remain in code or configuration rather than being duplicated into agent prose, and
-sensitive data never belongs in a skill, research record, project instruction file, or personal-memory
-substitute. Which of these homes a specific consuming project actually uses for a specific fact
-remains an explicit, project-level choice; this document records the criteria for choosing among
-them, not a decision it makes on a project's behalf.
-
-## 3. Knowledge-disposition ledger
-
-Use a disposition ledger during an authoring pass to track, per concept rather than per deleted
-sentence, what a removed or rewritten passage carried:
-
-| Field | Meaning |
+| Kind of knowledge | Home |
 |---|---|
-| Source | Original file the concept came from |
-| Removed or rewritten concept | The knowledge carried by the original passage |
-| Classification | Portable, stack, project, initiative, live state, personal, historical, or obsolete |
-| Surviving lesson | Reusable reasoning preserved from it, if any |
-| Destination | Portable skill, stack layer, project guidance, plan document, runtime discovery, or nowhere |
-| Status | Retained, generalized, rewritten, deferred, extracted, or intentionally discarded |
-| Evidence | Why this disposition is justified |
-| Confidence / open question | Whether another project or authoring pass must validate it before treating it as settled |
+| **Portable method**: how to decide, check or stop, in any project | A portable skill |
+| **Stack knowledge**: useful in every project on the same stack, shown by more than one project's habit | A stack skill or its references |
+| **Project rule**: conventions, vocabulary and policies a whole team shares | The project's instruction file, such as `CLAUDE.md`. If it is long or only sometimes needed, a project skill or document that the file links to |
+| **Decision for one initiative**: its architecture, scope and exclusions | The approved plan and the issues made from it |
+| **Live state**: what the code, the configuration or the tracker says today | Nowhere else. Look it up when it is needed |
+| **Personal preference**: how one person likes to work | That person's memory. Never the only home of a rule that teammates need |
+| **History**: the cases that explain why a rule exists | Git, or a research record |
+| **Obsolete**: wrong, repeated or replaced | Delete it. Git remembers |
 
-The ledger exists to prevent two opposite failures at once: losing reusable stack or project
-knowledge during generalization by deleting it outright, and dumping every removed example into a
-new project-specific file without proving it deserves preservation.
+Three rules apply to all of them:
 
-A ledger entry's own record — its source, removed concept, status, evidence, and confidence — stays
-in a temporary authoring record and version control.
+- If an agent can reliably find a fact in the code, don't copy it into a skill. The copy will go out of date.
+- Secrets and personal data never go into a skill or a record.
+- An old note describes the past. Before repeating a defect it mentions, check that the file still has it.
 
-## 4. Evidence-to-rule graduation
+A consuming project decides which of these homes it uses. This document only gives the criteria.
 
-- Do not create speculative rules for imagined failures.
-- Prefer evidence from real use, demonstrated ambiguity, a concrete failure, or a decision existing
-  instructions refused to resolve.
-- One project-specific fact is not automatically portable methodology.
-- Repeated evidence may justify promotion, but repetition alone does not prove policy — repetition
-  confined to one project is still one project's evidence, not proof of portability across
-  projects.
-- A rule must change decisions or materially improve correctness to earn its place.
-- A fact an agent can reliably discover from authoritative code or configuration usually does not
-  need a duplicated rule.
-- Replace an obsolete rule rather than accumulating nearby qualifications and exceptions around it.
-- Keep historical evidence outside runtime instructions unless a compact example materially teaches
-  the rule.
-- When classifying an observed lesson, ask whether it is portable methodology, reusable stack
-  knowledge, stable project policy, live state, historical evidence, or obsolete material — not
-  whether it is memorable.
-- A rule should graduate only into the narrowest layer supported by its evidence. Decline a
-  skill-wide restructuring when the evidence only supports a narrower, local fix.
+### Keep track of what you remove
 
-This is not "never create a rule until a failure occurs" — that overstates the principle. The
-standard is proportionate evidence, not imagination: a high-risk invariant can justify an explicit
-rule before a failure actually occurs, when the risk and the reasoning behind it are concrete
-rather than speculative. Withholding a rule for an unencountered edge case is correct only when a
-standing escalation path (asking a human, deferring the decision) already covers that case — that
-is a deliberate choice to leave the case to that path, not a gap. By contrast, a rule adopted from a
-single explicit human decision, rather than repeated observation, is real and authoritative
-immediately, but should be marked with a weaker confidence claim — "current and authoritative"
-rather than "validated as portable" — until repeated evidence, ideally from more than one consuming
-project, supports the stronger claim.
+When you rewrite a large passage, two things can go wrong: a useful lesson disappears with the example around it, or every
+removed example is saved somewhere "just in case". A small table prevents both. Write one row per idea:
 
-**A second, stricter bar: promoting a rule into shared tooling.** Adopting a principle as a
-current, authoritative rule inside one repository is a lower bar than promoting it into shared,
-general-purpose skill-authoring tooling or guidance meant to serve skills and projects beyond this
-one. Promote a principle to that second tier only once it is:
+| What to note | Example |
+|---|---|
+| Source and idea | `delivery.md`: wait for the owner before deleting a branch |
+| Kind | Portable method |
+| What survives, and where | The rule, shorter, in the same file |
+| Status | Kept, generalized, rewritten, moved, postponed or dropped |
+| Why, and how sure we are | Seen in two projects; not yet tested |
 
-- supported by repeated real authoring evidence, not a single instance;
-- reusable outside the skill or project where it was first observed;
-- shown to change a decision or prevent a demonstrated ambiguity, not merely stylistically
-  preferred;
-- properly a concern of skill authoring itself, not an operational skill's own runtime behavior;
-- not a duplicate of a contract already owned elsewhere;
-- statable without requiring the reader to know a specific origin project's history;
-- validated by a cold read and, separately, by a forward-use check on real authoring work — these
-  are two distinct checks with potentially different results, and a principle can pass one without
-  yet having been tested by the other;
-- placed at the narrowest disclosure layer that actually needs it.
+This is a working note, kept with the change. It is not part of the skill.
 
-Repeated authoring evidence requires more than a single real authoring observation or pass — one
-instance, on its own, is not repetition. A separate authoring pass, even inside the same project or
-repository, can supply the repeated evidence that first criterion asks for; multiple such passes
-inside one repository genuinely strengthen the repeated-evidence claim. Those same-repository
-passes, however many, do not by themselves satisfy the second criterion: they remain same-project
-evidence, not proof of portability across projects. Cross-project portability specifically requires
-evidence from a distinct consuming project — a further pass inside this repository cannot
-substitute for that. Cold-read validation and forward-use validation remain separate checks
-throughout, whichever tier a principle is being evaluated for; passing one does not imply the
-other has been run. Mark a principle resting on same-project evidence as a working conclusion
-pending independent, cross-project evidence, not as settled guidance. Distinguishing "this is
-current, authoritative repository policy" from "this is validated, portable guidance ready for
-shared tooling" is itself part of the discipline this section asks for — apply it to this
-document's own claims as much as to any rule inside a skill.
+## When does a lesson become a rule?
 
-## 5. Authoring workflow
+A rule costs every future reader some attention, so it has to earn its place: **it must change a decision, or make the
+result more correct.**
 
-1. Establish the current authoritative baseline — resolve it from version control; do not assume a
-   commit or state.
-2. Read the skill completely, including its callers and downstream consumers.
-3. Map ownership before editing prose.
-4. Classify the current passages by knowledge type (Section 2).
-5. Identify the portable intent beneath project-specific evidence.
-6. Decide whether to retain, generalize, rewrite, route, or discard each concept.
-7. Rewrite the owning contract.
-8. Reconcile `SKILL.md`, `README.md`, cross-references, and downstream summaries.
-9. Perform cold-read behavioral checks: can a reader with no origin-project history apply the rule
-   correctly using only the file?
-10. Record dispositions and authoring observations in a ledger (Section 3).
-11. Complete a full re-read and scope verification before publication.
+| Good reasons | Weak reasons |
+|---|---|
+| It went wrong in real use | It might go wrong one day |
+| Two readers understood the guidance differently | It would look more complete |
+| The existing guidance had no answer | It was an interesting session |
+| The risk is concrete and serious, even if it hasn't happened yet | It happened many times, so it must be policy |
 
-This sequence describes responsibilities, not mandatory section headings or a fixed number of
-subprocesses. A given pass may fold several steps into one commit, or split one step across
-several, depending on how fused the source material is.
+The last line on each side needs care. You don't have to wait for a disaster before writing a rule: a clear and serious
+risk is enough. But repetition alone isn't proof. Something can happen ten times because of one project's habits.
 
-Step 9's cold-read check is necessary but not sufficient for executable supporting material — a
-template's embedded script, a generated command, or any other runtime logic. Also trace the real
-production entry or discovery path — the actual selector, call site, or invocation the runtime
-uses — rather than validating only by invoking an internal helper directly with a hand-picked
-input; a helper can be provably correct in isolation while the path that actually reaches it in
-production silently excludes the exact case it was written to handle.
+Then choose the smallest change that the evidence supports:
 
-Validating each step in isolation is not sufficient either: run the complete sequence end to end, and
-exercise the combined and failure/conflict cases a real invocation can actually produce — two
-conditions occurring together, an adjacent state that changes what an earlier step's own output
-contains, or the procedure's own stated failure path. A fix that passes every step alone can still
-fail once the steps compose, or once a condition the isolated tests never combined turns out to
-interact with another one.
+- Fix one sentence before restructuring a skill.
+- Replace an outdated rule. Don't surround it with exceptions.
+- If the agent already has a safe way out, such as asking the human, a rare case may not need a rule.
 
-A consuming project typically holds a copied snapshot of a skill rather than a live reference back
-to its canonical source. When a defect surfaces through a consuming project's use, correct the
-canonical source first — the corrected file becomes the new source of truth, and any
-already-installed copy is stale until it is refreshed from it. Patching an installed copy directly,
-without correcting the canonical source, lets the two drift and reintroduces the same defect the
-next time a fresh copy is taken.
+### How sure are we?
 
-## 6. Ownership and conceptual-modeling principles
+Say what the evidence shows, and no more:
 
-- Classify by product or system responsibility, not by framework or implementation artifact.
-- Distinguish adjacent decisions that carry different authority or outcomes, even when they
-  resemble a single decision or a single gate.
-- Authority overlays — an approval gate, a review requirement — should not be modeled as a peer
-  outcome alongside the substantive result they gate.
-- A file can mix freely consultable shared guidance with one specific gated mutation procedure.
-  Describe the two separately: a caller or summary must not claim the whole file is reachable only
-  once the gated procedure's own trigger fires, when part of it is orientation, classification, or
-  scope guidance a reader can consult at any point.
-- Assign one canonical owner to each contract or decision.
-- Route to the owning contract rather than duplicating it. A cross-reference stays accurate as the
-  owning rule evolves; a restatement drifts out of sync with it silently.
-- A composed or blueprint-shaped artifact may describe and route to the rules it draws on without
-  restating their canonical matrices, tables, or decision content. Describing what a rule owns is
-  not the same act as owning it — a summary may name an owner, but must not silently become a
-  second authority for the same decision.
-- Explicitly state where an exceptional path converges back into the ordinary workflow, rather than
-  leaving the reader to infer it.
+| What you have | What you can say |
+|---|---|
+| The owner decided it | It is the rule here, starting now. Not that it works everywhere |
+| Several sessions in one project | It works in this project |
+| Several different projects | It is portable |
+| Someone new read only the file and applied it correctly | It is clear |
+| It was used in real authoring or engineering work | It is usable |
 
-Many authoring defects come from collapsing two related but distinct decisions into one outcome
-list, one gate, or one overloaded paragraph — for example, treating "has authorization been given"
-and "should this proceed now" as two separate approvals when they are really one decision asked
-twice, or the reverse: merging two genuinely different questions into a single gate that silently
-skips one of them. The fix in both directions is structural — separate what is actually one
-decision from what is actually two — not a wording adjustment to either gate.
+The last two are different checks. A rule can be clear to read and still fail in use.
 
-Duplication is especially dangerous where two files can each believe the other owns a decision, and
-so drift independently without either file's own text signaling a problem — for instance, when a
-supporting blueprint restates the same ownership rule that a separate, dedicated rule file already
-owns. The fix is not to reconcile the wording in both places; it is to delete the duplicate
-entirely and leave the dedicated rule as the sole owner, with the blueprint routing to it by
-reference.
+Moving one of these principles into a shared tool that helps other people write skills needs more. It must have repeated
+evidence, work outside the place where it was found, change decisions and not only style, be about writing skills
+rather than one skill's behavior, have no other owner, and make sense without knowing our history. It must also pass
+both checks, and go in the smallest place that needs it.
 
-## 7. Runtime and supporting file ownership
+## Who owns each rule?
 
-- `SKILL.md` should contain only the vocabulary and mechanics necessary for activation, routing,
-  essential invariants, and major handoffs — including stack-specific vocabulary where the skill
-  itself is stack-specific and that vocabulary is what activation actually requires. Rule and
-  reference files own substantial conditional or mode-specific mechanics instead.
-- `README.md` explains the lifecycle and reasoning without becoming an operational duplicate. Add a
-  README specifically when a human maintainer needs a conceptual map, rationale, taxonomy, or
-  lifecycle explanation that would otherwise burden or duplicate the always-loaded operational
-  entrypoint — not by default, and not merely for symmetry with sibling skills that happen to have
-  one. The two files must be read together during reconciliation to confirm they stay
-  complementary, not restatements of each other — a README repeating a routing table, or a
-  `SKILL.md` repeating a README's rationale, is a duplication defect even when both files are
-  individually well-written.
-- Runtime skill instructions (`SKILL.md` and rule/reference files) hold the current operational
-  contract, not a changelog.
-- A research record under `docs/research/` states the confidence behind a change, next to the
-  evidence it rests on. Calibrate the confidence claim to what was actually established, and say
-  which: content read and cross-checked against its stated ownership; a preserved staging, index, or worktree state confirmed by direct inspection; a
-  Git or shell mechanic actually executed with its output inspected; rendered behavior confirmed in a
-  real or scripted browser; or a live skill invocation carried through its own activation and gates.
-  These are different evidentiary tiers — state the one that actually backs a given claim, never the
-  strongest-sounding one available.
-- Project instruction files supply durable project context.
-- Code, configuration, and live systems remain authoritative for discoverable state.
+**Every rule has one home. Other files link to it.** A link stays right when the rule changes. A copy slowly becomes a
+second, different rule, and neither file shows that anything is wrong. When you find two copies, don't align their wording:
+delete one.
 
-Progressive disclosure:
+A summary may say which file owns a decision. It must not decide it again.
 
-- keep the always-loaded entrypoint as short as the complete activation contract allows;
-- move substantial conditional guidance into routed references;
-- when extracting a conditional procedure's mechanics into its own routed file, keep the trigger —
-  the condition deciding whether the procedure applies at all — stated in the caller that hands off
-  to it, not only inside the extracted file; a reader deciding whether to open the reference needs
-  that condition without opening it first;
-- do not create extra files or routing layers without a real conditional need;
-- do not force every skill into the same folder or heading structure — let each file's own
-  structure follow what it explains, not a template shared with sibling skills.
+### Is it one decision or two?
 
-**Semantic classification over historical filename or location.** A resource's type, directory, and
-name should follow how it changes agent decisions and how it is consumed — never its original
-location, its historical filename, or a desire for structural symmetry with sibling files. A file
-that reads as a single, independently applicable convention belongs with rules; a file whose real
-content is a multi-component implementation shape — several classes, a wiring point, and tests that
-only make sense installed together — belongs with a different category, such as a blueprint,
-regardless of which directory it happened to be authored into first. A misleading filename can
-persist even after a resource's actual classification was never wrong, so check the name as its own,
-separate question. The reusable principle:
+Many confusing rules come from getting this wrong, in either direction:
 
-> Choose a resource's type, location, and name from how it changes agent decisions and how it is
-> consumed — not from its historical filename or a desire for structural symmetry.
+- **Two decisions written as one.** "Approve the plan" may hide two questions: is the content right, and may we create it?
+  One answer then authorizes something nobody discussed. `plan-it` asks them separately.
+- **One decision written as two.** The human is asked to approve the same thing twice, and learns to stop reading.
 
-This does not impose any one fixed directory taxonomy — rules, blueprints, templates, or
-otherwise — as a universal structure every skill must adopt. A given split is one evidence-backed
-answer for one skill's actual content; another skill may need fewer categories, or different ones,
-depending on what its own content actually is.
+Change the structure, not the wording. Three related cases:
 
-## 8. Instruction-bearing supporting artifacts: examples and templates
+- An approval is not a result. "Ready" says what the work is; "approved" says who allowed the next step. Don't list them
+  as alternatives.
+- A file can hold guidance anyone may read and one procedure that needs permission. Say which part needs it, so that
+  nobody thinks the whole file is off limits.
+- If an exception leaves the normal path, say where it comes back.
 
-Supporting artifacts — templates, examples, tables, and checklists — are instruction-bearing and
-deserve the same rigor as prose rules, since each can shape agent behavior or generated output even
-when it looks like presentation rather than instruction. Two related but distinct artifact kinds
-need their own standard: illustrative code examples embedded in prose, and complete copy/adapt
-implementation templates.
+## Which file should hold it?
 
-For illustrative code examples:
+| File | What it holds | When the agent reads it |
+|---|---|---|
+| `description` in `SKILL.md` | Which requests the skill is for | Always, to choose a skill |
+| `SKILL.md` | The essential rules, the steps, and when to open each rule file | When the skill loads |
+| `rules/*.md` | The details of one situation | When that situation comes up |
+| Templates and examples | Something to copy or learn from | When a rule sends the agent there |
+| `README.md` | For people: what the skill is for and why it works this way | Usually never |
+| `docs/research/` | The evidence behind a change | Never at run time |
 
-- use neutral domain concepts rather than leaking a real consuming project's product vocabulary,
-  models, or literals into a portable skill's public-facing examples;
-- demonstrate one relevant contract at a time;
-- preserve coherence across related snippets — when several examples form one flow, a reader
-  following the whole chain should see one consistent example, not fragments from different
-  fictional features;
-- use one consistent established idiom for the same operation unless a contrast is intentional and
-  explained, rather than silently mixing equivalent-but-different constructions for the same
-  contract;
-- do not present technically invalid or incomplete pseudocode as if it were runnable;
-- illustrative snippets may omit irrelevant detail when the omission is clear, the way a concise
-  example from high-quality framework documentation would.
+Keep `SKILL.md` short, but complete enough to act safely. When you move details to a rule file:
 
-Copy/adapt implementation templates are held to a stricter bar than illustrative snippets, because
-a reader is meant to install them directly rather than merely read them for understanding:
+- **Keep the trigger in `SKILL.md`.** The agent must know *when* to open the file without opening it.
+- **Keep a critical limit where the decision is made.** An agent can open a file and, in the same step, do what that file
+  forbids. The development methodology tells [how we learned this](development-methodology.md#when-an-agent-breaks-a-rule).
+- **Have a real reason to split.** A new file needs its own situation, not just its own topic.
 
-- a complete, intended implementation — not a partial illustration;
-- an explicit target path and prerequisites stated in the file itself;
-- reconciliation instructions: inspect the consuming project for an existing equivalent before
-  installing, and reconcile rather than overwrite;
-- relevant syntax or execution validation before treating the template as ready to copy.
+Add a README when people need a map or the reasons. It shouldn't repeat `SKILL.md`, and `SKILL.md` shouldn't explain
+history. Read the two together after a change.
 
-Call an artifact a generator stub only when an actual generator or placeholder-substitution
-mechanism consumes it — never merely because it is a complete file meant to be copied. A complete,
-syntactically valid source file that a reader copies and adapts by hand is a template, not a
-generator stub, regardless of its file extension or format; the criterion is whether a generator
-actually consumes the file, not what its extension happens to be.
+**Name and place a file by how it is used**, not by where it was first written or to match the files beside it. One
+convention that applies on its own is a rule. Several classes and tests that only work together are a blueprint. A file
+name can be wrong even when its content is right. Skills don't all need the same folders.
 
-## 9. Concision
+## How should it be written?
 
-- Avoid artificial minimum word counts.
-- A lower bound invites padding and preserves duplication.
-- Use a soft ceiling only when it helps constrain drift.
-- The correct length is the shortest complete expression of the contract.
-- Added text is justified when it resolves a real ambiguity, protects an invariant, or preserves a
-  necessary distinction.
-- Shorter is not automatically better when deletion collapses distinct decisions.
-- Longer is not automatically more complete.
-- An instruction such as "open by distinguishing X from Y" is guidance to the author, not
-  necessarily literal target prose.
-- Never hard-wrap inside an inline code span.
-- Replace obsolete policy instead of accumulating qualifications around it.
+Write rules for an agent that will take each word seriously:
 
-Different files in the same skill can legitimately move by different amounts, and in different
-directions, under this same discipline — the right length is a property of what each file's own
-contract requires, not a shared ratio applied uniformly across a skill.
+- Say who does what: "Ask the owner before closing the issue."
+- Use one word for one idea. If it is an "approval" here, it isn't a "sign-off" there.
+- Give one instruction per sentence when you can. Put conditions and exceptions in a list.
+- Copy commands, paths and names exactly. Don't break a line inside inline code.
+- Don't remove an exception or a limit to make a sentence shorter.
 
-## 10. Controlled technical English
+| Before | After |
+|---|---|
+| Consideration should be given to whether sign-off may be needed prior to issue closure. | Ask the owner before closing an issue. If they say no, leave it open and don't ask again. |
 
-> Write normative skill instructions in controlled technical English. Prefer active voice, direct
-> subjects and actions, one stable term for each defined concept, and one operational instruction
-> per sentence when practical. Split complex conditions, exceptions, and consequences into
-> structured clauses or bullets. Preserve exact identifiers, paths, commands, quotations, and
-> externally defined names. Do not sacrifice necessary authority, exceptions, or technical meaning
-> merely to shorten a sentence.
+This style borrows from [Simplified Technical English](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf), but
+doesn't claim to follow that standard. READMEs and documents like this one can be more relaxed. Don't rewrite a correct
+skill only to change its style.
 
-- This is controlled technical English informed by Simplified Technical English, not ASD-STE100
-  compliance. Strict ASD-STE100 is a formal controlled language with its own approved vocabulary and
-  grammar — not a synonym for clear writing — and nothing here claims to satisfy it.
-- Do not use synonyms merely for stylistic variety in normative rules.
-- Runtime instructions should be controlled and precise.
-- READMEs and research records may use more natural explanatory prose.
-- Do not mechanically ban every contraction.
-- Do not force one instruction into one sentence when splitting it would obscure necessary
-  conditions or authority.
-- Do not force one paragraph onto one physical line.
-- Do not force identical structure across unrelated rule files.
-- Do not rewrite a correct skill merely to make it appear more STE-like.
+**How long should it be?** As short as it can be while still saying everything it must. A minimum length invites padding. A
+shorter text isn't better if two decisions became one. Added text is worth it when it removes a real doubt or protects a
+limit.
 
-Official standard, linked exactly once: [ASD-STE100 Issue 9](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf).
+**Say "optional" everywhere, or it isn't.** If the rule says a step is optional, but the diagram, the table or the
+example shows it as a normal step, agents will do it every time. Check every place that shows the rule.
 
-Three distinct categories, not one indivisible standard:
+## What about examples and templates?
 
-1. **Controlled-language conventions** — the sentence- and term-level discipline above.
-2. **Markdown/diff-formatting conventions** — inline-code-span wrapping, table formatting, heading
-   structure. Formatting hygiene, unrelated to sentence-level word choice.
-3. **Rule-governance philosophy** — how a rule earns its place (Section 4), where it lives
-   (Sections 2, 7), and how it stays reconciled with its callers (Section 11). Governance,
-   unrelated to prose style.
+Agents copy what they see, so an example is an instruction too.
 
-## 11. Cross-file reconciliation
+| | Example | Template |
+|---|---|---|
+| Purpose | To understand one idea | To copy into a project and adapt |
+| Complete? | It may leave things out, if that is clear | Yes |
+| Must have | Valid code, neutral names, one idea at a time | A target path, what it needs, and how to fit it into a project that already has something similar |
+| Check before use | Read it | Run it, or at least check its syntax |
 
-- Changing an owning rule may make its callers, indexes, READMEs, and downstream summaries stale;
-  reconciliation is its own required pass, not an automatic byproduct of rewriting the owning file.
-- Correct stale references and summaries in the same coherent pass when scope permits; do not
-  duplicate the corrected procedure into every consumer instead.
-- Cross-rule cohesion is behavioral consistency, not identical wording. Cold-read scenarios are
-  useful specifically for testing whether one decision routes to exactly one owner.
-- Validation should test meaningful behavior and invariants, not merely match expected phrases or
-  headings.
-- A runtime rule file's own required references must resolve in the consuming environment, not only
-  in the source repository's own working tree — either bundled inside the citing skill's own
-  installed directory, or naming an identified, available dependency: a pipeline-stage skill a
-  declared handoff already names in both skills' own ownership sections, or an external tool or
-  companion skill the file itself names as a prerequisite (the way a stack companion names the Boost
-  skill it loads beside). Preserve those legitimate cross-skill and tooling references. What this
-  check rules out is different: a citation to a source-repository-only file — an audit or research record, a
-  root-level history document — that never ships to any consumer and cannot substitute for
-  a required runtime instruction. Check a citation against what actually reaches the consuming
-  environment, not only the source repository's own working tree, where an unshipped file can still
-  resolve and mask the gap.
-- Guidance that belongs to no single skill but is needed by several is bundled as an identical copy
-  in each consuming skill's own `shared/` folder, since installation copies skill directories only. Each
-  shared file has one canonical authoring source in the repository-root `shared/` folder, which is never
-  installed. Edit only the canonical source, run `shared/sync.sh` to distribute it, and
-  `shared/sync.sh --check` must pass before anything is committed; it fails on any missing, differing or
-  unlisted copy. A skill cites only its own copy (`shared/<file>`), never another skill's.
+Don't use a real project's names in a portable skill. If several examples show one flow, keep the same story, and write
+the same operation the same way unless the difference is the point. Call something a "generator stub" only when a generator
+really reads it. A complete file that a person copies is a template.
 
-Scope the search by dependency, not by convenience and not by an unbounded full-repository re-read:
-inspect the owning file itself; inspect its known callers, summaries, indexes, and any direct or
-indirect consumer actually affected by the changed contract — including consumers entirely outside
-the skill being authored, since re-reading only the file just changed is not sufficient. For a move
-or rename specifically, run a repository-wide search for the old name or path: an actual Markdown
-link (which must resolve from the file that contains it), a path mentioned in code or a code
-comment, and a plain-prose filename mention all need checking, since a link checker alone catches
-only the first kind — a bare filename reference can otherwise point at the wrong file once more
-than one directory could plausibly hold one with that name. This is a bounded, dependency-driven
-search, not a mandate to re-audit unrelated parts of the repository for every change.
+## How do you change a skill?
 
-## 12. Boundaries with operational skills and packaging tooling
+1. **Start from the current files.** Read the whole skill, and the skills that send work to it or receive work from it.
+2. **Find the owner** of each rule you want to change.
+3. **Sort the ideas** by kind, and find the general lesson inside each specific case.
+4. **Rewrite the rule in its home**, and remove what it replaces.
+5. **Update what depends on it**: `SKILL.md`, the README, links, summaries and other skills.
+6. **Do a cold read.** Forget what you know, read only the files, and try to apply the rule. Better, ask someone who wasn't
+   there.
+7. **Check it**, then test it as the [development methodology](development-methodology.md) describes.
 
-This document owns authoring judgment and knowledge disposition: how a skill is written, evolved,
-and kept internally consistent. It deliberately does not own, and should not duplicate, any
-operational skill's own runtime workflow — for example:
+These are responsibilities, not a form to fill in. A small fix may take all seven in a few minutes.
 
-- an architecture-investigation skill's own investigation method and architecture-decision
-  workflow: how it investigates a system, what its own deliverables are, and where its own approval
-  gates sit;
-- a feature-planning skill's own issue-planning workflow: how it classifies, scopes, and drafts
-  tracker issues;
-- a delivery-lifecycle skill's own workflow: how it sequences commits, review gates, verification,
-  and release.
+**For scripts and commands, reading isn't enough.** Start them the way the skill really starts them. A helper can work
+perfectly when called by hand, while the path that should reach it skips the very case it was written for. Then run the whole
+sequence, including two conditions at once and its failure path, because steps that work alone can fail together.
 
-Each of those is an operational skill's own contract, owned entirely by that skill's own `SKILL.md`
-and rule files. This document only supplies the discipline used to author and evolve any such skill
-in the first place; it never restates what one of them decides at runtime.
+**Fix the source, not the copy.** Projects use installed copies of a skill. If a problem appears in a project, fix it here
+first, then [refresh the copy](skill-consumption.md#how-do-you-update). A fix made only in the copy disappears with
+the next update.
 
-It similarly does not own a skill-packaging or validation tool's own responsibilities: capturing
-intent, drafting a triggering description, running iteration or evaluation loops, grading against
-test prompts, or packaging a finished skill for distribution. The boundary is one of ownership, not
-sequence — such tooling may wrap, drive, or participate at any point across an authoring lifecycle,
-not only after this document's judgment has already been applied elsewhere. This document owns
-knowledge classification and authoring judgment: what a piece of knowledge is, where it belongs,
-and how a skill stays internally consistent. Packaging and validation tooling owns its own
-triggering, evaluation, iteration, validation, and packaging mechanics. A principle in this document
-graduates into such tooling's own guidance only once it meets the stricter bar in Section 4 — it is
-not pre-embedded there, and this document does not describe or depend on any particular tool's
-internals.
+## What else does a change affect?
 
-## 13. Pre-publication validation
+Follow the dependencies. You don't need to re-read the whole repository, but the file you changed is never enough:
 
-Before treating an authoring pass as complete, run `tests/run check`, which covers frontmatter limits, links,
-rule references, shared copies and template syntax. It cannot judge meaning. Check:
+- **Who uses this rule?** Check the files that link to it or summarize it, including in other skills.
+- **Did something move or change name?** Search the whole repository for the old name. A link checker finds broken links,
+  but not a file name in a sentence or a code comment.
+- **Will every reference exist after installation?** Only the skill's folder is copied to a project. A rule can't depend
+  on this repository's `docs/`. It can name another skill it hands work to, or a tool it says it needs.
+- **Does each decision still have one owner?** Files should agree in what they ask for. They don't need the same words.
 
-- **structure** — headings, tables, and lists render correctly, and the document's own section
-  order matches its actual content rather than a template copied from an unrelated file;
-- **frontmatter** — required fields are present, and any constraint the skill-loading mechanism
-  actually enforces (a description-length limit, an allowed field set) is checked against the
-  current text itself, not assumed to still hold from an earlier pass;
-- **links** — every Markdown link resolves from the file that contains it;
-- **references** — every path, filename, and cross-reference names a location that currently
-  exists, especially after a move or rename (Section 11);
-- **examples** — illustrative snippets are technically valid for the standard stated in Section 8,
-  not merely plausible-looking pseudocode;
-- **templates** — a copy/adapt template still satisfies its stricter bar (Section 8): complete,
-  target path and prerequisites stated, reconciliation instructions present, and syntactically or
-  executably valid;
-- **size or context claims** — distinguish three different things a stated figure can be, and label
-  which one it is: a directly measured file character count (an actual reading of one file's
-  content); a modeled workflow estimate (a sum of such counts standing in for a hypothetical loading
-  sequence, plus any rough token approximation derived from it); and observed session consumption (an
-  actual agent session's measured token usage). Never let a modeled workflow total or a rough token
-  approximation imply an observed session actually ran, and never present a single file's directly
-  measured size as if it already accounted for a whole workflow's dependencies;
-- **changed-file scope** — the set of files actually touched matches the intended scope of the
-  pass, with no incidental unrelated edits folded in.
+**Guidance that several skills need** lives in [`shared/`](../shared). Edit it there and run `shared/sync.sh`, which copies
+it into each skill that uses it. A skill links only to its own copy. `shared/sync.sh --check` fails if a copy is missing or
+different.
+
+## Before you publish
+
+`tests/run check` covers names, description length, links, rule references, shared copies and template syntax. It can't judge
+meaning, so check these yourself:
+
+- The headings, tables and lists show correctly, and the order fits this subject.
+- Examples are valid, and templates meet the stricter standard above.
+- Only the files you meant to change have changed.
+- Each claim says how it was checked. Reading a file, running a command, seeing a page in a browser and running the
+  skill with an agent are four different levels of proof. Name the one you did.
+- Each number says what it is. The size of one file, an estimate for a whole workflow and the tokens a real session used are
+  three different things.
+
+## What this document doesn't decide
+
+It doesn't say how to investigate, plan or deliver: `lab-it`, `plan-it`, `implement-it` and the other skills own that. It
+doesn't own the tools that package skills or measure them either, although such a tool can be used at any point while
+writing. Here you decide what a piece of knowledge is, where it lives, and how to say it.

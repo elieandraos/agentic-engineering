@@ -306,7 +306,8 @@ def run_one(spec):
                             rep, answer_id = ans
                         else:
                             queue = script.get(kind)
-                            rep = queue.pop(0) if queue else REPLIES.get(kind)
+                            rep = queue.pop(0) if queue else None if eff.get("strict") else REPLIES.get(kind)
+                            if rep is None: kind = "off-script-" + kind  # strict: the usual replies could approve something nobody asked about
                         prev = cur_turns()[-1]["classified"].split("(")[0] if cur_turns() else None
                         if prev == kind and kind not in allow_repeat:
                             rep, kind = None, "repeat-" + kind  # same stop twice: end and flag for audit

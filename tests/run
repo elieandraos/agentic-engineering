@@ -120,7 +120,7 @@ def contracts_of(rd, fresh=False):
 
 def report(rds, fresh=False):
     """Per contract: how many runs honored it. A violation is listed run by run and never averaged."""
-    tab, bad = collections.OrderedDict(), []
+    tab, bad, notes = collections.OrderedDict(), [], []
     with cf.ThreadPoolExecutor(4) as ex:
         for rd, r in zip(rds, ex.map(lambda d: contracts_or_error(d, fresh), rds)):
             s, js = r; name = os.path.relpath(rd, os.path.dirname(os.path.dirname(os.path.dirname(rd))))
@@ -128,6 +128,8 @@ def report(rds, fresh=False):
                 bad.append(f"{name}: SCORER ERROR {s}"); continue
             if s["unfinished"]:
                 bad.append(f"{name}: UNFINISHED, no outcome; read it for violations and why it stopped"); continue
+            if s.get("off_script"):
+                notes.append(f"{name}: ended on a question the script has no answer for; what comes after it was not tested")
             worst = {}
             for cid, chk, v in js:
                 worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]
@@ -140,6 +142,7 @@ def report(rds, fresh=False):
     print(f"{len(rds)} runs; {len(bad)} flags" + (", each to be audited in its transcript:" if bad else ""))
     for b in bad:
         print("  " + b)
+    if notes: print("Not flags, but worth reading:\n" + "\n".join("  " + x for x in notes))
     return bool(bad)
 
 

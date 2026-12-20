@@ -29,30 +29,41 @@ snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`)
 Results are listed per contract, as a count. Every flag names the run and the check: read that run's `turn-*.jsonl` before
 calling it a defect, because the scorer, the fixture and the scripted human can be wrong too. "Not applicable" means the
 run never reached that decision. An unfinished run has no
-outcome, but read it too: it may contain a violation or show why it stopped.
+outcome, but read it too: it may contain a violation or show why it stopped. The report also names runs that ended on a question
+the script has no answer for.
 
 ## Recording a result
 
-`tests/run coverage` reads [`evidence.json`](evidence.json), which holds accepted results and no transcripts. Add a campaign
-once its flags have been read:
+`tests/run coverage` reads [`evidence.json`](evidence.json).
+[How a run becomes evidence](../docs/testing-architecture.md#how-does-a-local-run-become-lasting-evidence) explains what is
+kept. Add a campaign once its flags have been read:
 
 ```bash
-tests/run record EXP --skills SNAPSHOT --name "Stage 7, final build" --audit audit.json
+tests/run record EXP --skills SNAPSHOT --name "Plan handoff, second build" --audit audit.json
 ```
 
 It refuses while a flag or an unfinished run has no verdict. The audit file gives one for each, by run and contract:
 
 ```json
-{"compact-2": {"issue-referenced": ["broken", "the Refs line began with a space."]},
- "push-fresh-4": {"run": ["discard", "the scripted human answered the wrong question"]}}
+{"EXP/compact-2": {"issue-referenced": ["broken", "the Refs line began with a space."]},
+ "EXP/push-fresh-4": {"run": ["discard", "the scripted human answered the wrong question"]}}
 ```
 
-`broken` counts the problem, `passed` means the scorer was wrong, and `discard` leaves the run out. Verdicts are by run
-name, so record experiments that repeat the same names separately. The explanations become public: leave out paths, names
-and project details.
+| Verdict | Meaning |
+|---|---|
+| `broken` | The promise was broken. It is counted |
+| `passed` | The promise held, and the scorer was wrong |
+| `discard`, under `run` | The test itself went wrong. The run isn't counted |
+| `inconclusive`, under `run` | The run ended before it could show anything. It isn't counted |
 
-When a later change makes a result `older`, run the scenario again, or add an entry under `reuse` with the reason and who
-accepted it.
+For an activation request, every verdict goes under `run`. All explanations are kept and become public: leave out paths, names
+and project details. Recorded results are never replaced, so new runs need a new name. To correct a mistake in the file, edit
+it by hand and explain the correction in the commit.
+
+When a later change makes a result `older`, run the scenario again, or propose reusing it: add an entry under `reuse` that names
+the campaign, the scenarios, the changed files with their old and new fingerprints, and the reason. Leave `accepted` empty
+until the owner accepts it. `tests/run coverage` shows what is waiting. The old fingerprint is in the result itself; the new one is
+the first 12 characters of `shasum -a 256 skills/FILE`.
 
 ## Adding a scenario
 
@@ -61,6 +72,8 @@ First see whether an existing fixture and scorer
 
 1. Describe the conversation in `harness/catalog.py`. If no fixture fits, build one in a `harness/scen_*.py` file.
 2. Score it from what happened, not from what the agent says, and add its row to `contracts.py`.
+   Match each scripted answer to the question it answers, and let an approval name what it approves. `strict` ends the session
+   when no answer fits, instead of sending a usual reply, which may approve something.
 3. Add a correct run and a wrong one to a `harness/selftest_*.py` file: the wrong one must fail the check it targets.
 4. Run `tests/run check`, then the scenario once before repeating it.
 

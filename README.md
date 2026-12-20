@@ -93,4 +93,4 @@ npx skills add elieandraos/agentic-engineering
 
 The install target selects which agent reads the installed skills, not a set of subagent definitions this repository supplies. Install `laravel-inertia-stack` only in projects on that stack.
 
-* [Roadmap](roadmap.md) · [Skill-authoring methodology](docs/skill-authoring-methodology.md) · [License](LICENSE)
+* [Roadmap](roadmap.md) · [How skills are developed](docs/development-methodology.md) · [Skill-authoring methodology](docs/skill-authoring-methodology.md) · [License](LICENSE)

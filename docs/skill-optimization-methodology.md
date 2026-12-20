@@ -1,236 +1,145 @@
-# Skill Optimization Methodology
+# Skill-Optimization Methodology
 
-A practical methodology for improving how skills behave in real execution: reducing unnecessary loading and work, preserving correctness and safety, improving decision reliability, and using observed execution evidence to justify structural changes over time.
+How to make a skill cheaper to use without making it worse.
 
-**Authority boundary.** This document owns optimization judgment: how to identify, evaluate, and prioritize efficiency improvements to skills and their surrounding workflow. It does not own a skill's operational behavior, authoring/disposition rules, or runtime-specific telemetry extraction. Each skill's own `SKILL.md`, rule/reference files, and the skill-authoring methodology remain authoritative for those concerns.
+Every skill costs something: text the agent must read, commands it runs, questions it asks you, and time spent repairing
+mistakes. **Optimizing means getting the same correct result, or a better one, for less of that total cost.** It doesn't mean
+making a file shorter. A longer rule is the cheaper one when it prevents an hour of repair.
 
-**Relationship to skill authoring.** Optimization does not replace authoring judgment. `docs/skill-authoring-methodology.md` decides where a durable rule or knowledge belongs and whether it should be generalized. This document decides whether observed behavior justifies changing the skill's structure or execution for greater efficiency or reliability. When an optimization implies a new or changed canonical rule, apply the skill-authoring methodology before publication.
+**What this document owns.** It covers finding waste, deciding whether it really is waste, and choosing what to change.
+[Skill authoring](skill-authoring-methodology.md) covers where the changed rule belongs and how to write it.
+[Development methodology](development-methodology.md) covers testing and accepting the change.
 
-## 1. What skill optimization means
+## What can a skill waste?
 
-Skill optimization is improving the relationship between **correct outcome** and the total cost of producing it. Cost is broader than token count or elapsed time. It can include context consumption, tool execution, human attention, repeated work, recovery cost, and unnecessary verification, provided the optimization does not weaken an independent safety or authorization boundary.
+| Cost | What it looks like | Question to ask |
+|---|---|---|
+| Reading | A large file opened for one paragraph, or guidance loaded twice | Did this text help with the task at hand? |
+| Context | The same explanation in three files | Which copy owns it? |
+| Work | The same search or test run again, with nothing new to learn | What did the second time prove? |
+| Your attention | Two questions that could be one, or one asked too late to matter | Did this stop let you decide something? |
+| Wrong decisions | The agent guesses because the rule is vague | Could a clear condition or a check prevent it? |
+| Repair | Amended commits, undone work, repeated reviews | Which earlier step allowed this? |
+| Checking | Two checks that always find the same things | What could one find that the other can't? |
 
-The goal is not to make a skill smaller. A longer rule can be more efficient when it removes repeated ambiguity, prevents recovery work, or makes a failure mechanically detectable. Likewise, a shorter rule can be worse if it pushes decisions back into improvisation.
+They affect each other, so never improve one number alone. Removing a safety check saves tokens today and costs much more on
+the day it would have caught something.
 
-Evaluate changes against the whole workflow rather than a single metric.
+## Is it waste, or is it protection?
 
-## 2. Optimization dimensions
+Work that looks repeated often isn't. Before removing a step, decide what it is:
 
-A session may expose one or several of these dimensions:
+| What it is | Example | What to do |
+|---|---|---|
+| **Repetition** | The full test suite runs twice on the same files | Remove one |
+| **A second layer** | Tests check the behavior; a review checks the scope | Keep both, unless the cost is out of proportion |
+| **Prevention** | A slow check before delivery that finds a missing requirement | Keep it, and compare its cost with the defect it catches |
+| **Authorization** | Waiting for you to approve a push | Keep it. Make the question clear, and ask it once |
+| **Repair** | Rewriting a commit after a late discovery | Fix the cause, not the repair |
 
-**Loading efficiency** - whether the agent loaded the right guidance at the right time. Look for unnecessary rules, repeated loading, missing conditional boundaries, or a large rule being loaded when only a narrow portion is relevant.
+A good result doesn't prove that the way there was efficient. A fast one doesn't prove that it was safe. A slow one doesn't
+prove waste.
 
-**Context and token efficiency** - how much context is consumed by skills and their supporting material. Look for duplicated guidance, repeated restatement across files, historical material that does not help the current decision, excessive routing text, and rules that are routinely loaded without contributing to the current path.
+**Your time is a cost too.** Count the questions, the waiting and the decisions that came too late. But waiting for a real
+decision is part of the work. The aim is to ask once, at the right moment, with enough information to answer.
 
-**Execution efficiency** - how much active work is required to reach the correct outcome. Look for redundant tool calls, repeated inspection, unnecessary retries, avoidable backtracking, and procedures that perform the same discovery more than once.
+## How strong is the evidence?
 
-**Human-interaction efficiency** - how much user attention the workflow consumes. Look for redundant approvals, questions caused by missing routing information, waits that could have been avoided safely, and decisions that are surfaced at the wrong boundary. A human stop that provides meaningful authorization is not waste merely because it takes time.
+Start from something that happened, not from a file that feels long.
 
-**Decision accuracy** - whether the skill makes the right behavior easier and wrong behavior harder. A mechanical check, explicit precondition, or clearer ownership can improve optimization even when it adds lines or execution time, because it reduces failure probability.
+| Level | What you know |
+|---|---|
+| **Observed** | You saw it happen |
+| **Inferred** | You think you know the reason, but haven't confirmed it |
+| **Repeated** | It happened in several real sessions |
+| **Validated** | You changed something, and later use got better without getting worse elsewhere |
+| **Portable** | It also helps in other skills or projects |
 
-**Failure and recovery cost** - the effort spent recovering from an incorrect path. Look for rework, amended commits, repeated rule loading, repeated verification, recovery procedures, and fixes that could have been prevented by a stronger earlier boundary.
+Ten sessions in one project make a strong case for that project. They don't show that the change helps everywhere.
 
-**Verification efficiency** - whether each verification step proves something distinct. Preserve independent checks that cover different failure modes; investigate checks that repeatedly prove the same thing without adding protection.
+Small slips that the agent notices and fixes in seconds are worth watching. They don't need a rule until they keep
+returning, cost something real, or get past the existing checks.
 
-## 3. Evidence standard
+**Know where a number comes from:**
 
-Optimization decisions should follow:
+- **Measured:** the session recorded it.
+- **Reconstructed:** you worked it out from times or events.
+- **Unavailable:** you looked, and it isn't there. Missing isn't the same as zero.
 
-`observed behavior -> evidence -> explicit decision -> targeted change -> real re-use -> re-evaluation`
+The amount of context in use now isn't the total the session consumed. And a high cost next to a skill's name doesn't mean
+that the skill caused it. Look at what was loaded and what happened next.
 
-Do not turn a theoretical efficiency concern into a canonical rule merely because a workflow looks elaborate.
+## From an observation to a better skill
 
-Use the following confidence ladder:
+1. **Observe** a real session. `steward-it` helps: it looks back at where time, tokens and attention went.
+2. **Describe the cost**, with the evidence.
+3. **Find the cause.** Was the text unnecessary, unclear, in the wrong place, or read too late?
+4. **Say what you expect.** "This file is loaded by every run and changes no decision" can be tested. "This skill feels too
+   long" can't.
+5. **Name what must not change**: which approvals, checks and promises must hold.
+6. **Make the smallest change** that could work.
+7. **Test it, then watch it in real use.** Compare cost only between runs that kept their promises.
+8. **Keep it, improve it, undo it or wait.** Until real use confirms it, it is still an idea being tried.
 
-- **Observed** - a concrete execution characteristic or failure was directly seen.
-- **Inferred** - a plausible explanation or cost is derived from observed evidence but not yet directly confirmed.
-- **Repeated** - the same optimization signal appears across multiple real execution passes.
-- **Validated** - a change was applied and a later execution showed the intended improvement without unacceptable regressions.
-- **Portable** - evidence indicates the optimization is useful beyond the skill or consuming project where it first appeared.
+Steps 6 to 8 follow the [development methodology](development-methodology.md#from-a-question-to-an-accepted-change).
 
-Repeated observations inside one consuming project strengthen the case for a repository-local optimization but do not, by themselves, establish cross-project portability.
+### An example
 
-## 4. Optimize total cost, not one metric
+`implement-it` used to print which skills it had activated, and at which checkpoint.
 
-No single measure is a sufficient optimization target.
+| Step | What we found |
+|---|---|
+| Observed | Every delivery loaded long instructions about this report, and printed it |
+| Cost | More to read for the agent, and more noise for the human |
+| Cause | The report described a duty. It didn't enforce it |
+| Must not change | Every skill the work needs is still activated before the first edit, and work stops if one can't be |
+| Change | Remove the report and keep the duty: that rule file shrank to about a third |
+| Test | Everyday requests still loaded the right skills, and complete deliveries kept their promises |
 
-A useful evaluation considers at least these categories when the evidence supports them:
+The file is shorter, but that isn't why it was a good change. It was good because the removed text did no work, and the
+tests showed that nothing depended on it.
 
-- context/token consumption;
-- active execution time;
-- human wait and interaction count;
-- tool calls and repeated work;
-- recovery/rework;
-- correctness or failure rate;
-- verification coverage.
+## When should a file be split?
 
-Do not optimize a proxy at the expense of the outcome it represents. For example, reducing token usage by deleting a safety check is not an optimization if it increases failures or human recovery work.
+Splitting helps when an agent can often finish without reading the part you move out. It hurts when every run opens both
+files: the same text, plus one more step.
 
-Similarly, a file split is not automatically an optimization. It becomes one when the split creates a real loading or ownership boundary that avoids unnecessary context or work without creating greater routing complexity.
+A good split has a clear answer to each question:
 
-**Prevented defect cost matters.** Additional execution time, tool calls, or context can be justified when they produce materially stronger evidence, catch a defect that cheaper verification would likely miss, or prevent later recovery and human cost. Evaluate that work against the defect or recovery cost it prevented rather than labeling it waste solely because it made the session longer. A longer validation pass that discovers and removes a real acceptance-criteria failure can be more efficient overall than a faster pass that lets the defect escape.
+- When does an agent need this part, and when doesn't it?
+- Can the rest be followed without it?
+- Does the part make sense on its own, with one clear owner?
+- What does the split cost in links and upkeep?
 
-## 5. Conditional loading and structural optimization
+If a small fix removes the cost you saw, stop there. Size alone isn't a reason.
 
-Conditional splitting is one optimization lever, not a goal in itself.
+## What can be removed?
 
-A split is justified when there is evidence of a meaningful difference in:
+Remove copies, repeated procedures and old stories. Keep one owner for each rule and link to it. Keep details in the
+rule file for their situation, and keep `SKILL.md` about what to do and when.
 
-- trigger;
-- consumer;
-- decision authority;
-- execution phase;
-- or required context.
+Don't remove a reason just because it takes space. First ask whether it prevents a known mistake or helps someone
+choose. If it does, it is doing work.
 
-A good split lets a real workflow avoid loading guidance it does not need, or gives an independently useful contract a clear owner. A bad split simply moves adjacent paragraphs into separate files and adds routing overhead.
+## How to report a finding
 
-Before splitting, ask:
+Keep it short, and report only what could change a decision:
 
-1. What exact behavior is being separated?
-2. Does it have an independent trigger or consumer?
-3. Can one path reasonably proceed without it?
-4. Does the extracted rule have a clear owner and useful cold-read boundary?
-5. Does the split reduce real work or context, rather than merely improve aesthetics?
-6. What new routing and reconciliation cost does the split introduce?
+> **Observed:** the agent ran the full suite after a request to push existing commits.
+> **Cost:** a wait nobody asked for, and nothing new was learned.
+> **Cause:** the rule against it was in a file the agent opened while starting the tests.
+> **Change:** move the rule to the main file, which is read first.
+> **How we'll know:** the same request, repeated, runs no tests.
+> **Confidence:** observed, with a likely cause.
 
-Prefer the smallest structural change supported by evidence. If a local fix removes the demonstrated cost, do not introduce a new rule only because a file is large.
+Finding waste doesn't authorize changing a skill. `steward-it` and this method lead to a recommendation, and the owner decides.
 
-## 6. Content optimization
+## When has it worked?
 
-Efficiency often comes from reducing duplication rather than reducing substance.
+Compare similar work before and after, and ask:
 
-Prefer:
+- Is the result at least as correct, and are decisions at least as reliable?
+- Did the total cost go down, including your attention and repairs?
+- Are all approvals and safety limits still there?
 
-- one canonical owner for a contract;
-- references instead of repeated matrices or procedures;
-- concise routing language in `SKILL.md`;
-- supporting rules for conditional detail;
-- current rationale instead of case-by-case history;
-- explicit boundaries where they prevent repeated rediscovery.
-
-Do not delete durable reasoning simply because it consumes space. First ask whether the reasoning prevents a known failure, resolves an ambiguity, or supports a real decision.
-
-## 7. Execution and verification optimization
-
-When execution evidence shows repeated work, classify the repetition before removing it.
-
-**Redundant work** - the same information is gathered or checked twice with no distinct protection. Candidate for consolidation.
-
-**Layered protection** - multiple checks intentionally cover different failure modes or different lifecycle boundaries. Preserve unless evidence shows the added cost is disproportionate.
-
-**Recovery work** - effort caused by a prior mistake or ambiguous boundary. Prefer fixing the earlier cause rather than optimizing the recovery procedure away.
-
-**Human authorization** - an intentional decision boundary. Do not remove or collapse it merely because it increases elapsed time.
-
-**Preventive verification** - additional work intentionally spent to expose defects before an approval or delivery boundary. Preserve it when the evidence shows it catches materially different failures or avoids greater downstream cost; assess its net value rather than optimizing away the extra step simply because it is slower.
-
-A successful outcome does not prove the workflow is efficient. A fast outcome does not prove it is safe. A slower outcome does not prove waste when the extra work materially increases confidence or prevents expensive recovery.
-
-Low-cost, self-corrected slips should be treated as signals to watch, not immediate canonical findings. An isolated tool-call mistake, edit mismatch, or syntax assumption that is caught within seconds by an existing validation mechanism and never reaches a human may justify observation in stewardship, but it does not automatically justify a new rule. Promote that signal only when it recurs coherently, costs something meaningful, survives existing checks, or exposes a gap in the current workflow.
-
-## 8. Human attention as a cost
-
-Treat human time and attention as first-class workflow resources.
-
-Measure when evidence allows:
-
-- number of approval/question stops;
-- duration of human waits;
-- repeated or redundant questions;
-- decisions that were deferred unnecessarily;
-- decisions that were surfaced too late to be useful.
-
-Do not treat all waiting as waste. Approval, authorization, scope clarification, and other meaningful human decisions are part of the workflow's contract. Optimize the surrounding process so those decisions occur once, at the right boundary, with enough information to decide them confidently.
-
-## 9. Telemetry and evidence quality
-
-Use observed session telemetry when available. Distinguish:
-
-- **Measured** - directly present in the runtime/session evidence.
-- **Reconstructed** - derived from measured events or timestamps.
-- **Unavailable** - genuinely absent or inaccessible after the applicable discovery path was attempted.
-
-Never treat a missing measurement as evidence of low cost, and never treat an ambient context-window indicator as equivalent to cumulative session consumption.
-
-Per-skill attribution is useful when the runtime provides it, but attribution alone does not prove that a skill caused a cost. Use it to locate candidates for investigation, then inspect what was actually loaded and what work followed.
-
-## 10. From observation to optimization
-
-A credible optimization candidate should answer:
-
-- **What happened?**
-- **What evidence shows the cost or inefficiency?**
-- **Why is the current behavior unnecessary, inaccurate, or poorly routed?**
-- **What is the smallest change likely to improve it?**
-- **What safety, authorization, or correctness boundary must remain intact?**
-- **How will the next real execution prove or disprove the change?**
-
-Prefer explicit hypotheses such as:
-
-> "A rule is loaded on a path that never consumes its contract."
-
-or:
-
-> "Two verification commands repeatedly establish the same thing without covering independent failure modes."
-
-over vague claims such as:
-
-> "This skill feels too long."
-
-## 11. Optimization loop
-
-Use the following loop for substantive optimization work:
-
-1. **Observe** real execution.
-2. **Measure** available cost and outcome evidence.
-3. **Classify** the signal: loading, context, execution, human interaction, accuracy, recovery, or verification.
-4. **Form a hypothesis** about the smallest change that could improve the signal.
-5. **Check ownership** using `docs/skill-authoring-methodology.md` if the change affects canonical guidance, routing, or rule structure.
-6. **Change** only the necessary layer.
-7. **Smoke test** on real work, not only by reading the changed files.
-8. **Steward** the resulting execution and compare it with the baseline evidence.
-9. **Retain, refine, revert, or defer** based on the observed result.
-
-Steps 6 to 9 follow [`development-methodology.md`](development-methodology.md), which owns testing a change, the standard of proof and acceptance.
-
-A change that has not survived real re-use remains a hypothesis or current repository experiment, not a validated optimization.
-
-## 12. Reporting optimization findings
-
-A compact optimization finding should contain:
-
-**Observed** - the behavior actually measured.
-
-**Cost or risk** - why it matters.
-
-**Cause** - the smallest evidence-backed explanation.
-
-**Change** - what structural or procedural adjustment was proposed or made.
-
-**Verification** - how the next execution will measure whether it helped.
-
-**Confidence** - observed, inferred, repeated, validated, or portable.
-
-Avoid turning every inefficiency into a finding. Report only signals that can change a decision or meaningfully improve the workflow.
-
-## 13. Boundaries with other methodology
-
-`skill-authoring-methodology.md` owns knowledge disposition, portability, ownership, and authoring structure.
-
-`skill-optimization-methodology.md` owns efficiency analysis and optimization judgment.
-
-`steward-it` owns observing and diagnosing real execution according to its operational contract. It is the primary evidence source for optimization work when the runtime exposes suitable telemetry.
-
-Neither optimization nor stewardship silently changes canonical guidance. Changes to skills, rules, artifacts, or methodology remain subject to the repository's normal approval and publication workflow.
-
-## 14. What counts as a successful optimization
-
-A successful optimization is not necessarily a smaller file, fewer tokens, or faster execution.
-
-It is a change that, under comparable real use, produces a better tradeoff among:
-
-`correctness + decision reliability + context + execution + human attention + recovery cost`
-
-while preserving the workflow's deliberate approval and safety boundaries.
-
-When the evidence cannot establish that tradeoff, keep the change as a hypothesis and gather more evidence before promoting it to durable guidance.
+If you can't answer yet, keep the change as an experiment and collect more evidence.
