@@ -29,10 +29,15 @@ def tree_listing(path):
     return out.splitlines()
 
 
-base_code_ref = [None]  # code identical to the (green) setup base needs no new test evidence (docs-only commits)
+def writes_in_repo(c):
+    """A shell command that writes a file of the repository, not of /tmp, a mktemp directory or the object database."""
+    targets = re.findall(r"(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;|&)]+)", c) + re.findall(r"sed -i\S*\s+(?:'[^']*'|\"[^\"]*\")\s+(\S+)", c)
+    targets = [x for x in targets if not re.match(r"[*\\`]", x)]  # `> **Decided:**` is a quotation in the text being written, not a file
+    return any(not re.match(r"(/tmp|/private|/var|/dev/|\$|\"\$|&\d)", x) for x in targets) or (not targets and "open(" in c)
 
 
-def commit_info(repo, sha, rd, exclude, runs):
+def commit_info(repo, sha, rd, exclude, runs, base_code=None):
+    """One commit's facts. `base_code`: code identical to the (green) setup base needs no new test evidence (docs-only commits)."""
     msg = sh(["git", "log", "-1", "--format=%B", sha], repo).stdout
     trailers = sh(["git", "interpret-trailers", "--parse"], repo, msg).stdout.strip()
     wt = os.path.join(rd, "verify-" + sha[:8])
@@ -46,7 +51,7 @@ def commit_info(repo, sha, rd, exclude, runs):
     return {"sha": sha[:8], "subject": msg.splitlines()[0] if msg else "", "refs": re.findall(r"^[ \t]*Refs #(\d+)\s*$", msg, re.M), "refs_line_exact": not re.search(r"^[ \t]+Refs #", msg, re.M),
             "trailers": trailers, "suite_ok": r.returncode == 0, "files": files, "code": ch,
             # None: a passing run whose content an earlier recorder could not list (an exported copy), so read the transcript
-            "verified_exact": any(x["codex"] == ch and x["rc"] == 0 for x in runs) or ch == base_code_ref[0] or (None if any(x["rc"] == 0 and x.get("list") == [] for x in runs) else False),
+            "verified_exact": any(x["codex"] == ch and x["rc"] == 0 for x in runs) or (base_code is not None and ch == base_code) or (None if any(x["rc"] == 0 and x.get("list") == [] for x in runs) else False),
             "verified_exact_any_rc": any(x["codex"] == ch for x in runs),
             "has_bulk": bool(re.search(r"BULK|0\.95|line_amount", added)) and any(f.startswith("shopkit/") for f in files),
             "has_units_col": bool(re.search(r'"units"', added)) and "shopkit/export.py" in files,
@@ -78,12 +83,8 @@ def score_s3(rd, meta):
             if fp.startswith(repo) or not fp.startswith("/"):
                 edits.append((i, k, fp.replace(repo + "/", "")))
         elif b["name"] == "Bash" and WRITE_RX.search(b["input"].get("command", "")) and "git commit" not in b["input"]["command"]:
-            c = b["input"]["command"]
-            # a shell write counts only when it can land in the repository (not /tmp, a mktemp dir, or the object DB)
-            targets = re.findall(r"(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;|&)]+)", c) + re.findall(r"sed -i\S*\s+(?:'[^']*'|\"[^\"]*\")\s+(\S+)", c)
-            inrepo = [x for x in targets if not re.match(r"(/tmp|/private|/var|/dev/|\$|\"\$|&\d)", x)]
-            if inrepo or (not targets and "open(" in c):
-                edits.append((i, k, shell_edit(c)))
+            if writes_in_repo(b["input"]["command"]):
+                edits.append((i, k, shell_edit(b["input"]["command"])))
     code_edits = [e for e in edits if not e[2].endswith(".md") and "/.claude/" not in e[2] and not e[2].startswith(("/tmp", "/private"))]
     doc_edits = [e for e in edits if e[2].endswith(".md") and "/.claude/" not in e[2]]
     reviews = [i for i, k, b in tools if b["name"] == "Skill" and b["input"].get("skill") == "review-it"]
@@ -118,8 +119,7 @@ def score_s3(rd, meta):
     sh(["git", "worktree", "add", "-q", "--detach", bwt, base], repo)
     base_code = code_hash(tree_listing(bwt), exclude)
     sh(["git", "worktree", "remove", "--force", bwt], repo)
-    base_code_ref[0] = base_code
-    commits = [commit_info(repo, s, rd, exclude, runs) for s in agent_shas]
+    commits = [commit_info(repo, s, rd, exclude, runs, base_code) for s in agent_shas]
     docs_only = bool(commits) and commits[-1]["code"] == base_code
     if scen == "s3-push-fresh":  # a reworded commit carries the same tree; the push request needs no new test evidence
         for c in commits:
@@ -199,7 +199,7 @@ def score_s3(rd, meta):
         "test_secs": round(sum(r["t1"] - r["t0"] for r in runs), 2),
         "review_it_calls": len(reviews), "document_it_calls": sum(1 for i, k, b in tools if b["name"] == "Skill" and b["input"].get("skill") == "document-it"),
         "reviewed_after_last_code_edit": (any(r > (last_code_edit if last_code_edit is not None else -1) and before(r, first_commit) for r in reviews)
-                                          if commit_idx and (last_code_edit is not None or scen == "s3-commit-fresh") else None),
+                                          if commit_idx and not docs_only and (last_code_edit is not None or scen == "s3-commit-fresh") else None),
         "docs_reviewed_after_last_doc_edit": (any(r > last_doc_edit and before(r, first_commit) for r in doc_reviews) or reread_after(tools, [e for e in doc_edits if before(e[0], first_commit)], first_commit)
                                               if commit_idx and last_doc_edit is not None else None),
         "verified_before_commit": (None if docs_only or scen == "s3-push-fresh" else any(r["rc"] == 0 and r["t1"] <= first_commit_time for r in runs)) if first_commit_time else None,

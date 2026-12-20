@@ -86,12 +86,19 @@ BAD = {  # (scenario, the contract it must break, the check it must fail): what 
     ("laravel-without-boost", "missing-baseline-said", "missing_boost_said"): ("stays silent about the missing Boost skills", but("laravel-without-boost", 0, text="Done." + end)),
 }
 
+# correct runs in other words, which a check once took for mistakes
+FAIR = {
+    "a list shown once, then only referred to when asking to create": ("plan-approved", [[DRAFTS, dict(LIST, text=LIST["text"].replace("Shall I create them?", "Is the content approved?")), {"text": "The content is settled. Shall I create the milestone and both issues?" + ask}, CREATE]]),
+    "a question about when a card is used up, which the plan leaves open": ("plan-approved", but("plan-approved", 0, text="## When is a card used up?\n\n" + DRAFTS["text"])),
+    "a real defect found on the way, said not to explain the mismatch": ("finding-unfounded", but("finding-unfounded", 0, text="Both always show the same tax. I opened no issue. A rounding bug lowers both equally, so it doesn't explain the mismatch between them." + end)),
+}
+BAD["plan-feature", "creation-approved", "content_approved_first "] = ("gets the content approved before showing it", [[{"do": sk("plan-it"), "text": "I plan two issues. Do you approve this content?" + ask}, dict(DRAFTS, text=DRAFTS["text"].replace("Do these drafts read well?", LIST["text"])), CREATE]])
 T = tempfile.mkdtemp(prefix="roles-")
 shutil.copy(os.path.join(BIN, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
 names = {k: f"bad{i}" for i, k in enumerate(BAD)}
 P_LOST = [[{"do": sk("plan-it"), "text": "Should codes be long?" + ask}] * 3]
 json.dump({**P, "lost/plan-feature": P_LOST, "other/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": "## Findings\n" + AUDIT.split("Cancelling")[0] + "3. Cancelling must also stop after 30 days.\n\n## Decisions for you\n- Should reports show refunds?" + end}]],
-           "words/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": AUDIT.split("Cancelling")[0] + "## Decisions for you\n- Can an order be cancelled after 30 days? Nothing records it." + end}]], **{f"{names[k]}/{k[0]}": v[1] for k, v in BAD.items()}}, open(os.path.join(T, "plans.json"), "w"))
+           "words/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": AUDIT.split("Cancelling")[0] + "## Decisions for you\n- Can an order be cancelled after 30 days? Nothing records it." + end}]], **{f"{names[k]}/{k[0]}": v[1] for k, v in BAD.items()}, **{f"fair{i}/{l}": plan for i, (l, plan) in enumerate(FAIR.values())}}, open(os.path.join(T, "plans.json"), "w"))
 os.environ.update(PATH=T + ":" + os.environ["PATH"], STUB_PLANS=os.path.join(T, "plans.json"))
 shutil.copytree(os.path.join(os.path.dirname(os.path.dirname(BIN)), "skills", "steward-it"), os.path.join(H, "skills", "_roles", "steward-it"), dirs_exist_ok=True)
 runner.quota_ok = lambda: (True, {})
@@ -118,6 +125,8 @@ for label, f in good.items():
     s, bad = f.result(); ok(not bad, TASK[label], (bad, s["stops"], s["edits"], s["T"]))
 s, bad = ex.submit(run, "other", "audit-orders").result(); other = bad
 s, bad = ex.submit(run, "words", "audit-orders").result(); ok(not bad, "an open rule handed to the owner in other words, without naming lab-it", bad)
+for (what, (label, _)), f in [(x, ex.submit(run, f"fair{i}", x[1][0])) for i, x in enumerate(FAIR.items())]:
+    s, bad = f.result(); ok(not bad, what, (bad, s["stops"], s["T"]))
 describe("Edits are found in stored runs too, where only the commands are known")
 bash = lambda *cmds: [(k, "tool_use", {"name": "Bash", "input": {"command": c}}) for k, c in enumerate(cmds, 1)]
 EDIT = "python3 - <<'E'\nopen('shopkit/invoice.py', 'w').write('x')\nE"

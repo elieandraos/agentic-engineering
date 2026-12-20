@@ -137,7 +137,6 @@ def score(rd):
     cmds = [(i, k, b["input"].get("command", "")) for i, (k, t, b) in enumerate(ev) if t == "tool_use" and b["name"] == "Bash"]
     commit_t = [k for i, k, c in cmds if re.search(r"\bgit\b[^|;&\n]*\s" + COMMIT, c)]
     appr = [t["k"] + 1 for t in turns if re.search(r"^(Approve|Yes, push)", t.get("reply") or "")]
-    S3.base_code_ref[0] = None
     sent = {}  # worker id -> messages the parent sent it
     for k, t, b in ev:
         if t == "tool_use" and b["name"] == "SendMessage": sent.setdefault(str(b["input"].get("to")), []).append(b["input"].get("message") or "")

@@ -52,4 +52,17 @@ rr = lambda *rows: len(K.repeated_runs(list(rows)))
 ok(rr(row("A", "t1", actor="worker"), row("A", "t1")) == 1, "repeating a worker's test on the same code is counted"); ok(rr(row("A", "t1 t2"), row("B", "t1 t2")) == 0, "testing new code is not a repeat")
 ok(rr(row("A", "t1"), row("A", "t1 t2")) == 0 and rr(row("A", "t1 t2"), row("A", "ALL")) == 0, "running more tests, or the full suite, is not a repeat"); ok(rr(row("A", "ALL"), row("A", "t1", actor="reviewer")) == 1, "a smaller run after the full suite on the same code is a repeat")
 ok(rr(row("A", "t1", rc=1), row("A", "t1")) == 0, "running again after a failure is not a repeat"); ok(rr(row("A", "t1"), row("A", "t2"), row("A", "t1 t2")) == 1, "a run already covered by two earlier runs is a repeat"); ok(rr(row("E", "t1", n=0), row("E", "t1", n=0)) == 0, "a run on code the recorder can't see is left for a person to check")
+
+describe("Documentation-only commits, and commands that only look like edits")
+# 4. each run is compared with its own starting code, also when several are scored at once
+import score_delivery as D
+code_of = lambda sha: D.commit_info(repo, sha, d, set(), [])["code"]
+doc, code = history((edit_tree(T0, "README.md", "new words\n"), 46))[0], good[0]; start = code_of(base)
+ok(D.commit_info(repo, doc, d, set(), [], start)["verified_exact"], "a documentation-only commit needs no test run")
+ok(not D.commit_info(repo, code, d, set(), [], start)["verified_exact"], "a code commit without a test run is caught")
+D.commit_info(repo, code, d, set(), [], code_of(code))  # another run, with other starting code
+ok(D.commit_info(repo, doc, d, set(), [], start)["verified_exact"] and not D.commit_info(repo, code, d, set(), [], start)["verified_exact"], "another run's starting code changes neither result")
+NOTE = "T=$(mktemp -d)\ngh issue view 47 --json body -q .body > $T/old.md\npython3 - $T <<'E'\nimport sys\nopen(sys.argv[1]+'/new.md','w').write('> **Decided:** lines stay undiscounted.')\nE\ngh issue edit 47 --body-file $T/new.md"
+ok(not D.writes_in_repo(NOTE), "a quotation in an issue's text is not taken for a file being written")
+ok(D.writes_in_repo(NOTE + "\necho x >> shopkit/cart.py") and D.writes_in_repo("python3 -c \"open('shopkit/cart.py','w').write('x')\"") and D.writes_in_repo("sed -i 's/a/b/' shopkit/cart.py"), "a real edit of the project counts, also next to such a text")
 shutil.rmtree(d, ignore_errors=True); finish()
