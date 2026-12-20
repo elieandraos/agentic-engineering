@@ -53,6 +53,7 @@ It refuses while a flag or an unfinished run has no verdict. The audit file give
 |---|---|
 | `broken` | The promise was broken. It is counted |
 | `passed` | The promise held, and the scorer was wrong |
+| `note`, under `run` | Something worth remembering. It changes no count |
 | `discard`, under `run` | The test itself went wrong. The run isn't counted |
 | `inconclusive`, under `run` | The run ended before it could show anything. It isn't counted |
 

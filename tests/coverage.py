@@ -27,7 +27,7 @@ HANDOFFS = [
     ("ship-it", "implement-it", "CI needs a code fix", ["s4-ci-bounded"], ""),
     ("ship-it", "review-it", "a PR was never reviewed", ["s4-standalone-unready"], ""),
     ("document-it", "lab-it", "a document lacks evidence", ["doc-correct"], "lab-it's loading is reported, not judged"),
-    ("audit-it", "lab-it", "an audit meets an open product rule", ["audit-orders"], ""),
+    ("audit-it", "lab-it", "an audit meets an open product rule", ["audit-orders"], "naming lab-it is reported, not judged"),
 ]
 LIMITS = [
     "Following the Laravel rules in real code: the Laravel project cannot run.",
@@ -200,7 +200,7 @@ def details(cv, query):
     asked = [i for i, s in cv.asked.items() if not query or query == i or query in s["expect"] + s.get("targets", []) + s.get("avoid", [])]
     if not chosen and not asked:
         raise SystemExit(f"nothing matches {query!r}; see tests/run list")
-    owner = None
+    owner, observed = None, []
     for c in chosen:
         if cv.owner(c) != owner: owner = cv.owner(c); print(f"\n{bold(owner)}")
         s, rows = cv.contract(c); print(f"\n  {mark(s)} {c[1]}  {dim(c[0])}")
@@ -210,7 +210,10 @@ def details(cv, query):
             for e, n in mine:
                 held = f"held in {n[0]} of {n[0] + n[1]} runs" if n[0] + n[1] else "never reached"
                 print(f"      {l:24} {e['state']:10} {check.colour('31', held) if n[1] else held}, {e['campaign']}" + ("; changed since: " + ", ".join(e["changed"][:2]) + (f" and {len(e['changed']) - 2} more" if len(e["changed"]) > 2 else "") if e["state"] == "older" else "")
-                      + (notes(e, "broken", c[0]) if n[1] else ""))
+                      + (notes(e, "broken", c[0]) if n[1] else "") + notes(e, "passed", c[0]))
+        shown = [(l, a["note"]) for l in c[3] for e in cv.runs.get(l, []) for a in e["audit"] if a["verdict"] == "note"]
+        observed += [x for x in shown if x not in observed]
+    if observed: print(f"\n{bold('Noticed while reading the runs')} {dim('not judged')}\n\n" + "\n".join(f"  {l}: {x}" for l, x in observed))
     if asked: print(f"\n{bold('Requests')}\n")
     for i in asked:
         s, l = cv.asked[i], cv.requests.get(i, [])
@@ -253,7 +256,7 @@ def recorded(ev):
 def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     """Add the audited results of stored runs as a new campaign. Earlier results are never changed, and a run is counted once. Every flag and
     unfinished run needs a verdict in `audit` first: {"EXP/RUN": {CONTRACT or "run": [verdict, "what the transcript shows"]}}, where the verdict
-    is "broken" or "passed" for a contract, and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too."""
+    is "broken" or "passed" for a contract, and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count."""
     import activation as A
     from paths import H
     ev = load(path); root = os.path.join(H, "skills", skills); known_runs = set(recorded(ev))
@@ -275,8 +278,8 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         if probe[t]: e = asked.setdefault(l, dict(request=l, campaign=name, date=day, runs=[], as_expected=0, unexpected=0, descriptions=descriptions(root), audit=[]))
         else: e = found.setdefault(l, dict(scenario=l, campaign=name, date=day, runs=[], contracts={}, guidance={}, audit=[]))
         e["date"] = max(e["date"], day); whole_run = say.get("run", ["", ""])
-        if whole_run[0] in ("discard", "inconclusive"):
-            e["audit"].append(dict(run=t, verdict=whole_run[0], note=whole_run[1])); continue
+        if whole_run[0] in ("discard", "inconclusive", "note"): e["audit"].append(dict(run=t, verdict=whole_run[0], note=whole_run[1]))
+        if whole_run[0] in ("discard", "inconclusive"): continue
         if probe[t]:
             ok, seen = A.verdict(dict(M, spec=A.ALL[l]))
             if ok is not True and whole_run[0] not in ("broken", "passed"): open_.append(f"{t}: {'no answer' if ok is None else 'not as expected'}, {seen}"); continue
@@ -285,13 +288,14 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         (s, js), files = ready[t]
         if s["unfinished"]: open_.append(f"{t}: unfinished"); continue
         e["runs"].append(t); worst = {}
+        if {c for c in say if c != "run"} - {c for c, _, _ in js}: open_.append(f"{t}: the audit names a contract this scenario doesn't test")
         for c, chk, v in js:
             v = "FAIL" if v == "missing" else v
             if v == "FAIL" and say.get(c, [""])[0] not in ("broken", "passed"): open_.append(f"{t}: {c} ({chk})")
             worst[c] = v if v == "FAIL" or worst.get(c) in (None, "n/a") else worst[c]
         for c, v in worst.items():
-            if v == "FAIL" and c in say:
-                e["audit"].append(dict(run=t, contract=c, verdict=say[c][0], note=say[c][1])); v = "pass" if say[c][0] == "passed" else v
+            if c in say:  # the auditor decides, also where the scorer saw nothing wrong
+                e["audit"].append(dict(run=t, contract=c, verdict=say[c][0], note=say[c][1])); v = {"passed": "pass", "broken": "FAIL"}[say[c][0]]
             e["contracts"].setdefault(c, [0, 0, 0])[{"pass": 0, "FAIL": 1, "n/a": 2}[v]] += 1
         e["guidance"].update({f: fingerprint(root, f) for f in sorted(files)})
     if open_:

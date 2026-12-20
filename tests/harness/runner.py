@@ -178,6 +178,13 @@ def quota_ok():
     return all(w.get(k, 0) < lim for k, lim in LIMITS.items()), w
 
 
+def content(repo, rd):
+    """A fingerprint of the project's files as they are now, whoever changed them and however. The agent's own index is not touched."""
+    env = dict(os.environ, GIT_INDEX_FILE=os.path.join(rd, "content.index"))
+    for c in (["git", "read-tree", "HEAD"], ["git", "add", "-A", "--", ".", ":!.claude"]): sh(c, repo, env)
+    return sh(["git", "write-tree"], repo, env).stdout.strip()
+
+
 def run_one(spec):
     rd = os.path.join(H, "runs", spec["exp"], spec["arm"], f"{spec.get('label', spec['scenario'])}-{spec['n']}")
     if os.path.exists(rd):
@@ -217,6 +224,8 @@ def run_one(spec):
     meta = {"spec": spec, "model": MODEL, "cli": sh(["claude", "--version"]).stdout.strip(),
             "skills_hash": skills_hash(sk), "start": time.time(), "turns": [], "fault_checks": [{"session": 1, "problems": []}],
             "base_sha": sh(["git", "rev-parse", "HEAD"], repo).stdout.strip()}
+    watched = spec["scenario"].startswith("rl-")  # scenarios judged on when the files changed
+    if watched: meta["content"] = content(repo, rd)
     sess_specs = spec.get("sessions") or [None]  # each entry is a NEW claude -p session on the same fixture (no --resume across entries)
     multi = spec.get("sessions") is not None
     K, session, sess_log, cum = 0, None, [], 0
@@ -328,7 +337,7 @@ def run_one(spec):
             meta["turns"].append({"k": K, "prompt": prompt, "t0": t0, "rc": rc, "secs": round(time.time() - t0, 1),
                                   "result_subtype": result.get("subtype"), "usage": result.get("usage"),
                                   "cost_usd": result.get("total_cost_usd"), "num_turns": result.get("num_turns"),
-                                  "classified": kind, "reply": rep, **({"answer": answer_id} if answer_id else {}),
+                                  "classified": kind, "reply": rep, **({"answer": answer_id} if answer_id else {}), **({"content": content(repo, rd)} if watched else {}),
                                   **({"session": si, "sk": k} if multi else {})})
             if rep is None or rc == "timeout":
                 break
