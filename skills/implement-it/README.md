@@ -71,10 +71,10 @@ inside implementation without replacing the review and delivery lifecycle.
 
 ## What normally happens
 
-1. Establish readiness: the branch the project's policy selects (asking only when the policy doesn't settle it), closed dependencies, and any pre-existing work in the checkout, which is left untouched. Then enumerate applicable skills, activate every applicable skill through the consuming agent's skill mechanism, and report the activation checkpoint before writing code.
+1. Establish readiness: the branch the project's policy selects (asking only when the policy doesn't settle it), closed dependencies, and any pre-existing work in the checkout, which is left untouched. Then activate every applicable skill through the consuming agent's skill mechanism before writing code.
 2. Implement and verify the issue's scope.
 3. Route the engineering review: [`review-it`](../review-it/) for code, tests and configuration, `document-it`'s review for documentation — each path once. Fix findings within scope and re-review only what changed.
-4. Ask for the implementation approval, including an `Activated skills:` line. One answer approves the implementation and authorizes commit and push; the commit plan is derived internally and shown only on request or for an unresolved decision.
+4. Ask for the implementation approval. One answer approves the implementation and authorizes commit and push; the commit plan is derived internally and shown only on request or for an unresolved decision.
 5. Build coherent commits from the approved content, with tests traveling with the behavior they prove; verify intermediate commit states in a temporary worktree; mechanically verify each actual committed message with a literal command (not a self-reported check) immediately after creating it, re-verify the whole unpushed range before push, push once authorized, and validate the result against the remote.
 6. Close the issue on the human's decision, only once its commits are on the remote, and report — or, when authorized, record — what the delivered work changes for other open issues.
 7. Recompute the milestone's dependency-ready set and recommend the next execution shape — normally one issue, or a safe concurrent subset for explicit human authorization — or, once zero open issues

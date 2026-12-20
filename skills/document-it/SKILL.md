@@ -1,6 +1,6 @@
 ---
 name: document-it
-description: "Creates, maintains, and reviews evidence-backed technical documentation in Markdown. Covers architecture, infrastructure, operations, engineering practices, configuration, integrations, costs, approved designs and product behavior. Reuses verified understanding and approved decisions; routes missing or stale evidence to lab-it. Not for debugging, diff review, making unresolved decisions, synthesizing plan.md, or generating API specifications."
+description: "Creates, updates and reviews evidence-backed technical documentation in Markdown, including READMEs, guides and docs pages. Use to write a document, update one or bring it in line with the code, or check whether it is still accurate. Covers architecture, infrastructure, operations, engineering practices, configuration, integrations, costs, approved designs and product behavior. Reuses verified understanding and approved decisions; routes missing or stale evidence to `lab-it`. Not for typo fixes, debugging, diff review, making unresolved decisions, synthesizing plan.md, or generating API specifications."
 ---
 
 # document-it

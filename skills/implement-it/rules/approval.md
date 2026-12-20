@@ -62,7 +62,6 @@ general removal of the implementation approval.
 
 Outcome first, concise:
 
-- `Activated skills:` — the activation checkpoint's result (`rules/companion-activation.md`), one line;
 - what changed and the approach, with files or surfaces where useful;
 - verification: targeted and blast-radius results and the full-suite decision with its source (run result,
   skip, or not applicable);

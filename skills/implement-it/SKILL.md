@@ -1,6 +1,6 @@
 ---
 name: implement-it
-description: "Implementation-stage skill in the Agentic Engineering pipeline. Takes any approved GitHub issue satisfying its entry contract — whether `plan-it` drafted it or it already existed some other way — and carries it through branch and dependency readiness, the implementation itself, verification, semantic commits, push, issue closure, and dependency-ready recalculation and recommendation of the next execution shape. Use when implementing an approved issue, or committing, pushing or closing its work — including work that already exists in a fresh session (uncommitted changes, or local commits to push) — verifying it, checking what's next in a milestone, or performing a human-authorized delivery correction handed back from `ship-it`. Also use to configure Agentic Engineering for this project or record project policy. Performs the approved implementation itself, consulting the applicable stack companion for implementation knowledge and conventions — it does not own framework-specific conventions, decide what work should exist, or handle pull requests, CI investigation, milestone closure or releases."
+description: "Implements approved GitHub issues and delivers their work: branch and dependency readiness, code, verification, engineering review, semantic commits, push and issue closure. Use to implement or start an issue, or several in parallel; to commit, push or close an issue's work, including work that already exists in a fresh session (uncommitted changes, or local commits to push) and a bare 'commit and push' when the conversation or the changes belong to an issue; to verify it; to see what's next in a milestone; or to make a human-authorized delivery correction handed back from `ship-it`. Also use to configure Agentic Engineering for this project or record project policy. Not for committing or pushing changes that belong to no issue, deciding what work should exist (`plan-it`), or pull requests, CI investigation, milestone closure and releases (`ship-it`). Framework conventions come from the stack companion it loads."
 ---
 
 # implement-it
@@ -166,6 +166,7 @@ presence:
 | implement #N | readiness | the whole lifecycle |
 | implement #N and #M in parallel, or continue such a wave | readiness; what each worktree already holds | the wave (`rules/parallel.md`) |
 | commit / push #N, work complete | readiness of the branch; verification and review missing for the content | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
+| commit / push, no issue named | whether the work belongs to an issue: the conversation, the branch's policy, the changes against its open issues, `Refs` in unpushed commits | an issue's work: as the matching row, with the issue stated. No issue's work: an ordinary Git operation — do exactly what was asked, without this lifecycle, keeping the no-trailer check |
 | push the commits for #N | the unpushed range, its trailer check | pushes and validates; reports any verification or review not established |
 | close #N | the issue's commits on the remote | closes and validates — the request is the closure decision — then consequences and what's next |
 | what's next | milestone state through REST | report and recommendation only |
@@ -180,14 +181,9 @@ presence:
   to, when it holds, when it is stale, approval after a material change, recovery after compaction or in a
   fresh session, and why answered human decisions persist. Consult at the first verification result and
   before every boundary.
-- `companion-activation.md` — before touching any implementation surface, enumerate available
-  implementation, testing, tooling, and stack-companion skills; inspect their trigger descriptions;
-  activate every applicable skill through the consuming agent's skill mechanism; load the baseline files
-  an activated skill declares for this kind of work, and load task-specific files before the work that
-  needs them; complete and report the activation checkpoint, which lists baseline files only; and do not
-  begin implementation until that checkpoint is complete. Reading
-  a not-yet-activated skill's rules file is itself the trigger to activate it through the mechanism
-  first. Do not treat the first matching skill or a direct file read as sufficient.
+- `companion-activation.md` — before the first implementation edit: activate every applicable
+  implementation, testing, tooling and stack-companion skill through the skill mechanism, load the files
+  they declare for this work, and stop when an applicable skill can't be activated.
 - `verification.md` — verification scope: required targeted and blast-radius verification; the full-suite
   decision, settled from the issue, project policy, the human or the change's reach before it is ever
   asked; cache/TIA/replay distinctions; and runtime evidence. Consult once the implementation is complete.

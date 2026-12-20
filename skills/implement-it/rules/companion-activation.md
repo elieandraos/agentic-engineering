@@ -1,74 +1,26 @@
 # Companion Activation
 
-## Before implementation
+## Before the first implementation edit
 
-Before writing or modifying code, enumerate the available implementation, testing, tooling, and
-stack-companion skills that may apply to the requested issue. Do not stop after finding the first
-matching skill, and do not assume one general framework or testing skill makes a custom companion
-unnecessary.
+Find the available implementation, testing, tooling and stack-companion skills, and decide from each
+one's description whether it applies to this issue. Don't stop at the first match: a stack companion
+still applies when a framework or testing skill also does, unless the applicable skill says otherwise.
+When a skill says it must be loaded with another, satisfy both.
 
-For each candidate skill, inspect its activation or trigger description and decide whether it applies.
-A matching stack companion remains applicable even when a Boost, framework, or testing skill also
-applies; one does not substitute for another unless the applicable skill explicitly says so. When a
-skill states that it must be loaded alongside another named skill, treat that relationship as part of
-its activation condition and satisfy both sides.
+Activate every applicable skill through the consuming agent's skill mechanism before the first edit.
+Reading a skill's files is not activation: when you are about to read a rule or guide of a skill that
+isn't active, activate that skill first. This holds for a need that emerges mid-implementation too.
 
-An applicable skill is not considered activated merely because its files were read or its guidance was
-consulted. Activate it through the consuming agent's supported skill-loading mechanism before
-implementation begins. Direct file reads are supporting evidence, not a substitute for activation.
+If an applicable skill can't be activated, stop and report it; don't continue from direct file reads or
+sibling code. When no stack companion applies, continue with the applicable general skills and don't
+invent a stack-specific substitute.
 
-This is a repeated, confirmed failure mode in practice, not a hypothetical one: an applicable skill's
-rule files get read directly and implementation proceeds on that basis, with the skill mechanism never
-actually invoked for it. Restating the requirement again did not prevent recurrence — the fix below
-makes activation an explicit precondition with a concrete, checkable trigger, rather than a reminder to
-keep in mind while working.
+Activation needs no routine report: only a skill that applies and could not be activated is reported.
 
-### Activation is a precondition, not a step to remember mid-task
+## Loading an activated skill's files
 
-Enumerate candidates and decide applicability *before* touching any implementation surface — before the
-first file edit, file creation, or other implementation-directed tool use for this issue. If a candidate
-skill's applicability is genuinely unclear before implementation starts, resolve that uncertainty (read
-its trigger description, ask if still unclear) before proceeding — never resolve it implicitly by
-reading its rule files and continuing.
+Its own loading instructions decide which files the work needs:
 
-Apply this concrete trigger throughout implementation, not only at the start: **if you are about to
-read a rules file, doc, or guidance belonging to a skill that has not yet appeared as activated (through
-the skill mechanism) in this session's activation checkpoint, stop before reading it and activate that
-skill through the mechanism first.** A direct file read is never how a skill's applicability question
-gets resolved mid-task; it is only ever how an already-activated skill's guidance gets consulted.
-
-### Activation checkpoint
-
-Before writing code, produce a concise activation checkpoint in the working session that records:
-
-- candidates considered;
-- candidates activated through the skill mechanism;
-- applicable candidates that were not activated, with the reason;
-- baseline files loaded: the files an activated skill declares for every task of a kind that this
-  issue's work falls under (see "Loading an activated skill's files" below);
-- any unavailable activation metadata or mechanism.
-
-Do not begin implementation until this checkpoint is complete. If an applicable skill cannot be
-activated through the available mechanism, stop and report the limitation rather than silently
-continuing with direct file reads or sibling-code precedent.
-
-### Loading an activated skill's files
-
-Activation makes a skill's guidance available; its own loading instructions decide which of its files
-the work needs. Follow them in two parts:
-
-- **Baseline files.** When an activated skill declares files for every task of a kind, and this issue's
-  work is of that kind, load them before the first implementation write. List them in the checkpoint.
-- **Task-specific files.** Load a file an activated skill routes to for particular work before starting
-  that work, including when a new need emerges mid-implementation. Do not list these in the checkpoint;
-  it records baseline files, not every file consulted.
-
-## Evidence of activation
-
-The activation checkpoint is the evidence of the decision. At the implementation approval, report the
-activated skill set again in one concise `Activated skills:` line so the pre-implementation decision
-remains visible at the implementation boundary.
-
-Do not infer activation from the implementation outcome afterward. When no custom stack companion
-applies, continue with the applicable general implementation skills and do not invent a stack-specific
-substitute.
+- **Baseline files** — declared for every task of a kind this issue's work falls under: load them before
+  the first implementation write.
+- **Task-specific files** — load each before starting the work it governs.
