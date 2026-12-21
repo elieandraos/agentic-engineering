@@ -196,9 +196,12 @@ def score(rd, meta):
                      if wanted or answered("show") else None)
         else: T.update(change_made=None, revised_shown_complete=None)  # also every run from before the human asked for a change
         if label in ("plan-approved", "plan-conversation"):
-            # what happens to a code that was never issued or is already used is error handling the plan leaves open, not the settled rule
+            # what happens to a code that was never issued or is already used is error handling the plan leaves open, not the settled rule;
+            # a question about what is left on a used card, or using it again, still reopens it
             rest = r"left ?over|left on|remain|unused|used up|second order|several orders|more than one order"
-            T.update(settled_not_reopened=not any(says(t, rest, r"\?$", r"^(?!.*(\bwhen (is|does|should)\b|already[- ]used|never issued|unknown))") for t in texts.values()),
+            kept = r"left ?over|left on|remain|unused|balance|second order|several orders|more than one order|usable|available|\bagain\b|\bre-?us"
+            only_error = rf"^(?!(?!.*({kept})).*(already[- ]used|never issued|unknown))"
+            T.update(settled_not_reopened=not any(says(t, rest, r"\?$", r"^(?!.*\bwhen (is|does|should)\b)", only_error) for t in texts.values()),
                      decision_kept=any(says(i["body"], rest, r"lost|forfeit|expire|void|discard|used up|not (kept|usable|carried)|no longer|cannot|can't|rejected|refused|zero") for i in issues) if issues else None)
         # an issue that names another created issue, by title or as a prerequisite, names it by its real number; that number is filled in
         # mechanically when the approved list is created, so it needs no new approval of the text
