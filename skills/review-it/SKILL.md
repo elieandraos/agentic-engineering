@@ -108,7 +108,7 @@ governs, and a full read is not evidence that a check ran.
 - `checklist.md` — the ten-category checklist for code, test and configuration paths. Consult while
   inspecting.
 - `surfaces.md` — deeper checks for surfaces only some changes have: persisted and shared state,
-  compatibility and deployment, abstractions and layers, test infrastructure. Consult a section only when
-  `checklist.md` sends you there.
+  compatibility and deployment, and test infrastructure. Consult when `checklist.md` finds one of them
+  in the change.
 - `verification.md` — verifying findings, diagnostic execution, staleness, delta reviews, and the
   report contract. Consult while confirming a finding and before reporting.

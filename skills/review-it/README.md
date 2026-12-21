@@ -33,7 +33,9 @@ or PR opened outside this ecosystem is a valid, ordinary target.
 3. Run the ten-category checklist (requirements compliance, correctness and edge cases, security,
    data integrity, likely regressions, architectural fit, maintainability, project/stack convention
    compliance, test adequacy, accidental scope expansion) on code, test and configuration paths,
-   skipping only what genuinely doesn't apply. Documentation paths get `document-it`'s review method.
+   skipping only what genuinely doesn't apply. A change to persisted or shared state, to a public
+   contract or what an environment needs, or to test infrastructure also gets the deeper checks in
+   `rules/surfaces.md`. Documentation paths get `document-it`'s review method.
 4. Verify every candidate finding against concrete evidence — source inspection, or a diagnostic
    command's actual output — before reporting it. A defect the change introduces, exposes, or
    worsens is a finding; an unrelated older defect is a brief observation.

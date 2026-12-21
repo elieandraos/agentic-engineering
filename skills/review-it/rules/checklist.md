@@ -6,9 +6,12 @@ After `rules/scope.md` has established the target, scope, evidence and manifest 
 the paths the manifest assigns to the checklist (code, tests, configuration, schema, build and data).
 Documentation paths take `document-it`'s review method instead, but requirements compliance, likely
 regressions and scope expansion still consider the whole change. Read this file in full: each
-category decides its own applicability, so a partial read cannot support a category result. A
-category that names a section of `rules/surfaces.md` needs that section only when the change has
-that surface.
+category decides its own applicability, so a partial read cannot support a category result.
+
+Three categories screen for surfaces that need deeper checks: persisted or shared state (Data
+integrity), compatibility and deployment (Likely regressions), and test infrastructure (Test
+adequacy). When the change has any of them, read `rules/surfaces.md` in full and apply the sections
+for the surfaces it has.
 
 ## Philosophy
 
@@ -84,8 +87,10 @@ Skip only where the change touches none of these surfaces.
 
 ### Data integrity
 
-Applies when the change touches persisted or shared state: a schema migration, a data-shape change, a
-concurrent-write or shared-state path. Then apply `rules/surfaces.md`'s "Persisted and shared state".
+Confirm the change cannot silently drop, truncate, or overwrite existing data, and that data
+written before the change still works with it. When the change touches persisted or shared state —
+a schema migration, a data-shape change, a concurrent-write or shared-state path — also apply
+`rules/surfaces.md`'s "Persisted and shared state".
 
 Skip when the change touches no persisted or shared state.
 
@@ -96,8 +101,10 @@ a shared code path, a caller outside the diff's own files, or a configuration or
 interaction whose meaning the change alters. A regression is existing behavior put at risk, not a
 new capability's own bug.
 
-When the change alters a public contract, persisted data or what an environment needs (migrations,
-configuration), also apply `rules/surfaces.md`'s "Compatibility and deployment".
+Ask whether existing clients, stored data and the environments the change will run in still work
+with it. When the change alters a public contract or persisted data, or needs something new from an
+environment (a migration, a setting, a file), also apply `rules/surfaces.md`'s "Compatibility and
+deployment".
 
 State which existing callers or behaviors were checked, and which weren't reachable to verify.
 
@@ -118,8 +125,16 @@ Identify unnecessary complexity, duplication, dead code the change leaves behind
 to fight the next foreseeable change. Ground each finding in the diff and a concrete foreseeable
 consequence — not a style preference the project doesn't establish.
 
-Before reporting an abstraction or layer of indirection as unnecessary, apply `rules/surfaces.md`'s
-"Abstractions and layers": a layer can be doing real work that its size hides.
+Before reporting an abstraction or layer of indirection as unnecessary, run this thought
+experiment: if the layer were removed or inlined at its call sites, would that remove complexity,
+or would it spread a validation rule, a derivation, or an invariant back across every caller? A
+layer whose removal spreads that knowledge is doing real work; that result supports retaining it.
+
+A single current caller or a thin wrapper is a fact, not a defect. Some single-caller layers
+deliberately isolate a boundary the project has established — a repository pattern, a framework
+seam, or a documented architectural layer. Report a finding only when the layer's continued
+existence has a demonstrated cost attributable to the layer itself: duplication it introduces,
+navigation or maintenance overhead it imposes, or an adjacent change it makes harder today.
 
 ### Project and stack convention compliance
 
@@ -154,8 +169,8 @@ testing technique. Where an applicable stack companion documents test-layer owne
 test-execution mechanics, apply it.
 
 When the change modifies test infrastructure — runner configuration, the base test case or global
-bootstrap, test scripts, coverage settings, or the CI test job — also apply `rules/surfaces.md`'s
-"Test infrastructure".
+bootstrap, test scripts, coverage settings, or the CI test job — the suite must still run and
+enforce everything it did before; apply `rules/surfaces.md`'s "Test infrastructure".
 
 ### Accidental scope expansion
 
