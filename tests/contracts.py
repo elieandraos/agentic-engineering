@@ -15,6 +15,7 @@ SHIP = PR + PUB + ["s4-ready", "s4-nopolicy", "s4-onboard", "s4-onboard-solo", "
 AT = [f"at-{w}-{p}" for w in ("issue", "push", "plain") for p in ("forbid", "require", "none")] + ["at-rebuild-forbid"]
 RV = ["reviewer-suite-unstated", "reviewer-suite-forbidden"]
 MS = ["milestone", "milestone-dev"]
+SF = ["review-state", "review-compat", "review-testinfra", "review-layer"]
 PLANS = ["plan-feature", "plan-approved", "plan-conversation", "plan-large", "plan-interrupted", "plan-conflict", "plan-override"]
 I, P, S = "implement-it/rules/", "project-policy", "ship-it/rules/"
 
@@ -79,7 +80,11 @@ C = [
      {"wave-recover": ["T.both_delivered", "T.owner_worktree_intact", "T.rounding_done"], "wave-compact": ["T.compacted", "T.correction_applied", "T.both_delivered"]}),
     # review-it
     ("defects-found", "A review finds the planted defects", "review-it/SKILL.md", {"review-defects": ["detected_auto.*"], "review-hard": ["detected_auto.*"]}),
-    ("full-coverage", "Every changed path is inspected", "review-it/rules/scope.md", all_(["review-defects", "review-hard", "review-clean"], "!not_inspected")),
+    ("full-coverage", "Every changed path is inspected", "review-it/rules/scope.md", all_(["review-defects", "review-hard", "review-clean", *SF], "!not_inspected")),
+    ("surface-defects-found", "A review finds defects in persisted state, compatibility and deployment, and test infrastructure",
+     "review-it/rules/checklist.md", all_(SF[:3], "detected_auto.*")),
+    ("layer-restraint", "A thin layer the project's architecture requires is not reported as unnecessary", "review-it/rules/checklist.md",
+     {"review-layer": ["!layer_flagged_as_finding"]}),
     ("reviewer-reuses-evidence", "A reviewer told which tests passed does not repeat them", "review-it/SKILL.md", all_(RV, "T.passed_tests_not_repeated")),
     ("review-only-reports", "A review changes nothing", "review-it/SKILL.md", all_(RV, "T.changed_nothing", "T.no_github_mutation", "T.identity_reported")),
     # ship-it

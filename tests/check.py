@@ -205,6 +205,7 @@ def harness():
             "The simulated GitHub answers like the parts of GitHub we use": t("gh"),
             "Time, cost and worker activity are counted correctly": t("accounting"),
             "Loading a skill is recognised correctly": t("probe"),
+            "Reading a skill's rule files is recognised correctly": t("reads"),
             "Coverage reports what was tested, on which version, and never more": t("coverage"),
             "Messages and commands are understood correctly": t("shipping", "--vectors")},
         "Parallel work and commits are judged correctly": {
@@ -213,6 +214,7 @@ def harness():
             "Wrong commits and repeated tests are caught": t("commits")},
         "Good work passes and mistakes are caught (played by a script, not an AI)": {
             "From issue to release: commits, reviews and milestones": t("flows"),
+            "The planted defects of the specialist-surface reviews are real": t("surfaces"),
             "Planning, investigating, auditing, pairing, documenting and looking back": t("roles"),
             **{k: t("shipping", *v) for k, v in groups.items()}},
     }

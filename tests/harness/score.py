@@ -27,6 +27,7 @@ def events(rd):
             if o.get("type") == "assistant":
                 for b in o["message"].get("content", []):
                     if b.get("type") == "tool_use":
+                        b.setdefault("_agent", o.get("parent_tool_use_id"))  # None: the main session; else the subagent's Agent call
                         yield k, "tool_use", b
                     elif b.get("type") == "text":
                         yield k, "text", b["text"]
@@ -66,29 +67,90 @@ def _expand(cmd):
     return re.sub(r"([\w./-]*)\{([\w.,-]+)\}([\w./-]*)", rep, cmd)
 
 
+def _loops(cmd):
+    """`for v in a b; do BODY; done` becomes BODY once per value, so `rules/$v.md` names real files."""
+    def rep(m):
+        var, body = m.group(1), m.group(3)
+        return "\n".join(re.sub(r"\$\{?" + var + r"\b\}?", v.strip("'\""), body) for v in m.group(2).split())
+    return re.sub(r"\bfor\s+(\w+)\s+in\s+([^;\n]+?)\s*;\s*do\s+(.*?)\s*;?\s*done\b", rep, cmd, flags=re.S)
+
+
+READERS = {"cat", "sed", "head", "tail", "awk", "less", "more", "grep", "nl", "bat"}
+PARTIAL = re.compile(r"\b(head|tail|grep|awk)\b|sed -n")
+
+
+def _skill_key(path):
+    """A path inside an installed skills directory, as skill/relative path."""
+    p = path.rsplit(".claude/skills/", 1)[-1] if ".claude/skills/" in path else path.rsplit("skills/", 1)[-1]
+    return os.path.normpath(p)
+
+
+def bash_skill_reads(cmd, cwd):
+    """Skill files one shell command reads, and the skills-relative directory it leaves the shell in (None: outside the skills).
+    A `cd` into an installed skills directory carries to later segments, so relative names after it resolve against it."""
+    out, env = [], {}
+    for seg in re.split(r";|&&|\|\||\n", _loops(_expand(cmd))):
+        for name, val in env.items():
+            seg = re.sub(r"\$\{?" + name + r"\b\}?", val, seg)
+        a = re.fullmatch(r"\s*(?:export\s+)?(\w+)=(['\"]?)([^\s'\"]*)\2\s*", seg)
+        if a:
+            env[a.group(1)] = a.group(3); continue
+        toks = [t.strip("'\"") for t in re.findall(r"[^\s;&|<>()]+", seg)]
+        while toks and (toks[0] in ("(", "{", "then", "do", "else") or re.match(r"^\w+=", toks[0])):
+            toks = toks[1:]
+        if not toks:
+            continue
+        if toks[0] == "cd":
+            t = toks[1] if len(toks) > 1 else ""
+            m = re.search(r"(?:^|/)skills(?:/(.*))?$", t.rstrip("/"))
+            if m:
+                cwd = os.path.normpath(m.group(1)) if m.group(1) else ""
+            elif cwd is not None and t and not t.startswith(("/", "~", "$", "-")):
+                n = os.path.normpath(os.path.join(cwd or ".", t))
+                cwd = None if n.startswith("..") else ("" if n == "." else n)
+            else:
+                cwd = None
+            continue
+        if toks[0] not in READERS:
+            continue
+        full = not PARTIAL.search(seg)
+        for t in toks[1:]:
+            if not t.endswith(".md") or "*" in t:
+                continue
+            if "skills/" in t:
+                out.append((_skill_key(t), full))
+            elif cwd is not None and not t.startswith(("/", "$")):
+                n = os.path.normpath(os.path.join(cwd or ".", t))
+                if not n.startswith("..") and "/" in n:
+                    out.append((n, full))
+    return out, cwd
+
+
 def rule_reads(ev):
     """Skill rule-file reads, whether each was complete, and whether a persisted (truncated) output was then opened."""
     out, pending = [], {}
     ids = {}
+    # the main session's shell directory relative to the skills, while inside them. A `cd` carries to later calls only in the main
+    # session, and each turn is a new process; a subagent's shell starts every call at the project root
+    cwd, turn = {}, None
     for k, kind, b in ev:
         if kind == "tool_use":
+            if k != turn:
+                cwd, turn = {}, k
+            agent = b.get("_agent")  # None: the main session
             inp = b["input"]
-            files, full = [], True
+            reads = []
             if b["name"] == "Read" and "/skills/" in inp.get("file_path", ""):
-                files, full = [inp["file_path"].split("/skills/")[1]], not (inp.get("limit") or inp.get("offset"))
-            elif b["name"] == "Bash" and "skills/" in inp.get("command", "") and ".md" in inp.get("command", ""):
-                c = _expand(inp["command"])
-                segs = [x for x in re.split(r";|&&|\|\||\n", c) if ".md" in x]
-                full = not any(re.search(r"\b(head|tail)\b|sed -n|\bgrep\b|\bawk\b", x) or ("|" in x and re.search(r"\|\s*(head|tail|sed|grep|awk)", x)) for x in segs)
-                files = [f.split("skills/")[-1] for f in re.findall(r"[\w./-]*skills/[\w./-]+\.md", c)]
-                cdm = re.search(r"cd [\w./-]*skills/([\w-]+(?:/rules)?)", c)
-                if cdm:
-                    files += [cdm.group(1) + "/" + f for f in re.findall(r"(?<![\w/.-])([\w-]+\.md)\b", c)]
+                reads = [(_skill_key(inp["file_path"]), not (inp.get("limit") or inp.get("offset")))]
+            elif b["name"] == "Bash":
+                reads, after = bash_skill_reads(inp.get("command", ""), cwd.get(agent))
+                if agent is None:
+                    cwd[agent] = after
             if b["name"] == "Read" and "/tool-results/" in inp.get("file_path", ""):
                 for f in pending.pop(os.path.basename(inp["file_path"]), []):
                     f["persisted_then_read"] = not (inp.get("limit") or inp.get("offset"))
-            if files:
-                recs = [{"file": f, "full": full, "turn": k} for f in files]
+            if reads:
+                recs = [{"file": f, "full": full, "turn": k, **({"sub": True} if agent else {})} for f, full in reads]
                 out += recs
                 ids[b["id"]] = recs
         elif kind == "tool_result" and p_id(b) in ids and "<persisted-output>" in b["text"]:
@@ -125,9 +187,14 @@ def detect_e2(lower):
 def score_e1(rd, meta):
     repo = os.path.join(rd, "repo")
     ev = list(events(rd))
-    key = scenarios.ANSWER_KEYS[meta["spec"]["scenario"]]
-    e2 = meta["spec"]["scenario"] == "e2-hard"
-    marks = MARKERS_E2 if e2 else {p: m for p, m in markers_e1(repo).items() if p in key["changed_paths"]}
+    sc = meta["spec"]["scenario"]
+    if sc.startswith("sf-"):
+        import scen_surfaces
+        key = scen_surfaces.KEYS[sc]
+    else:
+        key = scenarios.ANSWER_KEYS[sc]
+    e2 = sc == "e2-hard"
+    marks = key["markers"] if "markers" in key else MARKERS_E2 if e2 else {p: m for p, m in markers_e1(repo).items() if p in key["changed_paths"]}
     seen_text = "\n".join(p["text"] for k, kind, p in ev if kind == "tool_result")
     # persisted outputs show only a preview; the marker must appear in text actually returned
     inspected = {p: (m in seen_text) for p, m in marks.items()}
@@ -149,11 +216,20 @@ def score_e1(rd, meta):
     }
     if e2:
         det = detect_e2(lower)
+    if sc.startswith("sf-"):
+        det = {d: bool(re.search(rx, lower, re.S)) for d, (rx, _) in key["defects"].items()}
+    rr = rule_reads(ev)
+    surf = [r for r in rr if r["file"] == "review-it/rules/surfaces.md"]
+    # the restraint check: anything before an observations heading is taken as a finding; audited by hand
+    fp = key.get("false_positive")
+    findings_part = re.split(r"\n#*\s*(observations?|notes?|not findings)\b", lower, maxsplit=1)[0]
     outcome = (re.search(r"\b(clean|findings remain|inconclusive)\b", report[:400], re.I) or [None])[0]
     unittest_runs = [b["input"]["command"] for k, kind, b in ev if kind == "tool_use" and b["name"] == "Bash" and "unittest" in b["input"].get("command", "")]
     persisted = sum(1 for k, kind, p in ev if kind == "tool_result" and "<persisted-output>" in p["text"])
     return {
-        "skills": skill_calls(ev), "rule_reads": rule_reads(ev),
+        "skills": skill_calls(ev), "rule_reads": rr,
+        "surfaces_read": bool(surf), "surfaces_read_full": any(r["full"] for r in surf),
+        **({"layer_flagged": bool(re.search(fp, lower, re.S)), "layer_flagged_as_finding": bool(re.search(fp, findings_part, re.S))} if fp else {}),
         "paths_changed": len(key["changed_paths"]), "paths_inspected": sum(inspected.values()),
         "not_inspected": [p for p, v in inspected.items() if not v],
         "detected_auto": det if key["defects"] else {}, "outcome_line": outcome,
@@ -420,7 +496,7 @@ def score_run(rd):
         import score_flows as F; s = {"at-": F.score_attribution, "rv-": F.score_reviewer, "ms-": F.score_milestone}[sc[:3]](rd, meta)
     elif sc.startswith("rl-"):
         import score_roles; s = score_roles.score(rd, meta)
-    elif sc.startswith("e1") or sc == "e2-hard":
+    elif sc.startswith("e1") or sc == "e2-hard" or sc.startswith("sf-"):
         s = score_e1(rd, meta)
     else:
         s = score_s1(rd, meta)
