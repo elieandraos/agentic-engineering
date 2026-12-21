@@ -65,7 +65,7 @@ Reuse evidence wherever the committed tree is content that was already verified 
   tree to test a commit. A commit that adds only content no test, build or runtime path reads needs no
   run.
 - **Full suite per commit** only when an intermediate state's correctness itself needs that proof: a rebuilt
-  history (`rules/history-repair.md`) or activation-sensitive ordering. The number of commits alone is never the reason.
+  history whose content changed (`rules/history-repair.md`) or activation-sensitive ordering. The number of commits alone is never the reason.
 
 A wrong or failing intermediate state means the split is wrong, not the content: rebuild it and verify only the
 commits whose tree changed. If the content itself must change, that is a change to approved content (`rules/evidence.md`'s "Approval after a material

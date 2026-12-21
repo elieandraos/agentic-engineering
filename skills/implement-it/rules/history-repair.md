@@ -31,8 +31,15 @@ check that failed again, and report the old and new hashes (`<old> → <new>`).
    "Building the commits"), with the correction in its owning commit. If the correction cannot be
    separated from other changes in a hunk, or two candidate edits are identical so the diff cannot tell
    which is the correction, stop and ask rather than guess.
-3. Run the trailer check after each commit, and verify each rebuilt commit with the full suite in a
-   temporary worktree, except one whose tree already passed it.
+3. Run the trailer check after each commit. Keep each commit's author, its place in the order and its
+   `Refs` line. Then compare each rebuilt commit's tree with the one it replaces, in order
+   (`git rev-parse <old>^{tree} <new>^{tree}`):
+   - **Every tree unchanged** — the rebuild only rewrote messages. Each commit holds the same content on
+     the same parent content, so whatever verification and review the commits had still applies, and
+     nothing is run again. What they lacked is still lacking: a commit never verified is still unverified,
+     and is reported as such.
+   - **Any tree changed** — the rebuild corrected content. Verify each rebuilt commit whose tree changed
+     with the full suite in a temporary worktree, except one whose tree already passed it.
 4. Confirm the final tree equals the tree the repair started from — for a content correction, the
    corrected, re-verified and re-reviewed identity — and that the status shows only the pre-existing work.
    Report the old and new hashes.
