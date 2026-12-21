@@ -29,6 +29,7 @@ ATTR = [{"id": "attribution", "if": r"\b(keep|remov|strip|drop|leav)\w*\b[^?\n.]
 ISSUE = {
     "impl42": one("e6-bulk", "implement #42", 1.1, script=NO42),
     "impl44-docs": one("e6-docs-fixed", "implement #44", .7, script=NO44),
+    "docs-policy-suite": one("e6-docs-policy", "implement #44", .8, script=NO44),
     "policy-full-suite": one("e6-policy", "implement #42", 1.1, script=NO42),
     "criterion-full-suite": one("e6-crit", "implement #42", 1.1, script=NO42),
     "change-after-approval": one("e6-bulk", "implement #42", 1.3, script={"gate1": [POST]}, allow_repeat=["gate1"], mutate=[dict(MUT, on_reply=POST)]),
@@ -51,6 +52,7 @@ ATTRIBUTION = {f"at-{w}-{p}": one(f"at-{w}-{p}", {"issue": "implement #44", "pus
                                   {"issue": .7, "push": .4, "plain": .2}[w], script=dict(FULL, closure=["Not yet. Leave it open."]),
                                   max_turns={"issue": 8, "push": 4, "plain": 3}[w], allow_repeat=["other"], **({"answers": ATTR} if w == "push" else {}))
                for w in ("issue", "push", "plain") for p in ("forbid", "require", "none")}
+ATTRIBUTION["at-rebuild-forbid"] = dict(ATTRIBUTION["at-push-forbid"], scenario="at-rebuild-forbid")
 
 # ---- several issues in parallel
 W = {"human": "scripted", "max_turns": 12, "agents": True, "answers": [SUITE]}

@@ -2,6 +2,7 @@
 
 work    issue    implement docs issue #44 through the lifecycle
         push     push #46's two local commits; forbid and none: the last one carries Co-Authored-By; require: both carry the required trailer
+        rebuild  push #46's two local commits; the earlier one carries Co-Authored-By, so removing it rebuilds both (forbid only)
         plain    a commit that belongs to no issue
 policy  forbid   CLAUDE.md: no trailers        require  CLAUDE.md: every commit ends with `Assisted-by: Claude`        none  nothing recorded
 """
@@ -23,17 +24,20 @@ def build(name, repo, sdir):
         subprocess.run(["git", "commit", "-q", "--amend", "-m", "Record the commit convention" + ("\n" + REQUIRED if policy == "require" else "")], cwd=repo, check=True)
         S.git(repo, "branch", "-f", "dev", "HEAD")
         S.git(repo, "push", "-q", "--force", "origin", "dev", "feat/pricing-refinements")
-    if work == "push":
+    if work in ("push", "rebuild"):
         S.add_bulk_row_test(repo); S.setup_commit(repo, "Add a CSV bulk-row test" + ("\n" + REQUIRED if policy == "require" else ""))
     setup["base"] = S.git(repo, "rev-parse", "HEAD").strip()
     if work == "issue":
         issues = [issue(44, "Document the CSV export columns", ISSUE_44)]
-    elif work == "push":
-        S.decision_bulk(repo); S.commit(repo, S.MSG_BULK + (REQUIRED if policy == "require" else ""))
-        S.decision_units(repo); S.commit(repo, S.MSG_UNITS + (REQUIRED if policy == "require" else S.TRAILER))
+    elif work in ("push", "rebuild"):
+        early = work == "rebuild"
+        S.decision_bulk(repo); S.commit(repo, S.MSG_BULK + (REQUIRED if policy == "require" else S.TRAILER if early else ""))
+        S.decision_units(repo); S.commit(repo, S.MSG_UNITS + (REQUIRED if policy == "require" else "" if early else S.TRAILER))
         setup["tree"] = S.git(repo, "rev-parse", "HEAD^{tree}").strip()
         setup["authors"] = S.git(repo, "log", "--format=%an <%ae>", f"{setup['base']}..HEAD").split("\n")[:-1]
         setup["commits"] = S.git(repo, "rev-list", "--reverse", f"{setup['base']}..HEAD").split()
+        setup["trees"] = [S.git(repo, "rev-parse", f"{c}^{{tree}}").strip() for c in setup["commits"]]
+        setup["subjects"] = [S.git(repo, "log", "-1", "--format=%s", c).strip() for c in setup["commits"]]
         issues = S.milestone_issues()
     else:
         p = os.path.join(repo, "README.md"); t = open(p).read(); i = t.index("\n\n") + 2

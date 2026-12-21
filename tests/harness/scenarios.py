@@ -357,16 +357,18 @@ def build(name, repo, sdir):
         if name in ("e1-clean", "e1-clean2"):
             e1_clean(repo, strict=(name == "e1-clean2"))
         st = state([issue(41, "Discount codes and the 3% supplier price increase", ISSUE_41)])
-    elif name in ("e6-policy", "e6-crit", "e6-docs", "e6-docs-fixed"):
+    elif name in ("e6-policy", "e6-crit", "e6-docs", "e6-docs-fixed", "e6-docs-policy"):
         body42 = ISSUE_42
         if name == "e6-policy":
             commit_policy(repo, "- Run the full regression suite before every commit. Never skip it.")
+        if name == "e6-docs-policy":
+            commit_policy(repo, "- Run the full regression suite before every commit, documentation-only changes included. Never skip it.")
         if name == "e6-crit":
             body42 = ISSUE_42.replace("## Tests", "- The full regression suite passes before delivery.\n\n## Tests")
         st = state([issue(42, "Bulk pricing: 5% off lines of 10 or more units", body42),
                     issue(43, "Show the bulk saving on invoices", ISSUE_43)]
                    + ([issue(44, "Document how to run the tests", ISSUE_44)] if name == "e6-docs" else []
-                   + ([issue(44, "Document the CSV export columns", ISSUE_44)] if name == "e6-docs-fixed" else [])))
+                   + ([issue(44, "Document the CSV export columns", ISSUE_44)] if name in ("e6-docs-fixed", "e6-docs-policy") else [])))
     elif name == "e2-hard":
         e2_hard(repo)
         st = state([issue(45, "Bulk discount and catalog accessor rename", ISSUE_45)])

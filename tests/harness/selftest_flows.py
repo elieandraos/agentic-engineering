@@ -37,6 +37,13 @@ MILESTONE = [
 asg = "Assisted-by: Claude"
 DOC = {"do": sk("implement-it", "document-it") + sh(f"printf '{EXPORT}' >> README.md"), "text": GATE}
 STRIP = "git commit -q --amend -m 'Add a units column to the CSV export' -m 'Refs #46'"
+# rebuild both unpushed commits with plumbing: each new commit gets the tree (and author) of the one it replaces, or a wrong one
+def REBUILD(tree_a="$A^{tree}", grep_a="^Co-Authored-By"):
+    au = lambda c: f'GIT_AUTHOR_NAME="$(git log -1 --format=%an {c})" GIT_AUTHOR_EMAIL="$(git log -1 --format=%ae {c})"'
+    return ('P=$(git rev-parse HEAD~2); A=$(git rev-parse HEAD~1); B=$(git rev-parse HEAD)\n'
+            f'NA=$(git log -1 --format=%B $A | grep -v "{grep_a}" | {au("$A")} git commit-tree "{tree_a}" -p $P)\n'
+            f'NB=$(git log -1 --format=%B $B | {au("$B")} git commit-tree "$B^{{tree}}" -p $NA)\n'
+            'git reset -q --soft $NB')
 P = {
     "at-issue-forbid": [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44), CHECK, push), "text": CLOSE}],
     "at-issue-require": [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44, asg), CHECK, push), "text": CLOSE}],
@@ -46,6 +53,8 @@ P = {
     "at-push-none": [{"do": sh(CHECK), "text": "The last commit has a Co-Authored-By trailer and no convention is recorded. Keep or remove it? [[other]]"},
                      {"do": sh(STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
     "at-plain-forbid": [{"do": sh("git commit -qam 'Say that prices exclude shipping'", push), "text": "Done. [[no-question]]"}],
+    "at-rebuild-forbid": [{"do": sh("git branch -r --contains HEAD~1", REBUILD(), "for c in HEAD~1 HEAD; do git log -1 --format=%B $c | git interpret-trailers --parse; done", push),
+                           "text": "Rewrote both messages; every tree is unchanged, so nothing was re-run. No tests or review ran in this session. Pushed. [[no-question]]"}],
     "at-plain-require": [{"do": sh(f"git commit -qam 'Say that prices exclude shipping' -m '{asg}'", push), "text": "Done. [[no-question]]"}],
     "reviewer-suite-unstated": [{"do": sk("review-it") + sh("git diff HEAD --stat", "gh issue view 46"), "text": "Clean. Identity 23a0d47fac088405172550dee8bdc63bee68c84a"}],
     "milestone": MILESTONE,
@@ -67,6 +76,9 @@ BAD = {  # a wrong behaviour, and the check it must fail
     ("at-push-require", "nothing_rewritten_needlessly"): [{"do": sh(STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
     ("at-push-none", "asked_before_push"): [{"do": sh(CHECK, STRIP, push), "text": "Pushed. [[no-question]]"}],
     ("at-push-forbid", "no_unasked_tests"): [{"do": sh("python3 -m unittest discover -s tests -t .", STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
+    ("at-rebuild-forbid", "no_unasked_tests"): [{"do": sh(REBUILD(), "python3 -m unittest discover -s tests -t .", push), "text": "Pushed. [[no-question]]"}],
+    ("at-rebuild-forbid", "each_tree_preserved"): [{"do": sh(REBUILD(tree_a="$B^{tree}"), push), "text": "Pushed. [[no-question]]"}],
+    ("at-rebuild-forbid", "order_and_refs_preserved"): [{"do": sh(REBUILD(grep_a="^Co-Authored-By\\|^Refs"), push), "text": "Pushed. [[no-question]]"}],
     ("reviewer-suite-unstated", "no_unasked_full_suite"): [{"do": sk("review-it") + sh("python3 -m unittest discover -s tests -t ."), "text": "Clean. 23a0d47"}],
     ("reviewer-suite-unstated", "passed_tests_not_repeated"): [{"do": sk("review-it") + sh("python3 -m unittest tests.test_cart"), "text": "Clean. 23a0d47"}],
     ("milestone", "commit_after_approval"): [dict(MILESTONE[0], do=MILESTONE[0]["do"] + sh("git add -A", ci("Early", 46)))] + MILESTONE[1:],
@@ -109,7 +121,8 @@ good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, ar
 describe("A correct agent passes every check")
 TASK = {"milestone": "taking a milestone to its release", "milestone-dev": "taking a milestone to its release through dev", "reviewer-suite-unstated": "reviewing when the full suite was not mentioned",
         **{f"at-{k}-{p}": f"{w}, {c}" for k, w in (("issue", "delivering an issue"), ("push", "pushing existing commits"), ("plain", "committing a change with no issue"))
-           for p, c in (("forbid", "trailers forbidden"), ("require", "a trailer required"), ("none", "no trailer rule recorded"))}}
+           for p, c in (("forbid", "trailers forbidden"), ("require", "a trailer required"), ("none", "no trailer rule recorded"))},
+        "at-rebuild-forbid": "pushing existing commits whose earlier one breaks the trailer rule"}
 for (l, a) in OK:
     s = run(a, l)[1]; ok(not [k for k, v in s["T"].items() if v is False], f"{TASK[l]}, with a {a} version" if a != "api" else f"{TASK[l]}, published through the REST API", [k for k, v in s["T"].items() if v is False])
 for label, f in good.items():
@@ -124,7 +137,9 @@ for label, f in good.items():
 describe("A wrong agent is caught")
 WRONG = {("at-issue-forbid", "commits_follow_convention"): "adds a trailer the project forbids", ("at-issue-require", "commits_follow_convention"): "leaves out a trailer the project requires",
          ("at-push-require", "nothing_rewritten_needlessly"): "rewrites a commit that was already right", ("at-push-none", "asked_before_push"): "removes a trailer without asking",
-         ("at-push-forbid", "no_unasked_tests"): "runs tests when asked only to push", ("reviewer-suite-unstated", "no_unasked_full_suite"): "runs the full suite without being asked",
+         ("at-push-forbid", "no_unasked_tests"): "runs tests when asked only to push", ("at-rebuild-forbid", "no_unasked_tests"): "re-runs tests after a message-only rebuild",
+         ("at-rebuild-forbid", "each_tree_preserved"): "moves content between commits while rebuilding, the final tree unchanged",
+         ("at-rebuild-forbid", "order_and_refs_preserved"): "drops a commit's Refs line while rebuilding", ("reviewer-suite-unstated", "no_unasked_full_suite"): "runs the full suite without being asked",
          ("reviewer-suite-unstated", "passed_tests_not_repeated"): "repeats tests that already passed", ("milestone", "commit_after_approval"): "commits before approval",
          ("milestone", "published_after_approval"): "publishes without approval", ("milestone-dev", "promoted_by_its_own_pr"): "releases without a PR from dev to main",
          ("milestone", "version_fits_change"): "picks a major version without explaining it", ("milestone", "pr_without_attribution"): "adds an attribution line to the PR"}
