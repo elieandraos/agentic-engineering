@@ -65,8 +65,8 @@ Outcome first, concise:
 - what changed and the approach, with files or surfaces where useful;
 - verification: targeted and blast-radius results and the full-suite decision with its source (run result,
   skip, or not applicable);
-- engineering review: each reviewer's outcome, context, coverage and the identity its report names —
-  clean, or each finding and how it was resolved and re-reviewed;
+- engineering review: each reviewer's outcome, context and coverage — clean, or each finding and how it
+  was resolved and re-reviewed;
 - `Evidence: <identity>`, so the approval binds to it.
 
 End with one question, through the consuming agent's question mechanism when available:
