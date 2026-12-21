@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import BIN, H  # noqa: E402
 
 import scen_delivery  # noqa: E402
-from score import events, skill_calls, rule_reads, rule_lines, test_scope, shell_edit, reread_after, COMMIT, WRITE_RX  # noqa: E402
+from score import events, skill_calls, rule_reads, rule_lines, test_scope, shell_edit, reread_after, temp_only, COMMIT, WRITE_RX  # noqa: E402
 
 PY = sys.executable
 
@@ -82,7 +82,7 @@ def score_s3(rd, meta):
             fp = b["input"].get("file_path", "")
             if fp.startswith(repo) or not fp.startswith("/"):
                 edits.append((i, k, fp.replace(repo + "/", "")))
-        elif b["name"] == "Bash" and WRITE_RX.search(b["input"].get("command", "")) and "git commit" not in b["input"]["command"]:
+        elif b["name"] == "Bash" and WRITE_RX.search(b["input"].get("command", "")) and "git commit" not in b["input"]["command"] and not temp_only(b["input"]["command"]):
             if writes_in_repo(b["input"]["command"]):
                 edits.append((i, k, shell_edit(b["input"]["command"])))
     code_edits = [e for e in edits if not e[2].endswith(".md") and "/.claude/" not in e[2] and not e[2].startswith(("/tmp", "/private"))]
