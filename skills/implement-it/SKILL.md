@@ -137,8 +137,9 @@ Trigger on requests shaped like:
 
 ```
 readiness: branch (policy) + dependencies + pre-existing work (rules/readiness.md)
-  → companion activation → implement, keeping the commit context (rules/commits.md)
-  → read rules/verification.md and rules/evidence.md in full, before the first test run
+  → companion activation → implement, keeping the commit context (below)
+  → read rules/verification.md and rules/evidence.md in full, before the first test run or the decision
+    that none is needed
   → targeted + blast-radius verification
   → stop 1: full-suite decision — only when the issue, project policy, the human or the change's reach
     has not already settled it (rules/verification.md)
@@ -154,6 +155,14 @@ is input to stop 2, not a place to end the turn — consume it and continue in t
 implementation approval, or to fixing its findings. Read each rule file in full when its point of need
 arrives — not an excerpt; a partial read can miss the step that governs the boundary being crossed.
 
+### Commit context
+
+While implementing, keep a short running record of the implementation decisions as you make them: for
+each, a one-sentence *why*, the paths it changes, the tests that prove it, and what it depends on; one
+line when the change is one decision. It lives in the session (and in a worker's handoff), never in a
+file, and after a compaction or in a fresh session it is rebuilt from the diff. Commits are built from it
+(`rules/commits.md`).
+
 ### Starting from any point
 
 Each operation can be called on its own, in a fresh session or after an interruption. It starts from the
@@ -167,7 +176,7 @@ presence:
 | implement #N and #M in parallel, or continue such a wave | readiness; what each worktree already holds | the wave (`rules/parallel.md`) |
 | commit / push #N, work complete | readiness of the branch; verification and review missing for the content | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
 | commit / push, no issue named | whether the work belongs to an issue: the conversation, the branch's policy, the changes against its open issues, `Refs` in unpushed commits | an issue's work: as the matching row, with the issue stated. No issue's work: an ordinary Git operation — do exactly what was asked, without this lifecycle, keeping the trailer check (`rules/commits.md`) |
-| push the commits for #N | the unpushed range, its trailer check | pushes what is already committed, running no tests for it, and validates the remote; reports any verification or review not established |
+| push the commits for #N | the unpushed range and its range trailer check (`rules/delivery.md`; a failing commit through `rules/history-repair.md`) | pushes what is already committed, running no tests for it, and validates the remote; reports any verification or review not established |
 | close #N | the issue's commits on the remote | closes and validates — the request is the closure decision — then consequences and what's next |
 | what's next | milestone state through REST | report and recommendation only |
 
@@ -194,12 +203,15 @@ presence:
   authorizes commit and push, a request to deliver existing work, when the commit plan is shown, approval
   validity by identity before commit and push, and the conditions that always warrant a stop; consult
   once the review is consumed.
-- `commits.md` — the commit context kept while engineering, the commit plan (decisions, tests with
-  behavior, dependency and activation order), building commits (index-only by default; unrelated work
-  untouched and the final tree equal to the approved identity, always), verifying intermediate commit
-  states in a temporary worktree, messages and `Refs #N`, the project's trailer convention and its mechanical
-  check after every commit, and correcting a commit confirmed unpublished. Consult after the
-  implementation approval, before the first commit.
+- `commits.md` — the commit plan built from the commit context (decisions, tests with behavior,
+  dependency and activation order), building commits (index-only by default, by path or hunk; unrelated
+  work untouched and the final tree equal to the approved identity, always), verifying intermediate commit
+  states in a temporary worktree, messages and `Refs #N`, the project's trailer convention and its
+  mechanical check after every commit. Consult after the implementation approval, before the first commit.
+- `history-repair.md` — only when a commit that already exists must change (a failed trailer check, a
+  correction that belongs in a local commit): confirming it is unpublished, amending the last commit's
+  message, rebuilding an earlier commit with its tree and author preserved, and what a published commit
+  gets instead.
 - `delivery.md` — authoritative GitHub reads, push (range trailer check, authorization, plain push,
   validation against the remote), the closure decision and validated closure, consequences for other
   issues and authorized updates, and what's next. Consult once commits exist, and for any close, push or

@@ -35,8 +35,9 @@ review the others.
 
 ## Worker contract
 
-You engineer one issue in one worktree, then hand it over. Read `rules/verification.md`, `rules/evidence.md`
-and `rules/commits.md`'s "Commit context" as the ordinary lifecycle does.
+You engineer one issue in one worktree, then hand it over. Read `rules/verification.md` and
+`rules/evidence.md`, and keep the commit context (`SKILL.md`'s "Commit context"), as the ordinary
+lifecycle does.
 
 - **Stay in the worktree.** Start every command with `cd <path> &&` (the directory resets between commands)
   and use absolute paths under it for file edits. Before the first edit, `git rev-parse --show-toplevel HEAD`

@@ -3,19 +3,11 @@
 > Issues describe outcomes. Commits describe coherent, verified implementation decisions, built from the
 > approved content without changing it.
 
-## Commit context, kept while engineering
-
-While implementing, keep a short running record of the implementation decisions as you make them: for
-each, a one-sentence *why*, the paths it changes, the tests that prove it, and what it depends on. It lives
-in the session (and in a worker's handoff), never in a file. It is what commits are built from: after the
-implementation approval, check it against the actual diff (`git diff` of the issue's paths, untracked
-files included) and correct it where they differ. After a compaction or in a fresh session, rebuild it
-from the diff.
-
 ## The commit plan
 
 Derive the plan after the implementation approval and before the first commit (`rules/approval.md`
-decides when it is shown):
+decides when it is shown), from the commit context (`SKILL.md`'s "Commit context") checked against the
+actual diff (`git diff` of the issue's paths, untracked files included) and corrected where they differ:
 
 - **One decision per commit.** A commit is one implementation decision you can state in a sentence. Count
   is discovered from the diff: neither one commit per issue nor many small commits is a default, and
@@ -73,7 +65,7 @@ Reuse evidence wherever the committed tree is content that was already verified 
   tree to test a commit. A commit that adds only content no test, build or runtime path reads needs no
   run.
 - **Full suite per commit** only when an intermediate state's correctness itself needs that proof: a rebuilt
-  history (below) or activation-sensitive ordering. The number of commits alone is never the reason.
+  history (`rules/history-repair.md`) or activation-sensitive ordering. The number of commits alone is never the reason.
 
 A wrong or failing intermediate state means the split is wrong, not the content: rebuild it and verify only the
 commits whose tree changed. If the content itself must change, that is a change to approved content (`rules/evidence.md`'s "Approval after a material
@@ -108,33 +100,12 @@ git log -1 --format=%B | git interpret-trailers --parse
 ```
 
 The output must be exactly the convention: empty when it is none, the required trailers otherwise. Quote the
-command and the result. Anything else fails, whatever produced it. Correct it only once
-`git branch -r --contains <sha>` prints nothing, confirming the commit is on no remote ref; a published
-commit is reported, never rewritten without the human's explicit authorization. With nothing staged
-(`git diff --cached --quiet`), amend with a freshly written message, never by editing the flagged text. The
-amend must preserve the tree and the author: `git rev-parse <sha>^{tree}` and
-`git log -1 --format=%an%n%ae <sha>` give the same output for the old and the new commit. Run the check
-again and report the old and new hashes (`<old> → <new>`). The range check before push
-(`rules/delivery.md`) is a second, independent layer, not a substitute.
+command and the result. Anything else fails, whatever produced it: correct it through
+`rules/history-repair.md`, which also covers a commit that is already published. The range check before
+push (`rules/delivery.md`) is a second, independent layer, not a substitute.
 
-## Correcting an unpublished commit
+## A correction to an existing commit
 
-When a correction belongs in a commit that exists locally but is not on the remote, fold it into that
-commit; never add a fixup commit. Confirm every commit from the owning one to `HEAD` is unpublished:
-`git branch -r --contains <sha>` prints nothing for each. A pushed commit is rewritten only with the
-human's explicit authorization.
-
-1. `git reset --mixed <parent of the owning commit>`: commits are undone, the index returns to the parent,
-   and the working tree — the correction and any pre-existing work included — is untouched. If the index
-   held pre-existing staged work, stop and ask first: this would unstage it.
-2. Rebuild the commits from the commit context, staging only their content as above, with the correction
-   in its owning commit. If the correction cannot be separated from other changes in a hunk, or two
-   candidate edits are identical so the diff cannot tell which is the correction, stop and ask rather than
-   guess.
-3. Run the trailer check after each commit, and verify each rebuilt commit with the full suite in a
-   temporary worktree, except one whose tree already passed it.
-4. Confirm the final tree equals the corrected, re-verified and re-reviewed identity, and that the status
-   shows only the pre-existing work.
-
-The correction is a change to approved content: renew evidence and approval for it first
-(`rules/evidence.md`). History should read as decisions, not as a transcript of review.
+A correction that belongs in a commit that already exists locally — a review fix, a trailer violation —
+is folded into that commit through `rules/history-repair.md`; never add a fixup commit. History should
+read as decisions, not as a transcript of review.

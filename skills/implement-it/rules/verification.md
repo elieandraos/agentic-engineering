@@ -56,7 +56,8 @@ Once the approved implementation is complete:
    content identity they ran at (`rules/evidence.md`).
 
 A change that no test, build or runtime path can read — documentation only, confirmed from the changed
-paths — needs no test run; say so rather than running tests for appearance.
+paths — needs no test run, unless project policy requires one for every change or for documentation
+(the full-suite decision below); say so rather than running tests for appearance.
 
 ## The full-suite decision
 
@@ -69,7 +70,8 @@ establish whether it is already decided; ask only when it is genuinely discretio
 - project policy requires it before commits or delivery (project instructions, a stack companion,
   durable project knowledge) — or explicitly allows skipping it for this kind of work;
 - the human already stated a choice for this issue, or a standing instruction that covers it;
-- the change cannot affect any test (see above): no full suite applies.
+- the change cannot affect any test (see above) and no project policy requires a run for it: no full suite
+  applies.
 
 State which source established the decision in the implementation approval report.
 

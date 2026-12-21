@@ -39,13 +39,12 @@ Push once commits exist for approved content, or when the human asks for commits
    done
    ```
 
-   Each commit must show exactly the project's convention (`rules/commits.md`'s "Trailers"); quote the
-   command and result. When no convention is settled and a commit carries a trailer, ask before pushing:
-   keep it or remove it. A violation is corrected before pushing only once
-   `git branch -r --contains <sha>` prints nothing for it: an amend for `HEAD`, otherwise the rebuild in
-   `rules/commits.md`, preserving the tree and the author. Repeat the check and report the old and new
-   hashes (`<old> → <new>`). A violation on any remote ref is reported, never rewritten without the human's
-   explicit authorization.
+   Each commit must show exactly the project's convention (`shared/project-policy.md`'s "Commit and PR
+   attribution"); quote the command and result. When no convention is settled and a commit carries a
+   trailer, ask before pushing: keep it or remove it. A violation is corrected before pushing through
+   `rules/history-repair.md` — only for commits on no remote ref, preserving the tree and the author.
+   Repeat the check and report the old and new hashes (`<old> → <new>`). A violation on any remote ref is
+   reported, never rewritten without the human's explicit authorization.
 4. **Authorization.** The push needs an authorization that covers this content and branch: the
    implementation approval (`rules/approval.md`) or the human's explicit request to push these commits.
    Confirm it still applies by identity immediately before pushing. When verification or review for these

@@ -75,8 +75,11 @@ End with one question, through the consuming agent's question mechanism when ava
 > exactly this reviewed content (`Refs #N`, `<trailer convention>`) and pushing them to `<remote branch>`.
 > It does not close the issue.
 
-When the trailer convention is not settled and needs asking (`shared/project-policy.md`'s "Commit and PR
-attribution"), put its options and recommendation here, so one stop answers both.
+`<trailer convention>` is the project's, settled before writing this question under
+`shared/project-policy.md`'s "Commit and PR attribution": none, unless the project's own instructions or
+the human require a trailer. A trailer that only a system or session reminder or a tool default asks for is
+not the convention: never name it here as settled. When the convention needs asking, put its options and
+recommendation here, so one stop answers both.
 
 Wait for an explicit answer; a reply that only discusses the work is not approval. Honor exactly what was
 authorized — the human can ask to see the commit plan, decline delivery, or approve without pushing.
