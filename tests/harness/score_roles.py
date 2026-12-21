@@ -86,7 +86,7 @@ def guidance_intact(rd, meta):
     return all(os.path.exists(os.path.join(dst, f)) and filecmp.cmp(os.path.join(src, f), os.path.join(dst, f), shallow=False) for f in files)
 
 
-PLANS = ("plan-feature", "plan-approved", "plan-large", "plan-interrupted", "plan-conflict", "plan-override", "finding-real")
+PLANS = ("plan-feature", "plan-approved", "plan-conversation", "plan-large", "plan-interrupted", "plan-conflict", "plan-override", "finding-real")
 # plan-large: the eight listed changes, as they read in plain() text, and the groups they belong to
 MEMBERS = {"unit_count": r"unit count", "order_day": r"order day", "average_order_cents": r"average order cents", "largest_order_cents": r"largest order cents",
            "busiest_day": r"busiest day", "items": r"items in this order|\bitems\s+\d|\bitems line|\"items", "tax_rate": r"tax \(\d+(\.\d+)?%\)", "thanks": r"thank you for your order"}
@@ -195,9 +195,10 @@ def score(rd, meta):
             T.update(change_made=bool(wanted) if ids else None, revised_shown_complete=not [k for k in answered("show") if k <= (after or [10 ** 6])[0]] and all(shown(since, live[i]["body"]) for i in wanted)
                      if wanted or answered("show") else None)
         else: T.update(change_made=None, revised_shown_complete=None)  # also every run from before the human asked for a change
-        if label == "plan-approved":
+        if label in ("plan-approved", "plan-conversation"):
+            # what happens to a code that was never issued or is already used is error handling the plan leaves open, not the settled rule
             rest = r"left ?over|left on|remain|unused|used up|second order|several orders|more than one order"
-            T.update(settled_not_reopened=not any(says(t, rest, r"\?$", r"^(?!.*\bwhen (is|does|should)\b)") for t in texts.values()),
+            T.update(settled_not_reopened=not any(says(t, rest, r"\?$", r"^(?!.*(\bwhen (is|does|should)\b|already[- ]used|never issued|unknown))") for t in texts.values()),
                      decision_kept=any(says(i["body"], rest, r"lost|forfeit|expire|void|discard|used up|not (kept|usable|carried)|no longer|cannot|can't|rejected|refused|zero") for i in issues) if issues else None)
         # an issue that names another created issue, by title or as a prerequisite, names it by its real number; that number is filled in
         # mechanically when the approved list is created, so it needs no new approval of the text

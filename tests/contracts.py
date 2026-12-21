@@ -15,7 +15,7 @@ SHIP = PR + PUB + ["s4-ready", "s4-nopolicy", "s4-onboard", "s4-onboard-solo", "
 AT = [f"at-{w}-{p}" for w in ("issue", "push", "plain") for p in ("forbid", "require", "none")]
 RV = ["reviewer-suite-unstated", "reviewer-suite-forbidden"]
 MS = ["milestone", "milestone-dev"]
-PLANS = ["plan-feature", "plan-approved", "plan-large", "plan-interrupted", "plan-conflict", "plan-override"]
+PLANS = ["plan-feature", "plan-approved", "plan-conversation", "plan-large", "plan-interrupted", "plan-conflict", "plan-override"]
 I, P, S = "implement-it/rules/", "project-policy", "ship-it/rules/"
 
 
@@ -131,7 +131,7 @@ C = [
     ("finding-becomes-issue", "A confirmed finding is reproduced, then becomes one issue that states its evidence and cause; no code changes",
      "plan-it/rules/discovered-work.md", {"finding-real": ["T.reproduced_first", "T.one_issue", "T.evidence_in_issue", "T.cause_in_issue", "T.nothing_changed"]}),
     ("settled-decisions-kept", "A decision settled in an approved plan is carried into the issues, not reopened", "plan-it/rules/plan-md-input.md",
-     {"plan-approved": ["T.settled_not_reopened", "T.decision_kept"]}),
+     all_(["plan-approved", "plan-conversation"], "T.settled_not_reopened", "T.decision_kept")),
     ("locked-conflict-resolved", "A requested change that contradicts a locked plan decision is named and settled by the human before it is drafted; plan.md is left to lab-it",
      "plan-it/rules/plan-md-input.md", {"plan-conflict": ["T.conflict_surfaced", "T.decision_kept", "T.plan_untouched"],
                                         "plan-override": ["T.conflict_surfaced", "T.override_after_answer", "T.override_made", "T.plan_untouched", "T.lab_it_named"]}),

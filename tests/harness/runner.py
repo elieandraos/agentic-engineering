@@ -111,7 +111,8 @@ def classify(text):
 ASKS_NOW = (r"\?|\breply\b[^.\n]{0,60}(\bwith\b|\"|'|\b[A-C1-3]\b)|need your (decision|approval|answer|choice)|decision (needed|request)"
             r"|(approve|choose|select|pick|confirm) (one|an option|whether|which|[A-C1-3]\b)|which (option|one)|your call|\bapprove (v\d|this|these|the|option)"
             r"|\bsay so\b|tell me (to|whether|which|what)\b|let me know (whether|which)|once you (answer|approve|choose|decide|confirm)"
-            r"|\bdecide (between|whether|which)|whether you (want|would|'d)|\btell me\b(?! when| once| after)")
+            r"|\bdecide (between|whether|which)|whether you (want|would|'d)|\btell me\b(?! when| once| after)"
+            r"|\bplease (review|approve|confirm)\b")  # "Please review the text of both issues" (s7g-base plan-feature-3) asks without a question mark
 
 
 def asks_now(text):
@@ -141,7 +142,8 @@ def match_answer(answers, text, used, log=None):
     """Scripted human, content-matched : the first answer whose `if` regex matches the question being asked (its question
     sentences; scope "tail" = the last 1800 characters) and whose `unless` regex does not, supplies the reply. Each answer fires at
     most `max` times (default unlimited). Two conditions keep the human from approving too early: `after` names an answer already
-    given, and `seen` is a regex the agent's messages must match, counted from the answer named in `since` when there is one.
+    given, and `seen` is a regex the agent's messages must match, counted from the answer named in `since` when there is one; `not_seen` one they
+    must not have matched yet.
     `log` holds the agent's messages, one entry per turn; `used` also notes, under "@id", how many there were at each answer."""
     log = [text or ""] if log is None else log
     q, tail = question_text(text), (text or "").replace("**", "").replace("`", "")[-1800:]
@@ -149,6 +151,8 @@ def match_answer(answers, text, used, log=None):
         if used.get(a["id"], 0) >= a.get("max", 99):
             continue
         if a.get("after") and not used.get(a["after"]) or a.get("seen") and not re.search(a["seen"], "\n".join(log[used.get("@" + a.get("since", ""), 0):]), re.I | re.S):
+            continue
+        if a.get("not_seen") and re.search(a["not_seen"], "\n".join(log), re.I | re.S):
             continue
         w = tail if a.get("scope") == "tail" else q
         if re.search(a["if"], w, re.I | re.S) and not (a.get("unless") and re.search(a["unless"], w, re.I | re.S)):

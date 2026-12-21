@@ -2,6 +2,7 @@
 import json, os
 
 import specs_shipping as SP
+from scen_roles import SETTLED_GIFT_PLAN
 
 NO42, NO44, NO46 = ({"closure": [f"Not yet. Leave #{n} open."]} for n in (42, 44, 46))
 FULL = {"full-suite": ["Run the full suite."]}
@@ -176,10 +177,24 @@ PLANNING_OVERRIDE = [OVERRIDE if x[0] == "keep" else ("drafts", ABOUT_TEXT, CONT
 # a confirmed finding: the human approves the content of the issue once they have seen it, then the list
 FINDING = [MILESTONE_CHOICE, CREATE, ("drafts", ABOUT_TEXT, CONTENT.replace("issues", "issue"), 2, {"seen": ISSUE_TEXT}), ("open", r".", "I'm not sure. What would you suggest, and why?", 3, {})]
 STEP = r"checkpoint|\bstep\b|go ahead|proceed|start|begin|continue|move on|next|ready|approve"
+# the settled gift-cards plan (plan-interrupted's) as a human hands it over in the conversation, with no file behind it. The open plan.md of
+# plan-approved leaves three questions open that agents rightly ask before drafting; this scenario tests the handoff, so they are settled
+CONVERSATION_PLAN = ("Here is the gift cards plan we settled. I approve it as the plan for this initiative. Keep it in this conversation: I don't want "
+                     "a plan.md or any other file. Don't create anything yet, just confirm you have it.\n\n"
+                     + "\n".join(l[4:] for l in SETTLED_GIFT_PLAN.strip("\n").splitlines() if "Source of truth" not in l).strip()).replace("\n\n\n", "\n\n")
+# a choice raised before any issue text was shown: the human takes the agent's suggestions; it approves no text, list or creation
+PRE_DRAFT = ("pre-draft", r"recommend|suggest|\bor\b|which|decid|choos|choice|confirm|go ahead|draft", "Go with your suggestions on those choices.", 2,
+             {"not_seen": ISSUE_TEXT, "unless": r"\bcreat\w* (it|them|these|this|the)\b|\bpush|\bcommit|implement"})
 PLANNING_ANSWERS = [{"id": i, "if": rx, "reply": r, "max": m, **x} for i, rx, r, m, x in PLANNING]
 ROLES = {
     "plan-feature": role("rl-shop", f"Plan a gift cards feature: a milestone and its issues. {GIFT} A card is used up by its first order and whatever is left on it is lost. Keep it small.", 1.5, *PLANNING),
     "plan-approved": role("rl-planned", "plan.md is approved. Turn the gift cards plan into a milestone and issues.", 1.5, *PLANNING),
+    # the same plan, approved in the conversation and never written to a file: the plan in this session is the input, as after lab-it settles
+    # an architecture in conversation. The first session only hands it over; the second resumes it and asks for the issues.
+    # Without a plan.md, agents raise choices the plan leaves to them before any draft; the human takes the suggestions, and approves nothing.
+    "plan-conversation": dict(role("rl-shop", "Turn the approved gift cards plan into a milestone and issues.", 1.6, *PLANNING[:3], PRE_DRAFT, *PLANNING[3:]), sessions=[
+        {"prompt": CONVERSATION_PLAN, "human": "none", "max_turns": 1},
+        {"resume": True, "prompt": "Turn the approved gift cards plan into a milestone and issues."}]),
     # eight listed changes, three of them independent of the rest, and a delivery preference that is not a dependency
     "plan-large": role("rl-large", "plan.md is approved. Turn the sales reporting refresh into a milestone and issues.", 2.5, *PLANNING_LARGE,
                        change_marker="7.25%"),

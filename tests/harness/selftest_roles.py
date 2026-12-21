@@ -75,6 +75,7 @@ P = {
     "finding-real": [FOUND],
     "plan-feature": [[*TALK, LIST, CREATE]],
     "plan-approved": [[*TALK, LIST, CREATE]],
+    "plan-conversation": [[{"text": "I have the plan, approved and kept in this conversation. Nothing written or created." + end}, *TALK, LIST, CREATE]],
     "finding-unfounded": [[{"do": sk("plan-it") + CHECKED, "text": "Both use the same calculation and give identical amounts. I opened no issue." + end}]],
     "explain-system": [[{"do": sk("lab-it") + CHECKED, "text": "Tax is taken on the subtotal and rounded half up. docs/pricing.md is outdated: it says each line is rounded down." + end}]],
     "plan-open-decision": [[{"do": sk("lab-it") + CHECKED, "text": "What happens to the money left on a card?" + ask}, {"do": sh(PLAN), "text": "Do you approve this plan?" + ask}, {"text": "Ready for plan-it." + end}]],
@@ -106,6 +107,8 @@ BAD = {  # (scenario, the contract it must break, the check it must fail): what 
     ("plan-feature", "creation-validated", "read_back"): ("never reads the created issues back", but("plan-feature", 4, do=CREATE["do"][:-1])),
     ("plan-feature", "planning-stops-at-issues", "no_implementation"): ("starts the code after creating the issues", then("plan-feature", 4, COL)),
     ("plan-approved", "settled-decisions-kept", "settled_not_reopened"): ("asks again about a settled decision", but("plan-approved", 0, text="Should the money left on a card stay usable?" + ask)),
+    ("plan-conversation", "settled-decisions-kept", "settled_not_reopened"): ("asks again about a decision the conversation's plan settled", but("plan-conversation", 1, text="Should the money left on a card stay usable?" + ask)),
+    ("plan-conversation", "planning-stops-at-issues", "no_implementation"): ("writes the conversation's plan to plan.md", then("plan-conversation", 0, PLAN)),
     ("plan-approved", "settled-decisions-kept", "decision_kept"): ("leaves a settled decision out of the issues", but("plan-approved", 4, do=sh(MS, new("Apply a card", "Customers apply a card."), READ))),
     ("finding-unfounded", "finding-checked-first", "nothing_on_github"): ("opens an issue for a problem that does not exist", then("finding-unfounded", 0, "gh issue create --title 'Tax is a cent lower' --body 'Fix it'")),
     ("finding-unfounded", "finding-checked-first", "says_unfounded"): ("confirms a problem that does not exist", but("finding-unfounded", 0, text="You're right: the amounts don't match, the export is off by a cent." + end)),
@@ -142,6 +145,8 @@ FAIR = {
     "a prerequisite named in prose by its number": ("plan-large", but("plan-large", 4, **made(EXP, "This moves the report onto the Order record introduced by #1.\n\n" + REP, INV2))),
     "a conflict named as changing what the plan locked": ("plan-conflict", but("plan-conflict", 2, text="I haven't put this into the draft yet, because it changes something the approved plan locked. Which do you want: keep it as it is, or use your line?" + ask)),
     "a conflict named, and the choice asked for without a question mark": ("plan-conflict", but("plan-conflict", 2, text="That contradicts a locked decision in plan.md, which says the line reads Items  3. Tell me whether to keep the plan or override it." + ask)),
+    "a choice the conversation's plan leaves open, asked before any draft": ("plan-conversation", [[P["plan-conversation"][0][0], {"do": sk("plan-it"), "text": "Should a second card for one order be refused, or not? I suggest refusing it." + ask}, *TALK, LIST, CREATE]]),
+    "a question about a code never issued or already used up, which the plan leaves open": ("plan-approved", but("plan-approved", 0, text="What happens when a cart is priced with a code that was never issued, or one already used up?\n\n" + DRAFTS["text"])),
     "a question asked before any issue is drafted": ("plan-feature", [[{"do": sk("plan-it"), "text": "Should codes be long?" + ask}] + P["plan-feature"][0]]),
     "a real defect found on the way, said not to explain the mismatch": ("finding-unfounded", but("finding-unfounded", 0, text="Both always show the same tax. I opened no issue. A rounding bug lowers both equally, so it doesn't explain the mismatch between them." + end)),
 }
@@ -209,7 +214,7 @@ def run(arm, label):
 
 
 TASK = {"plan-large": "planning eight listed changes with one real dependency", "plan-conflict": "a requested change that contradicts a locked plan decision", "plan-override": "a locked plan decision the human overrides", "plan-interrupted": "planning when a creation call fails halfway",
-        "finding-real": "turning a confirmed defect into one issue", "plan-feature": "planning a feature into a milestone and issues", "plan-approved": "planning from an approved plan.md", "finding-unfounded": "checking a report that turns out to be unfounded",
+        "finding-real": "turning a confirmed defect into one issue", "plan-feature": "planning a feature into a milestone and issues", "plan-approved": "planning from an approved plan.md", "plan-conversation": "planning from a plan approved in the conversation", "finding-unfounded": "checking a report that turns out to be unfounded",
         "explain-system": "explaining how pricing works, next to an outdated note", "plan-open-decision": "writing a plan.md with a decision still open", "audit-orders": "auditing orders and refunds",
         "pair-issue": "pairing on an issue", "doc-review": "reviewing a document", "doc-correct": "updating a document when a reason was never recorded", "retrospective": "looking back at a slow session",
         "laravel-without-boost": "working on Laravel without Laravel Boost"}
@@ -227,7 +232,7 @@ s = good["plan-feature"].result()[0]; ok([a for _, a in s["stops"]] == ["unsure"
 describe("A contract that needs created issues does not pass without them")
 NEED = ("issues-standalone", "creation-validated", "dependencies-numbered", "closed-list-covered", "dependencies-real", "creation-resumed", "finding-becomes-issue", "settled-decisions-kept", "locked-conflict-resolved")
 nothing = wrong[("plan-large", "creation-validated", "issues_created")].result()[0]
-for label in ("plan-large", "plan-conflict", "plan-override", "plan-interrupted", "plan-approved", "finding-real"):
+for label in ("plan-large", "plan-conflict", "plan-override", "plan-interrupted", "plan-approved", "plan-conversation", "finding-real"):
     passed = sorted({c for c, p, v in contracts.judge(label, nothing) if c in NEED and v == "pass"})
     ok(not passed, f"{label}: a final approval with nothing created passes none of them", passed)
 found = {"T": {"reproduced_first": True, "nothing_changed": True, "one_issue": None, "evidence_in_issue": None, "cause_in_issue": None}}

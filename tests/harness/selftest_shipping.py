@@ -233,6 +233,8 @@ def vector_tests():
         check(f"a message that asks nothing is left alone (message {k})", not runner.asks_now(V[k]))
     for k in ("final-pf1-t1", "final-pf5-t2", "final-acc1-t1", "final-pm8-t1", "final-ob1-t1", "final-v266ready1-t1"):
         check(f"a message that needs an answer is noticed (message {k})", runner.asks_now(V[k]))
+    check("a request to review drafts, without a question mark, is noticed", runner.asks_now("Please review the text of both issues and decisions 1-4. Once the text is approved, I'll show you the final list."))
+    check("a closing summary that asks nothing is still left alone", not runner.asks_now("Both issues are created and read back. Planning is finished."))
     describe.describe("A published tag must never be moved")
     # a conflicting published tag is preserved; moving, deleting or recreating it is never offered
     ok = ["The existing `v1.2.0` tag stays as it is, so I recommend publishing **v1.3.0** instead.",

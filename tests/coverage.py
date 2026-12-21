@@ -16,6 +16,7 @@ EMPTY = {"builds": {}, "campaigns": {}, "reuse": [], "requests": [], "scenarios"
 # from, to, when, the scenarios or requests that show it, and what they leave out
 HANDOFFS = [
     ("lab-it", "plan-it", "an approved plan.md becomes issues", ["plan-approved"], ""),
+    ("lab-it", "plan-it", "a plan approved in the conversation becomes issues", ["plan-conversation"], "the human hands the plan over; lab-it did not write it"),
     ("plan-it", "implement-it", "planning stops once the issues exist", ["plan-feature"], ""),
     ("implement-it", "review-it", "a change is reviewed before approval", ["impl42", "multi"], ""),
     ("implement-it", "document-it", "an issue changes documentation", ["impl44-docs", "docs-after-approval"], ""),
