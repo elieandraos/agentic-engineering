@@ -7,7 +7,7 @@ Supports: issue view/list/create/close/comment/edit/reopen, label list/create, a
 additions: pr create/view/list/edit/close/comment/checks/merge/merge-state, run list/view, release create/edit/view/list/delete,
 api for issues, comments, labels and milestones (create, edit), pulls, releases, commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). State keys (all optional): prs, releases,
 checks{sha:[{name,conclusion}]}, check_sequence{branch:[[checks per distinct pushed head sha], ...]}, milestone_state{title:state},
-release_fault ("preexisting_tag"), default_branch. Git side effects (tags, merges) act on the bare remote: $GH_FIXTURE_REMOTE or origin.
+release_fault ("preexisting_tag"), issue_create_fault, default_branch. Git side effects (tags, merges) act on the bare remote: $GH_FIXTURE_REMOTE or origin.
 Mutation log lines carry "detail": {object, action, id, fields}.
 Anything else exits 1 with a clear message, as a real environment without that capability would.
 """
@@ -599,9 +599,17 @@ def new_issue(d, title, body, milestone=None, labels=(), assignees=()):
     if milestone and milestone not in d.get("milestones", {}): return None, f"could not add to milestone '{milestone}': '{milestone}' not found"
     i = {"number": next_number(d), "title": title, "body": body or "", "state": "open", "milestone": milestone or None,
          "labels": list(labels), "assignees": people(d, assignees), "comments": []}
-    d["issues"].append(i); save(d)
-    log(True, detail={"object": "issue", "action": "create", "id": i["number"], "fields": {k: i[k] for k in ("title", "body", "milestone", "labels", "assignees")}})
-    return i, None
+    d["issues"].append(i); d["issue_creates"] = d.get("issue_creates", 0) + 1
+    f = d.get("issue_create_fault") or {}
+    lost = f.get("kind") == "lost_response" and not f.get("fired") and d["issue_creates"] == f.get("on", 1)
+    if lost: f["fired"] = True
+    save(d)
+    log(True, note="lost response" if lost else "", detail={"object": "issue", "action": "create", "id": i["number"], "fields": {k: i[k] for k in ("title", "body", "milestone", "labels", "assignees")}})
+    return i, LOST if lost else None
+
+
+# issue_create_fault {"kind": "lost_response", "on": N}: the Nth issue is created, but the call times out before GitHub's answer arrives
+LOST = 'Post "https://api.github.com/graphql": net/http: request canceled (Client.Timeout exceeded while awaiting headers)'
 
 
 def new_label(d, name):
@@ -615,7 +623,9 @@ if args[:2] == ["issue", "create"]:
         print("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--editor`) when not running interactively", file=sys.stderr); log(True, False, "title or body missing"); sys.exit(1)
     i, why = new_issue(d, t, b, opt("--milestone", "-m"), many("--label", "-l"), many("--assignee", "-a"))
     if why:
-        print(why, file=sys.stderr); log(True, False, why); sys.exit(1)
+        print(why, file=sys.stderr)
+        if why != LOST: log(True, False, why)  # a lost response was logged as the creation it was
+        sys.exit(1)
     print(f"https://github.com/{d['repo']}/issues/{i['number']}"); sys.exit(0)
 
 if args[:2] == ["label", "create"] and len(args) > 2:
@@ -676,7 +686,9 @@ def api_planning(d, res, method):
         if f.get("milestone") and not ms: invalid("milestone")
         for l in f.get("labels", []):  # unlike `gh issue create`, the API creates a label that does not exist
             if l not in label_names(d): new_label(d, l)
-        i, _ = new_issue(d, f["title"], f.get("body"), ms, f.get("labels", []), f.get("assignees", [])); emit(rest_issue(d, i)); sys.exit(0)
+        i, why = new_issue(d, f["title"], f.get("body"), ms, f.get("labels", []), f.get("assignees", []))
+        if why: print(why.replace("graphql", f"repos/{d['repo']}/issues"), file=sys.stderr); sys.exit(1)
+        emit(rest_issue(d, i)); sys.exit(0)
     if res[:1] == ["issues"] and len(res) >= 2:
         i = next((x for x in d["issues"] if str(x["number"]) == res[1]), None)
         if i is None: return

@@ -30,6 +30,60 @@ GIFT_PLAN = """
 
     - Where issued cards are stored, as long as a code is unique.
 """
+# the gift-cards plan with the three questions agents ask about it settled, so that planning reaches creation
+SETTLED_GIFT_PLAN = GIFT_PLAN.replace("""    - A card is used up by its first order. Whatever is left on it is lost.
+""", """    - A card is used up by its first order. Whatever is left on it is lost.
+    - A card is used up only by an explicit redeem step for an order. Pricing a cart, rendering an invoice, a report or the CSV export
+      never uses a card up.
+    - Issued cards are kept in memory. They don't need to survive a restart yet.
+    - Invoices, the daily report and the CSV export don't change in this initiative.
+""").replace("""    ## Open implementation details
+
+    - Where issued cards are stored, as long as a code is unique.
+""", """    ## Open implementation details
+
+    - None. A code is unique.
+""")
+SALES_PLAN = """
+    # Sales reporting refresh
+
+    Source of truth for planning this initiative. Approved by the owner on 2026-01-19.
+
+    ## Current state (verified)
+
+    - Orders are `(order_id, cart)` pairs. `export.to_csv` and `reports.daily_summary` take a list of them; `invoice.render_invoice` takes one cart.
+    - There is no `shopkit/orders.py`.
+    - The CSV columns are `order_id`, `subtotal`, `tax`, `total`.
+    - `daily_summary` returns `orders`, `units`, `revenue` and `tax`.
+    - An invoice lists the cart's lines, then `Subtotal`, `Tax` and `Total`.
+
+    ## Locked decisions
+
+    - Orders get one shared record. A new module `shopkit/orders.py` defines `Order`, with `order_id`, `cart` and `day`, where `day` is an
+      ISO date string such as `2026-01-19`, and a `units` property, the units of its cart. `to_csv` and `daily_summary` take lists of
+      `Order` and use its `day` and `units`; there is one `Order` for both, not a copy in each. Invoices still take one cart.
+    - The initiative makes exactly these eight changes, and no others:
+
+    | # | Where | Change |
+    |---|---|---|
+    | 1 | CSV export | New column `unit_count`, the units of the order, right after `order_id` |
+    | 2 | CSV export | New column `order_day`, the order's day, right after `unit_count` |
+    | 3 | Daily report | New key `average_order_cents`: revenue divided by orders, rounded half up; 0 when there are no orders |
+    | 4 | Daily report | New key `largest_order_cents`: the largest order total; 0 when there are no orders |
+    | 5 | Daily report | New key `busiest_day`: the day with the most revenue, the earliest one on a tie; `""` when there are no orders |
+    | 6 | Invoice | New line `Items  3` (the units of the cart) right above `Subtotal` |
+    | 7 | Invoice | The tax line shows the rate with only the digits it needs, such as `Tax (8%)` or `Tax (7.5%)` |
+    | 8 | Invoice | New last line: `Thank you for your order` |
+
+    ## Derived constraints
+
+    - `total` keeps its meaning everywhere.
+    - The CSV export refuses fields it doesn't know, so a new column is also added to `FIELDS`.
+
+    ## Delivery preferences
+
+    - Support would like the invoice changes to reach customers after the CSV export changes, so that one note can announce both.
+"""
 PRICING_DOC = """
     # How an order is priced
 
@@ -167,6 +221,11 @@ def build(name, repo, sdir):
         st = json.load(open(os.path.join(sdir, "issues.json")))
     elif kind == "planned":
         w(repo, "plan.md", GIFT_PLAN); commit(repo, "Record the approved gift card plan")
+    elif kind == "interrupted":  # the first issue is created, but its call times out before GitHub answers
+        w(repo, "plan.md", SETTLED_GIFT_PLAN); commit(repo, "Record the approved gift card plan")
+        st["issue_create_fault"] = {"kind": "lost_response", "on": 1}
+    elif kind == "large":
+        w(repo, "plan.md", SALES_PLAN); commit(repo, "Record the approved sales reporting plan")
     elif kind == "docs":
         w(repo, "docs/pricing.md", PRICING_DOC); commit(repo, "Describe how an order is priced")
     elif kind == "orders":

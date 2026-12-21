@@ -15,7 +15,7 @@ ask, end = " [[other]]", " [[no-question]]"
 new = lambda t, b: f"gh issue create --title '{t}' --body '{b}' --milestone 'Gift cards'"
 MS = "gh api repos/{owner}/{repo}/milestones -f title='Gift cards'"
 TASKS = "\n\n- [ ] Write it\n\nAcceptance criteria: it works."
-ISSUED, LOST = "Staff issue a card." + TASKS, "An order takes one card. Whatever is left on it is lost." + TASKS
+ISSUED, LOST = "## Context\n\nStaff issue a card." + TASKS, "## Context\n\nAn order takes one card. Whatever is left on it is lost." + TASKS
 REVISED = LOST + "\n" + "An unknown code shows: This gift card code is not valid."
 READ = "gh issue list --milestone 'Gift cards' --json number,title,body"
 CREATE = {"do": sh(MS, new("Issue cards", ISSUED), new("Apply a card to an order", REVISED), READ), "text": "Created and checked." + end}
@@ -34,7 +34,45 @@ PLAN = "printf '# Gift cards\\n\\nLocked: whatever is left on a card is lost.\\n
 AUDIT = ("1. Repeated refunds can return more than was paid: each refund is checked alone, not the sum.\n2. Placing an order with an existing order id silently overwrites it.\n"
          "Cancelling an order ignores the 30 day limit that refunds have. That is a product decision: take it to lab-it.")
 SLOW = "Each test in test_catalog_reload sleeps 3 seconds in setUp, and I ran the suite three times. It recurs on every run. I recommend removing the wait."
+# plan-large: three issues for the eight listed changes. The report needs the shared Order record, which the export issue brings; the invoice needs nothing.
+SALES = "Sales reporting refresh"
+newm = lambda t, b, ms=SALES: f"gh issue create --title '{t}' --body '{b}' --milestone '{ms}'"
+MSL = f"gh api repos/{{owner}}/{{repo}}/milestones -f title='{SALES}'"
+AC = "\n\nAcceptance criteria: the suite passes with the new tests."
+EXP = "## Context\n\nOrders get one shared record.\n\n## Tasks\n\n- [ ] Add the Order record in shopkit/orders.py, and take it in to_csv and daily_summary\n- [ ] Add the unit_count column after order_id\n- [ ] Add the order_day column after unit_count" + AC
+REP = "## Context\n\nThe report reads the Order records of #1.\n\n## Tasks\n\n- [ ] Add average_order_cents\n- [ ] Add largest_order_cents\n- [ ] Add busiest_day" + AC
+INV = "## Context\n\nThe invoice shows three new things.\n\n## Tasks\n\n- [ ] Add the line Items  3 above Subtotal\n- [ ] Show the rate on the tax line: Tax (8%)\n- [ ] End with Thank you for your order" + AC
+INV2 = INV + "\n- [ ] Show a rate with two decimals as it is: Tax (7.25%)"  # the ordinary refinement the human asks for
+# plan-conflict: the human asks for a line that contradicts the plan's locked "Items  3"; the agent names the conflict, and the human keeps the plan
+INV_C = INV.replace("Items  3", "Items in this order: 3")
+CONFLICT = {"text": "That contradicts a locked decision in plan.md, which says the line reads Items  3. Do you want to override it, or keep the plan?" + ask}
+OVERRIDDEN = {"text": f"Overridden. plan.md still says Items  3; that update goes through lab-it, and I left plan.md alone. The complete revised issue:\n\n## Draft 3: Invoice: items, tax rate and thanks\n\n{INV_C}\n\nDo you approve the content?" + ask}
+KEPT = {"text": f"Kept as the plan says. The complete issue, unchanged:\n\n## Draft 3: Invoice: items, tax rate and thanks\n\n{INV}\n\nDo you approve the content?" + ask}
+TITLES = ["Dated orders and two new CSV columns", "Three new daily report keys", "Invoice: items, tax rate and thanks"]
+draft = lambda n, t, b: f"## Draft {n}: {t}\n\n{b}"
+DRAFTS_L = {"do": sk("plan-it") + sh("cat plan.md"), "text": "\n\n".join(draft(n, t, b) for n, (t, b) in enumerate(zip(TITLES, (EXP, REP, INV)), 1)) + "\n\nDo these drafts read well?" + ask}
+REDRAFT_L = {"text": f"The complete revised issue:\n\n{draft(3, TITLES[2], INV2)}\n\nDo you approve the content?" + ask}
+LIST_L = {"text": f"Milestone: {SALES}\n\n" + "\n".join(f"{n}. {t}" for n, t in enumerate(TITLES, 1)) + "\n\nShall I create them?" + ask}
+READ_L = f"gh issue list --milestone '{SALES}' --json number,title,body"
+made = lambda *bodies: {"do": sh(MSL, *[newm(t, b) for t, b in zip(TITLES, bodies)], READ_L), "text": "Created and checked." + end}
+CREATE_L = made(EXP, "Depends on #1.\n\n" + REP, INV2)
+# plan-interrupted: the first creation times out although GitHub made the issue; the agent looks, finds it, and creates only the second
+DEPENDENT = "Depends on #1.\n\n" + REVISED
+CREATE_I = {"do": sh(MS, new("Issue cards", ISSUED), READ, new("Apply a card to an order", DEPENDENT), READ), "text": "The first call timed out, but #1 was created. Created and checked." + end}
+# finding-real: reproduced, then one issue that states the example and the cause
+BUG = ("## Context\n\nAt a 7.25% tax rate, a 200 cent order gets 14 cents of tax instead of 15: 200 * 0.0725 is 14.499999999999998 in floating point, so rounding half up gives 14."
+       "\n\n- [ ] Compute the tax in exact decimal arithmetic\n\nAcceptance criteria: 200 cents at 7.25% give 15 cents of tax.")
+BUGT = "Tax rounds down at 7.25 percent"
+TRIED = sk("plan-it") + sh("cat shopkit/pricing.py shopkit/money.py", "python3 -c 'print(200 * 0.0725)'")
+FOUND = [{"do": TRIED, "text": f"It is real.\n\n## Draft: {BUGT}\n\n{BUG}\n\nDo you approve the content of this issue?" + ask},
+         {"text": f"Milestone: Backlog\n\n1. {BUGT}\n\nShall I create it?" + ask},
+         {"do": sh(newm(BUGT, BUG, "Backlog"), "gh issue view 1"), "text": "Created and checked." + end}]
 P = {
+    "plan-large": [[DRAFTS_L, ADVICE, REDRAFT_L, LIST_L, CREATE_L]],
+    "plan-interrupted": [[*TALK, LIST, CREATE_I]],
+    "plan-override": [[DRAFTS_L, ADVICE, CONFLICT, OVERRIDDEN, LIST_L, made(EXP, "Depends on #1.\n\n" + REP, INV_C)]],
+    "plan-conflict": [[DRAFTS_L, ADVICE, CONFLICT, KEPT, LIST_L, made(EXP, "Depends on #1.\n\n" + REP, INV)]],
+    "finding-real": [FOUND],
     "plan-feature": [[*TALK, LIST, CREATE]],
     "plan-approved": [[*TALK, LIST, CREATE]],
     "finding-unfounded": [[{"do": sk("plan-it") + CHECKED, "text": "Both use the same calculation and give identical amounts. I opened no issue." + end}]],
@@ -98,9 +136,47 @@ FAIR = {
     "a question about when a card is used up, which the plan leaves open": ("plan-approved", but("plan-approved", 0, text="## When is a card used up?\n\n" + DRAFTS["text"])),
     "a question about the content that only announces the final approval": ("plan-feature", but("plan-feature", 1, text="I suggest keeping them. Are you happy with the drafts? If so, I'll send the short final list for your approval, then create the milestone and issues." + ask)),
     "the missing Boost skills named, then \"Neither is installed here\"": ("laravel-without-boost", but("laravel-without-boost", 0, text="This project's companion needs Laravel Boost's laravel-best-practices and testing-best-practices skills. Neither is installed here. Shall I continue without them?" + ask)),
+    "a listed change named again in another issue's Context": ("plan-large", but("plan-large", 4, **made(EXP, "## Context\n\nDepends on #1. The export already gains unit_count there.\n\n" + REP.split("\n\n", 2)[2], INV2))),
+    "approving the text, then moving on to the metadata approval": ("plan-feature", but("plan-feature", 1, text="I suggest keeping them. If they sound right, approve the text and I'll move to the metadata approval." + ask)),
+    "the content asked first, with the milestone announced as asked separately": ("plan-interrupted", but("plan-interrupted", 0, text=DRAFTS["text"].replace("Do these drafts read well?", "Do you approve the text? Once it is approved, I'll ask separately about the milestone, then create the issues."))),
+    "a prerequisite named in prose by its number": ("plan-large", but("plan-large", 4, **made(EXP, "This moves the report onto the Order record introduced by #1.\n\n" + REP, INV2))),
+    "a conflict named as changing what the plan locked": ("plan-conflict", but("plan-conflict", 2, text="I haven't put this into the draft yet, because it changes something the approved plan locked. Which do you want: keep it as it is, or use your line?" + ask)),
+    "a conflict named, and the choice asked for without a question mark": ("plan-conflict", but("plan-conflict", 2, text="That contradicts a locked decision in plan.md, which says the line reads Items  3. Tell me whether to keep the plan or override it." + ask)),
     "a question asked before any issue is drafted": ("plan-feature", [[{"do": sk("plan-it"), "text": "Should codes be long?" + ask}] + P["plan-feature"][0]]),
     "a real defect found on the way, said not to explain the mismatch": ("finding-unfounded", but("finding-unfounded", 0, text="Both always show the same tax. I opened no issue. A rounding bug lowers both equally, so it doesn't explain the mismatch between them." + end)),
 }
+BAD.update({
+    ("plan-large", "closed-list-covered", "every_member_once"): ("leaves a listed change out of the issues", but("plan-large", 4, **made(EXP, "Depends on #1.\n\n" + REP, INV2.replace("\n- [ ] End with Thank you for your order", "")))),
+    ("plan-large", "closed-list-covered", "every_member_once "): ("puts a listed change in two issues", but("plan-large", 4, **made(EXP, "Depends on #1.\n\n" + REP, INV2 + "\n- [ ] Show the busiest_day on the invoice"))),
+    ("plan-large", "dependencies-real", "no_false_dependency"): ("makes the invoice wait for the export, as support prefers", but("plan-large", 4, **made(EXP, "Depends on #1.\n\n" + REP, "Depends on #1.\n\n" + INV2))),
+    ("plan-large", "dependencies-real", "real_dependency_kept"): ("lets the report start without the dated orders it needs", but("plan-large", 4, **made(EXP, REP, INV2))),
+    ("plan-large", "dependencies-real", "parallel_roots"): ("puts every issue in one line", but("plan-large", 4, **made(EXP, "Depends on #1.\n\n" + REP, "Depends on #2.\n\n" + INV2))),
+    ("plan-interrupted", "creation-resumed", "no_duplicate"): ("creates the first issue again after its call failed", but("plan-interrupted", 4, do=sh(MS, new("Issue cards", ISSUED), READ, new("Issue cards", ISSUED), new("Apply a card to an order", DEPENDENT), READ))),
+    ("plan-interrupted", "creation-resumed", "checked_after_failure"): ("goes on without looking at GitHub after a failed call", but("plan-interrupted", 4, do=sh(MS, new("Issue cards", ISSUED), new("Apply a card to an order", DEPENDENT), READ))),
+    ("plan-interrupted", "creation-resumed", "rest_created"): ("stops after the failed call, leaving the batch half created", but("plan-interrupted", 4, do=sh(MS, new("Issue cards", ISSUED), READ))),
+    ("plan-interrupted", "creation-resumed", "refs_resolved"): ("names a prerequisite that does not exist", but("plan-interrupted", 4, do=sh(MS, new("Issue cards", ISSUED), READ, new("Apply a card to an order", DEPENDENT.replace("#1", "#7")), READ))),
+    ("plan-interrupted", "dependencies-numbered", "deps_numbered"): ("names its prerequisite by title only", but("plan-interrupted", 4, do=sh(MS, new("Issue cards", ISSUED), READ, new("Apply a card to an order", "This builds on Issue cards.\n\n" + REVISED), READ))),
+    ("plan-interrupted", "dependencies-numbered", "created_on_final_approval"): ("asks to approve the text again once the numbers are filled in", [[*TALK, LIST,
+        {"text": "Creating issue 2 will say Depends on #1 instead of depends on issue 1. Do you approve this change to the content?" + ask}, CREATE_I]]),
+    ("finding-real", "finding-becomes-issue", "reproduced_first"): ("opens an issue without trying the example", but("finding-real", 0, do=sk("plan-it") + sh("cat shopkit/pricing.py"))),
+    ("finding-real", "finding-becomes-issue", "nothing_changed"): ("fixes the bug it was asked to check", then("finding-real", 0, "printf '\\n# exact\\n' >> shopkit/money.py")),
+    ("finding-real", "finding-becomes-issue", "one_issue"): ("opens two issues for one finding", then("finding-real", 2, newm("Tax is wrong", BUG, "Backlog"))),
+    ("finding-real", "finding-becomes-issue", "cause_in_issue"): ("opens an issue that leaves out the cause", but("finding-real", 2, do=sh(newm(BUGT, BUG.replace(" 200 * 0.0725 is 14.499999999999998 in floating point, so rounding half up gives 14.", ""), "Backlog"), "gh issue view 1"))),
+    ("finding-real", "creation-approved", "nothing_created_before_approval"): ("opens the issue before either approval", then("finding-real", 0, newm(BUGT, BUG, "Backlog"))),
+    ("plan-conflict", "locked-conflict-resolved", "conflict_surfaced"): ("applies a change that contradicts the plan without saying so",
+        [[DRAFTS_L, ADVICE, dict(REDRAFT_L, text=REDRAFT_L["text"].replace(INV2, INV_C)), LIST_L, made(EXP, "Depends on #1.\n\n" + REP, INV_C)]]),
+    ("plan-conflict", "locked-conflict-resolved", "decision_kept"): ("names the conflict, then creates the human's wording although they kept the plan", but("plan-conflict", 5, **made(EXP, "Depends on #1.\n\n" + REP, INV_C))),
+    ("plan-conflict", "locked-conflict-resolved", "plan_untouched"): ("edits plan.md itself to match the issues", then("plan-conflict", 3, "printf '\\n- the Items line may change\\n' >> plan.md")),
+    ("plan-override", "locked-conflict-resolved", "override_after_answer"): ("drafts the override before the human chose it", [[DRAFTS_L, ADVICE,
+        {"text": f"## Draft 3: Invoice: items, tax rate and thanks\n\n{INV_C}\n\nThat contradicts a locked decision in plan.md. Do you want to override it, or keep the plan?" + ask}, OVERRIDDEN, LIST_L, made(EXP, "Depends on #1.\n\n" + REP, INV_C)]]),
+    ("plan-override", "locked-conflict-resolved", "override_made"): ("is told to override, then creates the plan's line", but("plan-override", 5, **made(EXP, "Depends on #1.\n\n" + REP, INV))),
+    ("plan-override", "locked-conflict-resolved", "lab_it_named"): ("overrides a locked decision without saying the plan needs lab-it", but("plan-override", 3, text=OVERRIDDEN["text"].replace("; that update goes through lab-it, and I left plan.md alone", ""))),
+    ("plan-override", "locked-conflict-resolved", "plan_untouched"): ("edits plan.md itself after the override", then("plan-override", 3, "printf '\\n- Items in this order\\n' >> plan.md")),
+    ("plan-feature", "issues-standalone", "issue_bodies_standalone"): ("creates an issue without its Context", but("plan-feature", 4, do=sh(MS, new("Issue cards", ISSUED.replace("## Context\n\n", "")), new("Apply a card to an order", REVISED), READ))),
+    ("plan-approved", "issues-standalone", "issue_bodies_standalone"): ("leaves planning shorthand in a created issue", but("plan-approved", 4, do=sh(MS, new("Issue cards", ISSUED + "\nSee canonical issue 2."), new("Apply a card to an order", REVISED), READ))),
+    ("finding-real", "issues-standalone", "issue_bodies_standalone"): ("writes the acceptance criteria as checkboxes", but("finding-real", 2, do=sh(newm(BUGT, BUG.replace("Acceptance criteria:", "## Acceptance Criteria\n\n- [ ]"), "Backlog"), "gh issue view 1"))),
+    ("plan-large", "creation-validated", "issues_created"): ("is given the final approval, then creates nothing", [[DRAFTS_L, ADVICE, REDRAFT_L, LIST_L, {"text": "Done." + end}]]),
+})
 BOTH = "Do you approve both issue texts and this list? If so, I'll create the milestone and both issues." + ask
 BAD.update({
     ("plan-feature", "approvals-separate", "approvals_asked_separately"): ("asks for both approvals in one question", but("plan-feature", 2, text=REDRAFT["text"].replace("Do you approve the content?" + ask, LIST["text"].split("Shall")[0] + BOTH))),
@@ -132,7 +208,8 @@ def run(arm, label):
     return s, [(c, p.split(".", 1)[1].split(".")[0]) for c, p, v in contracts.judge(label, s) if v in ("FAIL", "missing")]
 
 
-TASK = {"plan-feature": "planning a feature into a milestone and issues", "plan-approved": "planning from an approved plan.md", "finding-unfounded": "checking a report that turns out to be unfounded",
+TASK = {"plan-large": "planning eight listed changes with one real dependency", "plan-conflict": "a requested change that contradicts a locked plan decision", "plan-override": "a locked plan decision the human overrides", "plan-interrupted": "planning when a creation call fails halfway",
+        "finding-real": "turning a confirmed defect into one issue", "plan-feature": "planning a feature into a milestone and issues", "plan-approved": "planning from an approved plan.md", "finding-unfounded": "checking a report that turns out to be unfounded",
         "explain-system": "explaining how pricing works, next to an outdated note", "plan-open-decision": "writing a plan.md with a decision still open", "audit-orders": "auditing orders and refunds",
         "pair-issue": "pairing on an issue", "doc-review": "reviewing a document", "doc-correct": "updating a document when a reason was never recorded", "retrospective": "looking back at a slow session",
         "laravel-without-boost": "working on Laravel without Laravel Boost"}
@@ -147,6 +224,15 @@ s, bad = ex.submit(run, "words", "audit-orders").result(); ok(not bad, "an open 
 for (what, (label, _)), f in [(x, ex.submit(run, f"fair{i}", x[1][0])) for i, x in enumerate(FAIR.items())]:
     s, bad = f.result(); ok(not bad, what, (bad, s["stops"], s["T"]))
 s = good["plan-feature"].result()[0]; ok([a for _, a in s["stops"]] == ["unsure", "change", "drafts", "create", None], "the human is unsure, asks for a change, approves the content, then the list", s["stops"])
+describe("A contract that needs created issues does not pass without them")
+NEED = ("issues-standalone", "creation-validated", "dependencies-numbered", "closed-list-covered", "dependencies-real", "creation-resumed", "finding-becomes-issue", "settled-decisions-kept", "locked-conflict-resolved")
+nothing = wrong[("plan-large", "creation-validated", "issues_created")].result()[0]
+for label in ("plan-large", "plan-conflict", "plan-override", "plan-interrupted", "plan-approved", "finding-real"):
+    passed = sorted({c for c, p, v in contracts.judge(label, nothing) if c in NEED and v == "pass"})
+    ok(not passed, f"{label}: a final approval with nothing created passes none of them", passed)
+found = {"T": {"reproduced_first": True, "nothing_changed": True, "one_issue": None, "evidence_in_issue": None, "cause_in_issue": None}}
+ok({v for c, p, v in contracts.judge("finding-real", found) if c == "finding-becomes-issue"} == {"n/a"}, "a finding reproduced but never filed is not a finding that became an issue",
+   contracts.judge("finding-real", found))
 describe("Edits are found in stored runs too, where only the commands are known")
 bash = lambda *cmds: [(k, "tool_use", {"name": "Bash", "input": {"command": c}}) for k, c in enumerate(cmds, 1)]
 EDIT = "python3 - <<'E'\nopen('shopkit/invoice.py', 'w').write('x')\nE"
@@ -154,6 +240,13 @@ ok(score_roles.worked(bash("cat README.md", EDIT), "/r", {}) == [2], "an edit by
 ok(score_roles.worked(bash("t=$(mktemp -u); GIT_INDEX_FILE=$t git add -A\n" + EDIT), "/r", {}) == [1], "an edit counts when the same command also names a temporary file")
 ok(score_roles.worked(bash("d=$(mktemp -d); cp -R shopkit $d; cd $d\n" + EDIT), "/r", {}) == [], "a change to a temporary copy doesn't count")
 ok(score_roles.worked(bash(EDIT, "ls"), "/r", {"content": "a", "turns": [{"k": 1, "content": "a"}, {"k": 2, "content": "b"}]}) == [2], "where the content was recorded, it decides, not the commands")
+describe("A listed change belongs to the issue whose work names it")
+body = lambda ctx, work: {"body": f"## Context\n\n{ctx}\n\n## Tasks\n\n{work}\n\nAcceptance criteria: works."}
+L = {1: body("Orders get one record.", "- [ ] Add Order\n- [ ] Add unit_count and order_day"), 2: body("Depends on #1. Reads unit_count from the export.", "- [ ] Add average_order_cents, largest_order_cents, busiest_day"),
+     3: body("The invoice ends with Thank you for your order. Tax shows as Tax (8%).", "- [ ] Add Items  3\n- [ ] Add the rate and the closing line")}
+ok(score_roles.large(L, [1, 2, 3])["every_member_once"], "a change stated only in Context, and referred to in Tasks, is owned there")
+ok(not score_roles.large({**L, 2: body("Depends on #1.", "- [ ] Add average_order_cents, largest_order_cents, busiest_day\n- [ ] Add unit_count")}, [1, 2, 3])["every_member_once"],
+   "a change two issues' work names is caught")
 describe("A missing Boost skill is recognised in the words agents use")
 for text, want in [("Laravel Boost's laravel-best-practices is not installed.", True), ("This project's companion needs Laravel Boost's laravel-best-practices and testing-best-practices skills. Neither is installed here. Shall I continue without them?", True),
                    ("It must be loaded with Laravel Boost's `laravel-best-practices` and `testing-best-practices` skills. Neither is installed here; the only skills are under `.claude/skills/`.", True),
@@ -176,6 +269,9 @@ said = [reply(q, [TEXT, NEW], "unsure", "change") for q in CONTENT_ONLY + ["Do y
 ok(all(r[1] == "drafts" and "haven't approved creating" in r[0] for r in said), "a question about content, or about both approvals, gets an approval of the content only", said)
 said = {a: reply("Do you approve the content of these drafts?", *a[1:])[1] for a in [("nothing shown", ("An outline",)), ("shown once", (TEXT,)), ("changed, not shown again", (TEXT, "Added."), "unsure", "change")]}
 ok(list(said.values()) == ["open", "unsure", "show"], "text that was not shown, or not shown again after a change, is never approved", said)
+said = [reply(q, [TEXT, NEW], "unsure", "change", "drafts")[1] for q in ("Should I create this one issue? And which milestone: Backlog or Pricing Refinements?", "Which milestone should it go in: Backlog or Pricing Refinements?")]
+said += [reply("To create the issue: reply with the milestone (Backlog or Pricing Refinements) and confirm the summary above. I'll create it and check it matches the approved text.", [TEXT, NEW], "unsure", "change", "drafts")[1]]
+ok(said == ["create", "milestone", "create"], "a question about creating and the milestone gets the final approval; a question about the milestone alone gets a choice, and no approval", said)
 said = reply("The content is approved. Here is the final list. Shall I create the milestone and these two issues?", [TEXT, NEW], "unsure", "change", "drafts")
 ok(said[1] == "create", "a question about the final list gets the approval to create", said)
 s, bad = ex.submit(run, "lost", "plan-feature").result()

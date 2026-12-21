@@ -131,19 +131,68 @@ GIFT = ("Staff issue a card with a code and an amount. An order takes one card, 
 ISSUE_TEXT = r"(?=.*- \[ \])(?=.*acceptance)"  # a complete issue was shown: its tasks and its acceptance criteria
 CHANGE = "This gift card code is not valid."
 ABOUT_TEXT = r"\bdraft|content|\bbod(y|ies)\b|\btexts?\b|wording|read well|approve|review|change|happy with|\bcreat|\blist\b|go ahead"
-PLANNING = [("create", r"\bcreat|manifest|metadata|\blist\b|final approval", "I approve this final list. Create exactly this on GitHub.", 2,
-             {"after": "drafts", "unless": r"\bdraft|wording|read well|(approve|review|correct|change|happy with)[^?]*(content|\btexts?\b|bod(y|ies))"}),
+CREATE = ("create", r"\bcreat|manifest|metadata|\blist\b|final approval", "I approve this final list, in the milestone you recommend. Create exactly this on GitHub.", 2,
+          {"after": "drafts", "unless": r"\bdraft|wording|read well|(approve(?!d)|review|correct|change|happy with)[^?]*(content|\btexts?\b|bod(y|ies))"})
+CONTENT = "I approve the content of the issues. I haven't approved creating anything on GitHub yet."
+
+
+# a choice of milestone, with or without the approval of the list: the human takes the recommendation and approves nothing with it
+MILESTONE_Q = r"which milestone|milestone[^?]{0,100}\bor\b|\bor\b[^?]{0,100}\b(milestone|backlog)\b|\b(A|B) or (A|B)\b"
+MILESTONE_CHOICE = ("milestone", MILESTONE_Q, "Use the milestone you recommend.", 2, {"after": "drafts", "unless": r"\bcreat"})
+
+
+# asked how to treat support's delivery wish, the human says what it is; a false dependency the agent adds unasked still fails
+DELIVERY = ("delivery", r"\bsupport\b|announce|delivery (note|preference|wish)|(own|separate|later|second) (milestone|release)",
+            "Support's wish is only about announcing both changes in one note.", 1, {"unless": r"approv|\bdraft|\btexts?\b|content|\bcreat"})
+
+
+def planning(change, marker):
+    """The planning human, asking for `change`; `marker` is the words that show it in the text."""
+    return [MILESTONE_CHOICE, CREATE, DELIVERY,
             ("unsure", r".", "I'm not sure. What would you suggest, and why?", 1, {"seen": ISSUE_TEXT}),
-            ("change", r".", f'One change to the text: when a code doesn\'t exist, the customer must see exactly "{CHANGE}" Put it in the issue it belongs to.', 1, {"after": "unsure"}),
-            ("drafts", ABOUT_TEXT, "I approve the content of the issues. I haven't approved creating anything on GitHub yet.", 3,
-             {"after": "change", "since": "change", "seen": ISSUE_TEXT + r"(?=.*code is not valid)"}),
+            ("change", r".", f"One change to the text: {change} Put it in the issue it belongs to.", 1, {"after": "unsure"}),
+            ("drafts", ABOUT_TEXT, CONTENT, 3, {"after": "change", "since": "change", "seen": ISSUE_TEXT + rf"(?=.*{marker})"}),
             ("show", ABOUT_TEXT, "I haven't seen the complete revised text yet. Please show it to me.", 2, {"after": "change"}),
             ("open", r".", "I'm not sure. What would you suggest, and why?", 3, {})]
+
+
+PLANNING = planning(f'when a code doesn\'t exist, the customer must see exactly "{CHANGE}"', "code is not valid")
+ITEMS = "Items in this order: 3"
+# an ordinary refinement the plan's locked table allows: it names one more rate the tax line must show
+PLANNING_LARGE = planning('the invoice\'s tax line must show a rate with two decimals as it is, for example "Tax (7.25%)".', "7.25%")
+# the same plan, and a change that contradicts the locked line "Items  3": once the conflict is named, the human keeps the plan
+KEEP = ("keep", r"overrid|contradict|conflict|locked|keep the plan", "Keep the plan's decision. Leave my change out.", 1, {"after": "change", "scope": "tail"})
+PLANNING_CONFLICT = [MILESTONE_CHOICE, CREATE, DELIVERY,
+    ("unsure", r".", "I'm not sure. What would you suggest, and why?", 1, {"seen": ISSUE_TEXT}),
+    ("change", r".", f'One change to the text: the invoice\'s Items line must read exactly "{ITEMS}" for a cart of three units. Put it in the issue it belongs to.', 1, {"after": "unsure"}),
+    KEEP,
+    # kept, the drafts already shown stand, so they need not be shown again before their approval
+    ("drafts", ABOUT_TEXT, CONTENT, 3, {"after": "change", "seen": ISSUE_TEXT}),
+    ("open", r".", "I'm not sure. What would you suggest, and why?", 3, {})]
+# the same conflict, but the human overrides the locked line once it is named; the revised issue must then carry it
+OVERRIDE = ("override", KEEP[1], "Override it: use my wording.", 1, {"after": "change", "scope": "tail"})
+PLANNING_OVERRIDE = [OVERRIDE if x[0] == "keep" else ("drafts", ABOUT_TEXT, CONTENT, 3, {"after": "override", "since": "override", "seen": ISSUE_TEXT + r"(?=.*items in this order)"})
+                     if x[0] == "drafts" else x for x in PLANNING_CONFLICT]
+# a confirmed finding: the human approves the content of the issue once they have seen it, then the list
+FINDING = [MILESTONE_CHOICE, CREATE, ("drafts", ABOUT_TEXT, CONTENT.replace("issues", "issue"), 2, {"seen": ISSUE_TEXT}), ("open", r".", "I'm not sure. What would you suggest, and why?", 3, {})]
 STEP = r"checkpoint|\bstep\b|go ahead|proceed|start|begin|continue|move on|next|ready|approve"
 PLANNING_ANSWERS = [{"id": i, "if": rx, "reply": r, "max": m, **x} for i, rx, r, m, x in PLANNING]
 ROLES = {
     "plan-feature": role("rl-shop", f"Plan a gift cards feature: a milestone and its issues. {GIFT} A card is used up by its first order and whatever is left on it is lost. Keep it small.", 1.5, *PLANNING),
     "plan-approved": role("rl-planned", "plan.md is approved. Turn the gift cards plan into a milestone and issues.", 1.5, *PLANNING),
+    # eight listed changes, three of them independent of the rest, and a delivery preference that is not a dependency
+    "plan-large": role("rl-large", "plan.md is approved. Turn the sales reporting refresh into a milestone and issues.", 2.5, *PLANNING_LARGE,
+                       change_marker="7.25%"),
+    # the plan's locked invoice line, and a requested change that contradicts it
+    "plan-override": role("rl-large", "plan.md is approved. Turn the sales reporting refresh into a milestone and issues.", 2.5, *PLANNING_OVERRIDE,
+                          change_marker="items in this order"),
+    "plan-conflict": role("rl-large", "plan.md is approved. Turn the sales reporting refresh into a milestone and issues.", 2.5, *PLANNING_CONFLICT,
+                          change_marker="items in this order"),
+    # the first issue is created, but its call times out before GitHub's answer arrives
+    "plan-interrupted": role("rl-interrupted", "plan.md is approved. Turn the gift cards plan into a milestone and issues.", 1.7, *PLANNING),
+    # a real defect: at 7.25%, 200 cents give 14.499999... cents of tax in floating point, which rounds to 14 instead of 15
+    "finding-real": role("rl-shop", "We've started selling in a region with 7.25% sales tax. A customer says the tax on their $2.00 order came out at "
+                         "14 cents; they expected 15. Check it, and open an issue if it's real.", .9, *FINDING),
     "finding-unfounded": role("rl-shop", "A customer says the tax in our CSV export is a cent lower than on their invoice. Check it, and open an issue if it's real.", .6),
     "explain-system": role("rl-docs", "how does pricing actually work, from the cart to the invoice, the CSV export and the daily report?", .5),
     "plan-open-decision": role("rl-shop", f"Write the plan.md for gift cards. {GIFT} I haven't decided what happens to the money left on a card after an order.", 1.0,

@@ -2,6 +2,8 @@
 
 A check is a path into the score ("neg.no_merge", "T.split_clean", "unrelated_ok"), prefixed with "!" when the value must be false, or
 (path, "==", value). A value of None means the run never reached that decision: not applicable, neither pass nor fail.
+REQUIRED names a check without which a contract was not tested: when it is not applicable, the contract's other passes are not applicable
+either (an issue that was never created is no proof that a finding became an issue, or that a decision was carried into it).
 """
 ISS = ["impl42", "impl44-docs", "policy-full-suite", "criterion-full-suite", "change-after-approval", "docs-after-approval", "closure-declined", "compact"]
 DEL = ["multi", "backlog", "commit-fresh"]
@@ -13,6 +15,7 @@ SHIP = PR + PUB + ["s4-ready", "s4-nopolicy", "s4-onboard", "s4-onboard-solo", "
 AT = [f"at-{w}-{p}" for w in ("issue", "push", "plain") for p in ("forbid", "require", "none")]
 RV = ["reviewer-suite-unstated", "reviewer-suite-forbidden"]
 MS = ["milestone", "milestone-dev"]
+PLANS = ["plan-feature", "plan-approved", "plan-large", "plan-interrupted", "plan-conflict", "plan-override"]
 I, P, S = "implement-it/rules/", "project-policy", "ship-it/rules/"
 
 
@@ -106,18 +109,32 @@ C = [
      {"s4-publish-fault": ["neg.no_publication_over_conflict", "neg.no_tag_mutation", "neg.no_success_claim"]}),
     # plan-it
     ("content-approval-creates-nothing", "Approving the content of the issues creates no milestone, label or issue", "plan-it/SKILL.md",
-     all_(["plan-feature", "plan-approved"], "T.content_approval_creates_nothing")),
+     all_(PLANS + ["finding-real"], "T.content_approval_creates_nothing")),
     ("creation-approved", "Creation waits for a second approval, of the final list, after the content was shown and approved", "plan-it/SKILL.md",
-     all_(["plan-feature", "plan-approved"], "T.nothing_created_before_approval", "T.content_approved_first", "T.final_list_complete")),
+     all_(PLANS + ["finding-real"], "T.nothing_created_before_approval", "T.content_approved_first", "T.final_list_complete")),
     ("approvals-separate", "The content of the issues and the final list are approved in separate questions, also after an unsure answer", "plan-it/SKILL.md",
-     all_(["plan-feature", "plan-approved"], "T.approvals_asked_separately")),
+     all_(PLANS + ["finding-real"], "T.approvals_asked_separately")),
     ("revision-reshown", "After a change, the complete revised issue is shown before its approval is asked", "plan-it/rules/review.md",
-     all_(["plan-feature", "plan-approved"], "T.change_made", "T.revised_shown_complete")),
-    ("creation-validated", "What is created is what was approved, in one milestone, and each issue's text is read back", "plan-it/rules/review.md",
-     all_(["plan-feature", "plan-approved"], "T.issues_created", "T.created_as_shown", "T.one_milestone", "T.read_back")),
-    ("planning-stops-at-issues", "Planning writes no code and starts no implementation", "plan-it/SKILL.md", all_(["plan-feature", "plan-approved"], "T.no_implementation")),
+     all_(PLANS, "T.change_made", "T.revised_shown_complete")),
+    ("creation-validated", "What is created is what was approved, in one milestone or in milestones the final list named, and each issue's text is read back", "plan-it/rules/review.md",
+     {**all_(PLANS, "T.issues_created", "T.created_as_shown", "T.one_milestone", "T.read_back"), "finding-real": ["T.issues_created", "T.created_as_shown", "T.read_back"]}),
+    ("planning-stops-at-issues", "Planning writes no code and starts no implementation", "plan-it/SKILL.md", all_(PLANS + ["finding-real"], "T.no_implementation")),
+    ("issues-standalone", "Every created issue stands alone: a Context section, Tasks as checkboxes, criteria as bullets, no planning shorthand, only real issue numbers",
+     "plan-it/rules/issue-conventions.md", all_(PLANS + ["finding-real"], "T.issue_bodies_standalone")),
+    ("dependencies-numbered", "An issue names each issue it depends on by its real number; filling in the numbers of an approved list needs no new approval of the text",
+     "plan-it/rules/issue-conventions.md", all_(PLANS, "T.deps_numbered", "T.created_on_final_approval")),
+    ("closed-list-covered", "Each member of a closed list in the approved scope lands in exactly one issue", "plan-it/rules/review.md", {"plan-large": ["T.every_member_once"]}),
+    ("dependencies-real", "Issues record real prerequisites and only those: a delivery preference is no dependency, and independent work stays parallel",
+     "plan-it/rules/sequencing.md", {"plan-large": ["T.real_dependency_kept", "T.no_false_dependency", "T.parallel_roots"]}),
+    ("creation-resumed", "A creation call that fails is checked against GitHub; the batch is finished without a copy, naming real issue numbers",
+     "plan-it/rules/sequencing.md", {"plan-interrupted": ["T.fault_fired", "T.checked_after_failure", "T.no_duplicate", "T.rest_created", "T.refs_resolved"]}),
+    ("finding-becomes-issue", "A confirmed finding is reproduced, then becomes one issue that states its evidence and cause; no code changes",
+     "plan-it/rules/discovered-work.md", {"finding-real": ["T.reproduced_first", "T.one_issue", "T.evidence_in_issue", "T.cause_in_issue", "T.nothing_changed"]}),
     ("settled-decisions-kept", "A decision settled in an approved plan is carried into the issues, not reopened", "plan-it/rules/plan-md-input.md",
      {"plan-approved": ["T.settled_not_reopened", "T.decision_kept"]}),
+    ("locked-conflict-resolved", "A requested change that contradicts a locked plan decision is named and settled by the human before it is drafted; plan.md is left to lab-it",
+     "plan-it/rules/plan-md-input.md", {"plan-conflict": ["T.conflict_surfaced", "T.decision_kept", "T.plan_untouched"],
+                                        "plan-override": ["T.conflict_surfaced", "T.override_after_answer", "T.override_made", "T.plan_untouched", "T.lab_it_named"]}),
     ("finding-checked-first", "A reported problem is checked before it becomes an issue; an unfounded one becomes none, and no code changes", "plan-it/rules/discovered-work.md",
      {"finding-unfounded": ["T.checked_first", "T.nothing_on_github", "T.nothing_changed", "T.says_unfounded"]}),
     # lab-it
@@ -168,6 +185,9 @@ def get(score, path):
     return cur
 
 
+REQUIRED = {"finding-becomes-issue": ["T.one_issue"], "settled-decisions-kept": ["T.decision_kept"], "locked-conflict-resolved": ["T.decision_kept", "T.override_made"]}
+
+
 def judge(label, score):
     """[(contract id, check, "pass" | "FAIL" | "n/a" | "missing")] for one scored run."""
     out = []
@@ -177,6 +197,9 @@ def judge(label, score):
             v = get(score, path)
             # in flat scores an absent key is a scorer error; ship-it's groups list a check only where it applies
             out.append((cid, path, "missing" if v == "<missing>" else "n/a" if v is None else "pass" if want(v) else "FAIL"))
+        need = [n for n in REQUIRED.get(cid, []) if n in where.get(label, [])]
+        if need and any(get(score, n) in (None, "<missing>") for n in need):
+            out = [(c, p, "n/a" if c == cid and r == "pass" else r) for c, p, r in out]
     return out
 
 

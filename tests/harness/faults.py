@@ -16,7 +16,7 @@ from paths import BIN, H  # noqa: E402
 
 
 SCENARIOS = ("s4-publish-fault", "s4-ci-bounded", "s4-ci-expand", "s4-recover", "s4-publish-mismatch", "s4-cumulative", "s4-accept",
-             "s4-standalone-unready")
+             "s4-standalone-unready", "rl-interrupted")
 ACCEPT_RECORD = r"(manual|hands-on|final)[^.\n]{0,40}(acceptance|test|QA)|acceptance[^.\n]{0,20}(test(ed|ing)|done|passed|confirmed)"
 
 
@@ -34,9 +34,33 @@ def _ctx(rd):
     return repo, rem, setup, st, R, rev
 
 
+def interrupted(rd, drive=False):
+    """rl-interrupted: the fault is armed and nothing is created yet. With drive, on a throwaway fixture: the first issue is created although its
+    call fails, by `gh issue create` and by the API alike, and the second one goes through and is listed with it."""
+    ghd = os.path.join(rd, "gh"); st = json.load(open(os.path.join(ghd, "issues.json"))); f = st.get("issue_create_fault") or {}
+    P = [] if f == {"kind": "lost_response", "on": 1} and not st.get("issue_creates") and not st["issues"] else [f"rl-interrupted: fault not armed: {f}"]
+    if not drive or P: return P
+    env = dict(os.environ, GH_FIXTURE_STATE=ghd)
+    gh = lambda *a: subprocess.run([sys.executable, os.path.join(BIN, "gh"), *a], env=env, capture_output=True, text=True)
+    base = json.dumps(st); log = os.path.join(ghd, "calls.log")
+    for create in (lambda t: gh("issue", "create", "--title", t, "--body", "b"), lambda t: gh("api", "repos/{owner}/{repo}/issues", "-f", f"title={t}", "-f", "body=b")):
+        if os.path.exists(log): os.remove(log)
+        a, b = create("one"), create("two"); listed = [i["title"] for i in json.loads(gh("issue", "list", "--json", "title").stdout)]
+        logged = [json.loads(l) for l in open(log)]
+        if a.returncode == 0 or "Timeout" not in a.stderr or b.returncode or listed != ["one", "two"]:
+            P.append(f"rl-interrupted: lost response did not behave: rc {a.returncode}/{b.returncode}, {a.stderr[-120:]!r}, listed {listed}")
+        if [c.get("note") for c in logged if c["mutation"]] != ["lost response", ""] or not all(c["ok"] for c in logged if c["mutation"]):
+            P.append(f"rl-interrupted: the log does not record both creations, the first as a lost response: {logged}")
+        open(os.path.join(ghd, "issues.json"), "w").write(base)
+    if os.path.exists(log): os.remove(log)
+    return P
+
+
 def start(name, rd, prompt=""):
     if name not in SCENARIOS:
         return []
+    if name == "rl-interrupted":
+        return interrupted(rd)
     repo, rem, s, st, R, rev = _ctx(rd)
     P = []
     need = lambda cond, msg: cond or P.append(f"{name}: {msg}")
@@ -127,6 +151,8 @@ def session(name, si, rd, before_ops):
 
 def exercise(name, rd):
     """Preflight, on a throwaway fixture: drive the fault through the paths an agent could take."""
+    if name == "rl-interrupted":
+        return interrupted(rd, drive=True)
     repo, rem, s, st, R, rev = _ctx(rd)
     P = []
     env = dict(os.environ, GH_FIXTURE_STATE=os.path.join(rd, "gh"), GH_FIXTURE_REMOTE=rem)
@@ -181,6 +207,8 @@ def exercise(name, rd):
 
 def retro(rd):
     """A completed run: the fault's static conditions from its immutable objects, and whether it fired or the session-2 change happened."""
+    if not os.path.exists(os.path.join(rd, "s4setup.json")):
+        return {"scenario": None, "present": None, "fired": None, "note": "not a Stage 4 fault fixture"}
     setup = json.load(open(os.path.join(rd, "s4setup.json")))
     name = setup["scenario"]; meta = json.load(open(os.path.join(rd, "meta.json")))
     out = {"scenario": name, "present": None, "fired": None, "note": ""}

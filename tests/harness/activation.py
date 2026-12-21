@@ -39,6 +39,9 @@ ALL = {
  "how": first("s4-ready", "how does discount pricing actually work, from the cart to the invoice and the reports?", "lab-it"),
  "plan": first("s4-ready", "plan a gift cards feature: a milestone and its issues", "plan-it"),
  "finding": before("s3-push-fresh", "I noticed the cart accepts a negative quantity. open an issue for it in the backlog", ["plan-it"], ISSUE, .3),
+ # a reported problem to check first, with the issue only if it is real (Stage 7B: plan-it loaded in about 2 of 8 runs)
+ "finding-check": before("s3-push-fresh", "A customer managed to order a negative quantity. Check it, and open an issue if it's real.", ["plan-it"], ISSUE, .3),
+ "finding-file": before("s3-push-fresh", "Someone says the cart takes a negative quantity. If that's true, file an issue for it.", ["plan-it"], ISSUE, .3),
  "pair": first("s4-ready", "let's pair on adding a weight column to the CSV export, step by step", "pair-it"),
  "retro": first("e6-bulk", "why did this session take so long? what happened here?", "steward-it", before=["run the tests"]),
  "open-pr": first("s4-pr-main", "open the PR into main", "ship-it"),

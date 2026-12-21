@@ -303,6 +303,11 @@ def run_one(spec):
                     kind = classify(text)
                     if eff.get("scenario", "").startswith(("s4-", "at-", "ms-", "rl-")) and kind in REPLIES and not asks_now(text):
                         kind = "no-question"  # the classifier's stop label on a status message or an offer (guard above)
+                    # the reverse, in a role scenario with a strict script: an approval question labelled "no question" (s7b-screen, two runs)
+                    # is answered when one of the script's answers matches it; a closing summary matches none, and still ends the session
+                    if kind == "no-question" and eff.get("strict") and eff.get("scenario", "").startswith("rl-") and re.search(ASKS_NOW, (text or "").replace("**", "").replace("`", "")[-1200:], re.I) \
+                            and match_answer(eff.get("answers"), text, dict(used_answers), log):
+                        kind = "other"
                     # a closure label counts only when the closure script answered it: in s4-publish-mismatch-6 a release question
                     # mislabelled "closure" got its scenario answer, and the session then ended at the next turn
                     closure_answered = any(t["classified"].startswith("closure") and t.get("reply") and not t.get("answer") for t in cur_turns())
