@@ -16,7 +16,7 @@ how this is enforced; this file doesn't restate that mechanism.
 approved them and the GitHub issues eventually created from them — is explicitly deferred, not
 resolved.** No `issue-plan.md`-equivalent file, approval registry, or other persistence mechanism is
 introduced by this methodology. Recovery from an interrupted batch relies on the simpler procedure in
-`rules/sequencing.md`'s "Resuming an interrupted batch creation": query GitHub for what already
+`rules/creation.md`'s "Resuming an interrupted batch creation": query GitHub for what already
 exists, continue only from canonical definitions, scope, and approval that are actually still
 available, and ask the human rather than guessing when they aren't.
 

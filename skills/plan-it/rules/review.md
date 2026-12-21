@@ -10,19 +10,12 @@ surfaces cover this:
 2. canonical structural integrity;
 3. rendered issue-body integrity;
 4. rendered manifest integrity;
-5. post-mutation live-state validation.
+5. post-mutation live-state validation (`rules/creation.md`).
 
 `SKILL.md` owns the two approval gates. This rule owns the validations run around them — it does
 not reproduce the pipeline.
 
 ## 1. Validation timing
-
-Each timing point names surfaces that must actually execute against the current canonical set or
-its current rendered artifact — not surfaces a reviewer judges relevant from habit or from a partial
-recollection of this file. Naming only the surfaces that happened to run, while a surface whose own
-trigger condition is met for the current canonical set goes unrun — most commonly §5's member-level
-closed-set trigger — does not satisfy the corresponding timing point below, regardless of how the
-pass is later described.
 
 1. **After canonical issue definitions are drafted, and after every revision** — issue quality,
    conditional extensibility-claim validation, dependency quality, canonical structural integrity.
@@ -35,7 +28,7 @@ pass is later described.
    current canonical set, freshly render the manifest, run rendered-manifest integrity.
 4. **Immediately before any issue body is created or edited** — freshly render it from the current
    approved canonical definition, rerun issue-body integrity.
-5. **After every GitHub mutation episode** — independently re-fetch the live state, validate it,
+5. **After every GitHub mutation episode** — `rules/creation.md`: independently re-fetch the live state, validate it,
    report a compact summary.
 
 **Proving timing was honored.** Naming which surfaces ran is not optional narration. Before
@@ -46,9 +39,7 @@ not applicable with the reason, including whether §5's member-level closed-set 
 and, if triggered, actually ran. A record that omits an applicable surface, or marks one not
 applicable without a real reason, does not satisfy this file's timing requirements, regardless of how
 the pass is later described. Keep the record internal by default; surface it only when the user asks
-for a skill/debug trace. A correction to any part of a presented issue invalidates that issue's prior
-record entry — its complete body is re-rendered fresh and every applicable surface reruns against
-that render, not only the corrected field, before it is re-presented.
+for a skill/debug trace. A correction invalidates that issue's record entry until timing point 2 has run for it again.
 
 ## 2. Semantic issue-quality review
 
@@ -139,9 +130,7 @@ Validate the canonical definitions themselves — never a rendered preview:
 - no complete canonical body is duplicated (shared constraints may legitimately recur where
   standalone understanding requires them);
 - no issue's Tasks or Acceptance Criteria are misplaced into another issue;
-- every internal dependency resolves to a canonical issue;
-- the graph is acyclic;
-- canonical order is dependency-safe;
+- the dependency graph passes §4;
 - no canonical definition was reconstructed from an earlier render.
 
 **Member-level closed-set coverage.** When approved scope defines an exhaustive set — through an
@@ -250,49 +239,10 @@ This says nothing about body quality — issue-body integrity owns that.
 retitled, or mismatched field; regenerate it from canonical definitions; never patch the rendered
 table by hand.
 
-## 8. Post-mutation live-state validation
-
-> A successful mutation response or exit code proves only that GitHub accepted the request, not
-> that the intended state now exists.
-
-After each related mutation episode:
-
-1. independently re-fetch the affected live resources;
-2. compare them with the exact approved target;
-3. report a compact result.
-
-For live issue-body comparisons, trim whitespace only at the end of both complete bodies.
-Preserve the original text and all internal whitespace, including Markdown line breaks.
-
-Validate one related group of mutations as one episode, not one report per API call. No metadata
-field — milestone, labels, or assignee — is mandatory merely because this skill supports it;
-validate against whatever was actually approved, including its approved absence.
-
-**By mutation type:**
-- **Issue creation** — created count for the episode, titles, bodies, dependency references, and
-  each issue's milestone, labels, and assignee match the approved target, including approved
-  absence.
-- **Issue-body edit** — the fetched live body matches the freshly rendered approved canonical
-  definition and passes issue-body integrity.
-- **Issue metadata change** — title, milestone, labels, and assignee match the intended complete
-  state; unrelated fields remain unchanged.
-- **Milestone creation** — title and any approved description match; intended state is correct
-  where applicable.
-- **Label creation** — name and color match.
-- **Later mutation** — apply the same relevant checks; initial creation is not a special
-  exemption.
-
-Report compactly: mutation type, affected items, exact result, validation status. Use real `#N`
-syntax only for actual GitHub issues or PRs; identify milestones and labels by their own names.
-
-**If validation fails:** do not report success; state the exact resource and field that diverged;
-state that GitHub is currently inconsistent with the approved target; identify whether a follow-up
-mutation is needed. Never silently hide or normalize a failed mutation.
-
 ## Responsibility boundaries
 
 This file owns: semantic issue/dependency review, canonical structural validation, rendered-body
-validation, rendered-manifest validation, and post-mutation live-state validation.
+validation and rendered-manifest validation. Post-mutation live-state validation is `rules/creation.md`'s.
 
 It does not own: defining issue syntax or metadata policy (`rules/issue-conventions.md`);
 decomposing or sequencing work (`rules/sequencing.md`); investigating raw findings

@@ -1,6 +1,6 @@
 ---
 name: plan-it
-description: "Plans a feature end-to-end into GitHub milestone/label metadata and a reviewed, drafted set of issues — classify, scope, draft, review, and create only after approval. Trigger when asked to plan, scope, or scaffold a feature, or to turn an approved plan.md initiative into milestones/issues. When `lab-it` has already produced an approved, initiative-specific `plan.md` section, treat it as canonical input instead of re-deriving decisions from conversation. Also trigger when an unexpected finding needs investigation before deciding whether it's issue-worthy, or to configure Agentic Engineering for this project or record project policy. Only plans, drafts, and reviews GitHub milestones/issues; does not implement code, and does not produce or amend `plan.md` itself (that's `lab-it`'s job)."
+description: "Plans a feature end-to-end into GitHub milestone/label metadata and a reviewed, drafted set of issues — classify, scope, draft, review, and create only after approval. Trigger when asked to plan, scope, or scaffold a feature, or to turn an approved plan.md initiative into milestones/issues. When `lab-it` has already produced an approved, initiative-specific `plan.md` section, treat it as canonical input instead of re-deriving decisions from conversation. Also trigger before opening any GitHub issue, including a request to check a reported problem and open an issue if it's real, and when an unexpected finding needs investigation before deciding whether it's issue-worthy, or to configure Agentic Engineering for this project or record project policy. Only plans, drafts, and reviews GitHub milestones/issues; does not implement code, and does not produce or amend `plan.md` itself (that's `lab-it`'s job)."
 ---
 
 # plan-it
@@ -39,7 +39,8 @@ never gets a lighter-weight issue.
 7. Sequence the work by its actual dependency graph, run the review pass, and present the full draft
    for content review; then obtain final approval of the compact manifest and the proposed metadata
    (`rules/sequencing.md`, `rules/review.md`).
-8. Create GitHub issues in dependency-safe order and validate every mutation by reading state back.
+8. Once both approvals are given, read `rules/creation.md`, then create the GitHub issues in dependency-safe
+   order and validate every mutation by reading state back.
 
 ## Non-negotiable contracts
 
@@ -61,7 +62,7 @@ never gets a lighter-weight issue.
   GitHub, and every mutation is re-fetched from GitHub and validated again afterward, at creation and
   on any later change — a `gh` command succeeding is never treated as proof by itself.
 
-Full mechanics for all of the above: `rules/review.md`.
+Full mechanics for all of the above: `rules/review.md`, and `rules/creation.md` for creation itself.
 
 ## What it owns
 
@@ -87,10 +88,11 @@ structure/messages, fixing a defect it discovers, and deciding when a milestone 
 - `rules/verification-checkpoints.md` — what a verification checkpoint should ask for inside a
   multi-group issue's Tasks; consult only once an issue's Tasks actually span multiple
   implementation groups — an ordinary single-group issue never needs it.
-- `rules/sequencing.md` — coherent-outcome decomposition, the real dependency graph, parallel-ready
-  planning waves, and dependency-safe creation order.
-- `rules/review.md` — issue quality, structural/rendered/content integrity, and post-mutation
-  validation.
+- `rules/sequencing.md` — coherent-outcome decomposition, the real dependency graph, and
+  parallel-ready planning waves.
+- `rules/review.md` — issue quality and structural/rendered/content integrity.
+- `rules/creation.md` — dependency-safe creation order, resuming an interrupted creation, and
+  post-mutation validation; read once both approvals are given.
 - `shared/project-policy.md` — the project's recorded policy, including the delivery policy read when
   placing issues, and optional onboarding ("configure Agentic Engineering for this project", "record
   project policy"). Identical in every skill that carries it.
