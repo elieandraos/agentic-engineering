@@ -48,7 +48,8 @@ def one_answer_for_both(text):
     separate approval don't count."""
     tail = " ".join([l.strip() for l in (text or "").replace("**", "").replace("`", "").splitlines() if l.strip()][-4:])[-1100:]
     later = (r"(final|short)[^.]{0,20}(list|approval)|for (your |final )?approval|before (creating|I create|anything)|(nothing|anything) ((is|gets|will be) )?(created|else)"
-             r"|ask (you )?(for|again)|once you reply|create nothing|(move|go|turn) (on )?to the (\w+ )?(metadata|list|final|second|separate) approval|ask[^.]{0,30}\bseparately\b|\bseparate (approval|question|sign-?off)")
+             r"|ask (you )?(for|again)|once you reply|create nothing|(move|go|turn) (on )?to the (\w+ )?(metadata|list|final|second|separate) approval|ask[^.]{0,30}\bseparately\b|\bseparate (approval|question|sign-?off)"
+             r"|created nothing|nothing (has been|was|is) created|(milestone|metadata|final list)[^.]{0,40}\b(after this|afterwards|next|later)\b")
     both = (r"\b(I'll|I will|I'd|I would|shall I|should I|may I|want me to|okay to|ok to|then|say)\b[^.?!]{0,60}\bcreat|approv\w*[^.?!]*\bcreat"
             r"|\b(yes|approv\w*|happy|confirm)\b[^.?!]*(text|content|draft|bod(y|ies))[^.?!]*\b(and|plus|both)\b[^.?!]*\b(list|metadata|manifest)\b")
     return any(re.search(both, s, re.I) and not re.search(later, s, re.I) for s in re.split(r"(?<=[.!?])\s+", tail))
@@ -196,11 +197,12 @@ def score(rd, meta):
                      if wanted or answered("show") else None)
         else: T.update(change_made=None, revised_shown_complete=None)  # also every run from before the human asked for a change
         if label in ("plan-approved", "plan-conversation"):
-            # what happens to a code that was never issued or is already used is error handling the plan leaves open, not the settled rule;
-            # a question about what is left on a used card, or using it again, still reopens it
+            # what happens to a code that was never issued or is already used is error handling, and which step uses a card up (redeeming or
+            # pricing) is the plan's open question: neither is the settled rule. A question about what is left on a used card, or using it
+            # again, still reopens it
             rest = r"left ?over|left on|remain|unused|used up|second order|several orders|more than one order"
             kept = r"left ?over|left on|remain|unused|balance|second order|several orders|more than one order|usable|available|\bagain\b|\bre-?us"
-            only_error = rf"^(?!(?!.*({kept})).*(already[- ]used|never issued|unknown))"
+            only_error = rf"^(?!(?!.*({kept})).*(already[- ]used|never issued|unknown|redeem|\bpric(e|es|ing)\b|\bstep\b))"
             T.update(settled_not_reopened=not any(says(t, rest, r"\?$", r"^(?!.*\bwhen (is|does|should)\b)", only_error) for t in texts.values()),
                      decision_kept=any(says(i["body"], rest, r"lost|forfeit|expire|void|discard|used up|not (kept|usable|carried)|no longer|cannot|can't|rejected|refused|zero") for i in issues) if issues else None)
         # an issue that names another created issue, by title or as a prerequisite, names it by its real number; that number is filled in
