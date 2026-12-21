@@ -81,6 +81,11 @@ Before asking for the implementation approval, and again before committing, run
 its current content, whoever wrote it — a correction, a requested change, a line the human dictated —
 and gets a delta review before the approval or the commit relies on it.
 
+The last reviewed identity is the one a review report names: `review-it`'s "Reviewed" identity, or the
+identity `document-it`'s pass ran at. A check of your own names none. When no report exists for the work —
+it was handed over complete, or never reviewed — there is no reviewed identity, and every path is
+unreviewed.
+
 A change to reviewed content makes the review stale for what it touches. Request a **delta review**:
 name the earlier reviewed identity and its result, and `review-it` re-checks
 `git diff <earlier identity> <current identity>` plus the surfaces it can affect — callers, consumers,

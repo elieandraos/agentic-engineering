@@ -65,8 +65,8 @@ Outcome first, concise:
 - what changed and the approach, with files or surfaces where useful;
 - verification: targeted and blast-radius results and the full-suite decision with its source (run result,
   skip, or not applicable);
-- engineering review: each reviewer's outcome, context and coverage — clean, or each finding and how it
-  was resolved and re-reviewed;
+- engineering review: each reviewer's outcome, context, coverage and the identity its report names —
+  clean, or each finding and how it was resolved and re-reviewed;
 - `Evidence: <identity>`, so the approval binds to it.
 
 End with one question, through the consuming agent's question mechanism when available:
@@ -113,6 +113,11 @@ identity and confirm the approval still covers it (`rules/evidence.md`):
   or verbatim it is.
 - **Edited scope.** An issue body edited after approval, or a scope change, invalidates the approval for
   the affected work.
+- **Reviewed content.** Before building commits, the name-level diff from the last reviewed identity to
+  the identity being committed lists nothing (`rules/review.md`'s "After a change"). An approval never
+  stands in for that review: what it does not cover is reviewed first, and the approval is asked again only
+  if the review changes the content. Pushing commits that already exist builds none: it follows
+  `rules/delivery.md`, and reports what is not established.
 - **Remote presence** proves presence, not review or authorization. Resumed work confirms its approvals
   from the recorded evidence, not from the remote.
 

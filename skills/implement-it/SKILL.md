@@ -174,7 +174,7 @@ presence:
 |---|---|---|
 | implement #N | readiness | the whole lifecycle |
 | implement #N and #M in parallel, or continue such a wave | readiness; what each worktree already holds | the wave (`rules/parallel.md`) |
-| commit / push #N, work complete | readiness of the branch; verification and review missing for the content | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
+| commit / push #N, work complete | readiness of the branch; then the verification and review the content lacks — read `rules/approval.md`'s "When the human already asked to deliver existing work" before the first check | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
 | commit / push, no issue named | whether the work belongs to an issue: the conversation, the branch's policy, the changes against its open issues, `Refs` in unpushed commits | an issue's work: as the matching row, with the issue stated. No issue's work: an ordinary Git operation — do exactly what was asked, without this lifecycle, keeping the trailer check (`rules/commits.md`) |
 | push the commits for #N | the unpushed range and its range trailer check (`rules/delivery.md`; a failing commit through `rules/history-repair.md`) | pushes what is already committed, running no tests for it, and validates the remote; reports any verification or review not established |
 | close #N | the issue's commits on the remote | closes and validates — the request is the closure decision — then consequences and what's next |
