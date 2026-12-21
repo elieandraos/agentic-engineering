@@ -1,6 +1,6 @@
-# Plan.md as Canonical Input
+# An Approved Plan as Canonical Input
 
-`lab-it`'s Plan Synthesis track can hand off an approved, initiative-specific section of `plan.md` — architecture, locked product decisions, preserved behavior, and stated constraints, already reasoned through and approved by the user before feature planning ever starts. This file governs how `plan-it` consumes that handoff. It's an **additional input path, not a requirement**: normal conversation-driven planning remains valid whenever no matching approved plan exists.
+An approved plan reaches `plan-it` in one of two forms: `lab-it`'s Plan Synthesis track hands off an approved, initiative-specific section of `plan.md`, or the plan was settled and approved in this conversation, with `lab-it` or handed over by the user, and no file was written. Either way it carries architecture, locked product decisions, preserved behavior, and stated constraints, already reasoned through and approved by the user before feature planning starts. This file governs how `plan-it` consumes it. It's an **additional input path, not a requirement**: normal conversation-driven planning remains valid whenever no matching approved plan exists.
 
 ## Recognizing an approved section
 
@@ -10,18 +10,20 @@ A `plan.md` section is in scope for this rule only when all three hold:
 - **Source-of-truth statement** — it contains the semantic statement `lab-it`'s Plan Synthesis requires near the top: that the section is the source of truth for the subsequent feature-planning pass. Judge the statement's substance, not a literal phrase. This statement identifies the section as an *intended* feature-planning handoff — it is **necessary but not sufficient** evidence of approval, because Plan Synthesis writes this statement into the plan before presenting it for approval, so a still-unapproved draft can already carry it.
 - **Known approval** — the user's explicit approval of that plan or section is established from reliable context (stated in this conversation, or clearly confirmed in prior context you can point to). File existence and polished wording do not prove approval; only the user does.
 
+A plan approved in this conversation needs no source-of-truth statement: the initiative match and the user's explicit approval of it as the plan are enough. Don't write it to `plan.md`; that file is `lab-it`'s.
+
 If explicit approval can't be established this way, ask the user rather than guessing or inferring it from the document's presentation — don't treat an unapproved (or ambiguously approved) draft as canonical. Don't invent a persistent approval marker or an exact required phrase to check for. Once explicit approval is established, trust the approved handoff as canonical; feature planning does not rerun Plan Synthesis's internal review pass. If the user names an initiative and no matching approved section exists, fall back to the ordinary conversation-driven workflow.
 
 ## Canonical source of truth
 
 Once a matching approved section is confirmed:
 
-- Its architecture, locked decisions, preserved-behavior list, and stated constraints are canonical. Read them from the file — don't reconstruct them from conversation history, and don't re-litigate a decision the plan already settled.
+- Its architecture, locked decisions, preserved-behavior list, and stated constraints are canonical. Read them from the plan as approved, the file or the approved text in this conversation — don't reconstruct them from the rest of the conversation, and don't re-litigate a decision the plan already settled.
 - Current code and other relevant authoritative evidence (configuration, schema, tests, runtime behavior) remain authoritative for implementation details and for anything that has visibly changed since the plan was written — the plan itself says as much ("implementation details must still be verified against the codebase"). A stale reference inside the plan is a reason to re-check the evidence it points to, not a reason to distrust the plan's decisions.
 
 ## Respecting the locked/open distinction
 
-`plan.md` sections written by Plan Synthesis mark every claim as one of: current-state fact, locked decision, derived architectural constraint, or open implementation detail (see that skill's locked-vs-open rule). Feature planning must preserve that distinction, not flatten it:
+`plan.md` sections written by Plan Synthesis mark every claim as one of: current-state fact, locked decision, derived architectural constraint, or open implementation detail (see that skill's locked-vs-open rule). A plan approved in conversation may not label its claims: treat what it states as decided as locked, what it reports about the system as current-state fact, and what it leaves unsaid as open. Feature planning must preserve that distinction, not flatten it:
 
 - **Locked decisions** — preserve exactly, always. These are product calls the user already made. Don't soften, expand, or reinterpret them while drafting issues, and don't let anything downstream (a stale design mockup, a codebase that drifted, a "cleaner" alternative) override one silently.
   - When the user asks for an issue change that contradicts a locked decision, don't draft it yet. Name the decision and the conflict, and ask whether to keep the decision or override it. Keeping it ends the matter. An override changes the approved plan, and `plan.md` is `lab-it`'s: don't edit it. Say that the plan needs the update through `lab-it`, and draft the override into the affected issue only once the user confirms it.
@@ -31,8 +33,8 @@ Once a matching approved section is confirmed:
 
 ## Handoff into feature planning
 
-This rule affects only how an approved plan's architecture, locked decisions, derived constraints, and open implementation details enter feature planning. Once consumed, continue at classification in `SKILL.md`'s pipeline — every later step and gate `SKILL.md` defines remains mandatory. An approved plan supplies canonical input to that pipeline; it shortcuts nothing in it.
+An approved plan settles the feature's scope, so classification and the scope checklists don't run: don't read `rules/feature-classification.md` or either checklist. Continue at design reconciliation when UI is in scope, then metadata and drafting in `SKILL.md`'s pipeline. A question the plan leaves open goes through the open-implementation-detail test above, not a checklist: settle an implementation-level choice in the issue, and ask the user only about a product-shaped one. When the plan covers only part of the request, plan that part from the plan, and classify and scope only the part it leaves out. Every later step and gate `SKILL.md` defines remains mandatory.
 
 ## Division of responsibility
 
-`lab-it` owns producing the approved plan — investigation, target-architecture design, locking decisions with the user, writing and reviewing `plan.md`. `plan-it` owns everything downstream of an approved plan: classification, scope checklists, design reconciliation, canonical issue definitions, review, and the GitHub workflow. This rule doesn't create or amend `plan.md`, and it doesn't re-derive architecture `plan.md` already settled — that stays `lab-it`'s Plan Synthesis track.
+`lab-it` owns producing the approved plan — investigation, target-architecture design, locking decisions with the user, writing and reviewing `plan.md`. `plan-it` owns everything downstream of an approved plan: design reconciliation, canonical issue definitions, review, and the GitHub workflow; classification and scope checklists only for scope the plan leaves out. This rule doesn't create or amend `plan.md`, and it doesn't re-derive architecture `plan.md` already settled — that stays `lab-it`'s Plan Synthesis track.

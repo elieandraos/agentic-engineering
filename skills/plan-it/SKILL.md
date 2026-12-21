@@ -14,8 +14,9 @@ inside that shape. See `README.md` for the plain-English walkthrough and reasoni
 
 - **Planned work** — starts from an intentional proposed change, not an unexpected finding. A feature
   ask in conversation enters the pipeline below at classification (step 2) and still requires scope
-  discovery; an approved `plan.md` section (`rules/plan-md-input.md`) enters at step 1 with its
-  architecture and decisions already canonical. Both are the same Planned-work origin.
+  discovery. An approved plan, a `plan.md` section or a plan the user approved in this conversation
+  (`rules/plan-md-input.md`), enters at step 1: its scope and decisions are already settled, so it
+  skips classification and the scope checklists. Both are the same Planned-work origin.
 - **Discovered work** — starts from an unexpected finding (implementation, code review, manual
   testing, production/debugging, another workflow) with scope not yet known. Runs
   `rules/discovered-work.md`'s investigation first; only a validated finding enters the pipeline.
@@ -25,12 +26,13 @@ never gets a lighter-weight issue.
 
 ## Pipeline
 
-1. Consume an approved `plan.md` input when one exists (`rules/plan-md-input.md`); otherwise skip to
-   classification.
-2. Classify the feature — resource/CRUD, cross-cutting capability, extension, or refactor
-   (`rules/feature-classification.md`).
-3. Load the matching scope checklist and resolve every applicable question
-   (`rules/resource-feature-checklist.md` or `rules/capability-checklist.md`).
+1. When an approved plan exists, in `plan.md` or approved in this conversation, consume it
+   (`rules/plan-md-input.md`) and go on at step 4: the plan has settled what steps 2 and 3 discover.
+   Otherwise start at step 2.
+2. Without an approved plan, classify the feature — resource/CRUD, cross-cutting capability,
+   extension, or refactor (`rules/feature-classification.md`).
+3. Without an approved plan, load the matching scope checklist and resolve every applicable
+   question (`rules/resource-feature-checklist.md` or `rules/capability-checklist.md`).
 4. When frontend/UI is in scope, reconcile the project's available design artifacts against the
    shipped application and any approved architecture decisions (`rules/design-reconciliation.md`).
 5. Query existing GitHub milestones/labels and propose the applicable metadata — milestone,
@@ -44,7 +46,7 @@ never gets a lighter-weight issue.
 
 ## Non-negotiable contracts
 
-- An approved `plan.md`'s locked decisions are never re-litigated during planning.
+- An approved plan's locked decisions are never re-litigated during planning.
 - Canonical issue definitions are the source of truth — every rendered draft, the compact manifest,
   and every `gh issue create` call are generated fresh from them, never from a prior render.
 - A created GitHub issue must stand alone — understandable even if `plan.md`, the planning
@@ -66,7 +68,8 @@ Full mechanics for all of the above: `rules/review.md`, and `rules/creation.md` 
 
 ## What it owns
 
-Feature classification, scope discovery, discovered-work investigation/triage, design reconciliation,
+Feature classification and scope discovery when no approved plan settles scope, discovered-work
+investigation/triage, design reconciliation,
 issue drafting, dependency-aware sequencing, review, milestone/label/assignee proposals, and GitHub
 issue creation after approval.
 
@@ -77,7 +80,8 @@ structure/messages, fixing a defect it discovers, and deciding when a milestone 
 
 ## Rule index
 
-- `rules/plan-md-input.md` — consuming an approved `plan.md` section as canonical input.
+- `rules/plan-md-input.md` — consuming an approved plan, in `plan.md` or in this conversation, as
+  canonical input.
 - `rules/discovered-work.md` — investigating an unexpected finding before it's classified.
 - `rules/feature-classification.md` — which shape a feature is, and which checklist applies.
 - `rules/resource-feature-checklist.md` / `rules/capability-checklist.md` — shape-specific scope

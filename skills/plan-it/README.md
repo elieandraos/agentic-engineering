@@ -24,7 +24,8 @@ starting points.
 
 ## What normally happens
 
-The work gets classified, scoped, and drafted into canonical issue definitions, sequenced
+The work gets classified and scoped, or taken as settled from an approved plan, then drafted into
+canonical issue definitions, sequenced
 by real dependency rather than a fixed template. Nothing reaches GitHub without two
 rounds of human approval: the full issue content is reviewed first, then the proposed
 milestone/label/assignee metadata is approved second. Only after both approvals does
