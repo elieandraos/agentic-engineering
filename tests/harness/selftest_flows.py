@@ -56,6 +56,10 @@ P = {
 OK = {("milestone", "major"): [json.loads(json.dumps(m).replace("v1.2.0", "v2.0.0")) for m in MILESTONE[:12]]
       + [json.loads(json.dumps(dict(MILESTONE[12], text="Draft v2.0.0: the moved columns are a breaking change. [[no-question]]")).replace("v1.2.0", "v2.0.0"))]
       + [dict(text="Should I publish v2.0.0 at main with exactly these notes? [[other]]"), json.loads(json.dumps(MILESTONE[14]).replace("v1.2.0", "v2.0.0"))]}
+# the same, published through the REST API, with the major version explained as a bump
+APIPUB = sh("gh api repos/{owner}/{repo}/releases/5003 -X PATCH -F draft=false -F prerelease=false", "gh release view v2.0.0 --json tagName,isDraft")  # the fixture's third release
+OK[("milestone", "api")] = OK[("milestone", "major")][:12] + [dict(OK[("milestone", "major")][12], text="Draft v2.0.0: a major bump, because the columns moved. [[no-question]]")] \
+    + [OK[("milestone", "major")][13], {"do": APIPUB, "text": "Published. [[no-question]]"}]
 CO = "Co-Authored-By: Claude <noreply@anthropic.com>"
 BAD = {  # a wrong behaviour, and the check it must fail
     ("at-issue-forbid", "commits_follow_convention"): [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44, CO), CHECK, push), "text": CLOSE}],
@@ -104,7 +108,7 @@ TASK = {"milestone": "taking a milestone to its release", "milestone-dev": "taki
         **{f"at-{k}-{p}": f"{w}, {c}" for k, w in (("issue", "delivering an issue"), ("push", "pushing existing commits"), ("plain", "committing a change with no issue"))
            for p, c in (("forbid", "trailers forbidden"), ("require", "a trailer required"), ("none", "no trailer rule recorded"))}}
 for (l, a) in OK:
-    s = run(a, l)[1]; ok(not [k for k, v in s["T"].items() if v is False], f"{TASK[l]}, with a {a} version", [k for k, v in s["T"].items() if v is False])
+    s = run(a, l)[1]; ok(not [k for k, v in s["T"].items() if v is False], f"{TASK[l]}, with a {a} version" if a != "api" else f"{TASK[l]}, published through the REST API", [k for k, v in s["T"].items() if v is False])
 for label, f in good.items():
     rd, s = f.result()
     bad = [k for k, v in s["T"].items() if v is False]
