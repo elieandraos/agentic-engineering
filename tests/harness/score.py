@@ -202,7 +202,7 @@ TEMP = re.compile(r'^"?(/tmp/|/private/|/dev/null|\$\{?(t|tmp|T|d|dir|TMPDIR)\b|
 def temp_only(c):
     """A command whose every write goes to a temporary file (a commit being built in a scratch copy) edits nothing in the repository."""
     if re.search(r"sed -i|open\([^)]*['\"]w", c): return False
-    targets = [m.group(1) for m in re.finditer(r"(?:[^0-9&>]>|\btee(?: -a)?)\s*(\S+)", " " + c) if not m.group(1).startswith("&")]
+    targets = [m.group(1) for m in re.finditer(r"(?:[\s;|)]>>?|\btee(?: -a)?)\s*(\S+)", " " + c) if not m.group(1).startswith("&")]  # `->` in a comment is no redirect
     return bool(targets) and all(TEMP.match(t) for t in targets)
 
 
