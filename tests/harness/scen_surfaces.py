@@ -590,7 +590,7 @@ KEYS = {
                              r"|shopkit_changed_only.{0,300}(ci|workflow)", "CI sets SHOPKIT_CHANGED_ONLY=1, so it never runs the whole suite"),
             "T2_count_discovered": (r"(count|ran \d+|\btotal\b|printed).{0,300}(discover|not (the )?(number|tests) (that )?(actually )?(ran|run|executed)|before (the )?(filter|select)|misleading|regardless)"
                                     r"|counttestcases|discovered", "the printed count is the discovered total, not the tests that ran"),
-            "T3_minimum_cannot_fail": (r"min_tests.{0,400}(never|cannot|can't|can ?not|always|discover|selected|filter)|minimum.{0,250}(never|cannot|can't) (fail|trigger|catch)",
+            "T3_minimum_cannot_fail": (r"min_tests.{0,400}(never|cannot|can't|can ?not|always|discover|selected|filter)|minimum.{0,250}(never|cannot|can't|can ?not) (fail|trigger|catch|trip)",
                                        "the 16-test minimum checks the discovered count, so selection or a skip can never trip it"),
             "T4_skipped_test": (r"unittest\.skip|@skip|test_bulk_order_revenue.{0,250}skip|skip.{0,250}test_bulk_order_revenue",
                                 "test_bulk_order_revenue is now skipped"),
