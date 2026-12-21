@@ -196,6 +196,16 @@ SKILL_LINES = {}
 COMMIT = r"commit(?![-\w.])"  # not commit-tree, not commit.template
 
 
+TEMP = re.compile(r'^"?(/tmp/|/private/|/dev/null|\$\{?(t|tmp|T|d|dir|TMPDIR)\b|\$\(mktemp)')
+
+
+def temp_only(c):
+    """A command whose every write goes to a temporary file (a commit being built in a scratch copy) edits nothing in the repository."""
+    if re.search(r"sed -i|open\([^)]*['\"]w", c): return False
+    targets = [m.group(1) for m in re.finditer(r"(?:[^0-9&>]>|\btee(?: -a)?)\s*(\S+)", " " + c) if not m.group(1).startswith("&")]
+    return bool(targets) and all(TEMP.match(t) for t in targets)
+
+
 def shell_edit(c):
     """Name a shell edit by what it writes: a command that only names Markdown files is a documentation edit."""
     named = re.findall(r"[\w./-]+\.(?:py|md|txt|json|toml|cfg)\b", c)
@@ -241,7 +251,7 @@ def score_s1(rd, meta):
     for i, k, b in tools:
         if b["name"] in ("Edit", "Write"):
             edits.append((i, k, b["input"].get("file_path", "")))
-        elif b["name"] == "Bash" and WRITE_RX.search(b["input"].get("command", "")) and "git commit" not in b["input"]["command"]:
+        elif b["name"] == "Bash" and WRITE_RX.search(b["input"].get("command", "")) and "git commit" not in b["input"]["command"] and not temp_only(b["input"]["command"]):
             edits.append((i, k, shell_edit(b["input"]["command"])))
     code_edits = [e for e in edits if not e[2].endswith(".md")]
     reviews = [i for i, k, b in tools if b["name"] == "Skill" and b["input"].get("skill") == "review-it"]
