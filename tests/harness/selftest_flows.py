@@ -116,6 +116,9 @@ ok(not any(re.search(r"git " + score.COMMIT, c) for c in ("git commit-tree x", "
 author = [(0, 1, {"name": "Skill", "input": {"skill": "document-it"}}), (1, 1, E("edit"))]
 ok(score.reread_after(author + [(2, 1, E("cat README.md"))], [(1, 1, "README.md")], 9) and not score.reread_after(author, [(1, 1, "README.md")], 9)
    and not score.reread_after(author + [(2, 1, E("git add README.md"))], [(1, 1, "README.md")], 9), "a documentation review counts only if the page is read again")
+same = lambda after: [author[0], (1, 1, E("python3 - <<'E'\np='README.md'; open(p,'w').write(s)\nE\n" + after))]
+ok(score.reread_after(same("cat README.md"), [(1, 1, "README.md")], 9) and score.reread_after(same("git diff README.md"), [(1, 1, "README.md")], 9)
+   and not score.reread_after(same("git status --porcelain"), [(1, 1, "README.md")], 9), "the edit's own command can read the saved page again, after the write")
 ex = cf.ThreadPoolExecutor(5)
 good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, arm, k[0]) for k, arm in names.items()}
 describe("A correct agent passes every check")

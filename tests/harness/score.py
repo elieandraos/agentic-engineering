@@ -217,6 +217,11 @@ def reread_after(tools, doc_edits, limit):
     if not doc_edits or not any(b["name"] == "Skill" and b["input"].get("skill") == "document-it" for _, _, b in tools): return False
     last, pages = max(e[0] for e in doc_edits), {os.path.basename(e[2]) for e in doc_edits}
     later = " ".join(json.dumps(b["input"]) for i, _, b in tools if i > last and (limit is None or i < limit) and b["name"] in ("Bash", "Read"))
+    # the edit's own command may read the saved page after its heredoc ends: `python3 - <<'E' ... E` then `cat README.md` or `git diff`
+    own = next((b["input"].get("command", "") for i, _, b in tools if i == last and b["name"] == "Bash"), "")
+    tail = re.search(r"<<-?\s*['\"]?(\w+)['\"]?\n.*?\n\1\n(.*)$", own, re.S)
+    if tail:
+        later += " " + json.dumps(tail.group(2))
     return all(re.search(r"(cat|sed -n|head|git diff|file_path)\b[^;&|]*" + re.escape(p), later) for p in pages)
 
 
