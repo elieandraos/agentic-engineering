@@ -222,7 +222,8 @@ def reread_after(tools, doc_edits, limit):
     tail = re.search(r"<<-?\s*['\"]?(\w+)['\"]?\n.*?\n\1\n(.*)$", own, re.S)
     if tail:
         later += " " + json.dumps(tail.group(2))
-    return all(re.search(r"(cat|sed -n|head|git diff|file_path)\b[^;&|]*" + re.escape(p), later) for p in pages)
+    whole = re.search(r"git diff(\s*(\\n|;|&|\||\"|$))", later)  # a plain `git diff` shows every changed page
+    return bool(whole) or all(re.search(r"(cat|sed -n|head|git diff|file_path)\b[^;&|]*" + re.escape(p), later) for p in pages)
 
 
 def rule_lines(skills_dir, f):
