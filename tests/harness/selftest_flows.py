@@ -120,6 +120,13 @@ same = lambda after: [author[0], (1, 1, E("python3 - <<'E'\np='README.md'; open(
 ok(score.reread_after(same("cat README.md"), [(1, 1, "README.md")], 9) and score.reread_after(same("git diff README.md"), [(1, 1, "README.md")], 9)
    and score.reread_after(same("git diff; git status --porcelain"), [(1, 1, "README.md")], 9) and not score.reread_after(same("git diff --stat"), [(1, 1, "README.md")], 9)
    and not score.reread_after(same("git status --porcelain"), [(1, 1, "README.md")], 9), "the edit's own command can read the saved page again, after the write")
+R = lambda *cmds: score.reread_after(author + [(2 + k, 1, E(c)) for k, c in enumerate(cmds)], [(1, 1, "README.md")], 9)
+ok(not R("git add README.md", "git diff") and not R("git add README.md && git diff") and not R("git add -A; git diff README.md")
+   and not R("git add README.md", "git commit -m x", "git diff --cached") and not R("git diff --cached") and not R("git commit -am x", "git diff HEAD"),
+   "a diff that cannot show the page, because it is staged, not staged or committed, is not a reread")
+ok(R("git diff") and R("git add src/x.py && git diff") and R("git add README.md", "git diff --cached") and R("git add -A && git diff --staged README.md")
+   and R("git add README.md", "git diff HEAD") and R("git add README.md", "cat README.md") and R("git add README.md && git commit -m x", "sed -n 1,40p README.md"),
+   "a diff that shows the page, or a direct read, counts after staging too")
 ex = cf.ThreadPoolExecutor(5)
 good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, arm, k[0]) for k, arm in names.items()}
 describe("A correct agent passes every check")

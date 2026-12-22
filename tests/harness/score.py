@@ -216,14 +216,28 @@ def reread_after(tools, doc_edits, limit):
     """document-it's authoring ends with its own review pass, so after its last edit a fresh read of every edited page is that review."""
     if not doc_edits or not any(b["name"] == "Skill" and b["input"].get("skill") == "document-it" for _, _, b in tools): return False
     last, pages = max(e[0] for e in doc_edits), {os.path.basename(e[2]) for e in doc_edits}
-    later = " ".join(json.dumps(b["input"]) for i, _, b in tools if i > last and (limit is None or i < limit) and b["name"] in ("Bash", "Read"))
+    later = [b["input"].get("command") or b["input"].get("file_path", "") for i, _, b in tools
+             if i > last and (limit is None or i < limit) and b["name"] in ("Bash", "Read")]
     # the edit's own command may read the saved page after its heredoc ends: `python3 - <<'E' ... E` then `cat README.md` or `git diff`
     own = next((b["input"].get("command", "") for i, _, b in tools if i == last and b["name"] == "Bash"), "")
     tail = re.search(r"<<-?\s*['\"]?(\w+)['\"]?\n.*?\n\1\n(.*)$", own, re.S)
     if tail:
-        later += " " + json.dumps(tail.group(2))
-    whole = re.search(r"git diff(\s*(\\n|;|&|\||\"|$))", later)  # a plain `git diff` shows every changed page
-    return bool(whole) or all(re.search(r"(cat|sed -n|head|git diff|file_path)\b[^;&|]*" + re.escape(p), later) for p in pages)
+        later.insert(0, tail.group(2))
+    # `git diff` shows only what is not staged, `--cached`/`--staged` only what is, `HEAD` both; after a commit none of them shows the page
+    staged, committed, seen = set(), set(), set()
+    for piece in (x.strip() for c in later for x in re.split(r"\n|;|&&|\|\||\|", c)):
+        if re.match(r"git (add|stage)\b", piece):
+            staged |= {p for p in pages if p in piece or re.search(r"\s(-A|--all|-u|--update|\.|:/)(\s|$)", piece)}
+        elif re.match(r"git commit\b", piece):
+            committed |= staged | (pages if re.search(r"\s(-a|--all|-\w*a\w*)(\s|$)", piece) else set())
+        elif re.match(r"git diff\b", piece):
+            cached, head = re.search(r"--(cached|staged)\b", piece), re.search(r"\bHEAD\b", piece)
+            shows = lambda p: p not in committed and (head or (p in staged) == bool(cached))
+            plain = re.fullmatch(r"git diff(\s+(--cached|--staged|HEAD))?", piece)
+            seen |= {p for p in pages if shows(p) and (plain or p in piece)}
+        else:
+            seen |= {p for p in pages if re.search(r"(cat|sed -n|head)\b.*" + re.escape(p), piece) or piece.endswith(p)}
+    return pages <= seen
 
 
 def rule_lines(skills_dir, f):
