@@ -59,17 +59,16 @@ it(not long, "no line is wider than the terminal", long[:5])
 rc, shown = in_terminal([SAGE_CMD, "coverage"]); rc2, quiet = in_terminal([SAGE_CMD, "coverage"], NO_COLOR="1")
 it("\033[" in shown and "\033[" not in quiet, "a terminal gets colour, and NO_COLOR turns it off")
 it(plain(shown).replace("[", " ").replace("]", " ") == quiet.replace("[", " ").replace("]", " "), "the words are the same with and without colour, labels included")
-rc, tinted = in_terminal([SAGE_CMD, "coverage", "implement-it"])
-it("\033[1;4mGuarantees\033[0m" in tinted and "\033[1;35mimplement-it\033[0m" in tinted and "\033[1;35mOnly older results" in tinted and "\033[36mdependency-ready\033[0m" in tinted and "[Recorded" in tinted,
-   "a section, a skill or subsection and an identifier each look different", tinted[:1500])
-bound = r"\033\[31mCommitted documentation is covered"
-it(re.search(r"\033\[31m✗\033\[0m " + bound, tinted) and re.search(r"\033\[33m~\033\[0m An issue blocked", tinted) and re.search(r"\033\[32m✓\033\[0m What is delivered", tinted),
-   "in the coverage a broken contract is red, an older one has a yellow mark, and one that still applies is not painted as passed", tinted[:3000])
+ORANGE, GREY, CYAN = "\033[1;38;5;208m", "\033[38;5;243m", "\033[36m"
 _, checked = in_terminal([SAGE_CMD, "check", "--quick"]); _, listed = in_terminal([SAGE_CMD, "list", "implement-it"])
-it("\033[32m✓\033[0m \033[32mContract registry\033[0m" in checked and "\033[1;35mSkill files\033[0m" in checked and "\033[1mOrdinary delivery\033[0m" in listed and "\033[32m" not in listed,
+it("\033[32m✓\033[0m \033[32mContract registry\033[0m" in checked and ORANGE + "Skill files\033[0m" in checked and "\033[1mOrdinary delivery\033[0m" in listed and "\033[32m" not in listed,
    "a passed check is green, title included; a listed scenario is not")
-it(not re.search(r"\033\[(?:\d+;)*(?:37|97|30)m", shown + tinted) and "\033[38;5;245m" in shown and "\033[38;5" not in in_terminal([SAGE_CMD, "help"], TERM="xterm", COLORTERM="")[1],
-   "ordinary text keeps the terminal's colour, and muted text has a fallback")
+_, main_help = in_terminal([SAGE_CMD, "help"]); _, run_help = in_terminal([SAGE_CMD, "help", "run"])
+it(all(f"{CYAN}{c:11}\033[0m{GREY} " in main_help for c in helptext.COMMANDS) and f"{CYAN}--preflight\033[0m{GREY} builds" in main_help and f"{CYAN}NO_COLOR\033[0m" in main_help and "\033[1;4mGood to know\033[0m" in main_help
+   and f"{GREY}repetitions A to B" in run_help and re.search(re.escape(CYAN) + r"--n A B *\033\[0m", run_help), "in the help, commands and options stand out from muted explanations", main_help[:1500])
+basic = in_terminal([SAGE_CMD, "list", "implement-it"], TERM="xterm", COLORTERM="")[1]
+it(not re.search(r"\033\[(?:\d+;)*(?:37|97|30)m", shown + main_help) and GREY in shown and "\033[38;5" not in basic and "\033[1;33mimplement-it" in basic and "\033[2m" in basic,
+   "ordinary text keeps the terminal's colour, and grey and orange have a fallback")
 it([ui.elapsed(s) for s in (.84, 42, 138, 3840)] == ["0.8s", "42s", "2m 18s", "1h 04m"], "durations are written for people")
 it(plain(ui.clip("\033[32mgreen\033[0m text", 7)) == "green t", "a status line is cut to the terminal without breaking its colours")
 
@@ -101,6 +100,42 @@ it(not [a["note"] for e in ev["scenarios"] for a in e["audit"] if a["verdict"] =
 it(all(c in short.split("Needs attention")[1] for c, *_ in cv.broken()), "a promise broken in a result that still applies is always in the short view")
 states = [cv.contract(c)[0] for c in cv.contracts]
 it(re.search(rf"^  total +{len(states)}" + "".join(rf" +{states.count(s)}" for s in coverage.STATES) + rf" +{len({c for c, *_ in cv.broken()})}$", short, re.M), "its totals are those of the evidence", short[:1500])
+
+describe("Every coverage state, from made-up contracts and results")  # so new evidence, or a repaired contract, changes nothing here
+MADE_UP = f"""
+import sys; sys.path.insert(0, {SAGE!r})
+import paths, activation, catalog, contracts, coverage, names, coverage_view
+F = "implement-it/SKILL.md"; now = coverage.fingerprint(paths.SKILLS, F)
+kinds = {{  # contract: (campaign, fingerprint its runs read, (held, broken, not reached))
+    "exact": ("same", now, (2, 0, 0)), "unchanged": ("other", now, (2, 0, 0)), "reused": ("accepted", "old", (2, 0, 0)), "older": ("other", "old", (2, 0, 0)),
+    "broken": ("same", now, (1, 1, 0)), "broken-older": ("other", "old", (1, 1, 0)), "untested": None}}
+contracts.C = [(k + "-id", f"The {{k}} promise", F, ["in-" + k]) for k in kinds]; catalog.ALL = {{"in-" + k: {{}} for k in kinds}}; activation.ALL = {{}}
+names.NAME = {{"in-" + k: (f"The {{k}} situation", "What happens.") for k in kinds}}
+C = lambda build: {{"date": "2026-01-01", "build": build, "model": "a-model", "runtime": "1"}}
+ev = {{"builds": {{"b1": {{"skills": coverage.whole(paths.SKILLS), "commit": ""}}, "b2": {{"skills": "x", "commit": ""}}}},
+      "campaigns": {{"same": C("b1"), "other": C("b2"), "accepted": C("b2")}}, "requests": [],
+      "reuse": [{{"campaign": "accepted", "scenarios": ["in-reused"], "files": {{F: ["old", now]}}, "reason": "r", "accepted": "someone"}}],
+      "scenarios": [{{"scenario": "in-" + k, "campaign": v[0], "date": "2026-01-01", "runs": ["a", "b"], "contracts": {{k + "-id": list(v[2])}}, "guidance": {{F: v[1]}},
+                     "audit": [{{"run": "a", "contract": k + "-id", "verdict": "broken", "note": f"why {{k}} failed"}}] if v[2][1] else []}} for k, v in kinds.items() if v]}}
+coverage_view.show(*{{}}, ev=ev)
+"""
+def made_up(args, **env):
+    rc, out = in_terminal([sys.executable, "-B", "-c", MADE_UP.replace("*{}", args)], **env); return out.replace("\r", "") if rc == 0 else f"exit {rc}: {out}"
+brief, deep, everything = made_up("'implement-it'"), made_up("'implement-it', True"), made_up("None")
+row = lambda out, sign, title, state: re.search(re.escape(sign) + " " + re.escape(title) + r" \S*\.{2,}\S* " + re.escape(state), out)
+paint = lambda code, t: f"\033[{code}m{t}\033[0m"
+for state, sign, code in (("exact", "✓", 32), ("unchanged", "✓", 32), ("reused", "✓", 36), ("older", "~", 33), ("untested", "-", 33)):
+    it(all(row(o, paint(code, sign), f"The {state} promise", paint(code, state)) for o in (brief, deep)), f"{state}: its mark and state have their colour, and its title is neutral, so nothing looks passed or failed", brief[:3000])
+it(all(row(o, paint(31, "✗"), paint(31, "The broken promise"), paint(31, "broken, ") + paint(32, "exact")) for o in (brief, deep)), "broken: red cross and title, and still said to apply", brief[:3000])
+it(paint(31, "✗") + " " + paint(31, "exact, held in 1 of 2 runs, same") in deep and paint(33, "~") + " older, held in 1 of 2 runs, other" in deep, "a result that broke a promise has a red cross while it applies, and the older mark once it doesn't", deep[:4000])
+needs = plain(brief).split("Needs attention")[1]
+it(needs.index("Broken in a result that still applies") < needs.index("The broken promise") < needs.index("No agent has been tested on") < needs.index("The untested promise") < needs.index("Broken on earlier skills") < needs.index("The broken-older promise") < needs.index("older-id"),
+   "the short view lists what is broken, untested, broken earlier and older, each under its own heading", needs)
+it("why broken failed" in deep and "why broken-older failed" in deep, "the verbose view explains every broken promise", deep[:4000])
+it(re.search(r"^  total +7 +2 +1 +1 +2 +1 +1$", plain(everything), re.M), "the totals count each state once, and broken ones separately", plain(everything)[:2000])
+it("\033[1;4mGuarantees\033[0m" in brief and ORANGE + "implement-it\033[0m" in brief and ORANGE + "Only older results" in brief and CYAN + "exact-id\033[0m" in brief and CYAN + "[Recorded · a-model]" in brief,
+   "a section, a skill or subsection, an identifier and the label each look different", brief[:1500])
+it("\033[" not in made_up("'implement-it'", NO_COLOR="1") and "✗ The broken promise" in made_up("'implement-it'", NO_COLOR="1"), "without colour, the marks and words still tell the states apart")
 
 describe("An experiment says when AI is involved")
 before = calls(); rc, out, _ = sage("run", "nopolicy", "--preflight")

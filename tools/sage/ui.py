@@ -1,7 +1,7 @@
 """How Sage looks: labels, colours, indentation, wrapping and the live status line. Every command prints through this module, and nothing here
 decides what is true or what runs.
 
-A major section is bold and underlined; a skill or a subsection is bold magenta. What passed is green and what failed red, title included; yellow
+A major section is bold and underlined; a skill or a subsection is bold orange. What passed is green and what failed red, title included; yellow
 is an older result, a warning or AI usage. Anything not judged, such as a scenario in a list, has a neutral title, and so has a result in the
 coverage unless it is broken: there a green mark says that it still applies. Descriptions are muted, identifiers and commands cyan.
 Ordinary text keeps the terminal's own colour. Without a terminal, or with NO_COLOR, the same words are printed without colour, so no meaning
@@ -12,6 +12,7 @@ from paths import SKILL_NAMES
 
 OWNERS = {*SKILL_NAMES, "Across skills", "Shared by several skills", "shared project rules", "a whole milestone", "the whole milestone"}  # headings of the skill level
 ANSI = re.compile(r"\033\[[\d;]*m")
+COMMAND = re.compile(r"(\./sage(?: list activation| [a-z]+)?|--[a-z][\w-]*|(?<!/)\b(?:AE_\w+|[A-Z]{2,}(?:[_-][A-Z]+)+|[A-Z]{3,})\b)")
 KINDS = {"deterministic": ("No AI", "36"), "recorded": ("Recorded", "36"),
          "writes": ("Writes", "33"), "live": ("Live AI", "33"), "pass": ("PASS", "32"), "fail": ("FAIL", "31"), "stopped": ("INTERRUPTED", "33"),
          "review": ("NEEDS REVIEW", "33"), "none": ("NOTHING TESTED", "33")}
@@ -28,12 +29,24 @@ def colour(code, text, stream=None):
 bold, info, good, warn, bad = (lambda t, c=c: colour(c, t) for c in ("1", "36", "32", "33", "31"))
 
 
+def shade(number, fallback):
+    """One of the 256 colours, or the nearest basic one where the terminal has only those."""
+    return f"38;5;{number}" if "256color" in os.environ.get("TERM", "") or os.environ.get("COLORTERM") else fallback
+
+
 def dim(text):
-    """Secondary text: a middle grey, readable on dark and light backgrounds alike; faint where the terminal has no such grey."""
-    return colour("38;5;245" if "256color" in os.environ.get("TERM", "") or os.environ.get("COLORTERM") else "2", text)
+    """Secondary text: a grey that stays readable on dark and light backgrounds alike; faint where the terminal has no such grey."""
+    return colour(shade(243, "2"), text)
 
 
-accent = lambda t: colour("1;35", t)  # a skill or a subsection
+def accent(text):
+    """A skill or a subsection: orange, or bold yellow where the terminal has no orange."""
+    return colour("1;" + shade(208, "33"), text)
+
+
+def explain(line):
+    """Muted text whose commands, options, arguments and settings stand out."""
+    return "".join(info(p) if i % 2 else dim(p) if p else "" for i, p in enumerate(COMMAND.split(line)))
 
 
 def heading(name):
@@ -130,15 +143,15 @@ def passed(words, right="", note="", indent=4, **how): item(good(YES), words, ri
 def failed(words, right="", note="", indent=4, **how): item(bad(NO), words, right, note, indent, bad, **how)
 
 
-def facts(*rows, indent=2, key=bold):
+def facts(*rows, indent=2, key=bold, value=str):
     """Aligned `name  value` lines; a row whose value is empty is left out."""
     rows = [(k, v) for k, v in rows if v not in ("", None)]; w = max(len(k) for k, _ in rows)
     for k, v in rows:
         if size(v) > width() - indent - w - 2 and v == ANSI.sub("", v):
             first, *rest = textwrap.wrap(v, max(20, width() - indent - w - 2), break_long_words=False, break_on_hyphens=False)
         else: first, rest = v, []
-        say(" " * indent + key(k.ljust(w)) + "  " + first)
-        for l in rest: say(" " * (indent + w + 2) + l)
+        say(" " * indent + key(k.ljust(w)) + "  " + value(first))
+        for l in rest: say(" " * (indent + w + 2) + value(l))
 
 
 def commands(*rows):

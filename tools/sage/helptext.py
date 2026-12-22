@@ -50,16 +50,16 @@ def main():
     ui.say(); ui.say(f"  {ui.bold('Sage')}"); ui.text("Tests the Agentic Engineering skills: whether they fit together, and what AI agents do with them.", paint=ui.dim)
     ui.say(); ui.say(f"  {ui.bold('Usage')}  {ui.info('./sage COMMAND [options]')}")
     for name, kind, about, cs in GROUPS:
-        ui.say(); ui.say(f"  {ui.heading(name)}  {ui.label(kind)}"); ui.text(about, paint=ui.dim) if about else None; ui.say()
-        for c in cs: ui.text(f"{c:11} {COMMANDS[c][0]}", 4, lambda l: l.replace(l[:11], ui.info(l[:11]), 1) if l[:1].strip() else l, 12)
+        ui.say(); ui.say(f"  {ui.heading(name)}  {ui.label(kind)}"); ui.text(about, paint=ui.explain) if about else None; ui.say()
+        for c in cs: ui.text(f"{c:11} {COMMANDS[c][0]}", 4, lambda l: ui.info(l[:11]) + ui.dim(l[11:]) if l[:1].strip() else ui.dim(l), 12)
     ui.section("Start here"); ui.say()
     ui.commands(("./sage check", "is everything in order?"), ("./sage check --verbose", "every case"), ("./sage list implement-it", "a skill's scenarios"), ("./sage list closure-decided", "a contract's scenarios"),
                 ("./sage coverage", "what agents were tested on"), ("./sage coverage implement-it", "the same for one skill"), ("./sage run closure-declined --preflight", "check a scenario's test project"),
                 ("./sage run closure-declined", "one scenario", "ai"), ("./sage run closure-decided", "a contract", "ai"), ("./sage run implement-it", "a whole skill", "ai"))
     ui.section("Good to know"); ui.say()
-    ui.item("-", "--preflight builds and checks the test projects without calling an AI model, also on run, compare and activation.")
-    ui.item("-", "./sage help COMMAND, or ./sage COMMAND --help, explains one command. Help never starts anything.")
-    ui.item("-", "Environment: AE_TEST_HOME (where runs, snapshots and logs go), AE_LIMIT_5H and AE_LIMIT_7D (usage limits, 0 to 1), NO_COLOR.")
+    ui.item("-", "--preflight builds and checks the test projects without calling an AI model, also on run, compare and activation.", paint=ui.explain)
+    ui.item("-", "./sage help COMMAND, or ./sage COMMAND --help, explains one command. Help never starts anything.", paint=ui.explain)
+    ui.item("-", "Environment: AE_TEST_HOME (where runs, snapshots and logs go), AE_LIMIT_5H and AE_LIMIT_7D (usage limits, 0 to 1), NO_COLOR.", paint=ui.explain)
     ui.say(); return 0
 
 
@@ -68,9 +68,9 @@ def command(c):
     ui.title(c, KIND[c], MODEL if KIND[c] == "live" else "", what[0].upper() + what[1:] + ".")
     ui.say(); ui.text(usage, 2, ui.info, 4)
     if options:
-        ui.section("Options"); ui.say(); ui.facts(*options, indent=4, key=ui.info)
+        ui.section("Options"); ui.say(); ui.facts(*options, indent=4, key=ui.info, value=ui.explain)
     ui.section("Examples"); ui.say(); ui.commands(*[(e, w, *(["ai"] if KIND[c] == "live" and "--preflight" not in e else [])) for e, w in examples])
     if more or dry: ui.say()
-    if more: ui.text(more)
-    if dry: ui.text("--preflight builds and checks the test projects without calling an AI model.")
+    if more: ui.text(more, paint=ui.explain)
+    if dry: ui.text("--preflight builds and checks the test projects without calling an AI model.", paint=ui.explain)
     ui.say(); return 0
