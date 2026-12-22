@@ -1,51 +1,59 @@
 # lab-it
 
-Investigate how a system actually works, answer architecture questions, and—when
-useful—turn approved decisions into a change plan.
+Find out how a system really works, and decide what it should become.
 
 ## When to use it
 
-- You need an answer about how something in the codebase actually works, backed by real
-  implementation, tests, and current evidence — not conventions or guesses.
-- A feature idea needs its architecture decisions settled before planning or
-  implementation starts.
+- You need an answer about the code that comes from the code, not from a guess.
+- A feature has open design questions, and you want to settle them before any work is planned.
 
-Not for explaining one function, debugging, or reviewing a diff. Creating, updating, or reviewing
-technical documentation, including API and integration references, belongs to
-[`document-it`](../document-it/), which draws on this skill's investigation method when its own
-evidence is missing or stale.
+Not for explaining one function, debugging or reviewing a change. Documents belong to [`document-it`](../document-it/).
 
-## Boring prompts
+## What to ask
 
-```shell
+```text
 "How does authentication work across the application?"
 "Plan how invoice exports should fit into the system."
+"Write the plan.md."
 ```
 
-## What normally happens
+## How it works
 
-Every request starts with the same investigation: inspect the real system, reconcile
-implementation, config, schema, tests, and history, and explain what's there — including
-what's still uncertain. Investigation and any decision conversation scale to the request: a
-feature that closely follows established, already-approved conventions may need only enough
-inspection to confirm architectural fit, with no design interview or `plan.md` required — existing
-instances establish conventions, not automatic approval of new product behavior. From there, one of
-two outcomes follows:
+```text
+ read the code, configuration, data model, tests and history
+        │
+ explain what exists, and what is still uncertain
+        │
+        ├── you had a question ─────────────▶  the answer. Done
+        │
+        ├── nothing important is open ──────▶  "go ahead and plan it"
+        │
+        └── some choices are open
+                │
+         ◆ YOU   decide, one topic at a time
+                │
+                ├── no plan.md requested ───▶  the decisions, in the conversation
+                │
+                └── plan.md requested ──────▶  a draft  ──▶  ◆ YOU approve it
+```
 
-1. Investigation and a direct answer — the complete result on its own.
-2. An approved `plan.md`, handed off as canonical input for planning.
+The amount of work follows the question. A feature that copies an existing pattern needs a short check, not an interview.
 
-A `plan.md` is something a request specifically asks for, never an automatic next step after
-investigation.
+## Who does what?
 
-## Ownership
+| The agent | You |
+|---|---|
+| Establishes what exists, with references to the code | Decide what it should become |
+| Explains the consequences of each choice, and recommends one when the evidence supports it | Choose. A recommendation is never taken as your decision |
+| Says when talking can't settle a question, and what would | Decide whether to try it |
+| Writes the plan, keeping facts, your decisions and open details apart | Approve the plan |
 
-Owns architecture investigation, architectural explanation, and turning approved
-decisions into a `plan.md`. Creating, updating, or reviewing technical documentation belongs to
-[`document-it`](../document-it/) — file extension alone doesn't decide ownership; an approved
-`plan.md` stays this skill's even though it's a `.md` file. Planning the resulting work into
-GitHub issues belongs to [`plan-it`](../plan-it/); implementing it belongs to
-[`implement-it`](../implement-it/).
+A `plan.md` is written only when you ask for one. An investigation is a complete result by itself.
+
+## Where it stops
+
+It writes no code and creates no issues. [`plan-it`](../plan-it/) turns the approved plan into issues, without asking again about what
+you decided.
 
 ## Install
 
@@ -53,4 +61,5 @@ GitHub issues belongs to [`plan-it`](../plan-it/); implementing it belongs to
 npx skills add elieandraos/agentic-engineering --skill lab-it
 ```
 
-See [`SKILL.md`](SKILL.md) for the complete operational contract.
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+The complete rules: [`SKILL.md`](SKILL.md).

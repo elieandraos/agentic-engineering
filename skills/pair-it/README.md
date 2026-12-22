@@ -1,43 +1,60 @@
 # pair-it
 
-Pair-program with an agent through human-approved implementation checkpoints,
-architectural discussions and code walkthroughs.
-
-The goal is collaborative engineering with shared understanding and deliberate
-human ownership of technical decisions.
+Build the code together with the agent, one step at a time.
 
 ## When to use it
 
-Use it when you want to participate in implementation and understand the code as it
-is built. It works with the agent's normal implementation workflow or alongside an
-applicable implementation skill.
+When you want to take part in the work and understand the code while it is written. It works alone or with
+[`implement-it`](../implement-it/), and starts only when you ask for it.
 
-## Boring prompts
+## What to ask
 
 ```text
 "Pair-program with me on this feature."
 "Implement issue #42 and pair-program with me."
 ```
 
-## Checkpoints are not commits
+## How it works
 
-A checkpoint is a unit of collaboration; a commit is a unit of coherent implementation.
-Checkpoints are chosen for human comprehension and technical coherence. Semantic commit
-boundaries are derived from the completed, reviewed implementation when using
-[`implement-it`](../implement-it/).
+```text
+ a short list of steps, which you can change
+        │
+        ▼   for each step
+ explain what will change, and why
+        │
+ ◆ YOU   approve this step
+        │
+ write it, and test it
+        │
+ walk through the real code
+        │
+ ◆ YOU   ask, disagree, or edit it yourself
+        │
+ ◆ YOU   say when to continue  ──▶  next step
+        │
+        ▼   at the end
+ recall what was explored, and suggest what is worth documenting
+```
 
-Some checkpoints may naturally become individual commits. Others won't. A checkpoint
-approval authorizes implementation of that checkpoint, not a commit, push or issue closure.
+## Who does what?
 
-This separation lets us optimize the learning experience without compromising the
-quality of Git history. `implement-it` remains responsible for the lifecycle;
-`pair-it` shapes the collaborative experience without duplicating it.
+| The agent | You |
+|---|---|
+| Proposes small steps | Change their order or size |
+| Explains the reason before the mechanics | Ask as much as you want. A question never means "continue" |
+| Gives its opinion, and compares alternatives | Prefer another trade-off, if you do |
+| Checks your edits and keeps them | Edit the code |
 
-## When pairing ends
+## A step isn't a commit
 
-Reflect on the meaningful questions and decisions from the session, and consider
-whether any durable knowledge is worth documenting. Pairing can end before the
-implementation or delivery lifecycle does.
+A step is a piece small enough to discuss. A commit is a piece of finished work that makes sense in the history. They sometimes match.
+
+So approving a step approves only that step. When the last one is done, the normal review, approval and delivery still
+follow. With `implement-it`, that is its usual lifecycle.
+
+## Where it stops
+
+It changes how you work together, not what gets built or how it is delivered.
 
 ## Install
 
@@ -45,4 +62,5 @@ implementation or delivery lifecycle does.
 npx skills add elieandraos/agentic-engineering --skill pair-it
 ```
 
-See [`SKILL.md`](SKILL.md) for the operational contract.
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+The complete rules: [`SKILL.md`](SKILL.md).

@@ -28,6 +28,32 @@
 
 These conventions express a coherent engineering position while leaving domain behavior, product decisions and project-specific architecture to the consuming application.
 
+## How it works
+
+You don't call this skill. The skill doing the work loads it when the project uses this stack.
+
+```text
+ you: "Implement issue #42."
+        │
+ implement-it ──▶ loads this companion, and the Laravel Boost skills that apply
+        │
+ which kind of code is this? ──▶ only the rules for that kind
+        │
+ your project's own conventions first, then these, then Boost's general advice
+        │
+ code and tests
+```
+
+| The companion | You and your project |
+|---|---|
+| Decides where a behavior belongs, and how it is written and tested | Decide what the product does |
+| Supplies a default where the project has no convention | Record the conventions you want to keep. They win |
+| Says where it differs from Boost, and why | Choose otherwise, if you prefer |
+
+If a Boost skill the task needs is missing, the agent stops before editing and asks you what to do.
+
+It approves nothing and delivers nothing. Those decisions stay with the skill that loaded it.
+
 ## Built alongside Laravel Boost
 
 Laravel Boost provides first-party framework expertise. This companion adds engineering judgment, craftsmanship and consistency across an application.

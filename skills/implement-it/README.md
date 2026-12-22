@@ -1,99 +1,94 @@
 # implement-it
 
-Take an approved GitHub issue from implementation through verified commits and closure.
+Take an approved GitHub issue from code to pushed commits and a closed issue.
 
 ## When to use it
 
-- Implementing, committing, verifying, or closing an approved issue.
-- Checking what's next in a milestone, including after an issue closes.
-- Performing a delivery correction that the human has explicitly authorized and [`ship-it`](../ship-it/) has handed back.
+- To implement an issue, or several at once.
+- To commit, push or close work that already exists, also in a new session.
+- To see what comes next in a milestone.
+- To make a fix that [`ship-it`](../ship-it/) found in CI and you authorized.
 
-It is the implementation stage of `Lab -> Plan -> Implement -> Review -> Ship` and handles one approved
-issue at a time, or several in parallel when you ask for it.
-
-When you ask for several independent, dependency-ready issues in parallel, each one is engineered by its own
-background agent in its own Git worktree. The agents only engineer. The main session combines their work in your
-checkout, reviews each issue, asks for your decisions and delivers the commits issue by issue, as if the
-issues had been done one after another.
-
-### Single issue vs. authorized parallel wave
+## What to ask
 
 ```text
-Single issue
-
-Implement
-  → targeted + blast-radius verification
-  → full-suite decision (human, only when not already settled)
-  → engineering review (review-it; document-it for documentation)
-  → implementation approval (human; covers commit and push)
-  → commit planning (internal)
-  → commits
-  → push
-  → close
-```
-
-```text
-Authorized parallel wave
-
-Worker A ─┐
-Worker B ─┼→ implement + targeted and blast-radius verification → handoff
-Worker C ─┘
-               ↓
-  combined in your checkout, one issue at a time (main session)
-               ↓
-  combination verified, each issue reviewed
-               ↓
-  one full-suite decision for the wave
-               ↓
-  implementation approval (asked once; each issue can be approved, changed or rejected)
-               ↓
-  commits, issue by issue
-               ↓
-  one push
-               ↓
-  closure, decided per issue
-```
-
-An issue waiting on a decision never holds up the others. A requested change goes back to the agent that
-built the issue, and a worktree is kept until its work is delivered or you discard it.
-
-## Boring prompts
-
-```shell
 "Implement issue #42."
-"Commit the approved work for issue #42."
+"Implement issues #42 and #43 in parallel."
+"Commit and push the work for issue #42."
 "Close issue #42."
 "What's next in this milestone?"
+"Configure Agentic Engineering for this project."
 ```
 
-When the human requests pair programming, [`pair-it`](../pair-it/) adds collaborative checkpoints
-inside implementation without replacing the review and delivery lifecycle.
+## How it works
 
-## What normally happens
+```text
+ check the branch, the issue's dependencies and any work already there
+        │
+ load the skills this work needs, such as a stack skill
+        │
+ write the code and its tests
+        │
+ run the tests of the change, and of the code that depends on it
+        │
+ ◆ YOU   run the full test suite?         only if nothing has settled it
+        │
+ review:  code ──▶ review-it      documents ──▶ document-it
+        │
+ fix what the review finds, then review the fixes
+        │
+ ◆ YOU   approve, commit and push?        one answer covers all three
+        │
+ build the commits, push them, check the remote
+        │
+ ◆ YOU   close the issue?
+        │
+ say what this changes for other issues, and what is next
+```
 
-1. Establish readiness: the branch the project's policy selects (asking only when the policy doesn't settle it), closed dependencies, and any pre-existing work in the checkout, which is left untouched. Then activate every applicable skill through the consuming agent's skill mechanism before writing code.
-2. Implement and verify the issue's scope.
-3. Route the engineering review: [`review-it`](../review-it/) for code, tests and configuration, `document-it`'s review for documentation — each path once. Fix findings within scope and re-review only what changed.
-4. Ask for the implementation approval. One answer approves the implementation and authorizes commit and push; the commit plan is derived internally and shown only on request or for an unresolved decision.
-5. Build coherent commits from the approved content, with tests traveling with the behavior they prove; verify intermediate commit states in a temporary worktree; mechanically verify each actual committed message with a literal command (not a self-reported check) immediately after creating it, re-verify the whole unpushed range before push, push once authorized, and validate the result against the remote.
-6. Close the issue on the human's decision, only once its commits are on the remote, and report — or, when authorized, record — what the delivered work changes for other open issues.
-7. Recompute the milestone's dependency-ready set and recommend the next execution shape — normally one issue, or a safe concurrent subset for explicit human authorization — or, once zero open issues
-   remain, hand off to [`ship-it`](../ship-it/).
+## Who does what?
 
-Verification always requires targeted proof before the engineering review. The full regression suite is a human
-choice at the issue boundary — asked only when the issue, project policy or the human hasn't already settled it. Standalone Backlog/trunk
-work is normally a good reason to recommend running it; an active phase milestone can reasonably defer it
-when targeted verification is strong and the human deliberately chooses to skip it.
+| The agent | You |
+|---|---|
+| Finds the right branch in your project's rules | Answer, if the rules don't say |
+| Writes and tests the code | Decide on the full test suite, unless the issue or your project already does |
+| Gets the change reviewed and fixes the findings | Approve the implementation |
+| Splits the work into commits that each make sense alone | Ask to see that plan, if you want to |
+| Pushes, and confirms that the remote has the commits | Decide whether the issue is closed |
+| Recommends the next issue | Choose it |
 
-## Ownership
+Work that was already in your checkout stays untouched, and is never committed with the issue.
 
-Performs the approved implementation itself. Project context supplies repository and domain conventions;
-an applicable stack companion supplies technology-specific implementation knowledge. Deciding what work
-should exist belongs to `plan-it`; implementation review belongs to `review-it`; milestone PR readiness,
-PR creation, and release belong to `ship-it`.
+An approval covers the content you saw. If you ask for one more change while approving, the agent makes it, checks it and delivers. If
+the content changes for another reason, it asks again.
 
-A specific-issue request ends after that issue's own lifecycle — completing one issue is never by itself
-authorization to continue into another issue or into milestone delivery.
+## Several issues in parallel
+
+```text
+ agent for #42 ──┐
+ agent for #43 ──┼──▶  main session: combine, test, review  ──▶  ◆ YOU  ──▶  commits issue by issue
+ agent for #44 ──┘                                                            one push
+```
+
+Each agent writes and tests one issue in its own Git worktree. It doesn't commit, push or ask you anything. The main session does the
+rest. You approve once, and can accept, change or reject each issue on its own. A blocked issue doesn't hold up the others, and
+its worktree is kept.
+
+## Starting in the middle
+
+It reads the state of Git and GitHub, and never assumes that existing work was tested or approved.
+
+| You ask | It first checks | Then |
+|---|---|---|
+| Commit and push | Tests and review, where there is no proof | Delivers. Asks for approval if the content had to change |
+| Push | The commits that aren't on the remote yet | Pushes without running tests, and says what was never verified |
+| Close | That the commits are on the remote | Closes. Your request is the decision |
+| What's next | The milestone on GitHub | Reports only |
+
+## Where it stops
+
+One issue is one request: finishing it doesn't start the next. Pull requests, CI, milestones and releases belong to
+[`ship-it`](../ship-it/). Deciding what to build belongs to [`plan-it`](../plan-it/).
 
 ## Install
 
@@ -101,4 +96,5 @@ authorization to continue into another issue or into milestone delivery.
 npx skills add elieandraos/agentic-engineering --skill implement-it
 ```
 
-See [`SKILL.md`](SKILL.md) for the complete operational contract.
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+The complete rules: [`SKILL.md`](SKILL.md).

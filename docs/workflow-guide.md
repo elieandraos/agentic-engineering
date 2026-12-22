@@ -185,7 +185,7 @@ GitHub, and checks what it can't confirm.
 | The commits exist, but only locally | *"Push the commits for #42."* | It pushes, without running tests, and tells you what was never verified |
 | The work is pushed | *"Close issue #42."* | It checks that the commits are on the remote, then closes the issue |
 | Some parallel issues are unfinished | *"Continue the parallel issues."* | It finds each worktree and what it holds |
-| Creating issues was interrupted | *"Continue creating the issues."* | It checks what exists, and creates only what is missing |
+| Creating issues was interrupted | *"Continue creating the issues."* | It checks what exists, and creates only what is missing. In a new session, it may ask you to confirm what you had approved |
 | You don't remember | *"What's next in this milestone?"* | It reports and recommends. It changes nothing |
 
 ## Choosing how much process you need
