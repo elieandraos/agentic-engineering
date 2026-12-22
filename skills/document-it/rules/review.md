@@ -11,7 +11,9 @@ review, and a document with rougher prose can pass it. This file never edits the
   fix needs its own authorized scope, through `rules/maintenance.md`.
 - **Review pass inside authoring or maintenance** — `rules/authoring.md` or `rules/maintenance.md`
   runs this review on the document it just wrote or updated. This file still only evaluates and
-  reports; the calling workflow owns acting on the findings.
+  reports; the calling workflow owns acting on the findings. When the document is part of a change
+  that `implement-it` will commit, the pass is that change's documentation review: return the compact
+  result below.
 
 - **Documentation review of a change** — `implement-it` or `review-it` names documentation paths in a
   change, with the change's scope and content identity. Scale the review to the change: check every
@@ -192,6 +194,10 @@ make.
   Coverage: <inspected>/<named> paths[; limitation: <path> — <reason>]
   Findings: …   (omit when none)
   ```
+
+  `Reviewed` names the paths this review inspected as saved, and the change's content identity taken
+  after that inspection, before any further edit. A path edited after the identity was taken is not
+  covered by this result.
 
 ## What this review does not flag
 

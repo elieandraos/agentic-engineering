@@ -19,9 +19,13 @@ List every path that differs from the base, untracked files included, at the cur
 (`rules/evidence.md`), leaving out the pre-existing work readiness recorded (`rules/readiness.md`). Then:
 
 - **Documentation already reviewed.** A document written or updated through `document-it` has had its
-  review pass. Record the identity that pass ran at. When it covers the
-  path's current content, it is the path's review: cite it, and pass the path to `review-it` as routed. A
-  correction made after the pass — even one the pass asked for — is a change (see "After a change").
+  review pass. The pass is the path's review only through its compact result, whose
+  `Reviewed: <paths> at <identity>` line binds it to the paths inspected and the content identity taken after
+  that inspection. When the line names the path and `git diff --name-only <that identity> <current identity>`
+  doesn't list it, cite it, and pass the path to `review-it` as routed. A pass that returned no such line
+  reviewed nothing this skill can rely on: the path is unreviewed and goes to `document-it`'s documentation
+  review of a change. A correction made after the pass — even one the pass asked for — is a change (see
+  "After a change").
 - **Documentation-only change otherwise.** Invoke `document-it`'s documentation review of a change for
   those paths. `review-it` is not invoked: there is no code to review.
 - **Everything else** — code, tests, configuration and any documentation not yet reviewed — goes to one
@@ -81,10 +85,10 @@ Before asking for the implementation approval, and again before committing, run
 its current content, whoever wrote it — a correction, a requested change, a line the human dictated —
 and gets a delta review before the approval or the commit relies on it.
 
-The last reviewed identity is the one a review report names: `review-it`'s "Reviewed" identity, or the
-identity `document-it`'s pass ran at. A check of your own names none. When no report exists for the work —
-it was handed over complete, or never reviewed — there is no reviewed identity, and every path is
-unreviewed.
+The last reviewed identity is the one a review report names: the identity on the "Reviewed" line of
+`review-it`'s report or of `document-it`'s compact result. A check of your own names none. When no report
+exists for the work — it was handed over complete, or never reviewed — there is no reviewed identity, and
+every path is unreviewed.
 
 A change to reviewed content makes the review stale for what it touches. Request a **delta review**:
 name the earlier reviewed identity and its result, and `review-it` re-checks

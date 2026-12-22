@@ -74,8 +74,8 @@ procedure, from locating the target to the final review pass.
 Triggered when the user asks whether a document is complete, accurate, or still fit for its
 purpose, or when `implement-it` or `review-it` routes the documentation paths of a code change here.
 A review reports findings only and changes nothing. `rules/review.md` owns the evaluation; authoring
-and maintenance also call it before they finish, and that pass is the change's documentation review —
-it is not repeated.
+and maintenance also call it before they finish, and that pass, with its compact result, is the change's
+documentation review — it is not repeated.
 
 ## Ownership and handoff
 
