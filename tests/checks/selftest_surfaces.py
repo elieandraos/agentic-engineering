@@ -2,7 +2,7 @@
 """Deterministic tests that the planted defects of the specialist-surface review fixtures are real, and that the restraint fixture is
 clean, no model call. Usage: selftest_surfaces.py"""
 import os, subprocess, sys, tempfile
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import FIXTURES  # noqa: E402
 import builders  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402

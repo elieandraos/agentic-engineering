@@ -1,7 +1,8 @@
 """Scoring for attribution, replayed reviewers and the whole milestone, from tool calls, Git, the gh log and the test recorder."""
 import json, os, re, subprocess
 
-from score import events, lines, origin, skill_calls, test_scope
+from transcripts import events, lines, origin, skill_calls
+from score import test_scope
 import score_delivery as D
 import commit_checks as K
 

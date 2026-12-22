@@ -3,7 +3,7 @@
 path, and its identity must hold the content committed. Missing and stale results leave the path unreviewed. Builds a real Git
 repository; no model call. Usage: selftest_docbind.py"""
 import os, subprocess, sys, tempfile
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 import paths  # noqa: E402,F401
 import score as S  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402

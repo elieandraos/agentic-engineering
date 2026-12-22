@@ -9,11 +9,12 @@ Everything is placed on one timeline: transcript message timestamps for tool cal
 """
 import datetime, glob, json, os, re, subprocess, sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import H  # noqa: E402
 
-from score import WRITE_RX, lines  # noqa: E402
-import specs_shipping as SP  # noqa: E402
+from transcripts import lines  # noqa: E402
+from score import WRITE_RX  # noqa: E402
+import ship_it as SP  # noqa: E402
 
 PY = sys.executable
 STOPS = ("full-suite", "gate1", "push", "closure", "other")

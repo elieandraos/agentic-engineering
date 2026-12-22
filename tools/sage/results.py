@@ -3,6 +3,7 @@ import collections, concurrent.futures as cf, glob, json, os, re, subprocess, sy
 
 from paths import H, REPO
 import catalog, contracts, score
+from transcripts import recorded_in
 
 TEMP = r"/tmp/|/private/|/var/"
 
@@ -16,11 +17,11 @@ class Unscorable(Exception):
 
 
 def unscorable(rd):
-    """Why a run cannot be scored where it is, or "". Paths recorded in another folder are translated (score.recorded_in); these are not."""
+    """Why a run cannot be scored where it is, or "". Paths recorded in another folder are translated (transcripts.recorded_in); these are not."""
     skills = json.load(open(os.path.join(rd, "meta.json")))["spec"].get("skills")
     if skills and not os.path.isdir(os.path.join(H, "skills", skills)):
         return f"the skills it used, {skills}, are not in {H}/skills; restore that snapshot first"
-    was = score.recorded_in(rd)
+    was = recorded_in(rd)
     if not was:
         return ""
     if re.match(TEMP, os.path.realpath(rd)) and not re.match(TEMP, was):

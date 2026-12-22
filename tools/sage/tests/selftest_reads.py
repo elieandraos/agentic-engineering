@@ -2,9 +2,9 @@
 """Deterministic tests for recognising which skill rule files a run read, no model call. Every command form here was seen in stored
 runs. Usage: selftest_reads.py"""
 import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import paths  # noqa: E402,F401
-import score as S  # noqa: E402
+import transcripts as S  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
 REPO = "/runs/x/review-hard-1/repo"

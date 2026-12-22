@@ -26,7 +26,7 @@ Environment: AE_TEST_HOME (runs, snapshots, logs), AE_LIMIT_5H and AE_LIMIT_7D (
 import glob, json, os, sys
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "sage"))
 import paths  # noqa: E402,F401  (makes every part of tests/ importable)
 
 

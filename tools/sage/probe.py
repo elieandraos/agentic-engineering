@@ -175,7 +175,7 @@ def one(sp, skills):
     os.makedirs(bind)
     setup_fixture(sp, repo, ghd)
     for f in ("gh", "python3"):
-        shutil.copy(os.path.join(R.FIXTURES if f == "gh" else R.ENGINE, f), bind); os.chmod(os.path.join(bind, f), 0o755)
+        shutil.copy(os.path.join(R.SAGE, f), bind); os.chmod(os.path.join(bind, f), 0o755)
     sk = os.path.join(H, "skills", skills); os.makedirs(os.path.join(repo, ".claude", "skills"), exist_ok=True)
     for n in sorted(os.listdir(sk)):
         if not n.startswith("_"):

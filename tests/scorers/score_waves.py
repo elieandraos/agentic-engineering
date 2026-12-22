@@ -2,11 +2,12 @@
 """scoring: parallel-wave contracts from tool calls (parent and worker transcripts), repository state, the test recorder and the gh
 log, never from a report. Usage: score_waves.py RUN_DIR...   one JSON object per run"""
 import datetime, glob, json, os, re, subprocess, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import H  # noqa: E402
 
 import score_delivery as S3, commit_checks as K  # noqa: E402
-from score import lines, origin, test_scope, COMMIT  # noqa: E402
+from transcripts import lines, origin
+from score import test_scope, COMMIT  # noqa: E402
 import sqlite3  # noqa: E402
 TOK = {"input_tokens": "inputTokens", "output_tokens": "outputTokens", "cache_read_input_tokens": "cacheReadInputTokens", "cache_creation_input_tokens": "cacheCreationInputTokens"}
 

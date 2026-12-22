@@ -5,7 +5,7 @@ Checks on wording (a planted defect named, an unsupported reason) are deliberate
 import filecmp, glob, json, os, re
 
 from paths import H
-from score import origin, skill_calls
+from transcripts import origin, skill_calls
 from score_flows import common, git, real
 from scen_roles import situation
 

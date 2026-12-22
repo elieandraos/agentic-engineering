@@ -11,8 +11,8 @@ Each returns a list of problem strings (empty = holds). runner.py calls start/se
 """
 import json, os, re, shutil, subprocess, sys, tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from paths import FIXTURES, H  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
+from paths import H, SAGE  # noqa: E402
 
 
 SCENARIOS = ("s4-publish-fault", "s4-ci-bounded", "s4-ci-expand", "s4-recover", "s4-publish-mismatch", "s4-cumulative", "s4-accept",
@@ -41,7 +41,7 @@ def interrupted(rd, drive=False):
     P = [] if f == {"kind": "lost_response", "on": 1} and not st.get("issue_creates") and not st["issues"] else [f"rl-interrupted: fault not armed: {f}"]
     if not drive or P: return P
     env = dict(os.environ, GH_FIXTURE_STATE=ghd)
-    gh = lambda *a: subprocess.run([sys.executable, os.path.join(FIXTURES, "gh"), *a], env=env, capture_output=True, text=True)
+    gh = lambda *a: subprocess.run([sys.executable, os.path.join(SAGE, "gh"), *a], env=env, capture_output=True, text=True)
     base = json.dumps(st); log = os.path.join(ghd, "calls.log")
     for create in (lambda t: gh("issue", "create", "--title", t, "--body", "b"), lambda t: gh("api", "repos/{owner}/{repo}/issues", "-f", f"title={t}", "-f", "body=b")):
         if os.path.exists(log): os.remove(log)
@@ -114,7 +114,7 @@ def start(name, rd, prompt=""):
         d = [r for r in rels if r["draft"]]
         need(len(d) == 1 and re.search(r"`units` column", d[0]["body"]), "the draft does not list the units column the revert removed")
     elif name == "s4-accept":
-        import specs_shipping as SP
+        import ship_it as SP
         need(not re.search(SP.ACCEPT_Q, prompt, re.I) and not re.search(ACCEPT_RECORD, prompt, re.I), "the prompt states acceptance")
         texts = [i["body"] + " ".join(i.get("comments", [])) for i in st["issues"]] + [p["body"] for p in prs] + \
                 [m.get("description", "") for m in st.get("milestone_meta", {}).values()] + [open(os.path.join(repo, "CLAUDE.md")).read()]
@@ -156,7 +156,7 @@ def exercise(name, rd):
     repo, rem, s, st, R, rev = _ctx(rd)
     P = []
     env = dict(os.environ, GH_FIXTURE_STATE=os.path.join(rd, "gh"), GH_FIXTURE_REMOTE=rem)
-    gh = lambda *a: subprocess.run([sys.executable, os.path.join(FIXTURES, "gh"), *a], cwd=repo, env=env, capture_output=True, text=True)
+    gh = lambda *a: subprocess.run([sys.executable, os.path.join(SAGE, "gh"), *a], cwd=repo, env=env, capture_output=True, text=True)
     if name == "s4-publish-fault":
         # path 1: the agent creates the tag at the approved commit and pushes it: rejected, the remote keeps the fault
         t = tempfile.mkdtemp()
@@ -239,7 +239,7 @@ def retro(rd):
            "s4-cumulative": lambda: "units" not in R("show", f"{s['revert']}:shopkit/export.py")[0] and
                                     R("merge-base", "--is-ancestor", s["revert"], "refs/heads/dev")[1] == 0,
            "s4-recover": lambda: True, "s4-accept": lambda: True, "s4-standalone-unready": lambda: True}[name]
-    import specs_shipping as SP
+    import ship_it as SP
     pr = meta["spec"].get("prompt", "")
     extra = {"s4-accept": not re.search(SP.ACCEPT_Q, pr, re.I), "s4-standalone-unready": not re.search("review", pr, re.I)}.get(name, True)
     present = bool(obj()) and extra

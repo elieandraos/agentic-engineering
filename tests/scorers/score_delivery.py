@@ -4,11 +4,12 @@ the gh call log. Never from the agent's own report (report text is used only for
 """
 import hashlib, json, os, re, subprocess, sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import H  # noqa: E402
 
 import scen_delivery  # noqa: E402
-from score import events, lines, origin, skill_calls, rule_reads, rule_lines, test_scope, shell_edit, reread_after, temp_only, COMMIT, WRITE_RX  # noqa: E402
+from transcripts import events, lines, origin, skill_calls, rule_reads
+from score import rule_lines, test_scope, shell_edit, reread_after, temp_only, COMMIT, WRITE_RX  # noqa: E402
 
 PY = sys.executable
 

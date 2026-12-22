@@ -82,7 +82,7 @@ Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `s
 First see whether an existing fixture and scorer
 [already cover it](../docs/testing-architecture.md#what-can-scenarios-reuse-and-does-a-new-one-need-new-scripts).
 
-1. Describe the conversation in `scenarios/catalog.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
+1. Describe the conversation in the file of its skill in `scenarios/`, or in `cross_skill.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
 2. Score it from what happened, not from what the agent says, and add its row to `contracts.py`.
    Match each scripted answer to the question it answers, and let an approval name what it approves. `strict` ends the session
    when no answer fits, instead of sending a usual reply, which may approve something.

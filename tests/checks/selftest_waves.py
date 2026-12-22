@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The traps of the campaign scenarios exist, deterministically. Usage: selftest_waves.py"""
 import csv, json, os, shutil, sqlite3, subprocess, sys, tempfile, zlib
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import FIXTURES, H  # noqa: E402
 import scen_delivery as S, commit_checks as K, scen_waves as P, scen_recovery as N2, builders
 from describe import describe, finish, it as ok  # noqa: E402

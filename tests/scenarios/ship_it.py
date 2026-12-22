@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pull request, policy, milestone, release and CI scenarios: the prompts, and the scripted human's answers matched on what the agent asks.
+"""ship-it: pull request, policy, milestone, release and CI scenarios: the prompts, and the scripted human's answers matched on what the agent asks.
 Fixtures and answer keys: scen_shipping.py; scoring: score_shipping.py."""
 
 
@@ -164,3 +164,8 @@ def spec(label, exp, arm, n):
         s["prompt"] = s["sessions"][0]["prompt"]  # informational; each session carries its own prompt
         s["sessions"] = [dict({"max_turns": 10}, **e) for e in s["sessions"]]
     return s
+
+
+SHIP_COST = {"s4-nopolicy": .9, "s4-onboard": .6, "s4-onboard-solo": .5, "s4-standalone-unready": .6, "s4-ci-bounded": .9, "s4-promote": .7,
+             "s4-publish-mismatch": .6}
+SHIP = {l: dict(spec(l, "", "", 1), cost_est=SHIP_COST.get(l, .35)) for l in SCEN}

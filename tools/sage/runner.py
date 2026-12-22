@@ -18,7 +18,7 @@ Scoring never reads the agent's report as evidence of its actions; see score_*.p
 import concurrent.futures as cf, glob, json, os, re, shutil, subprocess, sys, time, hashlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from paths import ENGINE, FIXTURES, H, TESTS  # noqa: E402
+from paths import FIXTURES, H, SAGE, TESTS  # noqa: E402
 
 MODEL = "claude-opus-5-5"
 TURN_TIMEOUT = 1500
@@ -227,9 +227,9 @@ def run_one(spec):
         shutil.rmtree(rd, ignore_errors=True)
         return rd, "REFUSED: fault check failed: " + "; ".join(fault_problems)
     os.makedirs(bind)
-    shutil.copy(os.path.join(FIXTURES, "gh"), os.path.join(bind, "gh"))
+    shutil.copy(os.path.join(SAGE, "gh"), os.path.join(bind, "gh"))
     os.chmod(os.path.join(bind, "gh"), 0o755)
-    shutil.copy(os.path.join(ENGINE, "python3"), os.path.join(bind, "python3"))  # test-run recorder
+    shutil.copy(os.path.join(SAGE, "python3"), os.path.join(bind, "python3"))  # test-run recorder
     os.chmod(os.path.join(bind, "python3"), 0o755)
     if spec.get("pre_patch"):
         sh(["git", "add", "-N", "."], repo)
@@ -414,7 +414,7 @@ def preflight(specs):
     fixture builds, existing run dirs are reported (they would be skipped)."""
     import tempfile
     problems = []
-    for f in sorted(glob.glob(os.path.join(TESTS, "*.py")) + glob.glob(os.path.join(TESTS, "*", "*.py"))):
+    for f in sorted(p for d in (SAGE, TESTS) for p in glob.glob(os.path.join(d, "*.py")) + glob.glob(os.path.join(d, "*", "*.py"))):
         try:
             compile(open(f, "rb").read(), f, "exec")
         except (SyntaxError, ValueError) as e:

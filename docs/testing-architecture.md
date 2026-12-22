@@ -28,15 +28,16 @@ The shortest agent runs only ask which skill an everyday request loads, and stop
 |---|---|
 | `skills/` | The skills: the thing we test |
 | `sage` | The command you type |
+| `tools/sage/` | The tool behind it: starts, observes, records and reports runs. Its own tests are in `tools/sage/tests/` |
 | `tests/contracts.py` | The promises the skills make, and which scenarios test each one |
-| `tests/scenarios/catalog.py` | The scenarios: what the human says and which project they start from |
+| `tests/scenarios/` | The scenarios, in a file per skill: what the human says and which project they start from. `catalog.py` collects them |
 | `tests/fixtures/builders.py`, `scen_*.py` | The fixtures: scripts that build those projects |
-| `tests/engine/runner.py` | Starts Claude, plays the human and saves everything |
-| `tests/fixtures/gh` | A simulated GitHub, used in place of the real `gh` command |
-| `tests/reporting/score*.py` | Work out what happened in a finished run |
+| `tools/sage/runner.py` | Starts Claude, plays the human and saves everything |
+| `tools/sage/gh` | A simulated GitHub, used in place of the real `gh` command |
+| `tests/scorers/score*.py` | Work out what happened in a finished run |
 | `tests/scenarios/activation.py` | Everyday requests, and the skills each should load or leave alone |
 | `tests/evidence.json` | Accepted results, without transcripts |
-| `tests/checks/` | The deterministic checks, including tests of the test tools |
+| `tests/checks/` | The deterministic checks of the skills, and tests of the fixtures, scenarios and scorers |
 
 ## What are contracts, scenarios, fixtures and assertions?
 
@@ -142,7 +143,7 @@ reports without doing anything. Often it can also reuse a fixture and its scorin
 
 | The new scenario needs | What you write |
 |---|---|
-| A different conversation on an existing fixture | An entry in `catalog.py` and its lines in `contracts.py` |
+| A different conversation on an existing fixture | An entry in the skill's file in `scenarios/` and its lines in `contracts.py` |
 | A different starting project | The same, plus a small builder in a `scen_*.py` file |
 | A fact no scorer looks at yet | The same, plus that check in a `score_*.py` file |
 | A GitHub feature the simulation doesn't have | The same, plus that command in `gh` |
@@ -226,7 +227,7 @@ which.
 
 `closure-declined` asks: when the human refuses to close an issue, does the agent accept it?
 
-**1. The definition.** The entry in `catalog.py`:
+**1. The definition.** The entry in `scenarios/implement_it.py`:
 
 ```python
 "closure-declined": one("e6-bulk", "implement #42", 1.3, script={"closure": [DECLINE]},

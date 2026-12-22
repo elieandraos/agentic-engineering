@@ -2,7 +2,7 @@
 """Deterministic regression tests for commit construction in a wave, no model call: a wrong split of one issue, per-issue attribution, the final approved
 identity, and repeated test runs. Usage: selftest_commits.py"""
 import os, shutil, subprocess, sys, tempfile
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import FIXTURES, H, REPO  # noqa: E402
 import commit_checks as K, scen_waves as P, scen_delivery as S
 from describe import describe, finish, it as ok  # noqa: E402

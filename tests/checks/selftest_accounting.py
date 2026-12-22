@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Worker usage accounting and worker-contract checks on synthetic transcripts, no model call."""
 import json, os, shutil, sys, tempfile
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 import paths  # noqa: E402,F401
 import score_waves as X
 from describe import describe, finish, it as ok

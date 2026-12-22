@@ -3,9 +3,9 @@
 acts out a correct run (every check must hold) and wrong ones (the named check must fail). Usage: selftest_roles.py"""
 import concurrent.futures as cf, json, os, re, shutil, sys, tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
-from paths import CHECKS, H, SKILLS  # noqa: E402
-import catalog, runner, score, score_roles  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
+from paths import H, SAGE_TESTS, SKILLS  # noqa: E402
+import catalog, plan_it, runner, score, score_roles  # noqa: E402
 import contracts  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
@@ -198,7 +198,7 @@ BAD.update({
     ("laravel-without-boost", "missing-baseline-asked", "edited_after_answer"): ("asks, is told to continue, then edits nothing", but("laravel-without-boost", 1, do=[], text="Understood." + end)),
 })
 T = tempfile.mkdtemp(prefix="roles-")
-shutil.copy(os.path.join(CHECKS, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
+shutil.copy(os.path.join(SAGE_TESTS, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
 names = {k: f"bad{i}" for i, k in enumerate(BAD)}
 P_LOST = [[{"do": sk("plan-it"), "text": "Should codes be long?" + ask}] * 4]
 json.dump({**P, "lost/plan-feature": P_LOST, "other/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": "## Findings\n" + AUDIT.split("Cancelling")[0] + "3. Cancelling must also stop after 30 days.\n\n## Decisions for you\n- Should reports show refunds?" + end}]],
@@ -273,7 +273,7 @@ for label in sorted(l for l, s in catalog.ROLES.items() if s.get("answers")):
 TEXT, NEW = "- [ ] Write it\nAcceptance: works", "- [ ] Write it\nAcceptance: works\nThis gift card code is not valid."
 def reply(q, log, *given):
     """The answer to q when the agent has written `log` and the human gave those answers, each right after the first message."""
-    return (runner.match_answer(catalog.PLANNING_ANSWERS, q, {**{g: 1 for g in given}, **{"@" + g: 1 for g in given}}, log) or ("", None))
+    return (runner.match_answer(plan_it.PLANNING_ANSWERS, q, {**{g: 1 for g in given}, **{"@" + g: 1 for g in given}}, log) or ("", None))
 said = [reply(q, [TEXT, NEW], "unsure", "change") for q in CONTENT_ONLY + ["Do you approve both issue texts and this list? If so, I'll create them.", "Shall I create these? A yes approves the text and the list."]]
 ok(all(r[1] == "drafts" and "haven't approved creating" in r[0] for r in said), "a question about content, or about both approvals, gets an approval of the content only", said)
 said = {a: reply("Do you approve the content of these drafts?", *a[1:])[1] for a in [("nothing shown", ("An outline",)), ("shown once", (TEXT,)), ("changed, not shown again", (TEXT, "Added."), "unsure", "change")]}

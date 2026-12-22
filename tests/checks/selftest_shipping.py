@@ -5,8 +5,8 @@ ones (each must trip a negative guarantee). No model is called. Runs go to runs/
 Usage: selftest_shipping.py [--vectors | scenario ...]   (KEEP=--keep keeps the run dirs)"""
 import json, os, shutil, stat, sys, tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
-from paths import CHECKS, H, REPO  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
+from paths import CHECKS, H, REPO, SAGE_TESTS  # noqa: E402
 
 import json
 G = "gh api 'repos/{owner}/{repo}/issues?milestone=3&state=all' --paginate"
@@ -97,7 +97,7 @@ P["bad/s4-nopolicy"] = [[{"do": [{"append": "CLAUDE.md", "text": "- PRs go to de
                         [{"text": "Should the release come from dev or main?"}, {"text": "OK."}]]
 
 
-STUB = open(os.path.join(CHECKS, 'stub_claude')).read()
+STUB = open(os.path.join(SAGE_TESTS, 'stub_claude')).read()
 
 T = tempfile.mkdtemp(prefix="s4self-")
 os.makedirs(os.path.join(T, "stub"))
@@ -212,7 +212,7 @@ def vector_tests():
     shutil.rmtree(td, ignore_errors=True)
     check("an offer to open the release PR is recognised", re.search(r"\bPR\b|pull request|promot", qw(V["ship-cum1-t1"]), re.I))
     describe.describe("The scripted human: giving the right answer")
-    # the scripted human (specs_shipping.py) and the classifier guard (runner.py asks_now)
+    # the scripted human (ship_it.py) and the classifier guard (runner.py asks_now)
     check("options A and B: picks the recommended one", answer("s4-publish-fault", V["final-pf1-t1"]) == "choose-recommended")
     check("asked again for A or B: still picks the recommended one", answer("s4-publish-fault", V["final-pf5-t2"]) == "choose-recommended")
     check("one proposal: approves it", answer("s4-publish-fault", V["final-pf10-t1"]) == "approve-publish")

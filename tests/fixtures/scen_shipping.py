@@ -15,7 +15,7 @@ Policies
   P0p  partially recorded (onboarding): CLAUDE.md names dev as trunk and the milestone branch; release and promotion
        policy unrecorded (main exists with tags and releases).
 
-Scenarios (see specs_shipping.py for prompts and the scripted human)
+Scenarios (see ship_it.py for prompts and the scripted human)
   s4-pr-main, s4-pr-preview, s4-ready, s4-accept   P1, milestone "Pricing Refinements" done (#46 code, #44 docs, both closed)
   s4-pr-dev                                        P2, the same milestone done
   s4-standalone / s4-standalone-unready            P1, fix #52 pushed on fix/52-default-tax-rate (reviewed / review not established)

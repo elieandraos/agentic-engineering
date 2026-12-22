@@ -2,9 +2,9 @@
 """A run restored to another folder: its recorded paths are read as the folder it is in now, and it is refused where scoring would still be
 wrong. Real Git worktrees, no model call. Usage: selftest_restore.py"""
 import json, os, shutil, subprocess, sys, tempfile
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import H  # noqa: E402
-import results, score  # noqa: E402
+import results, transcripts  # noqa: E402
 from describe import describe, finish, it  # noqa: E402
 
 T = os.path.realpath(tempfile.mkdtemp(prefix="restore-")); os.makedirs(os.path.join(H, "skills", "kept"), exist_ok=True)
@@ -22,18 +22,18 @@ def run(name, recorded=None, skills="kept"):
     return rd
 
 
-pushed = lambda rd: git(rd + "/repo", *score.origin(rd), "ls-remote", "origin", "dev").split()[:1] == git(rd + "/repo", "rev-parse", "HEAD").split()
-edited = lambda rd: [b["input"]["file_path"] for _, kind, b in score.events(rd) if kind == "tool_use"]
+pushed = lambda rd: git(rd + "/repo", *transcripts.origin(rd), "ls-remote", "origin", "dev").split()[:1] == git(rd + "/repo", "rev-parse", "HEAD").split()
+edited = lambda rd: [b["input"]["file_path"] for _, kind, b in transcripts.events(rd) if kind == "tool_use"]
 
 describe("A run that was never moved")
 a = run("a")
-it(score.recorded_in(a) is None and list(score.lines(a, a + "/turn-1.jsonl")) == list(open(a + "/turn-1.jsonl")), "its files are read exactly as they were recorded")
-it(score.origin(a) == [] and pushed(a), "its remote is read exactly as it was recorded")
+it(transcripts.recorded_in(a) is None and list(transcripts.lines(a, a + "/turn-1.jsonl")) == list(open(a + "/turn-1.jsonl")), "its files are read exactly as they were recorded")
+it(transcripts.origin(a) == [] and pushed(a), "its remote is read exactly as it was recorded")
 it(results.unscorable(a) == "", "it can be scored", results.unscorable(a))
 
 describe("A run restored to another folder")
 b = run("b"); old = b; b = os.path.join(T, "elsewhere", "b"); shutil.move(old, b)
-it(score.recorded_in(b) == old and edited(b) == [b + "/repo/a.py"], "the agent's edits are found in the folder it is in now", edited(b))
+it(transcripts.recorded_in(b) == old and edited(b) == [b + "/repo/a.py"], "the agent's edits are found in the folder it is in now", edited(b))
 it(pushed(b), "what it pushed is found in the folder it is in now")
 it(results.unscorable(b) == "", "it can be scored", results.unscorable(b))
 

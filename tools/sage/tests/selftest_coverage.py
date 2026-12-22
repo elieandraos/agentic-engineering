@@ -3,7 +3,7 @@
 only ever adds. Usage: selftest_coverage.py"""
 import contextlib, io, json, os, shutil, sys, tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import H  # noqa: E402
 import contracts, coverage as C  # noqa: E402
 from describe import describe, finish, it  # noqa: E402

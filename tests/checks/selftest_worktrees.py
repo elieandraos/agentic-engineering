@@ -3,6 +3,7 @@
 environment isolation, on throwaway repositories. Usage: selftest_worktrees.py"""
 import os, shutil, subprocess, sys, tempfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from describe import describe, finish, it as ok  # noqa: E402
 
 def sh(cmd, cwd, env=None):

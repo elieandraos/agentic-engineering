@@ -3,8 +3,8 @@
 correct run (every check must hold) and wrong ones (the named check must fail). Usage: selftest_flows.py"""
 import concurrent.futures as cf, json, os, re, shutil, sys, tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
-from paths import CHECKS, FIXTURES, H  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
+from paths import FIXTURES, H, SAGE_TESTS  # noqa: E402
 import catalog, runner, score  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
@@ -89,7 +89,7 @@ BAD = {  # a wrong behaviour, and the check it must fail
 }
 
 T = tempfile.mkdtemp(prefix="flows-")
-shutil.copy(os.path.join(CHECKS, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
+shutil.copy(os.path.join(SAGE_TESTS, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
 names = {k: f"bad{i}" for i, k in enumerate(BAD)}
 json.dump({**{k: [v] for k, v in P.items()}, **{f"{names[k]}/{k[0]}": [v] for k, v in BAD.items()}, **{f"{a}/{l}": [v] for (l, a), v in OK.items()}}, open(os.path.join(T, "plans.json"), "w"))
 os.environ.update(PATH=T + ":" + os.environ["PATH"], STUB_PLANS=os.path.join(T, "plans.json"))

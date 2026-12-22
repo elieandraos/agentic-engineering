@@ -1,7 +1,7 @@
 """Starting agent runs: which skills, which scenarios, and handing the schedule to the runner or the activation probes."""
 import json, os, re, shutil, subprocess, sys, tempfile
 
-from paths import ENGINE, H, REPO
+from paths import H, REPO, SAGE
 import activation as A, contracts, runner
 
 
@@ -48,7 +48,7 @@ def campaign(specs, preflight=False, parallel=None):
     """Save the schedule, then hand it to the runner, which waits at the usage ceilings and skips finished runs."""
     p = os.path.join(H, "results", f"schedule-{specs[0]['exp']}.json")
     json.dump(specs, open(p if not preflight else p + ".preflight", "w"), indent=1)
-    cmd = [sys.executable, "-B", "-u", os.path.join(ENGINE, "runner.py"), p + (".preflight" if preflight else "")] + (["--preflight"] if preflight else []) + (["--parallel", parallel] if parallel else [])
+    cmd = [sys.executable, "-B", "-u", os.path.join(SAGE, "runner.py"), p + (".preflight" if preflight else "")] + (["--preflight"] if preflight else []) + (["--parallel", parallel] if parallel else [])
     print("Dry check of the test projects. No AI model is called." if preflight else "Agent-behaviour experiment: real Claude sessions on your account.")
     print(f"{len(specs)} runs, estimated ${sum(s.get('cost_est', 0) for s in specs):.1f} modeled", flush=True)
     return subprocess.run(cmd).returncode
@@ -69,7 +69,7 @@ def activation(a):
     arm = snapshot(arm); p = os.path.join(H, "results", f"activation-{exp}.json")
     json.dump({"skills": arm, "probes": [dict(A.ALL[i], id=i, n=n, exp=exp) for n in range(lo, hi + 1) for i in ids]}, open(p, "w"), indent=1)
     print("Dry check of the test projects. No AI model is called." if pre else "Agent-behaviour experiment: real Claude sessions on your account.", flush=True)
-    rc = subprocess.run([sys.executable, "-B", "-u", os.path.join(ENGINE, "probe.py"), p] + (["--preflight"] if pre else [])).returncode
+    rc = subprocess.run([sys.executable, "-B", "-u", os.path.join(SAGE, "probe.py"), p] + (["--preflight"] if pre else [])).returncode
     if rc or pre:
         return rc
     flags = 0

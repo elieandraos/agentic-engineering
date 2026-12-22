@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verdict self-tests: truncated or unfinished observations never become activation or non-activation."""
 import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from probe import decide, MUT
 from describe import describe, finish, it
 S = lambda n, ok=True: ("skill", n, ok)
