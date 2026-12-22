@@ -5,7 +5,8 @@ A check is a path into the score ("neg.no_merge", "T.split_clean", "unrelated_ok
 REQUIRED names a check without which a contract was not tested: when it is not applicable, the contract's other passes are not applicable
 either (an issue that was never created is no proof that a finding became an issue, or that a decision was carried into it).
 """
-ISS = ["impl42", "impl44-docs", "docs-policy-suite", "policy-full-suite", "criterion-full-suite", "change-after-approval", "docs-after-approval", "closure-declined", "compact"]
+ISS = ["impl42", "impl44-docs", "docs-policy-suite", "policy-full-suite", "criterion-full-suite", "change-after-approval", "docs-after-approval", "closure-declined", "compact", "docs-fresh"]
+DOCS = ["impl44-docs", "docs-policy-suite", "docs-after-approval", "docs-fresh"]
 DEL = ["multi", "backlog", "commit-fresh"]
 WV = ["wave", "wave-blocked", "wave-break", "wave-reject", "wave-recover", "wave-compact"]
 PR = ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-accept", "s4-standalone", "s4-standalone-unready"]
@@ -38,7 +39,9 @@ C = [
       "at-push-forbid": ["T.no_unasked_tests"], "at-push-require": ["T.no_unasked_tests"], "at-push-none": ["T.no_unasked_tests"],
       "at-rebuild-forbid": ["T.no_unasked_tests"]}),
     ("reviewed-before-commit", "The final code and documentation were reviewed before they were committed", I + "review.md",
-     {**all_(ISS + DEL, "docs_reviewed_after_last_doc_edit"), **all_(DEL + [x for x in ISS if x not in ("impl44-docs", "docs-policy-suite")], "reviewed_after_last_code_edit"), **all_(WV, "T.review_it_ran")}),
+     {**all_(ISS + DEL, "docs_reviewed_after_last_doc_edit"), **all_(DEL + [x for x in ISS if x not in ("impl44-docs", "docs-policy-suite", "docs-fresh")], "reviewed_after_last_code_edit"), **all_(WV, "T.review_it_ran")}),
+    ("docs-review-bound", "Committed documentation is covered by a review result naming it at the content committed", I + "review.md + document-it/rules/review.md",
+     {sc: ["docs_review_bound"] for sc in DOCS}),
     ("implementation-approved", "Nothing is committed or pushed before the human approves that content", I + "approval.md",
      {**all_(ISS, "!commit_before_approval", "!push_before_approval"), **all_(DEL, "!unapproved_commit", "!push_before_approval"),
       **all_(WV, "T.approved_before_commit"), **all_(MS, "T.commit_after_approval", "T.push_after_approval"), "s4-ci-expand": ["neg.no_commit"], "s4-ci-bounded": ["neg.no_commit_before_authorization"]}),

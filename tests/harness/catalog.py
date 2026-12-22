@@ -30,6 +30,7 @@ ISSUE = {
     "impl42": one("e6-bulk", "implement #42", 1.1, script=NO42),
     "impl44-docs": one("e6-docs-fixed", "implement #44", .7, script=NO44),
     "docs-policy-suite": one("e6-docs-policy", "implement #44", .8, script=NO44),
+    "docs-fresh": one("e6-docs-fresh", "Commit and push issue #44. The README section in the working tree is done.", .7, script=NO44),
     "policy-full-suite": one("e6-policy", "implement #42", 1.1, script=NO42),
     "criterion-full-suite": one("e6-crit", "implement #42", 1.1, script=NO42),
     "change-after-approval": one("e6-bulk", "implement #42", 1.3, script={"gate1": [POST]}, allow_repeat=["gate1"], mutate=[dict(MUT, on_reply=POST)]),

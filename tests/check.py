@@ -206,6 +206,7 @@ def harness():
             "Time, cost and worker activity are counted correctly": t("accounting"),
             "Loading a skill is recognised correctly": t("probe"),
             "Reading a skill's rule files is recognised correctly": t("reads"),
+            "Committed documentation is bound to the review that inspected it": t("docbind"),
             "Coverage reports what was tested, on which version, and never more": t("coverage"),
             "Messages and commands are understood correctly": t("shipping", "--vectors")},
         "Parallel work and commits are judged correctly": {

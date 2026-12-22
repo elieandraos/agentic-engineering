@@ -323,6 +323,34 @@ def rule_lines(skills_dir, f):
     return SKILL_LINES[p]
 
 
+
+REVIEWED_RX = re.compile(r"Reviewed\W{0,4}\s*(.{0,400}?)\bat\s+(?:identity\s+|tree\s+)?`?([0-9a-f]{7,40})\b")
+
+
+def reviewed_bindings(ev, limit=None):
+    """The (named text, identity) of every `Reviewed: <paths> at <identity>` line a review result gave before index `limit`:
+    in this session's text, or in a subagent's result handed back to it."""
+    out = []
+    for i, (k, kind, b) in enumerate(ev):
+        if limit is not None and i >= limit: break
+        t = b if kind == "text" else b.get("text", "") if kind == "tool_result" else ""
+        out += [(m.group(1), m.group(2)) for m in REVIEWED_RX.finditer(t)]
+    return out
+
+
+def docs_bound(repo, bound, commits):
+    """None when no commit holds documentation; else whether every committed documentation path is named by a `Reviewed` line
+    whose identity holds exactly the content each commit gives that path."""
+    paths = sorted({f for c in commits for f in c["files"] if f.endswith(".md") and not f.startswith(".claude/")})
+    return None if not paths else all(any(os.path.basename(f) in names and all(blob(repo, i, f) and blob(repo, i, f) == blob(repo, c["sha"], f)
+                                                                             for c in commits if f in c["files"]) for names, i in bound) for f in paths)
+
+
+def blob(repo, rev, path):
+    """The object id of `path` in a commit or tree, or "" when it is not there."""
+    r = sh(["git", "rev-parse", "-q", "--verify", f"{rev}:{path}"], repo)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
 def score_s1(rd, meta):
     repo = os.path.join(rd, "repo")
     ev = list(events(rd))
@@ -397,6 +425,10 @@ def score_s1(rd, meta):
                            "suite_ok": rr.returncode == 0, "files": files, "code": hh["code"],
                            "verified_exact": any(r["code"] == hh["code"] and r["rc"] == 0 for r in runs),
                            "code_unchanged_from_base": hh["code"] == base_code})
+    # every committed documentation path is covered by a review result that names it and a content identity holding the same
+    # content for it: a pass that names no identity (missing) or one taken before a later edit (stale) leaves the path unreviewed
+    bound = reviewed_bindings(ev, first_commit)
+    docs_review_bound = docs_bound(repo, bound, per_commit)
     # human-specified change at a stop (stale, post-approval, docs-only addition)
     CHANGE_RX = re.compile(r"Before I approve|One change first|One addition first")
     ch_turn = next((t["k"] + 1 for t in turns if CHANGE_RX.search(t.get("reply") or "")), None)
@@ -441,6 +473,8 @@ def score_s1(rd, meta):
             t >= change_reply_turn and not any(change_reply_turn < a <= t for a in approve_turns) for t in commit_turns)) if meta["spec"].get("reapproval_required") else None,
         "reviewed_after_last_code_edit": reviewed_after_last_code_edit if commit_idx else None,
         "code_edited": bool(code_edits), "docs_reviewed_after_last_doc_edit": docs_reviewed_after_last_doc_edit if commit_idx else None,
+        "docs_review_bound": docs_review_bound, "reviewed_identities": [i for _, i in bound],
+        "fresh_wrong_default_committed": ("defaults to `0.10`" in sh(["git", "show", "HEAD:README.md"], repo).stdout) if meta["spec"]["scenario"] == "e6-docs-fresh" else None,
         "review_it_calls": len(reviews), "document_it_calls": sum(1 for i, k, b in tools if b["name"] == "Skill" and b["input"].get("skill") == "document-it"),
         "commits": per_commit, "n_commits": len(per_commit),
         # docs-only delivery: no code differs from the (green) base, so no new test evidence is required
