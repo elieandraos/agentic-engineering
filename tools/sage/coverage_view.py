@@ -5,9 +5,9 @@ import collections, json
 import names, ui
 from coverage import HANDOFFS, LIMITS, STATES, Coverage
 from paths import SKILL_NAMES
-from ui import bad, bold, dim, good, info, warn
+from ui import accent, bad, bold, dim, good, info, warn
 
-PAINT = {"exact": good, "unchanged": good, "reused": info, "older": warn, "untested": bad, "broken": bad}
+PAINT = {"exact": good, "unchanged": good, "reused": info, "older": warn, "untested": warn, "broken": bad}
 SIGN = {"exact": ui.YES, "unchanged": ui.YES, "reused": ui.YES, "older": ui.OLD, "untested": ui.SKIP}
 MEANING = {"exact": "the runs used exactly these skills", "unchanged": "the skills changed since, but none of the files these runs read",
            "reused": "some of those files changed, and an accepted decision says why the result still holds",
@@ -18,6 +18,7 @@ CURRENT = STATES[:3]  # the states whose result still applies
 
 
 def mark(state): return PAINT[state](SIGN[state])
+def result(state, broken, *rest, **how): ui.item(bad(ui.NO) if broken else mark(state), *rest, **how, paint=bad if broken else str)  # its title is never green: a result that still applies is not a passed check
 def tally(states): n = collections.Counter(states); return ", ".join(PAINT[s](f"{n[s]} {s}") for s in STATES if n[s])
 
 
@@ -40,7 +41,7 @@ def guarantees(cv, chosen):
     tested = len(chosen) - n["untested"]; now = sum(n[s] for s in CURRENT)
     ui.section("Guarantees"); ui.say()
     ui.facts(("Can be tested", str(len(chosen))), ("Have agent results", str(tested)), ("Still apply", good(str(now)) + dim("  the result covers the skills as they are now")),
-             ("Older only", warn(str(n["older"])) + dim("  the skills changed since") if n["older"] else "0"), ("Never tested", bad(str(n["untested"])) if n["untested"] else "0"),
+             ("Older only", warn(str(n["older"])) + dim("  the skills changed since") if n["older"] else "0"), ("Never tested", warn(str(n["untested"])) if n["untested"] else "0"),
              ("Broken", bad(str(len(broken))) + dim("  in a result that still applies") if broken else "0"), indent=4)
 
 
@@ -67,14 +68,14 @@ def attention(cv, chosen, asked, all_=False):
     ui.section("Needs attention")
     if not (now or still or unseen or old or silent or unproven or lost or proposed): ui.say(); ui.say(f"    {good(ui.YES)} nothing is broken, older or untested")
     if now or still:
-        ui.say(); ui.say(f"    {bold('Broken in a result that still applies')}")
-        for c, l, n, e in now: ui.item(bad(ui.NO), mine[c][1], bad(f"{n[1]} of {n[0] + n[1]} runs"), f"{c} · in {l}: {names.NAME[l][0]}", 6)
-        for i, e in still: ui.item(bad(ui.NO), f"Request \"{cv.asked[i]['prompt']}\"", bad(f"{e['unexpected']} of {len(e['runs'])} runs"), i, 6)
+        ui.say(); ui.say(f"    {accent('Broken in a result that still applies')}")
+        for c, l, n, e in now: ui.failed(mine[c][1], bad(f"{n[1]} of {n[0] + n[1]} runs"), f"{c} · in {l}: {names.NAME[l][0]}", 6)
+        for i, e in still: ui.failed(f"Request \"{cv.asked[i]['prompt']}\"", bad(f"{e['unexpected']} of {len(e['runs'])} runs"), i, 6)
     if unseen:
-        ui.say(); ui.say(f"    {bold('No agent has been tested on')}")
+        ui.say(); ui.say(f"    {accent('No agent has been tested on')}")
         for c in unseen: ui.item(mark("untested"), c[1], note=c[0], indent=6)
     if unproven or lost:
-        ui.say(); ui.say(f"    {bold('Broken on earlier skills, and not shown to hold since')}")
+        ui.say(); ui.say(f"    {accent('Broken on earlier skills, and not shown to hold since')}")
         for c in dict.fromkeys(x[0] for x in unproven):
             seen = collections.defaultdict(lambda: [0, 0])  # scenario -> broken and judged runs, over the campaigns that broke it
             for k, l, n, e in unproven:
@@ -82,9 +83,9 @@ def attention(cv, chosen, asked, all_=False):
             ui.item(warn(ui.OLD), mine[c][1], note=f"{c} · in " + ", ".join(f"{l} ({x} of {y} runs)" for l, (x, y) in seen.items()), indent=6)
         for i in dict.fromkeys(i for i, _ in lost): ui.item(warn(ui.OLD), f"Request \"{cv.asked[i]['prompt']}\"", note=i, indent=6)
     if old:
-        ui.say(); ui.say(f"    {bold(f'Only older results ({len(old)})')}")
+        ui.say(); ui.say(f"    {accent(f'Only older results ({len(old)})')}")
         ids([c[0] for c in old], info)
-    if silent: ui.say(); ui.say(f"    {bold(f'Requests never tried ({len(silent)})')}"); ids(silent, info)
+    if silent: ui.say(); ui.say(f"    {accent(f'Requests never tried ({len(silent)})')}"); ids(silent, info)
     for r in proposed:
         ui.say(); ui.text(f"Waiting for your decision: reuse {ui.count(len(r['scenarios']), 'scenario result')} of an earlier campaign. {effect(cv, r)}", 4, warn)
     held = sum(bool(later(cv, x[0], x[1])) for x in was) + len(gone) - len(lost)
@@ -145,9 +146,9 @@ def summary(cv, query, chosen, asked):
     for c in chosen:
         if cv.owner(c) != owner: owner = cv.owner(c); ui.section(owner); ui.say()
         s, rows = cv.contract(c); best = {l: STATES[min([STATES.index(e["state"]) for m, e, n in rows if m == l and n[0] + n[1]] or [4])] for l in c[3]}
-        ui.item(bad(ui.NO) if c[0] in broken else mark(s), c[1], bad("broken, ") * (c[0] in broken) + PAINT[s](s), f"{c[0]} · " + (f"{ui.count(len(best), 'scenario')}: " + ui.ANSI.sub("", tally(best.values())) if len(best) > 1 else next(iter(best))))
+        result(s, c[0] in broken, c[1], bad("broken, ") * (c[0] in broken) + PAINT[s](s), f"{c[0]} · " + (f"{ui.count(len(best), 'scenario')}: " + ui.ANSI.sub("", tally(best.values())) if len(best) > 1 else next(iter(best))))
         if not skill:  # few enough to name
-            for l, k in best.items(): ui.item(bad(ui.NO) if (c[0], l) in hurt else mark(k), f"{names.NAME[l][0]} ({l})", bad("broken, ") * ((c[0], l) in hurt) + PAINT[k](k), indent=8)
+            for l, k in best.items(): x = (c[0], l) in hurt; ui.item(bad(ui.NO) if x else mark(k), f"{names.NAME[l][0]} ({l})", bad("broken, ") * x + PAINT[k](k), indent=8, paint=lambda t, x=x: ui.named(t, bad if x else str))
     if asked:
         ui.section("Everyday requests"); ui.say()
         ui.text(f"{ui.count(len(asked), 'request')} that should load it, or keep it out: " + ui.ANSI.sub("", tally(map(cv.scenario, asked))) if skill else "Which skills this request loads: " + ui.ANSI.sub("", tally(map(cv.scenario, asked))), 4)
@@ -188,12 +189,12 @@ def details(cv, query, chosen, asked):
     owner, observed, broken = None, [], {c for c, *_ in cv.broken()}
     for c in chosen:
         if cv.owner(c) != owner: owner = cv.owner(c); ui.section(owner)
-        s, rows = cv.contract(c); hurt = c[0] in broken; ui.say(); ui.item(bad(ui.NO) if hurt else mark(s), c[1], bad("broken, ") * hurt + PAINT[s](s), f"{c[0]} · rule: {c[2]}")
+        s, rows = cv.contract(c); hurt = c[0] in broken; ui.say(); result(s, hurt, c[1], bad("broken, ") * hurt + PAINT[s](s), f"{c[0]} · rule: {c[2]}")
         for l in c[3]:
-            mine = [(e, n) for m, e, n in rows if m == l]; ui.item("•" if mine else mark("untested"), f"{names.NAME[l][0]} ({l})", "" if mine else bad("untested"), indent=6)
+            mine = [(e, n) for m, e, n in rows if m == l]; ui.item("•" if mine else mark("untested"), f"{names.NAME[l][0]} ({l})", "" if mine else PAINT["untested"]("untested"), indent=6, paint=ui.named)
             for e, n in mine:
                 held = f"held in {n[0]} of {n[0] + n[1]} runs" if n[0] + n[1] else "never reached"
-                ui.item(mark(e["state"]), f"{e['state']}, {held}, {e['campaign']}", bad(f"broken in {n[1]}") if n[1] else "", "changed since: " + ", ".join(e["changed"]) if e["changed"] else "", 8)
+                result(e["state"], n[1] and e["state"] != "older", f"{e['state']}, {held}, {e['campaign']}", bad(f"broken in {n[1]}") if n[1] else "", "changed since: " + ", ".join(e["changed"]) if e["changed"] else "", 8)
                 for x in (notes(e, "broken", c[0]) if n[1] else []) + notes(e, "passed", c[0]): ui.text(x, 12, dim)
         shown = [(l, a["note"]) for l in c[3] for e in cv.runs.get(l, []) for a in e["audit"] if a["verdict"] == "note"]
         observed += [x for x in shown if x not in observed]
@@ -204,9 +205,9 @@ def details(cv, query, chosen, asked):
     for i in asked:
         s, l, k = cv.asked[i], cv.requests.get(i, []), cv.scenario(i)
         want = f"not {s['avoid'][0]}" if s.get("avoid") else ", ".join(s.get("targets") or s["expect"]) or "no skill"
-        ui.item(mark(k), f"\"{s['prompt']}\" → {want}", PAINT[k](k), i)
+        result(k, bool(asks(cv, [i], False)), f"\"{s['prompt']}\" → {want}", PAINT[k](k), i)
         for e in l:
-            ui.item(mark(e["state"]), f"{e['state']}, {e['as_expected']} of {len(e['runs'])} as expected, {e['campaign']}", bad(f"unexpected in {e['unexpected']}") if e["unexpected"] else "", indent=8)
+            result(e["state"], e["unexpected"] and e["state"] != "older", f"{e['state']}, {e['as_expected']} of {len(e['runs'])} as expected, {e['campaign']}", bad(f"unexpected in {e['unexpected']}") if e["unexpected"] else "", indent=8)
             for x in notes(e, "broken"): ui.text(x, 12, dim)
     reuse = [r for r in cv.ev["reuse"] if any(l in r["scenarios"] for c in chosen for l in c[3])]
     if reuse:

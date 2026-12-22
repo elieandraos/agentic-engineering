@@ -60,8 +60,14 @@ rc, shown = in_terminal([SAGE_CMD, "coverage"]); rc2, quiet = in_terminal([SAGE_
 it("\033[" in shown and "\033[" not in quiet, "a terminal gets colour, and NO_COLOR turns it off")
 it(plain(shown).replace("[", " ").replace("]", " ") == quiet.replace("[", " ").replace("]", " "), "the words are the same with and without colour, labels included")
 rc, tinted = in_terminal([SAGE_CMD, "coverage", "implement-it"])
-it("\033[1;4;36mGuarantees\033[0m" in tinted and "\033[1;35mimplement-it\033[0m" in tinted and re.search(r"~\033\[0m An issue blocked", tinted) and "\033[36mdependency-ready\033[0m" in tinted,
-   "a section, a skill, an item and an identifier each look different", tinted[:1500])
+it("\033[1;4mGuarantees\033[0m" in tinted and "\033[1;35mimplement-it\033[0m" in tinted and "\033[1;35mOnly older results" in tinted and "\033[36mdependency-ready\033[0m" in tinted and "[Recorded" in tinted,
+   "a section, a skill or subsection and an identifier each look different", tinted[:1500])
+bound = r"\033\[31mCommitted documentation is covered"
+it(re.search(r"\033\[31m✗\033\[0m " + bound, tinted) and re.search(r"\033\[33m~\033\[0m An issue blocked", tinted) and re.search(r"\033\[32m✓\033\[0m What is delivered", tinted),
+   "in the coverage a broken contract is red, an older one has a yellow mark, and one that still applies is not painted as passed", tinted[:3000])
+_, checked = in_terminal([SAGE_CMD, "check", "--quick"]); _, listed = in_terminal([SAGE_CMD, "list", "implement-it"])
+it("\033[32m✓\033[0m \033[32mContract registry\033[0m" in checked and "\033[1;35mSkill files\033[0m" in checked and "\033[1mOrdinary delivery\033[0m" in listed and "\033[32m" not in listed,
+   "a passed check is green, title included; a listed scenario is not")
 it(not re.search(r"\033\[(?:\d+;)*(?:37|97|30)m", shown + tinted) and "\033[38;5;245m" in shown and "\033[38;5" not in in_terminal([SAGE_CMD, "help"], TERM="xterm", COLORTERM="")[1],
    "ordinary text keeps the terminal's colour, and muted text has a fallback")
 it([ui.elapsed(s) for s in (.84, 42, 138, 3840)] == ["0.8s", "42s", "2m 18s", "1h 04m"], "durations are written for people")

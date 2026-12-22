@@ -229,7 +229,7 @@ def main():
                 shutil.rmtree(t, ignore_errors=True)
         with cf.ThreadPoolExecutor(6) as ex:
             for i, branch, changed, ignored in ex.map(chk, spec["probes"]):
-                ui.item(ui.good(ui.YES), f"Test project of {i} builds", f"on {branch}, {ignored}", "changed at the start: " + ", ".join(c.strip() for c in changed if c) if any(changed) else "", 2)
+                ui.passed(f"Test project of {i} builds", f"on {branch}, {ignored}", "changed at the start: " + ", ".join(c.strip() for c in changed if c) if any(changed) else "", 2)
         ui.say(); ui.say(f"  {ui.label('pass')}"); ui.say(); ui.facts(("Requests", str(len(spec["probes"]))), ("Estimate", f"${sum(p['est'] for p in spec['probes']):.2f} modeled for a real run, for planning only"), ("AI calls", "0")); ui.say(); return
     signal.signal(signal.SIGINT, stop)
     q, lock, st = list(spec["probes"]), threading.Lock(), {"spent": float(spec.get("spent", 0)), "held": 0.0}
@@ -255,7 +255,7 @@ def main():
             c = cost(t); st["spent"] += c
             for r in t[len(x.get("before", [])):]:
                 v = r["verdict"]
-                R.clock(f"• {ui.bold(i)}-{x.get('n', 1)} first loaded {v['initial_skill'] or 'no skill'}" + (f", missing {', '.join(v['missing'])}" if v["missing"] else "") + (ui.warn(f", cut short: {v['cut']}") if v["cut"] else "")
+                R.clock(f"• {ui.info(i + '-' + str(x.get('n', 1)))} first loaded {v['initial_skill'] or 'no skill'}" + (f", missing {', '.join(v['missing'])}" if v["missing"] else "") + (ui.warn(f", cut short: {v['cut']}") if v["cut"] else "")
                         + ui.dim(f" · stopped: {r['stop']} · {v['initial']}, {v['composition']} · ${c:.2f} modeled"))
     began, now, back = time.time(), {}, []
     def status():

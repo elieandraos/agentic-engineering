@@ -142,5 +142,6 @@ def activation(a):
             m = os.path.join(H, "runs", exp, arm, f"{i}-{n}", "meta.json")
             got.append(A.verdict(json.load(open(m))) if os.path.exists(m) else (None, "not run"))
         odd = [f"{i}-{n}: {seen}" for n, (ok, seen) in enumerate(got, lo) if not ok]; flags += len(odd); yes = sum(ok is True for ok, _ in got)
-        ui.item(ui.bad(ui.NO) if any(ok is False for ok, _ in got) else ui.warn(ui.OLD) if odd else ui.good(ui.YES), f"\"{A.ALL[i]['prompt']}\"", f"{yes} of {len(got)}", "; ".join(odd) or i)
+        sign, paint = (ui.NO, ui.bad) if any(ok is False for ok, _ in got) else (ui.OLD, ui.warn) if odd else (ui.YES, ui.good)
+        ui.item(paint(sign), f"\"{A.ALL[i]['prompt']}\"", paint(f"{yes} of {len(got)}"), "; ".join(odd) or i, paint=str if sign == ui.OLD else paint)
     ui.say(); return bool(flags)

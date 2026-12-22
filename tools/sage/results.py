@@ -87,10 +87,11 @@ def report(rds, fresh=False, name=""):
     say = {c[0]: c[1] for c in contracts.C}; ui.section("Contracts" + (f" · {name}" if name else "")); ui.say()
     for cid, c in tab.items():
         broken = c["FAIL"] + c["missing"]; n = c["pass"] + broken
-        ui.item(ui.bad(ui.NO) if broken else ui.good(ui.YES) if n else ui.SKIP, say[cid], (ui.bad if broken else str)(f"{c['pass']} of {n}" if n else "not reached"), cid + (f" · not applicable in {c['n/a']}" if c["n/a"] and n else ""))
+        paint = ui.bad if broken else ui.good if n else str
+        ui.item(paint(ui.NO if broken else ui.YES if n else ui.SKIP), say[cid], paint(f"{c['pass']} of {n}" if n else "not reached"), paint=paint, note=cid + (f" · not applicable in {c['n/a']}" if c["n/a"] and n else ""))
     if bad:
         ui.section(f"{ui.count(len(bad), 'flag')} to read in the transcripts", "A flag is a question: the scorer, the test project or the scripted human can be wrong too."); ui.say()
-        for b in bad: ui.item(ui.bad(ui.NO), b)
+        for b in bad: ui.failed(b)
     if notes:
         ui.section("Not flags, but worth reading"); ui.say()
         for n in notes: ui.item("-", n)

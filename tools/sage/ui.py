@@ -1,8 +1,9 @@
 """How Sage looks: labels, colours, indentation, wrapping and the live status line. Every command prints through this module, and nothing here
 decides what is true or what runs.
 
-Headings, from strong to quiet: a major section is bold, underlined cyan; a skill is bold magenta; a subheading is bold; the title of an item is
-ordinary text, and what describes it is muted. Identifiers and commands are cyan. Green is a success, yellow a warning or AI usage, red a failure.
+A major section is bold and underlined; a skill or a subsection is bold magenta. What passed is green and what failed red, title included; yellow
+is an older result, a warning or AI usage. Anything not judged, such as a scenario in a list, has a neutral title, and so has a result in the
+coverage unless it is broken: there a green mark says that it still applies. Descriptions are muted, identifiers and commands cyan.
 Ordinary text keeps the terminal's own colour. Without a terminal, or with NO_COLOR, the same words are printed without colour, so no meaning
 rests on colour alone. The live line exists only in a terminal."""
 import os, re, shutil, sys, textwrap, threading, time
@@ -11,7 +12,7 @@ from paths import SKILL_NAMES
 
 OWNERS = {*SKILL_NAMES, "Across skills", "Shared by several skills", "shared project rules", "a whole milestone", "the whole milestone"}  # headings of the skill level
 ANSI = re.compile(r"\033\[[\d;]*m")
-KINDS = {"deterministic": ("No AI", "36"), "recorded": ("RECORDED EVIDENCE", "36"),
+KINDS = {"deterministic": ("No AI", "36"), "recorded": ("Recorded", "36"),
          "writes": ("Writes", "33"), "live": ("Live AI", "33"), "pass": ("PASS", "32"), "fail": ("FAIL", "31"), "stopped": ("INTERRUPTED", "33"),
          "review": ("NEEDS REVIEW", "33"), "none": ("NOTHING TESTED", "33")}
 
@@ -24,7 +25,7 @@ def colour(code, text, stream=None):
     return f"\033[{code}m{text}\033[0m" if terminal(stream) and not os.environ.get("NO_COLOR") else text
 
 
-bold, faint, info, good, warn, bad = (lambda t, c=c: colour(c, t) for c in ("1", "2", "36", "32", "33", "31"))
+bold, info, good, warn, bad = (lambda t, c=c: colour(c, t) for c in ("1", "36", "32", "33", "31"))
 
 
 def dim(text):
@@ -32,10 +33,18 @@ def dim(text):
     return colour("38;5;245" if "256color" in os.environ.get("TERM", "") or os.environ.get("COLORTERM") else "2", text)
 
 
-def heading(name, code="1;4;36"):
-    """A section's name. One that starts with a skill is painted as that skill, and what follows it as its subheading."""
-    first, *rest = name.split(" · ", 1)
-    return colour("1;35", first) + "".join(dim(" · ") + bold(r) for r in rest) if first in OWNERS else colour(code, name)
+accent = lambda t: colour("1;35", t)  # a skill or a subsection
+
+
+def heading(name):
+    """A section's name. One that starts with a skill is a skill heading."""
+    return accent(name) if name.split(" · ", 1)[0] in OWNERS else colour("1;4", name)
+
+
+def named(line, paint=str):
+    """A title that ends with an identifier in brackets, which stands out."""
+    m = re.fullmatch(r"(.*\()([\w-]+)(\))", line)
+    return paint(m[1]) + info(m[2]) + paint(m[3]) if m else paint(line)
 
 
 YES, NO, OLD, SKIP = "✓", "✗", "~", "-"
@@ -53,7 +62,7 @@ def size(text):
 def label(kind, more=""):
     """A compact label, readable without colour: who does the work, and whether AI is involved."""
     name, code = KINDS[kind]; name += f" · {more}" if more else ""
-    if kind in ("deterministic", "live", "writes"): return colour(code, f"[{name}]")  # who does the work: quieter than a result
+    if kind in ("deterministic", "recorded", "live", "writes"): return colour(code, f"[{name}]")  # who does the work: quieter than a result
     painted = colour(f"30;4{code[1]}", f" {name} ")
     return painted if painted != f" {name} " else f"[{name}]"
 
@@ -101,30 +110,34 @@ def section(name, about=""):
 
 
 def item(mark, words, right="", note="", indent=4, paint=str, note_paint=dim):
-    """`mark words ....... right`, with an optional muted note below. An identifier that starts the note stands out."""
+    """`mark words ....... right`, with an optional muted note below. Identifiers that start the note stand out."""
     room = width() - indent - 2; lines = textwrap.wrap(words, max(20, room - (size(right) + 5 if right else 0)), break_long_words=False, break_on_hyphens=False) or [""]
     for i, l in enumerate(lines):
         end = ""
         if right and i == len(lines) - 1:
-            end = " " + faint("." * max(2, room - len(l) - size(right) - 2)) + " " + right
+            end = " " + dim("." * max(2, room - len(l) - size(right) - 2)) + " " + right
         say(" " * indent + (mark if i == 0 else " ") + " " + paint(l) + end)
     if note:
-        ref = re.match(r"[\w-]+(?= · |$)", note)
-        lead = [ref[0]] if ref and note_paint is dim else []  # only on the first line
+        ref = re.match(r"[\w-]+(?:, [\w-]+)*(?= · |$)", note); left = len(ref[0]) if ref and note_paint is dim else 0
         def shown(l):
-            if not lead: return note_paint(l)
-            n = len(lead.pop()); return info(l[:n]) + (dim(l[n:]) if l[n:] else "")
+            nonlocal left
+            n = min(left, len(l)); left = max(0, left - n - 1)  # the identifiers may continue on the next line
+            return (info(l[:n]) if n else "") + (note_paint(l[n:]) if l[n:] else "")
         text(note, indent + 2, shown)
 
 
-def facts(*rows, indent=2):
+def passed(words, right="", note="", indent=4, **how): item(good(YES), words, right, note, indent, good, **how)
+def failed(words, right="", note="", indent=4, **how): item(bad(NO), words, right, note, indent, bad, **how)
+
+
+def facts(*rows, indent=2, key=bold):
     """Aligned `name  value` lines; a row whose value is empty is left out."""
     rows = [(k, v) for k, v in rows if v not in ("", None)]; w = max(len(k) for k, _ in rows)
     for k, v in rows:
         if size(v) > width() - indent - w - 2 and v == ANSI.sub("", v):
             first, *rest = textwrap.wrap(v, max(20, width() - indent - w - 2), break_long_words=False, break_on_hyphens=False)
         else: first, rest = v, []
-        say(" " * indent + bold(k.ljust(w)) + "  " + first)
+        say(" " * indent + key(k.ljust(w)) + "  " + first)
         for l in rest: say(" " * (indent + w + 2) + l)
 
 

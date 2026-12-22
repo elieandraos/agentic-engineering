@@ -20,7 +20,7 @@ def scenarios(labels, queries, verbose=False):
         ui.section(f"{skill} · {topic}"); ui.say()
         for l in mine:
             name, what = group[l]; by = tested(l); n = sum(map(len, by.values())); others = [s for s in by if s != skill and s in SKILL_NAMES]
-            ui.item("•", name, ui.info(l), what + ("" if verbose else f" · {ui.count(n, 'contract')}".replace(" ", "\u00a0").replace("\u00a0", " ", 1) + (f", shared with {', '.join(others)}" if others else "")), 2)
+            ui.item("•", name, ui.info(l), what + ("" if verbose else f" · {ui.count(n, 'contract')}".replace(" ", "\u00a0").replace("\u00a0", " ", 1) + (f", shared with {', '.join(others)}" if others else "")), 2, ui.bold)
             if verbose: detail(l, by)
     if not verbose: ui.say()
     ui.text(f"{ui.count(len(labels), 'scenario')}. The name on the right selects one; a skill, a contract or a group selects several.")
@@ -37,7 +37,7 @@ def detail(l, by):
                        ("Human", "says nothing more" if s.get("human") == "none" or s.get("followups") == [] else "answers from a script"),
                        ("Planning", f"modeled at ${s['cost_est']}, an estimate used to stay under the usage limits"), indent=6)
     for owner, cs in by.items():
-        ui.say(); ui.say(f"      {ui.heading(owner, '1')}")
+        ui.say(); ui.say(f"      {ui.accent(owner)}")
         for c in cs: ui.item("-", c[1], note=f"{c[0]} · {c[2]}", indent=6)
     ui.say()
 
@@ -53,6 +53,6 @@ def requests(verbose=False):
             also = s.get("targets", [])[1:]; note = [f"not {s['avoid'][0]}"] if s.get("avoid") else [f"with {', '.join(also)}"] if also else []
             if s.get("before"): note.append(f"after \"{s['before'][0]}\"")
             if verbose: note.append(f"project {s['scenario']}, judged by: {s['mode']}, modeled at ${s['est']}")
-            ui.item("•", f"\"{s['prompt']}\"", ui.info(i), " · ".join(note), 2)
+            ui.item("•", f"\"{s['prompt']}\"", ui.info(i), " · ".join(note), 2, ui.bold)
     ui.say(); ui.commands(("./sage activation --preflight", "build their test projects, no AI"), ("./sage activation start c-typo", f"try some with {MODEL}, on your account", "ai")); ui.say()
     return 0

@@ -48,7 +48,7 @@ KIND = {c: k for _, k, _, cs in GROUPS for c in cs}
 
 def main():
     ui.say(); ui.say(f"  {ui.bold('Sage')}"); ui.text("Tests the Agentic Engineering skills: whether they fit together, and what AI agents do with them.", paint=ui.dim)
-    ui.say(); ui.say(f"  {ui.bold('Usage')}  ./sage COMMAND [options]")
+    ui.say(); ui.say(f"  {ui.bold('Usage')}  {ui.info('./sage COMMAND [options]')}")
     for name, kind, about, cs in GROUPS:
         ui.say(); ui.say(f"  {ui.heading(name)}  {ui.label(kind)}"); ui.text(about, paint=ui.dim) if about else None; ui.say()
         for c in cs: ui.text(f"{c:11} {COMMANDS[c][0]}", 4, lambda l: l.replace(l[:11], ui.info(l[:11]), 1) if l[:1].strip() else l, 12)
@@ -66,9 +66,9 @@ def main():
 def command(c):
     what, usage, options, examples, more = COMMANDS[c]; dry = any(o == DRY for o in options)
     ui.title(c, KIND[c], MODEL if KIND[c] == "live" else "", what[0].upper() + what[1:] + ".")
-    ui.say(); ui.text(usage, 2, ui.bold, 4)
+    ui.say(); ui.text(usage, 2, ui.info, 4)
     if options:
-        ui.section("Options"); ui.say(); ui.facts(*options, indent=4)
+        ui.section("Options"); ui.say(); ui.facts(*options, indent=4, key=ui.info)
     ui.section("Examples"); ui.say(); ui.commands(*[(e, w, *(["ai"] if KIND[c] == "live" and "--preflight" not in e else [])) for e, w in examples])
     if more or dry: ui.say()
     if more: ui.text(more)

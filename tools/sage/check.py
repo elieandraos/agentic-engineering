@@ -71,20 +71,20 @@ def cases(events):
     """Every sentence of a self-test. Passing results that share one sentence become a single line with their number."""
     shared = {}
     def flush():
-        for sentence, n in shared.items(): ui.text(f"{ui.YES} {sentence} ({n} commands)", 10, ui.dim, 2)
+        for sentence, n in shared.items(): ui.passed(f"{sentence} ({n} commands)", indent=10)
         shared.clear()
     for e in events:
         if "describe" in e:
             flush(); _, words, ref = readable(e["describe"])
-            ui.say(); ui.text(words[0].upper() + words[1:], 8, ui.bold)
+            ui.say(); ui.text(words[0].upper() + words[1:], 8, ui.accent)
             for x in (KIND.get(e["kind"], ""), ref):
                 if x: ui.text(x, 8, ui.dim)
         elif e["together"] and e["ok"]:
             shared[e["it"]] = shared.get(e["it"], 0) + 1
         else:
             name, words, ref = readable(e["it"]); refs = ", ".join(x for x in (ref, e.get("ref", "")) if x)
-            ui.item(ui.good(ui.YES) if e["ok"] else ui.bad(ui.NO), verdict(e) + (f"{name}: " if name else "") + words, indent=8, note=refs if name else "",
-                    note_paint=ui.info, right=ui.info(refs) if refs and not name else "")
+            (ui.passed if e["ok"] else ui.failed)(verdict(e) + (f"{name}: " if name else "") + words, indent=8, note=refs if name else "",
+              note_paint=ui.info, right=ui.info(refs) if refs and not name else "")
     flush(); ui.say()
 
 
@@ -128,14 +128,15 @@ def main(quick=False, verbose=False):
                 ui.section(part, about)
                 for group, checks in groups.items():
                     ui.say()
-                    if group: ui.say(f"  {ui.heading(group, '1')}")
+                    if group: ui.say(f"  {ui.accent(group)}")
                     for c in checks:
                         problems, events, why = jobs[c.name].result(); n = sum("it" in e for e in events); n_cases += n
                         if why: skipped.append(c.name)
                         elif problems: failures.append((c.name, problems))
                         else: passed += 1
-                        ui.item(ui.warn(ui.SKIP) if why else ui.bad(ui.NO) if problems else ui.good(ui.YES), c.name,
-                                ui.warn(f"skipped: {why}") if why else ui.bad("failed") if problems else ui.good(ui.count(n, "case")) if n else "", c.about)
+                        if why: ui.item(ui.warn(ui.SKIP), c.name, ui.warn(f"skipped: {why}"), c.about)
+                        elif problems: ui.failed(c.name, ui.bad("failed"), c.about)
+                        else: ui.passed(c.name, ui.good(ui.count(n, "case")) if n else "", c.about)
                         if verbose and events: cases(events)
         pool.shutdown()
     except KeyboardInterrupt:
@@ -143,12 +144,12 @@ def main(quick=False, verbose=False):
         ui.say(); ui.say(f"  {ui.label('stopped')}  after {ui.elapsed(time.time() - start)}: {passed + len(failures)} of {total} results shown, {passed} passed, {len(failures)} failed. This is not a complete check.")
         ui.say(); return 130
     if failures:
-        ui.say(); ui.say(f"  {ui.heading('What failed', '1;4;31')}")
+        ui.say(); ui.say(f"  {ui.heading('What failed')}")
         for name, problems in failures:
-            ui.say(); ui.say(f"  {ui.bad(ui.NO)} {ui.bold(name)}")
+            ui.say(); ui.failed(name, indent=2)
             for p in problems: ui.say("      " + p.replace("\n", "\n        "))
     ui.say(); ui.say(f"  {ui.label('fail' if failures else 'pass')}"); ui.say()
-    ui.facts(("Checks", (ui.bad if failures else ui.good)(f"{passed} passed") + f" / {total}" + (f", {ui.warn(f'{len(skipped)} skipped')}" if skipped else "")),
+    ui.facts(("Checks", ui.good(f"{passed} passed") + f" / {total}" + (f", {ui.warn(f'{len(skipped)} skipped')}" if skipped else "")),
              ("Failures", ui.bad(str(len(failures))) if failures else "0"), ("Cases", (str if failures else ui.good)(f"{n_cases} deterministic") if n_cases else ""), ("Time", ui.elapsed(time.time() - start)), ("AI calls", "0"))
     ui.say()
     if quick: ui.text("Quick run: Sage's own tests and the scenarios' tests were left out. Run ./sage check before committing.", paint=ui.warn); ui.say()

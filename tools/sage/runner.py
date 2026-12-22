@@ -479,7 +479,7 @@ def preflight(specs):
             import faults
             fp = faults.start(sp["scenario"], t, sp.get("prompt", "")) + faults.exercise(sp["scenario"], t) if sp["scenario"] in faults.SCENARIOS else []
             problems.extend(fp)
-            ui.item(ui.bad(ui.NO) if fp else ui.good(ui.YES), f"Test project {sp['scenario']} builds", f"its tests {'fail' if suite.returncode else 'pass'} at the start"
+            (ui.failed if fp else ui.passed)(f"Test project {sp['scenario']} builds", f"its tests {'fail' if suite.returncode else 'pass'} at the start"
                     + (f" · planted defect {'MISSING' if fp else 'present'}" if sp["scenario"] in faults.SCENARIOS else ""), indent=2)
         finally:
             shutil.rmtree(t, ignore_errors=True)
@@ -526,9 +526,9 @@ def outcome(rd, st, secs):
     name = os.path.basename(rd)
     if st == "done":
         m = json.load(open(os.path.join(rd, "meta.json"))); cost = used(m)[1]
-        clock(f"{ui.good(ui.YES)} {ui.bold(name)} finished in {ui.elapsed(secs)}" + ui.dim(f" · {ui.count(len(m['turns']), 'turn')} · ${cost:.2f} modeled · {m['spec']['arm']}"))
+        clock(f"{ui.good(ui.YES)} {ui.info(name)} finished in {ui.elapsed(secs)}" + ui.dim(f" · {ui.count(len(m['turns']), 'turn')} · ${cost:.2f} modeled · {m['spec']['arm']}"))
     elif st == "exists": clock(f"{ui.SKIP} {name} skipped, already there")
-    else: clock(f"{ui.warn(ui.OLD)} {name} {ui.warn(st)}")
+    else: clock(f"{ui.warn(ui.OLD)} {ui.info(name)} {ui.warn(st)}")
 
 
 def main():
