@@ -1,4 +1,5 @@
-"""What the suite can test, what agents have been tested on, and what neither covers. Used by `./sage coverage` and `./sage record`.
+"""What the suite can test, what agents have been tested on, and what neither covers. Used by `./sage coverage`, which
+coverage_view.py prints, and `./sage record`.
 
 evidence.json holds results, never transcripts. Each campaign adds its own results, and nothing recorded earlier is changed. Two questions are
 kept apart. Did the promise hold? That is a count of runs. Does the result still apply to the skills as they are now? That is one of:
@@ -9,8 +10,8 @@ kept apart. Did the promise hold? That is a count of runs. Does the result still
 """
 import collections, concurrent.futures as cf, datetime, glob, hashlib, json, os, re
 
-from paths import SKILL_NAMES, SKILLS, TESTS
-from results import colour as tinted
+from paths import SKILLS, TESTS
+import ui
 
 EVIDENCE = os.path.join(TESTS, "evidence.json")
 STATES = ["exact", "unchanged", "reused", "older", "untested"]
@@ -110,123 +111,6 @@ class Coverage:
         return [(e, a) for k in ("scenarios", "requests") for e in self.ev[k] for a in e["audit"] if a["verdict"] in ("discard", "inconclusive")]
 
 
-def mark(state):
-    sign, colour = {"exact": ("✓", "32"), "unchanged": ("✓", "32"), "reused": ("✓", "36"), "older": ("~", "33"), "untested": ("-", "31")}[state]
-    return tinted(colour, sign)
-
-
-def show(query=None, verbose=False, ev=None):
-    from runner import MODEL
-    cv = Coverage(ev); bold = lambda t: tinted("1", t); dim = lambda t: tinted("2", t)
-    print(f"\n{bold('Coverage of the ten skills')}\nNo AI model is called. This compares the registered contracts with the recorded results of agent runs.")
-    if query or verbose:
-        return details(cv, query)
-    owners = list(dict.fromkeys([cv.owner(c) for c in cv.contracts] + SKILL_NAMES))
-    total = collections.Counter(); tint = {"exact": "32", "unchanged": "32", "reused": "36", "older": "33", "untested": "31", "broken": "31"}
-    def row(name, size, n, cols): return f"  {name:24}{size or '·':>10}" + "".join(tinted(tint[k], f"{n[k]:>11}") if n[k] else dim(f"{'·':>11}") for k in cols)
-    print(f"\n{bold('CONTRACTS')} {dim('promises the suite can test, and how far their agent results apply to the skills as they are now')}\n")
-    print(f"  {'':24}{'registered':>10}" + "".join(f"{k:>11}" for k in STATES + ["broken"])); failed = {c for c, *_ in cv.broken()}
-    for o in owners:
-        mine = [c for c in cv.contracts if cv.owner(c) == o]
-        n = collections.Counter(cv.contract(c)[0] for c in mine) + collections.Counter(broken=sum(c[0] in failed for c in mine)); total += n
-        print(row(o, len(mine), n, STATES + ["broken"]))
-    print(bold(f"  {'total':24}{len(cv.contracts):>10}" + "".join(f"{total[k]:>11}" for k in STATES + ["broken"])))
-    print(dim("\n  exact      the runs used exactly these skills\n  unchanged  the skills changed since, but none of the files these runs read"
-              "\n  reused     some of those files changed, and an accepted decision says why the result still holds"
-              "\n  older      some of those files changed, and nobody has accepted that the result still holds"
-              "\n  untested   a scenario exists, but no agent result is recorded"
-              "\n  broken     a separate count: contracts broken in at least one run of a result that still applies, listed below"))
-    for r in cv.ev["reuse"]:
-        if not r["accepted"]:
-            would = json.loads(json.dumps(cv.ev))
-            for x in would["reuse"]: x["accepted"] = x["accepted"] or "proposal"
-            then = Coverage(would, cv.root); moved = sum(cv.contract(c)[0] == "older" and then.contract(c)[0] == "reused" for c in cv.contracts)
-            print(f"\n  {bold('Waiting for a decision:')} reuse {len(r['scenarios'])} scenario results of {r['campaign']}.\n  It would move {moved} contracts from older to reused. {r['reason']}")
-    print(f"\n{bold('REQUESTS')} {dim('does an everyday request load the right skill?')}\n")
-    cols = ["exact", "unchanged", "older", "untested"]; print(f"  {'':24}{'requests':>10}" + "".join(f"{k:>11}" for k in cols) + "    kept out of look-alikes")
-    for o in SKILL_NAMES:
-        yes = [i for i, s in cv.asked.items() if o in s["expect"] + s.get("targets", [])]; no = [i for i, s in cv.asked.items() if o in s.get("avoid", [])]
-        print(row(o, len(yes), collections.Counter(map(cv.scenario, yes)), cols) + "    " + (", ".join(map(cv.scenario, no)) if no else dim("·")))
-    yes = [i for i, s in cv.asked.items() if s["mode"] == "end"]; print(row("no skill needed", len(yes), collections.Counter(map(cv.scenario, yes)), cols))
-    print(f"\n{bold('HANDOFFS')} {dim('one skill passing work to another')}\n")
-    for a, b, when, where, limit in HANDOFFS:
-        s = min((cv.scenario(l) for l in where), key=STATES.index)
-        print(f"  {mark(s)} {f'{a} → {b}':38} {when:42} {s}" + (f", {limit}" if limit else ""))
-    print(f"\n{bold('KNOWN GAPS')}")
-    if cv.broken() or any(e["unexpected"] and e["state"] != "older" for l in cv.requests.values() for e in l):
-        print("\n  Broken in a result that still applies")
-        for c, l, n, e in cv.broken(): print(f"    {tinted('31', '✗')} {c}: {n[1]} of {n[0] + n[1]} runs of {l}, {e['campaign']}" + notes(e, "broken", c))
-        for i, l in cv.requests.items():
-            for e in l:
-                if e["unexpected"] and e["state"] != "older": print(f"    {tinted('31', '✗')} request {i}: {e['unexpected']} of {len(e['runs'])}, {e['campaign']}" + notes(e, "broken"))
-    for s, title in (("untested", "Contracts no agent has been tested on"), ("older", "Contracts whose results are older")):
-        l = [c for c in cv.contracts if cv.contract(c)[0] == s]
-        if l:
-            print(f"\n  {title}")
-            for c in l: print(f"    {mark(s)} {c[0]:30} {c[1]}")
-    was = cv.broken(older=True); asks = [(i, e) for i, l in cv.requests.items() for e in l if e["unexpected"] and e["state"] == "older"]
-    if was or asks:
-        print("\n  Broken on earlier versions, and what is known since")
-        for c, l, n, e in was:
-            held = sum(m[0] for k, x, m in cv.contract(next(x for x in cv.contracts if x[0] == c))[1] if k == l and x["state"] != "older" and not m[1])
-            print(f"    {tinted('33', '~')} {c}: {n[1]} of {n[0] + n[1]} runs of {l}, {e['campaign']}; " + (f"held in {held} later runs of it" if held else "not tested since in that situation"))
-        for i, e in asks:
-            held = sum(x["as_expected"] for x in cv.requests[i] if x["state"] != "older" and not x["unexpected"])
-            print(f"    {tinted('33', '~')} request {i}: {e['unexpected']} of {len(e['runs'])}, {e['campaign']}; " + (f"as expected in {held} later runs" if held else "not tested since"))
-    if cv.set_aside():
-        print("\n  Runs that count for nothing: discarded, or ended without an answer")
-        for e, a in cv.set_aside(): print(f"    - {a['run']}, {a['verdict']}: {a['note']}")
-    old = [l for l in cv.scenarios if cv.scenario(l) == "older"]
-    if old:
-        print(f"\n  Scenarios whose newest result is older ({len(old)}). A contract above counts its best scenario, so the\n  particular situation each of these tests may have no newer result")
-        print("    " + "\n    ".join(", ".join(old[i:i + 5]) for i in range(0, len(old), 5)))
-    print("\n  What no scenario covers")
-    for x in LIMITS: print(f"    - {x}")
-    print(f"\n{bold('CAMPAIGNS')}\n")
-    for n, v in cv.ev["campaigns"].items():
-        com = cv.ev["builds"][v["build"]]["commit"]; print(f"  {n:28} {v['date']}  {v['model']}, Claude Code {v['runtime']}  " + (f"commit {com.split()[0]}" if com else "test build, never committed") + (", selected results only" if v.get("partial") else ""))
-    if any(v["model"] != MODEL for v in cv.ev["campaigns"].values()): print(f"\n  The suite now uses {MODEL}. A result from another model says less about it, whatever its state above.")
-    print(f"\nOne skill, scenario by scenario: ./sage coverage plan-it. Every skill: ./sage coverage --verbose.\nTo test what is missing: ./sage run plan-feature. It starts real Claude sessions and uses your account.\n")
-    return 0
-
-
-def notes(e, verdict, c=None):
-    return "".join("\n        " + x for x in dict.fromkeys(a["note"] for a in e["audit"] if a["verdict"] == verdict and a.get("contract") == c))
-
-
-def details(cv, query):
-    bold = lambda t: tinted("1", t); dim = lambda t: tinted("2", t)
-    chosen = [c for c in cv.contracts if not query or query in (c[0], c[2].split("/")[0]) or query in c[3]]
-    asked = [i for i, s in cv.asked.items() if not query or query == i or query in s["expect"] + s.get("targets", []) + s.get("avoid", [])]
-    if not chosen and not asked:
-        raise SystemExit(f"nothing matches {query!r}; see ./sage list")
-    owner, observed = None, []
-    for c in chosen:
-        if cv.owner(c) != owner: owner = cv.owner(c); print(f"\n{bold(owner)}")
-        s, rows = cv.contract(c); print(f"\n  {mark(s)} {c[1]}  {dim(c[0])}")
-        for l in c[3]:
-            mine = [(e, n) for m, e, n in rows if m == l]
-            if not mine: print(f"      {l:24} untested")
-            for e, n in mine:
-                held = f"held in {n[0]} of {n[0] + n[1]} runs" if n[0] + n[1] else "never reached"
-                print(f"      {l:24} {e['state']:10} {tinted('31', held) if n[1] else held}, {e['campaign']}" + ("; changed since: " + ", ".join(e["changed"][:2]) + (f" and {len(e['changed']) - 2} more" if len(e["changed"]) > 2 else "") if e["state"] == "older" else "")
-                      + (notes(e, "broken", c[0]) if n[1] else "") + notes(e, "passed", c[0]))
-        shown = [(l, a["note"]) for l in c[3] for e in cv.runs.get(l, []) for a in e["audit"] if a["verdict"] == "note"]
-        observed += [x for x in shown if x not in observed]
-    if observed: print(f"\n{bold('Noticed while reading the runs')} {dim('not judged')}\n\n" + "\n".join(f"  {l}: {x}" for l, x in observed))
-    if asked: print(f"\n{bold('Requests')}\n")
-    for i in asked:
-        s, l = cv.asked[i], cv.requests.get(i, [])
-        want = f"not {s['avoid'][0]}" if s.get("avoid") else ", ".join(s.get("targets") or s["expect"]) or "no skill"
-        print(f"  {mark(cv.scenario(i))} \"{s['prompt']}\" → {want}" + ("" if l else ": untested"))
-        for e in l: print(f"      {e['state']:10} {e['as_expected']} of {len(e['runs'])} as expected, {e['campaign']}" + notes(e, "broken"))
-    reuse = [r for r in cv.ev["reuse"] if any(l in r["scenarios"] for c in chosen for l in c[3])]
-    if reuse:
-        print(f"\n{bold('Reusing earlier results')}\n")
-        for r in reuse: print(f"  {r['campaign']}: {r['reason']} " + (f"Accepted by {r['accepted']}." if r["accepted"] else "Proposed, not accepted."))
-    print(); return 0
-
-
 def problems(ev=None):
     """evidence.json names only things that exist, and nothing private."""
     import activation, catalog, contracts
@@ -259,13 +143,14 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     is "broken" or "passed" for a contract, and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count."""
     import activation as A
     from paths import H
+    yes, no = (lambda t: print(f"\n  {ui.good(ui.YES)} {t}")), (lambda t: print(f"\n  {ui.bad(ui.NO)} {t}"))
     ev = load(path); root = os.path.join(H, "skills", skills); known_runs = set(recorded(ev))
     if name in ev["campaigns"]:
-        print(f"Nothing recorded. {name!r} is already recorded, and recorded results are not replaced. Choose another name for new runs."); return 1
+        no(f"Nothing recorded. {name!r} is already recorded, and recorded results are not replaced. Choose another name for new runs."); return 1
     rds = {f"{x}/{os.path.basename(os.path.dirname(m))}": os.path.dirname(m) for x in exps for m in sorted(glob.glob(os.path.join(H, "runs", x, skills, "*", "meta.json")))}
     meta = {t: json.load(open(os.path.join(rd, "meta.json"))) for t, rd in rds.items()}
     if set(audit) - set(rds):
-        print("Nothing recorded. The audit file names runs that are not in these experiments: " + ", ".join(sorted(set(audit) - set(rds)))); return 1
+        no("Nothing recorded. The audit file names runs that are not in these experiments: " + ", ".join(sorted(set(audit) - set(rds)))); return 1
     key = lambda s: (s["scenario"], s["prompt"], s.get("setup") or "", tuple(s.get("before", []))); known = {key(s): i for i, s in A.ALL.items()}
     probe = {t: "verdict" in (M["turns"] or [{}])[-1] for t, M in meta.items()}
     label = {t: known.get(key(meta[t]["spec"])) if probe[t] else run.label_of(rd) for t, rd in rds.items()}
@@ -299,16 +184,16 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
             e["contracts"].setdefault(c, [0, 0, 0])[{"pass": 0, "FAIL": 1, "n/a": 2}[v]] += 1
         e["guidance"].update({f: fingerprint(root, f) for f in sorted(files)})
     if open_:
-        print(f"Nothing recorded. {len(open_)} results need a verdict in the audit file first:"); print("\n".join("  " + x for x in open_)); return 1
+        no(f"Nothing recorded. {len(open_)} results need a verdict in the audit file first:"); print("\n".join("    " + x for x in open_)); return 1
     if not found and not asked:
-        print("Nothing recorded: " + ("every matching run is already recorded." if old else "no run matches.")); return 1
+        no("Nothing recorded: " + ("every matching run is already recorded." if old else "no run matches.")); return 1
     for e in found.values(): e["guidance"] = dict(sorted(e["guidance"].items())) or {"descriptions": descriptions(root)}
     ev["scenarios"] = sorted(ev["scenarios"] + list(found.values()), key=lambda e: (e["scenario"], e["date"])); ev["requests"] = sorted(ev["requests"] + list(asked.values()), key=lambda e: (e["request"], e["date"]))
     each = lambda f: ", ".join(sorted({f(meta[t]) for t in rds}))
     ev["builds"].setdefault(skills, {"skills": whole(root), "commit": run.commit_of(root)})
     ev["campaigns"][name] = {"date": max(dates), "build": skills, "model": each(lambda M: M["model"]), "runtime": each(lambda M: M["cli"].split()[0]), **({"partial": True} if only else {})}
     ev["campaigns"] = dict(sorted(ev["campaigns"].items(), key=lambda b: (b[1]["date"], b[0]), reverse=True)); save(ev, path)
-    print(f"Recorded {sum(len(e['runs']) for e in found.values())} runs of {len(found)} scenarios and {sum(len(e['runs']) for e in asked.values())} requests on {skills}"
+    yes(f"Recorded {sum(len(e['runs']) for e in found.values())} runs of {len(found)} scenarios and {sum(len(e['runs']) for e in asked.values())} requests on {skills}"
           + (f"; {len(old)} runs were already recorded and stay as they are" if old else "") + "."); return 0
 
 

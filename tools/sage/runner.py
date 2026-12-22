@@ -15,10 +15,11 @@ Each run directory (runs/<exp>/<arm>/<scenario>-<n>/) holds:
   turn-K.jsonl (stream-json transcript per human turn), meta.json, final/ (state snapshots).
 Scoring never reads the agent's report as evidence of its actions; see score_*.py.
 """
-import concurrent.futures as cf, glob, json, os, re, shutil, subprocess, sys, time, hashlib
+import concurrent.futures as cf, glob, json, os, re, shutil, signal, subprocess, sys, time, hashlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import FIXTURES, H, SAGE, TESTS  # noqa: E402
+import ui  # noqa: E402
 
 MODEL = "claude-opus-5-5"
 TURN_TIMEOUT = 1500
@@ -188,7 +189,7 @@ def reading():
             if '"rate_limit_event"' in l:
                 latest = json.loads(l)["rate_limit_info"]
     if (latest or {}).get("isUsingOverage"):  # paid extra usage is never authorized (owner 2026-12-20)
-        print("STOP: the account is consuming paid extra usage", flush=True); os._exit(3)  # also from a worker thread
+        ui.say("  " + ui.bad("STOP: the account is consuming paid extra usage")); os._exit(3)  # also from a worker thread
     return {k: (v.get("utilization", 0), v.get("resetsAt")) for k, v in (latest or {}).get("unifiedWindows", {}).items()}
 
 
@@ -205,8 +206,18 @@ def content(repo, rd):
     return sh(["git", "write-tree"], repo, env).stdout.strip()
 
 
+def folder(spec):
+    return os.path.join(H, "runs", spec["exp"], spec["arm"], f"{spec.get('label', spec['scenario'])}-{spec['n']}")
+
+
+def used(meta):
+    """(seconds, modeled dollars) a finished run or probe took, as its sessions reported them. Within a session the cost is a running total."""
+    turns = meta.get("turns") or []; costs = [t.get("cost_usd", t.get("reported")) for t in turns]
+    return sum(t.get("secs") or 0 for t in turns), meta.get("cost_usd") or next((c for c in reversed(costs) if c is not None), 0)
+
+
 def run_one(spec):
-    rd = os.path.join(H, "runs", spec["exp"], spec["arm"], f"{spec.get('label', spec['scenario'])}-{spec['n']}")
+    rd = folder(spec)
     if os.path.exists(rd):
         return rd, "exists"
     ok, w = quota_ok()
@@ -422,7 +433,7 @@ def preflight(specs):
     import builders
     built, exist, drift_seen = set(), 0, set()
     for sp in specs:
-        rd = os.path.join(H, "runs", sp["exp"], sp["arm"], f"{sp.get('label', sp['scenario'])}-{sp['n']}")
+        rd = folder(sp)
         exist += os.path.exists(rd)
         sk = os.path.join(H, "skills", sp["skills"])
         if not os.path.isdir(sk):
@@ -468,13 +479,14 @@ def preflight(specs):
             import faults
             fp = faults.start(sp["scenario"], t, sp.get("prompt", "")) + faults.exercise(sp["scenario"], t) if sp["scenario"] in faults.SCENARIOS else []
             problems.extend(fp)
-            print(f"  fixture {sp['scenario']}: built; suite at base rc={suite.returncode}"
-                  + (f"; fault check {'FAILED' if fp else 'ok'}" if sp["scenario"] in faults.SCENARIOS else ""), flush=True)
+            ui.item(ui.bad(ui.NO) if fp else ui.good(ui.YES), f"Test project {sp['scenario']} builds", f"its tests {'fail' if suite.returncode else 'pass'} at the start"
+                    + (f" · planted defect {'MISSING' if fp else 'present'}" if sp["scenario"] in faults.SCENARIOS else ""), indent=2)
         finally:
             shutil.rmtree(t, ignore_errors=True)
-    print(f"preflight: {len(specs)} runs, {exist} already exist (skipped), {len(built)} fixtures", flush=True)
-    for p in problems:
-        print("  PROBLEM", p, flush=True)
+    if problems: ui.say()
+    for p in problems: ui.say(f"  {ui.bad('PROBLEM')} {p}")
+    ui.say(); ui.say(f"  {ui.label('fail' if problems else 'pass')}"); ui.say()
+    ui.facts(("Runs", f"{len(specs)}" + (f", {exist} already there and skipped" if exist else "")), ("Projects", str(len(built))), ("Problems", ui.bad(str(len(problems))) if problems else "0"), ("AI calls", "0")); ui.say()
     return not problems
 
 
@@ -490,46 +502,68 @@ def admit(wave, need):
         wait = (reset or time.time() + 1800) - time.time() + 60
         if wait > MAX_WAIT:
             return None
-        print(time.strftime("%H:%M:%S"), f"budget: five_hour {u5:.2f} seven_day {u7:.2f}, projected +{need['five_hour']:.2f}/+{need['seven_day']:.3f};"
-              f" waiting {wait / 60:.0f} min for reset", flush=True)
+        clock(ui.warn(f"waiting {ui.elapsed(wait)} for the usage limit to reset: 5-hour {u5:.0%}, weekly {u7:.0%}, and the next runs need about {need['five_hour']:.0%} and {need['seven_day']:.1%}"))
         end = time.time() + max(wait, 60)
         while time.time() < end:  # short sleeps against the clock, so a laptop that slept resumes on time
             time.sleep(min(60, max(1, end - time.time())))
+
+
+def clock(words):
+    ui.say(f"  {ui.dim(time.strftime('%H:%M:%S'))}  {words}")
 
 
 def stay_awake():
     """Hold off idle and system sleep for as long as this process lives, waits for a usage reset included (macOS; -s needs mains power)."""
     if sys.platform == "darwin" and shutil.which("caffeinate"):
         p = subprocess.Popen(["caffeinate", "-is", "-w", str(os.getpid())])
-        print(f"caffeinate {p.pid} holds sleep off until this runner ({os.getpid()}) exits", flush=True)
+        clock(ui.dim(f"sleep is held off until this experiment ends (caffeinate {p.pid}, runner {os.getpid()})"))
     else:
-        print("sleep is not prevented on this system", flush=True)
+        clock(ui.warn("sleep is not prevented on this system"))
+
+
+def outcome(rd, st, secs):
+    """One line for a run that came back. Finished says only that: its contracts are judged in the report."""
+    name = os.path.basename(rd)
+    if st == "done":
+        m = json.load(open(os.path.join(rd, "meta.json"))); cost = used(m)[1]
+        clock(f"{ui.good(ui.YES)} {ui.bold(name)} finished in {ui.elapsed(secs)}" + ui.dim(f" · {ui.count(len(m['turns']), 'turn')} · ${cost:.2f} modeled · {m['spec']['arm']}"))
+    elif st == "exists": clock(f"{ui.SKIP} {name} skipped, already there")
+    else: clock(f"{ui.warn(ui.OLD)} {name} {ui.warn(st)}")
 
 
 def main():
     specs = json.load(open(sys.argv[1]))
     if "--preflight" in sys.argv:
         sys.exit(0 if preflight(specs) else 1)
+    signal.signal(signal.SIGINT, lambda *_: os._exit(130))  # the sessions get the same interruption from the terminal; ./sage says what is kept
     stay_awake()
     par = int(sys.argv[sys.argv.index("--parallel") + 1]) if "--parallel" in sys.argv else PARALLEL
     est = float(sys.argv[sys.argv.index("--per-run-util") + 1]) if "--per-run-util" in sys.argv else 0.01
-    todo = [sp for sp in specs if not os.path.exists(os.path.join(
-        H, "runs", sp["exp"], sp["arm"], f"{sp.get('label', sp['scenario'])}-{sp['n']}"))]
+    todo = [sp for sp in specs if not os.path.exists(folder(sp))]; began, back, now = time.time(), [], {}
+
+    def shown(sp):
+        now[folder(sp)] = time.time()
+        try: rd, st = run_one(sp)
+        finally: t0 = now.pop(folder(sp))
+        back.append(rd); outcome(rd, st, time.time() - t0); return rd, st
+
+    def status():
+        turn = lambda rd: len(glob.glob(os.path.join(glob.escape(rd), "turn-*.jsonl"))) + 1  # a turn's transcript is written when it ends
+        return ["", f"  {ui.spinner()} {len(back)} of {ui.count(len(todo), 'run')} back · {ui.elapsed(int(time.time() - began) or .1)}  {ui.label('live', MODEL)}",
+                *(ui.dim(f"    {os.path.basename(rd)}: turn {turn(rd)}, {ui.elapsed(int(time.time() - t0) or .1)}") for rd, t0 in list(now.items()))]
     for i in range(0, len(todo), par):
         wave = todo[i:i + par]
         before = admit(len(wave), projected(wave, est))
         if before is None:
-            print(time.strftime("%H:%M:%S"), f"DEFERRED {len(todo) - i} runs: next reset beyond {MAX_WAIT // 3600} h;"
-                  " re-run this spec to continue", flush=True)
+            clock(ui.warn(f"DEFERRED {ui.count(len(todo) - i, 'run')}: the next reset is more than {MAX_WAIT / 3600:.0f} h away. Continue later with ./sage resume {specs[0]['exp']}"))
             return
-        with cf.ThreadPoolExecutor(par) as ex:
-            for rd, st in ex.map(run_one, wave):
-                print(time.strftime("%H:%M:%S"), st, os.path.relpath(rd, H), flush=True)
+        with ui.Live(status), cf.ThreadPoolExecutor(par) as ex:
+            list(ex.map(shown, wave))
         after = reading()
         (u0, r0), (u1, r1) = before.get("five_hour", (0, None)), after.get("five_hour", (0, None))
         if r0 == r1 and u1 > u0:  # same window: learn the per-run share (includes concurrent human work; conservative)
             est = max(0.005, (u1 - u0) / len(wave))
-        print(time.strftime("%H:%M:%S"), f"wave {i // par + 1}: five_hour {u0:.2f}->{u1:.2f}, per-run estimate {est:.3f}", flush=True)
+        clock(ui.dim(f"{len(back)} of {len(todo)} runs back · 5-hour usage {u0:.0%} → {u1:.0%}, about {est:.1%} a run"))
 
 
 if __name__ == "__main__":

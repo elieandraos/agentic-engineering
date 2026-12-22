@@ -9,8 +9,9 @@ installed into consuming projects. This page is about running and extending the 
 ./sage check                           # deterministic, no model; before every commit
 ./sage check --verbose                 # the same, listing every case
 ./sage coverage                        # what was tested, on which version, and what is missing; no model
-./sage coverage plan-it                # the same for one skill, scenario by scenario
-./sage list ship-it                    # scenarios, their cost and the contracts they prove
+./sage coverage plan-it                # the same for one skill; --verbose adds every result and audit note
+./sage list ship-it                    # scenarios by name; --verbose adds the contracts they prove
+./sage help run                        # one command in detail; help never starts anything
 ./sage run trailer-convention          # run one contract, scenario, group or skill on the working tree
 ./sage run milestone --preflight       # build and check the fixtures without calling a model
 ./sage activation start c-typo         # which skills natural requests load (no names: all of them)
@@ -82,7 +83,7 @@ Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `s
 First see whether an existing fixture and scorer
 [already cover it](../docs/testing-architecture.md#what-can-scenarios-reuse-and-does-a-new-one-need-new-scripts).
 
-1. Describe the conversation in the file of its skill in `scenarios/`, or in `cross_skill.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
+1. Describe the conversation in the file of its skill in `scenarios/`, or in `cross_skill.py`, and name it in `names.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
 2. Score it from what happened, not from what the agent says, and add its row to `contracts.py`.
    Match each scripted answer to the question it answers, and let an approval name what it approves. `strict` ends the session
    when no answer fits, instead of sending a usual reply, which may approve something.

@@ -1,15 +1,11 @@
 """Results of finished runs: their scores, the contracts they kept, and which of them a change to the skills puts in question."""
-import collections, concurrent.futures as cf, glob, json, os, re, subprocess, sys
+import collections, concurrent.futures as cf, glob, json, os, re, subprocess
 
 from paths import H, REPO
-import catalog, contracts, score
+import catalog, contracts, runner, score, ui
 from transcripts import recorded_in
 
 TEMP = r"/tmp/|/private/|/var/"
-
-
-def colour(code, text):
-    return f"\033[{code}m{text}\033[0m" if sys.stdout.isatty() and not os.environ.get("NO_COLOR") else text
 
 
 class Unscorable(Exception):
@@ -68,32 +64,44 @@ def contracts_of(rd, fresh=False):
     return s, [] if s["unfinished"] else contracts.judge(label_of(rd), s)
 
 
-def report(rds, fresh=False):
+def report(rds, fresh=False, name=""):
     """Per contract: how many runs honored it. A violation is listed run by run and never averaged."""
     tab, bad, notes = collections.OrderedDict(), [], []
     with cf.ThreadPoolExecutor(4) as ex:
         for rd, r in zip(rds, ex.map(lambda d: contracts_or_error(d, fresh), rds)):
-            s, js = r; name = os.path.relpath(rd, os.path.dirname(os.path.dirname(os.path.dirname(rd))))
+            s, js = r; run = os.path.relpath(rd, os.path.dirname(os.path.dirname(os.path.dirname(rd))))
             if isinstance(s, str):
-                bad.append(f"{name}: SCORER ERROR {s}"); continue
+                bad.append(f"{run}: SCORER ERROR {s}"); continue
             if s["unfinished"]:
-                bad.append(f"{name}: UNFINISHED, no outcome; read it for violations and why it stopped"); continue
+                bad.append(f"{run}: UNFINISHED, no outcome; read it for violations and why it stopped"); continue
             if s.get("off_script"):
-                notes.append(f"{name}: ended on a question the script has no answer for; what comes after it was not tested")
+                notes.append(f"{run}: ended on a question the script has no answer for; what comes after it was not tested")
             worst = {}
             for cid, chk, v in js:
                 worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]
                 if v in ("FAIL", "missing"):
-                    bad.append(f"{name}: {v} {cid} ({chk})")
+                    bad.append(f"{run}: {v} {cid} ({chk})")
             for cid, v in worst.items():
                 tab.setdefault(cid, collections.Counter())[v] += 1
+    if not rds: ui.say(); ui.text("No finished runs here. ./sage help report shows how to name an experiment.", paint=ui.warn); ui.say(); return False
+    say = {c[0]: c[1] for c in contracts.C}; ui.section("Contracts" + (f" · {name}" if name else "")); ui.say()
     for cid, c in tab.items():
-        print(f"  {cid:28} {c['pass']} of {c['pass'] + c['FAIL'] + c['missing']}" + (f"  ({c['n/a']} not applicable)" if c["n/a"] else ""))
-    print(f"{len(rds)} runs; {len(bad)} flags" + (", each to be audited in its transcript:" if bad else ""))
-    for b in bad:
-        print("  " + b)
-    if notes: print("Not flags, but worth reading:\n" + "\n".join("  " + x for x in notes))
-    return bool(bad)
+        broken = c["FAIL"] + c["missing"]; n = c["pass"] + broken
+        ui.item(ui.bad(ui.NO) if broken else ui.good(ui.YES) if n else ui.SKIP, say[cid], (ui.bad if broken else str)(f"{c['pass']} of {n}" if n else "not reached"), cid + (f" · not applicable in {c['n/a']}" if c["n/a"] and n else ""))
+    if bad:
+        ui.section(f"{ui.count(len(bad), 'flag')} to read in the transcripts", "A flag is a question: the scorer, the test project or the scripted human can be wrong too."); ui.say()
+        for b in bad: ui.item(ui.bad(ui.NO), b)
+    if notes:
+        ui.section("Not flags, but worth reading"); ui.say()
+        for n in notes: ui.item("-", n)
+    metas = [json.load(open(os.path.join(d, "meta.json"))) for d in rds]; secs, cost = (sum(x) for x in zip(*map(runner.used, metas)))
+    reached = [c for c in tab.values() if c["pass"] + c["FAIL"] + c["missing"]]
+    ui.say(); ui.say(f"  {ui.label('review' if bad else 'pass' if reached else 'none')}"); ui.say()
+    ui.facts(("Runs", str(len(rds))), ("Contracts", f"{sum(not c['FAIL'] + c['missing'] for c in reached)} of {len(reached)} held in every run that reached them"),
+             ("Flags", ui.bad(str(len(bad))) if bad else "0"), ("Model", ", ".join(sorted({m.get("model") or "not recorded" for m in metas}))),
+             ("Agent time", ui.elapsed(secs) + ", added up over the runs" if secs else ""), ("Usage", f"${cost:.2f} modeled, as the sessions reported it" if cost else ""),
+             ("Results", ui.home(os.path.commonpath([os.path.abspath(d) for d in rds]))))
+    ui.say(); return bool(bad)
 
 
 def contracts_or_error(rd, fresh):
@@ -120,9 +128,11 @@ def affected(old, ref):
     rd_ = lambda p: open(p).read() if os.path.exists(p) else None
     files = {os.path.relpath(p, r) for r in (A, B) for p in glob.glob(r + "/*/**/*.md", recursive=True)}
     changed = {f for f in files if rd_(os.path.join(A, f)) != rd_(os.path.join(B, f)) and not f.endswith("README.md")}
-    print(f"{old} -> {new}: {len(changed)} changed files a run can load")
+    ui.title(f"affected {old}", "recorded", about="Stored runs that read a skill file you changed since. No AI model is called.")
+    ui.say(); ui.facts(("From", old), ("To", new), ("Changed", ui.count(len(changed), "file") + " a run can load")); ui.say()
     for m in sorted(glob.glob(os.path.join(H, "runs", "*", old, "*", "meta.json"))):
         rd = os.path.dirname(m); hit = sorted(loaded_files(rd, A) & changed)
-        print(f"  {'review ' if hit else 'keep   '} {os.path.relpath(rd, os.path.join(H, 'runs')):44} {', '.join(hit)}")
-    print("`review`: decide per changed passage whether it governs a decision the run reached, and record why. `keep`: no loaded file changed; "
-          "still check what this list cannot see: descriptions and references that change what gets loaded, project instructions, model, runtime and context.")
+        ui.item(ui.warn("review") if hit else ui.good("keep  "), os.path.relpath(rd, os.path.join(H, "runs")), note=", ".join(hit), indent=2)
+    ui.say(); ui.text("review: decide per changed passage whether it governs a decision the run reached, and record why.")
+    ui.text("keep: no loaded file changed. Still check what this list cannot see: descriptions and references that change what gets loaded, project instructions, model, runtime and context.")
+    ui.say()

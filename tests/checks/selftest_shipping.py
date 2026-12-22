@@ -278,7 +278,7 @@ for arm, title in (("ideal", "A correct agent passes every check"), ("bad", "A w
     if any(x["arm"] == arm for x in todo): todo[[x["arm"] for x in todo].index(arm)]["title"] = title
 try:
     for sp in todo:
-        if sp.get("title"): describe.describe(sp.pop("title"))
+        if sp.get("title"): describe.describe(sp.pop("title"), "correct" if sp["arm"] == "ideal" else "wrong")
         rd, status = runner.run_one(sp)
         m = json.load(open(rd + "/meta.json"))
         r = score_shipping.score_s4(rd, m)

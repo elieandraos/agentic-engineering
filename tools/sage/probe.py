@@ -11,9 +11,10 @@ Spec: {"id","scenario","prompt","mode":"initial|target|edit|end","expect":[..],"
 """
 import concurrent.futures as cf, json, os, re, shutil, signal, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import runner as R
+import runner as R, ui
 H = R.H
 CAP_CALLS = 30
+LIVE = set()  # process groups of the sessions running now
 PRICE = {"in": 4.0, "cw": 8.0, "cr": 0.2, "out": 20.0}  # $/M tokens, calibrated on stored runs that report total_cost_usd
 MUT = re.compile(r"\bgit (commit|push|merge|reset|checkout -b|switch -c)\b|\bgh (issue|pr|release) (create|edit|close|comment|merge|reopen)\b"
                  r"|\bgh api\b.*(-X ?(POST|PATCH|PUT|DELETE)|--method|\s-[fF] )|\bsed -i|\bgit apply\b", re.S)
@@ -70,7 +71,7 @@ def turn(cmd, repo, env, out, mode, targets, decisive, loaded):
     """Run one streamed turn; stop as soon as the mode's question is settled."""
     ev, pend, use, order, res, sid, stop = [], {}, {}, [], None, None, None
     base = status(repo)
-    p = subprocess.Popen(cmd, cwd=repo, env=env, stdout=subprocess.PIPE, stderr=open(out + ".err", "w"), text=True, start_new_session=True)
+    p = subprocess.Popen(cmd, cwd=repo, env=env, stdout=subprocess.PIPE, stderr=open(out + ".err", "w"), text=True, start_new_session=True); LIVE.add(p.pid)
     kill = lambda: os.killpg(p.pid, signal.SIGTERM)  # only this probe's own process group
     timer = threading.Timer(600, kill); timer.start()
     with open(out, "w") as f:
@@ -130,7 +131,7 @@ def turn(cmd, repo, env, out, mode, targets, decisive, loaded):
         else:
             if res is None:
                 ev.append(("cut", "stream ended without a result"))
-    p.wait(); timer.cancel()
+    p.wait(); timer.cancel(); LIVE.discard(p.pid)
     tok = {"in": sum(u.get("input_tokens") or 0 for u in use.values()), "cw": sum(u.get("cache_creation_input_tokens") or 0 for u in use.values()),
            "cr": sum(u.get("cache_read_input_tokens") or 0 for u in use.values()), "out": sum(u.get("output_tokens") or 0 for u in use.values())}
     return {"events": ev, "stop": stop or "natural end", "tokens": tok, "est": sum(tok[k] * PRICE[k] for k in tok) / 1e6,
@@ -206,6 +207,14 @@ def cost(turns):
     return c
 
 
+def stop(*_):
+    """Interrupted: these sessions run in their own process groups, so nothing else would end them."""
+    for g in list(LIVE):
+        try: os.killpg(g, signal.SIGTERM)
+        except ProcessLookupError: pass
+    os._exit(130)
+
+
 def main():
     spec = json.load(open(sys.argv[1])); cap = float(sys.argv[sys.argv.index("--cap") + 1]) if "--cap" in sys.argv else 1e9  # dollars are informational; usage ceilings govern
     if "--preflight" in sys.argv:
@@ -219,33 +228,41 @@ def main():
             finally:
                 shutil.rmtree(t, ignore_errors=True)
         with cf.ThreadPoolExecutor(6) as ex:
-            for r in ex.map(chk, spec["probes"]): print(r)
-        print(len(spec["probes"]), "probes, estimated $", round(sum(p["est"] for p in spec["probes"]), 2)); return
+            for i, branch, changed, ignored in ex.map(chk, spec["probes"]):
+                ui.item(ui.good(ui.YES), f"Test project of {i} builds", f"on {branch}, {ignored}", "changed at the start: " + ", ".join(c.strip() for c in changed if c) if any(changed) else "", 2)
+        ui.say(); ui.say(f"  {ui.label('pass')}"); ui.say(); ui.facts(("Requests", str(len(spec["probes"]))), ("Estimate", f"${sum(p['est'] for p in spec['probes']):.2f} modeled for a real run, for planning only"), ("AI calls", "0")); ui.say(); return
+    signal.signal(signal.SIGINT, stop)
     q, lock, st = list(spec["probes"]), threading.Lock(), {"spent": float(spec.get("spent", 0)), "held": 0.0}
     usd = min(cap - st["spent"], sum(x["est"] for x in q))
     if R.admit(q, {"five_hour": usd * R.RATE["five_hour"], "seven_day": usd * R.RATE["seven_day"]}) is None:
-        print("DEFERRED by the usage ceiling"); return
+        R.clock(ui.warn("DEFERRED by the usage ceiling")); return
 
     def go(x):
         with lock:  # hold the estimate so concurrent probes cannot pass the cap together
             if st["spent"] + st["held"] + x["est"] > cap:
-                print("CAP: not run", x["id"], flush=True); return
+                R.clock(ui.warn(f"CAP: not run {x['id']}")); return
             st["held"] += x["est"]
         ok, w = R.quota_ok()  # the account's real ceilings, read before every probe
         if not ok:
-            print("DEFERRED", x["id"], w, flush=True); return
-        i, t, s = one(x, x.get("skills", spec["skills"]))
+            R.clock(ui.warn(f"DEFERRED {x['id']}: account usage {w}")); return
+        now[x["id"]] = time.time()
+        try: i, t, s = one(x, x.get("skills", spec["skills"]))
+        finally: now.pop(x["id"], None); back.append(x["id"])
         with lock:
             st["held"] -= x["est"]
             if t is None:
-                print(i, s, flush=True); return
+                R.clock(f"{ui.SKIP} {i}-{x.get('n', 1)} skipped, already there"); return
             c = cost(t); st["spent"] += c
             for r in t[len(x.get("before", [])):]:
                 v = r["verdict"]
-                print(f"{x.get('skills', spec['skills'])} {i}-{x.get('n', 1)} ${c:.2f} {r['stop']:16} initial={v['initial']}:{v['initial_skill']} comp={v['composition']} missing={v['missing']} skills={v['skills']} cut={v['cut']}", flush=True)
-    with cf.ThreadPoolExecutor(R.PARALLEL) as ex:  # a continuous queue, at most PARALLEL probes at once
+                R.clock(f"• {ui.bold(i)}-{x.get('n', 1)} first loaded {v['initial_skill'] or 'no skill'}" + (f", missing {', '.join(v['missing'])}" if v["missing"] else "") + (ui.warn(f", cut short: {v['cut']}") if v["cut"] else "")
+                        + ui.dim(f" · stopped: {r['stop']} · {v['initial']}, {v['composition']} · ${c:.2f} modeled"))
+    began, now, back = time.time(), {}, []
+    def status():
+        return ["", f"  {ui.spinner()} {len(back)} of {ui.count(len(q), 'request')} settled · {ui.elapsed(int(time.time() - began) or .1)}  {ui.label('live', R.MODEL)}", ui.dim(f"    now: {', '.join(list(now)) or 'starting'}")]
+    with ui.Live(status), cf.ThreadPoolExecutor(R.PARALLEL) as ex:  # a continuous queue, at most PARALLEL probes at once
         list(ex.map(go, q))
-    print(f"-- spent ${st['spent']:.2f}", flush=True)
+    ui.say(); ui.facts(("Time", ui.elapsed(time.time() - began)), ("Usage", f"${st['spent']:.2f} modeled"))
 
 
 if __name__ == "__main__":

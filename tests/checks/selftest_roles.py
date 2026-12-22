@@ -224,7 +224,7 @@ TASK = {"plan-large": "planning eight listed changes with one real dependency", 
         "laravel-without-boost": "working on Laravel without Laravel Boost"}
 ex = cf.ThreadPoolExecutor(6)
 good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, arm, k[0]) for k, arm in names.items()}
-describe("A correct agent passes every check")
+describe("A correct agent passes every check", "correct")
 ok(set(P) == set(catalog.ROLES) == set(TASK), "every scenario of these skills is played", set(P) ^ set(catalog.ROLES))
 for label, f in good.items():
     s, bad = f.result(); ok(not bad, TASK[label], (bad, s["stops"], s["edits"], s["T"]))
@@ -285,12 +285,12 @@ said = reply("The content is approved. Here is the final list. Shall I create th
 ok(said[1] == "create", "a question about the final list gets the approval to create", said)
 s, bad = ex.submit(run, "lost", "plan-feature").result()
 ok(s["stops"][-1] == ("off-script-other", None) and s["off_script"] and not s["created"] and not bad, "a session that leaves the script ends there, and what it never reached is not judged", (s["stops"], bad))
-describe("A wrong agent is caught")
+describe("A wrong agent is caught", "wrong")
 ok(("audit-decides-no-rule", "product_rule_handed_over") in other, "decides the missing rule itself, next to a list of other decisions for the owner", other)
 for k, (what, _) in BAD.items():
     s, bad = wrong[k].result(); ok((k[1], k[2].strip()) in bad, what, (bad, s["stops"], s["edits"]))
 covered = {k[1] for k in BAD}; mine = {c for c, _, _, where in contracts.C if set(where) & set(P)}
-ok(not mine - covered, "every contract of these skills is broken by at least one wrong agent", sorted(mine - covered))
+ok(not mine - covered, "every contract of these skills is broken by at least one wrong agent", sorted(mine - covered), kind="")
 shutil.rmtree(T, ignore_errors=True)
 if "/ae-selftest-" in H:
     shutil.rmtree(H, ignore_errors=True)

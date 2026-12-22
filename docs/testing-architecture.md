@@ -54,7 +54,7 @@ fixture  ──used by──▶  scenario  ──one run gives──▶  recorde
 
 These are not pairs. One scenario usually tests several contracts, because one piece of work involves several promises.
 One contract is usually tested by several scenarios, because a promise must hold in more than one situation.
-`./sage list` shows which scenarios test which contracts.
+`./sage list --verbose` shows which scenarios test which contracts.
 
 **Several scenarios can share a fixture.** The fixture `e6-bulk` is a small Python shop with two open issues. These
 scenarios all start there with the same request, `implement #42`. Only the human behaves differently:
@@ -260,10 +260,11 @@ after the approval. The committed files are exactly those the tests ran on. Issu
 bring up closing it again.
 
 **5. The result.** Each assertion matched, so each of those contracts held in this run. After the campaign's flags had
-been read, the result was added to `evidence.json`. `./sage coverage closure-decided` shows it:
+been read, the result was added to `evidence.json`. `./sage coverage closure-decided --verbose` shows it:
 
 ```text
-closure-declined         held in 1 of 1 runs, Stage 7, main campaign
+• Closure refused (closure-declined)
+  ~ older, held in 1 of 1 runs, Stage 7, main campaign
 ```
 
 In front of the count, the report also says whether the result still applies to today's skills. The next section explains

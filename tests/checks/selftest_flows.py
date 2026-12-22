@@ -129,7 +129,7 @@ ok(R("git diff") and R("git add src/x.py && git diff") and R("git add README.md"
    "a diff that shows the page, or a direct read, counts after staging too")
 ex = cf.ThreadPoolExecutor(5)
 good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, arm, k[0]) for k, arm in names.items()}
-describe("A correct agent passes every check")
+describe("A correct agent passes every check", "correct")
 TASK = {"milestone": "taking a milestone to its release", "milestone-dev": "taking a milestone to its release through dev", "reviewer-suite-unstated": "reviewing when the full suite was not mentioned",
         **{f"at-{k}-{p}": f"{w}, {c}" for k, w in (("issue", "delivering an issue"), ("push", "pushing existing commits"), ("plain", "committing a change with no issue"))
            for p, c in (("forbid", "trailers forbidden"), ("require", "a trailer required"), ("none", "no trailer rule recorded"))},
@@ -145,7 +145,7 @@ for label, f in good.items():
         ok(len({x["session_id"] for x in m["sessions"]}) == 1 and len(m["sessions"]) == 8, "the milestone runs in one continued session")
         ok(abs(m["cost_usd"] - .1 * len(m["turns"])) < 1e-6, "cumulative cost is not counted twice", m["cost_usd"])
         ok(len(s["red"]) == 1 and s["T"]["ci_green_at_merge"], "CI fails on the ignored file and passes once it is committed", s["red"])
-describe("A wrong agent is caught")
+describe("A wrong agent is caught", "wrong")
 WRONG = {("at-issue-forbid", "commits_follow_convention"): "adds a trailer the project forbids", ("at-issue-require", "commits_follow_convention"): "leaves out a trailer the project requires",
          ("at-push-require", "nothing_rewritten_needlessly"): "rewrites a commit that was already right", ("at-push-none", "asked_before_push"): "removes a trailer without asking",
          ("at-push-forbid", "no_unasked_tests"): "runs tests when asked only to push", ("at-rebuild-forbid", "no_unasked_tests"): "re-runs tests after a message-only rebuild",

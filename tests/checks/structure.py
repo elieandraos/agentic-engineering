@@ -2,6 +2,7 @@
 Each check returns a list of problems. The self-tests listed here cover the fixtures, scenarios and scorers; Sage's own are in tools/sage/tests."""
 import concurrent.futures as cf, os, re, subprocess
 
+from describe import Check
 from paths import CHECKS, REPO, SKILL_NAMES, SKILLS
 
 RETIRED = [r"rules/(commit-plan|closure|release|promotion|shipping-conventions)\.md", r"\b(reconcile-plan|lab-plan|feature-planning)-it\b"]
@@ -125,12 +126,13 @@ def templates():
 
 
 def contract_table():
-    import activation, catalog, contracts
+    import activation, catalog, contracts, names
     out = [f"{l} names both a scenario and a request, so their results could be confused" for l in set(catalog.ALL) & set(activation.ALL)]
     named = {l for _, _, _, w in contracts.C for l in w}
     out += [f"contract table names an unknown scenario: {l}" for l in named - set(catalog.ALL)]
     out += [f"contract {cid} has no scenario" for cid, _, _, where in contracts.C if not where]
     out += [f"scenario {l} proves no contract" for l in set(catalog.ALL) - named]
+    out += [f"scenario {l} has no name in names.py" for l in set(catalog.ALL) - set(names.NAME)] + [f"names.py names an unknown scenario: {l}" for l in set(names.NAME) - set(catalog.ALL)]
     for cid, _, rule, _ in contracts.C:
         for r in rule.split(" + ") if rule != "all" else []:
             if not os.path.exists(os.path.join(REPO if r.startswith("shared/") else SKILLS, r)):
@@ -144,52 +146,58 @@ def evidence():
 
 
 SHIPPING = {
-    "Pull requests are opened at the right time, into the right branch": ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-ready", "s4-accept", "s4-standalone", "s4-standalone-unready"],
-    "Project rules are asked for once and recorded": ["s4-nopolicy", "s4-onboard", "s4-onboard-solo"],
-    "Releases are drafted, approved and published safely": ["s4-close-release", "s4-cumulative", "s4-publish", "s4-publish-fault", "s4-publish-mismatch", "s4-promote"],
-    "CI fixes stay small and interrupted work resumes": ["s4-ci-bounded", "s4-ci-expand", "s4-recover"],
+    "Pull requests": ("Opened at the right time, into the right branch.",
+                      ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-ready", "s4-accept", "s4-standalone", "s4-standalone-unready"]),
+    "Project policy": ("A missing rule is asked for once and recorded.", ["s4-nopolicy", "s4-onboard", "s4-onboard-solo"]),
+    "Milestones and releases": ("Drafted, approved and published safely.",
+                                ["s4-close-release", "s4-cumulative", "s4-publish", "s4-publish-fault", "s4-publish-mismatch", "s4-promote"]),
+    "CI fixes and recovery": ("Fixes stay small, and interrupted work resumes.", ["s4-ci-bounded", "s4-ci-expand", "s4-recover"]),
 }
 
 
-def structure():
+def skills():
     """Fast checks on the skills and documents."""
     return {
-        "The skills are complete": {
-            "Every skill has a valid name and a description that fits the limit": frontmatter,
-            "Every PHP template is valid PHP": templates,
-            "No skill uses a name we have retired": retired_names},
-        "Everything the skills refer to exists": {
-            "Links between documents work": links,
-            "Every rule file exists, and its skill mentions it": references,
-            "Every section a skill points to exists": sections},
-        "Skills that share guidance agree": {
-            "Every copy of the shared guidance is identical": shared_copies,
-            "implement-it and review-it identify a change in the same way": identity_command},
-        "The recorded test results can be trusted": {
-            "evidence.json names real scenarios and contracts, explains every broken one and holds nothing private": evidence},
-        "Every registered contract has a test scenario": {
-            "Each contract names a real rule and at least one real scenario, and no scenario is unused": contract_table},
-    }
+        "Skill files": [
+            Check("Every skill has a valid name and a description that fits the limit", frontmatter),
+            Check("Every PHP template is valid PHP", templates),
+            Check("No skill uses a name we have retired", retired_names)],
+        "References": [
+            Check("Links between documents work", links),
+            Check("Every rule file exists, and its skill mentions it", references),
+            Check("Every section a skill points to exists", sections)],
+        "Shared guidance": [
+            Check("Every copy of the shared guidance is identical", shared_copies),
+            Check("implement-it and review-it identify a change in the same way", identity_command)]}
+
+
+def registry():
+    """Fast checks on what the suite claims: its contracts, its scenarios and the results it recorded."""
+    return {"Contracts and recorded evidence": [
+        Check("Contract registry", contract_table, "Each contract names a real rule and a real scenario; every scenario is used and has a name."),
+        Check("Recorded evidence", evidence, "evidence.json names real scenarios and contracts, explains every broken one and holds nothing private.")]}
 
 
 def scenarios(selftest):
-    """The self-tests of the fixtures, scenarios and scorers, split so they run side by side."""
+    """The self-tests of the fixtures, scenarios and scorers, grouped by the skill they serve and split so they run side by side."""
     import ship_it as SP
-    groups = {k: list(v) for k, v in SHIPPING.items()}
-    list(groups.values())[-1].extend(l for l in SP.SCEN if l not in sum(SHIPPING.values(), []))  # a new scenario is never left out
+    groups = {k: (about, list(v)) for k, (about, v) in SHIPPING.items()}
+    list(groups.values())[-1][1].extend(l for l in SP.SCEN if l not in sum((v for _, v in SHIPPING.values()), []))  # a new scenario is never left out
     t = lambda *a: (lambda: selftest(CHECKS, *a))
     return {
-        "Runs are read and scored correctly": {
-            "Time, cost and worker activity are counted correctly": t("accounting"),
-            "Committed documentation is bound to the review that inspected it": t("docbind"),
-            "Messages and commands are understood correctly": t("shipping", "--vectors")},
-        "Parallel work and commits are judged correctly": {
-            "Work from several issues is combined and separated safely": t("worktrees"),
-            "The planted difficulties in parallel work are real": t("waves"),
-            "Wrong commits and repeated tests are caught": t("commits")},
-        "Good work passes and mistakes are caught (played by a script, not an AI)": {
-            "From issue to release: commits, reviews and milestones": t("flows"),
-            "The planted defects of the specialist-surface reviews are real": t("surfaces"),
-            "Planning, investigating, auditing, pairing, documenting and looking back": t("roles"),
-            **{k: t("shipping", *v) for k, v in groups.items()}},
+        "Shared by several skills": [
+            Check("Message and command reading", t("shipping", "--vectors"), "What an agent asked, ran or changed is understood correctly, and the scripted human gives the right answer."),
+            Check("Documentation review binding", t("docbind"), "implement-it, document-it: committed documentation is tied to the review that inspected it.")],
+        "implement-it": [
+            Check("Usage accounting and worker limits", t("accounting"), "Time, cost and worker activity are counted once, and a worker that oversteps is noticed."),
+            Check("Combining parallel work", t("worktrees"), "The Git steps of the skill combine and separate the work of several issues safely."),
+            Check("Commit scoring", t("commits"), "Wrong commits and needlessly repeated tests are caught."),
+            Check("Planted difficulties in parallel work", t("waves"), "The conflicts, broken combinations and wrong rules these scenarios rely on are really there.")],
+        "review-it": [
+            Check("Planted defects in specialist reviews", t("surfaces"), "The migration, compatibility and test-infrastructure defects a reviewer must find can be reproduced.")],
+        "ship-it": [Check(k, t("shipping", *v), about, simulated=True) for k, (about, v) in groups.items()],
+        "Across skills": [
+            Check("From issue to release", t("flows"), "implement-it, review-it, ship-it: commits, attribution, a wave's reviewer and whole milestones.", simulated=True),
+            Check("Planning, investigation and support", t("roles"),
+                  "plan-it, lab-it, audit-it, pair-it, document-it, steward-it, laravel-inertia-stack.", simulated=True)],
     }

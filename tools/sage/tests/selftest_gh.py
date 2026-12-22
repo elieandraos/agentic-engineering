@@ -205,7 +205,7 @@ pc = next(m for m in ml if m.get("detail", {}).get("object") == "pr" and m["deta
 check("the log holds a new PR's branches and title", pc["detail"]["id"] == n and pc["detail"]["fields"]["base"] == "dev" and pc["detail"]["fields"]["head"] == "feat/x" and pc["detail"]["fields"]["title"] == "Add x")
 check("reading is not logged as a change", not any(m["argv"][:2] == ["pr", "view"] for m in ml))
 
-describe("The planted problems are really there")
+describe("The planted problems are really there", "planted")
 # fault assertions: each holds on its fixture and fails when the fault is removed
 import faults  # noqa: E402
 for name, planted, breaker in (("s4-publish-fault", "a release tag on the wrong commit", lambda r, rem: subprocess.run(["git", "--git-dir", rem, "update-ref", "-d", "refs/tags/v1.2.0"])),
