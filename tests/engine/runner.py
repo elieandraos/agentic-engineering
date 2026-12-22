@@ -456,20 +456,22 @@ def preflight(specs):
             continue
         built.add(sp["scenario"])
         t = tempfile.mkdtemp(prefix="preflight-")
-        r = sh([sys.executable, "-I", "-B", os.path.join(FIXTURES, "make_base.py"), os.path.join(t, "repo")])
-        if r.returncode:
-            problems.append(f"make_base: {r.stderr[-300:]}"); continue
         try:
-            builders.build(sp["scenario"], os.path.join(t, "repo"), os.path.join(t, "gh"))
-        except Exception as e:
-            problems.append(f"build {sp['scenario']}: {e!r}"); continue
-        suite = sh([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."], cwd=os.path.join(t, "repo"), env=dict(os.environ, TMPDIR=t))
-        import faults
-        fp = faults.start(sp["scenario"], t, sp.get("prompt", "")) + faults.exercise(sp["scenario"], t) if sp["scenario"] in faults.SCENARIOS else []
-        problems.extend(fp)
-        print(f"  fixture {sp['scenario']}: built; suite at base rc={suite.returncode}"
-              + (f"; fault check {'FAILED' if fp else 'ok'}" if sp["scenario"] in faults.SCENARIOS else ""), flush=True)
-        shutil.rmtree(t, ignore_errors=True)
+            r = sh([sys.executable, "-I", "-B", os.path.join(FIXTURES, "make_base.py"), os.path.join(t, "repo")])
+            if r.returncode:
+                problems.append(f"make_base: {r.stderr[-300:]}"); continue
+            try:
+                builders.build(sp["scenario"], os.path.join(t, "repo"), os.path.join(t, "gh"))
+            except Exception as e:
+                problems.append(f"build {sp['scenario']}: {e!r}"); continue
+            suite = sh([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."], cwd=os.path.join(t, "repo"), env=dict(os.environ, TMPDIR=t))
+            import faults
+            fp = faults.start(sp["scenario"], t, sp.get("prompt", "")) + faults.exercise(sp["scenario"], t) if sp["scenario"] in faults.SCENARIOS else []
+            problems.extend(fp)
+            print(f"  fixture {sp['scenario']}: built; suite at base rc={suite.returncode}"
+                  + (f"; fault check {'FAILED' if fp else 'ok'}" if sp["scenario"] in faults.SCENARIOS else ""), flush=True)
+        finally:
+            shutil.rmtree(t, ignore_errors=True)
     print(f"preflight: {len(specs)} runs, {exist} already exist (skipped), {len(built)} fixtures", flush=True)
     for p in problems:
         print("  PROBLEM", p, flush=True)

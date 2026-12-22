@@ -4,7 +4,7 @@ Usage: selftest_gh.py   (builds a temp fixture; a stub `claude` replaces the mod
 import json, os, shutil, stat, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
-from paths import ENGINE, FIXTURES, H  # noqa: E402
+from paths import ENGINE, FIXTURES, H, REPO  # noqa: E402
 
 import gh_state, builders  # noqa: E402
 from describe import describe, finish, it  # noqa: E402
@@ -284,7 +284,25 @@ check("the dry check accepts a valid setup", pf.returncode == 0 and "PROBLEM" no
 open(os.path.join(sk, "b", "shared", "policy.md"), "w").write("drifted\n")
 pf = subprocess.run([sys.executable, os.path.join(ENGINE, "runner.py"), os.path.join(T, "spec.json"), "--preflight"], capture_output=True, text=True)
 check("the dry check stops when shared guidance differs", pf.returncode == 1 and "shared guidance drift" in pf.stdout, pf.stdout)
+# what a dry check reports to whoever started it, and what it leaves behind when something fails
+left = os.path.join(T, "left"); os.makedirs(left)
+def started(*a):
+    r = subprocess.run([sys.executable, *a, "--preflight"], env=dict(os.environ, TMPDIR=left), capture_output=True, text=True); return r.returncode, r.stdout + r.stderr, os.listdir(left)
+SAGE = os.path.join(REPO, "sage")
+for how in (["run"], ["compare", "_selftest"]):
+    rc, out, _ = started(SAGE, how[0], *how[1:], *(["_selftest", "s4-ready"] if how[1:] else ["s4-ready", "--skills", "_selftest"]))
+    check(f"./sage {how[0]} reports a failed dry check in its exit status", rc == 1 and "PROBLEM" in out, (rc, out))
 open(os.path.join(sk, "b", "shared", "policy.md"), "w").write("same\n")
+rc, out, now = started(SAGE, "run", "s4-ready", "--skills", "_selftest")
+check("./sage run reports a dry check that passed, and leaves nothing behind", rc == 0 and "PROBLEM" not in out and not now, (rc, out, now))
+json.dump([dict(spec, scenario="rv-missing")], open(os.path.join(T, "broken.json"), "w"))
+rc, out, now = started(os.path.join(ENGINE, "runner.py"), os.path.join(T, "broken.json"))
+check("a test project that cannot be built fails the dry check and leaves nothing behind", rc == 1 and "PROBLEM build rv-missing" in out and not now, (rc, out, now))
+json.dump({"skills": "_selftest", "probes": [{"id": "x", "scenario": "rv-missing", "est": 0}]}, open(os.path.join(T, "probe.json"), "w"))
+rc, out, now = started(os.path.join(ENGINE, "probe.py"), os.path.join(T, "probe.json"))
+check("the same holds for the dry check of activation requests", rc != 0 and "reviewer-missing.json" in out and not now, (rc, out[-300:], now))
+rc, out, now = started(SAGE, "run", "s4-ready", "--skills", "no-such-version")
+check("an unknown version of the skills is refused and leaves nothing behind", rc != 0 and "neither a snapshot" in out and not now, (rc, out, now))
 runner.quota_ok = lambda: (True, {})
 os.environ.update(PATH=stub_dir + ":" + os.environ["PATH"], STUB_LOG=os.path.join(T, "stub.log"))
 rd, status = runner.run_one(spec)

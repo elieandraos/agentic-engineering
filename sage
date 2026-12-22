@@ -81,8 +81,9 @@ def main(a):
     if not a:
         raise SystemExit(f"{cmd}: name at least one scenario, group, contract or skill; see ./sage list")
     specs = [catalog.spec(l, exp, arm, n) for n in range(lo, hi + 1) for l in select(a) for arm in arms]
-    if campaign.campaign(specs, pre, par) or pre:
-        return 0 if pre else 1
+    failed = campaign.campaign(specs, pre, par)
+    if failed or pre:
+        return 1 if failed else 0
     done = [d for d in (os.path.join(H, "runs", s["exp"], s["arm"], f"{s['label']}-{s['n']}") for s in specs) if os.path.exists(d + "/meta.json")]
     return max(results.report([d for d in done if f"/{arm}/" in d]) for arm in arms)
 

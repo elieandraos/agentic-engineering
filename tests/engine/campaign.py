@@ -17,18 +17,20 @@ def snapshot(name):
     if name and os.path.isdir(os.path.join(H, "skills", name)):
         return name
     tmp = tempfile.mkdtemp(prefix="skills-")
-    if name:
-        p = subprocess.run(["git", "archive", name, "skills"], cwd=REPO, capture_output=True)
-        if p.returncode:
-            raise SystemExit(f"{name}: neither a snapshot in {H}/skills nor a Git ref")
-        subprocess.run(["tar", "-x", "-C", tmp], input=p.stdout, check=True)
-    else:
-        shutil.copytree(os.path.join(REPO, "skills"), os.path.join(tmp, "skills"))
-    out = (re.sub(r"[^\w.-]", "-", name) + "-" if name else "wt-") + runner.skills_hash(os.path.join(tmp, "skills"))[:8]
-    dst = os.path.join(H, "skills", out)
-    if not os.path.isdir(dst):
-        shutil.move(os.path.join(tmp, "skills"), dst)
-    shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        if name:
+            p = subprocess.run(["git", "archive", name, "skills"], cwd=REPO, capture_output=True)
+            if p.returncode:
+                raise SystemExit(f"{name}: neither a snapshot in {H}/skills nor a Git ref")
+            subprocess.run(["tar", "-x", "-C", tmp], input=p.stdout, check=True)
+        else:
+            shutil.copytree(os.path.join(REPO, "skills"), os.path.join(tmp, "skills"))
+        out = (re.sub(r"[^\w.-]", "-", name) + "-" if name else "wt-") + runner.skills_hash(os.path.join(tmp, "skills"))[:8]
+        dst = os.path.join(H, "skills", out)
+        if not os.path.isdir(dst):
+            shutil.move(os.path.join(tmp, "skills"), dst)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     return out
 
 

@@ -211,9 +211,13 @@ def main():
     if "--preflight" in sys.argv:
         import tempfile
         def chk(sp):
-            t = tempfile.mkdtemp(prefix="probe-"); repo = os.path.join(t, "repo"); setup_fixture(sp, repo, os.path.join(t, "gh"))
-            s = R.sh(["git", "status", "--short"], repo).stdout.split("\n")[:4]; b = R.sh(["git", "branch", "--show-current"], repo).stdout.strip()
-            ig = R.sh(["git", "check-ignore", ".claude/x"], repo).returncode; shutil.rmtree(t); return sp["id"], b, s, "skills ignored" if ig == 0 else "SKILLS NOT IGNORED"
+            t = tempfile.mkdtemp(prefix="probe-"); repo = os.path.join(t, "repo")
+            try:
+                setup_fixture(sp, repo, os.path.join(t, "gh"))
+                s = R.sh(["git", "status", "--short"], repo).stdout.split("\n")[:4]; b = R.sh(["git", "branch", "--show-current"], repo).stdout.strip()
+                ig = R.sh(["git", "check-ignore", ".claude/x"], repo).returncode; return sp["id"], b, s, "skills ignored" if ig == 0 else "SKILLS NOT IGNORED"
+            finally:
+                shutil.rmtree(t, ignore_errors=True)
         with cf.ThreadPoolExecutor(6) as ex:
             for r in ex.map(chk, spec["probes"]): print(r)
         print(len(spec["probes"]), "probes, estimated $", round(sum(p["est"] for p in spec["probes"]), 2)); return
