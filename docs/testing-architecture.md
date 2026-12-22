@@ -28,9 +28,9 @@ The shortest agent runs only ask which skill an everyday request loads, and stop
 |---|---|
 | `skills/` | The skills: the thing we test |
 | `sage` | The command you type |
-| `tools/sage/` | The tool behind it: starts, observes, records and reports runs. Its own tests are in `tools/sage/tests/` |
+| `tools/sage/` | Sage, the tool behind it: starts, observes, records and reports runs. Its own tests are in `tools/sage/tests/` |
 | `tests/contracts.py` | The promises the skills make, and which scenarios test each one |
-| `tests/scenarios/` | The scenarios, in a file per skill: what the human says and which project they start from. `catalog.py` collects them |
+| `tests/scenarios/` | The scenarios, in a file per skill: what the human says and which project they start from. `catalog.py` collects them, and `names.py` gives each one a readable name |
 | `tests/fixtures/builders.py`, `scen_*.py` | The fixtures: scripts that build those projects |
 | `tools/sage/runner.py` | Starts Claude, plays the human and saves everything |
 | `tools/sage/gh` | A simulated GitHub, used in place of the real `gh` command |
@@ -143,7 +143,7 @@ reports without doing anything. Often it can also reuse a fixture and its scorin
 
 | The new scenario needs | What you write |
 |---|---|
-| A different conversation on an existing fixture | An entry in the skill's file in `scenarios/` and its lines in `contracts.py` |
+| A different conversation on an existing fixture | An entry in the skill's file in `scenarios/`, its name in `names.py` and its lines in `contracts.py` |
 | A different starting project | The same, plus a small builder in a `scen_*.py` file |
 | A fact no scorer looks at yet | The same, plus that check in a `score_*.py` file |
 | A GitHub feature the simulation doesn't have | The same, plus that command in `gh` |

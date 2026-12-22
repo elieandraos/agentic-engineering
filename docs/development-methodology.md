@@ -19,7 +19,7 @@ the quality of the work itself: do agents reliably do what the guidance says?
 
 Real sessions raise that question, but they rarely answer it, because the same session can't be run twice. So we added
 controlled experiments, inspired by test-driven development: say what should happen, watch what agents do, change the
-guidance, then watch again. Real use is still the final test.
+guidance, then watch again. Real use is still the final test. The [history](history.md) tells the longer story.
 
 ## Test the promise, not the steps
 
@@ -59,7 +59,8 @@ settled."*
 **2. See what we already promise and know.**
 
 ```bash
-./sage coverage plan-it      # each promise, the scenarios that test it, and their results
+./sage coverage plan-it              # each promise, and whether its results still apply
+./sage coverage plan-it --verbose    # the scenarios behind it, and every result
 ./sage coverage lab-it
 ```
 

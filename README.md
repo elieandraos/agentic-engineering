@@ -17,10 +17,13 @@
 | [`plan-it`](skills/plan-it/) | Turn approved intent into implementation-ready GitHub issues. |
 | [`implement‑it`](skills/implement-it/) | Implement an approved issue using project context and the applicable stack companion. |
 | [`review-it`](skills/review-it/) | Independently assure the implementation against scope, architecture, conventions, tests, and regressions. |
-| [`ship-it`](skills/ship-it/) | Close the milestone, propose the milestone PR, and handle release once merged. |
+| [`ship-it`](skills/ship-it/) | Open the milestone PR, investigate CI failures, then close the milestone and publish the release once you have merged. |
 
 - **These skills do not assume a language, framework, or project layout.** The consuming project supplies those; each skill supplies the method.
 - **The lifecycle is composable, not mandatory end-to-end.** Use the skills independently or combine them into the workflow your project needs.
+- **You decide; the agents do the work.** Nothing is committed, pushed, closed or published without your request or approval, and they never merge.
+
+The [workflow guide](docs/workflow-guide.md) follows a feature from idea to release, and shows where you decide.
 
 # Beyond the delivery lifecycle.
 
@@ -93,4 +96,16 @@ npx skills add elieandraos/agentic-engineering
 
 The install target selects which agent reads the installed skills, not a set of subagent definitions this repository supplies. Install `laravel-inertia-stack` only in projects on that stack.
 
-* [Roadmap](roadmap.md) · [How skills are developed](docs/development-methodology.md) · [Skill-authoring methodology](docs/skill-authoring-methodology.md) · [License](LICENSE)
+# Documentation
+
+| To | Read |
+|---|---|
+| Use the skills in your project | [Workflow guide](docs/workflow-guide.md) |
+| Install, commit and update them | [Skill consumption](docs/skill-consumption.md) |
+| Change a skill and prove it works | [Development methodology](docs/development-methodology.md) |
+| Write a rule and decide where it belongs | [Skill authoring](docs/skill-authoring-methodology.md) |
+| Make a skill cheaper to use | [Skill optimization](docs/skill-optimization-methodology.md) |
+| Understand how the skills are tested | [Testing architecture](docs/testing-architecture.md) · [Test suite](tests/README.md) |
+| Know where it comes from, and where it is going | [History](docs/history.md) · [Roadmap](roadmap.md) |
+
+[License](LICENSE)
