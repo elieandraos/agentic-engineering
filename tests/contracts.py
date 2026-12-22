@@ -215,8 +215,6 @@ def judge(label, score):
 
 def labels(query):
     """Scenario labels for a contract id, an owning skill, a scenario group or a label."""
-    import sys
-    sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/harness")
     import catalog
     if query in catalog.ALL:
         return [query]

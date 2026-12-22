@@ -59,8 +59,8 @@ settled."*
 **2. See what we already promise and know.**
 
 ```bash
-tests/run coverage plan-it      # each promise, the scenarios that test it, and their results
-tests/run coverage lab-it
+./sage coverage plan-it      # each promise, the scenarios that test it, and their results
+./sage coverage lab-it
 ```
 
 There is already a contract for this, `settled-decisions-kept`, and a scenario that tests it, `plan-approved`. The report
@@ -81,14 +81,14 @@ the changed version has to do clearly better than that.
 
 **5. Make the smallest change.** Decide which skill owns the problem. Perhaps `lab-it` doesn't mark its decisions as settled,
 or perhaps `plan-it` doesn't look. Change the one that owns it, and update what depends on it.
-[Skill authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `tests/run check`.
+[Skill authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `./sage check`.
 
-**6. Test the change, and what it could break.** Run the new scenario several times. Then run `tests/run coverage` again:
+**6. Test the change, and what it could break.** Run the new scenario several times. Then run `./sage coverage` again:
 every result that read a file you changed is now marked `older`. That is your list of promises to think about. Run those
 scenarios again, or explain [why an earlier result still holds](#reusing-earlier-runs). If both skills changed, also test the
 handoff between them.
 
-**7. Read every flag, then record.** `tests/run record` saves the results with your explanations, so the next person can see
+**7. Read every flag, then record.** `./sage record` saves the results with your explanations, so the next person can see
 what was tested, on which version, and what went wrong.
 
 **8. The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
@@ -151,7 +151,7 @@ didn't change is not enough. Ask three questions:
 | Would it make the same decisions? | A change to a skill or project instruction that guided a decision in that run |
 | Are the conditions similar enough? | A different model, tools or amount of context |
 
-`tests/run coverage` answers only part of this: it finds the recorded results that read a file you changed. Decide the rest
+`./sage coverage` answers only part of this: it finds the recorded results that read a file you changed. Decide the rest
 yourself and write down why. A result is reused only after the owner accepts that reason. When in doubt, add a few new runs
 to confirm it.
 

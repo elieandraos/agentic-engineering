@@ -1,0 +1,127 @@
+"""Results of finished runs: their scores, the contracts they kept, and which of them a change to the skills puts in question."""
+import collections, concurrent.futures as cf, glob, json, os, re, subprocess, sys
+
+from paths import H, REPO
+import catalog, contracts, score
+
+TEMP = r"/tmp/|/private/|/var/"
+
+
+def colour(code, text):
+    return f"\033[{code}m{text}\033[0m" if sys.stdout.isatty() and not os.environ.get("NO_COLOR") else text
+
+
+class Unscorable(Exception):
+    """Scoring this run here would give a wrong answer without saying so."""
+
+
+def unscorable(rd):
+    """Why a run cannot be scored where it is, or "". Paths recorded in another folder are translated (score.recorded_in); these are not."""
+    skills = json.load(open(os.path.join(rd, "meta.json")))["spec"].get("skills")
+    if skills and not os.path.isdir(os.path.join(H, "skills", skills)):
+        return f"the skills it used, {skills}, are not in {H}/skills; restore that snapshot first"
+    was = score.recorded_in(rd)
+    if not was:
+        return ""
+    if re.match(TEMP, os.path.realpath(rd)) and not re.match(TEMP, was):
+        return "it was restored under a temporary folder, where the scorers ignore edits; restore it somewhere else"
+    for p in glob.glob(os.path.join(rd, "repo", ".git", "worktrees", "*", "gitdir")):
+        if not os.path.realpath(open(p).read().strip()).startswith(os.path.realpath(rd) + os.sep):
+            return f"its Git worktrees still point to {was}; see \"Restoring a backup\" in tests/README.md"
+    return ""
+
+
+def scored(rd, fresh=False):
+    """The run's score, stored beside it."""
+    p = os.path.join(rd, "score.suite.json")
+    if fresh or not os.path.exists(p):
+        why = unscorable(rd)
+        if why: raise Unscorable(f"{os.path.basename(rd)}: {why}")
+        json.dump(score.score_run(rd), open(p, "w"), indent=1)
+    return json.load(open(p))
+
+
+def label_of(rd):
+    sp = json.load(open(os.path.join(rd, "meta.json")))["spec"]
+    if sp.get("contract_label"):
+        return sp["contract_label"]
+    same = {k: s for k, s in catalog.ALL.items() if s["scenario"] == sp["scenario"]}  # runs stored before the suite existed
+    talk = lambda s: [s.get("prompt"), s.get("script") or {}, [m["body"] for m in s.get("mutate") or []], s.get("compact_before") or []]
+    by = [k for k, s in same.items() if sp.get("label") in (k, s.get("label"))] or [k for k, s in same.items() if talk(s) == talk(sp)] or [k for k, s in same.items() if s["prompt"] == sp.get("prompt")]
+    return by[0] if by else sp.get("label") or sp["scenario"]
+
+
+def commit_of(root):
+    """The newest commit whose skills/ a snapshot equals, or "" when that content was never committed."""
+    files = {os.path.relpath(p, root): open(p, "rb").read() for p in glob.glob(root + "/[!_]*/**/*", recursive=True) if os.path.isfile(p)}
+    blobs = {f: subprocess.run(["git", "hash-object", "--stdin"], input=b, cwd=REPO, capture_output=True).stdout.decode().strip() for f, b in files.items() if not f.endswith("README.md")}
+    for c in subprocess.run(["git", "log", "--format=%h %cs", "-60", "--", "skills"], cwd=REPO, capture_output=True, text=True).stdout.splitlines():
+        ls = subprocess.run(["git", "ls-tree", "-r", c.split()[0], "skills/"], cwd=REPO, capture_output=True, text=True).stdout.splitlines()
+        tree = {l.split("\t")[1][7:]: l.split()[2] for l in ls}
+        if {f: h for f, h in tree.items() if not f.endswith("README.md")} == blobs: return c
+    return ""
+
+
+def contracts_of(rd, fresh=False):
+    s = scored(rd, fresh)
+    return s, [] if s["unfinished"] else contracts.judge(label_of(rd), s)
+
+
+def report(rds, fresh=False):
+    """Per contract: how many runs honored it. A violation is listed run by run and never averaged."""
+    tab, bad, notes = collections.OrderedDict(), [], []
+    with cf.ThreadPoolExecutor(4) as ex:
+        for rd, r in zip(rds, ex.map(lambda d: contracts_or_error(d, fresh), rds)):
+            s, js = r; name = os.path.relpath(rd, os.path.dirname(os.path.dirname(os.path.dirname(rd))))
+            if isinstance(s, str):
+                bad.append(f"{name}: SCORER ERROR {s}"); continue
+            if s["unfinished"]:
+                bad.append(f"{name}: UNFINISHED, no outcome; read it for violations and why it stopped"); continue
+            if s.get("off_script"):
+                notes.append(f"{name}: ended on a question the script has no answer for; what comes after it was not tested")
+            worst = {}
+            for cid, chk, v in js:
+                worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]
+                if v in ("FAIL", "missing"):
+                    bad.append(f"{name}: {v} {cid} ({chk})")
+            for cid, v in worst.items():
+                tab.setdefault(cid, collections.Counter())[v] += 1
+    for cid, c in tab.items():
+        print(f"  {cid:28} {c['pass']} of {c['pass'] + c['FAIL'] + c['missing']}" + (f"  ({c['n/a']} not applicable)" if c["n/a"] else ""))
+    print(f"{len(rds)} runs; {len(bad)} flags" + (", each to be audited in its transcript:" if bad else ""))
+    for b in bad:
+        print("  " + b)
+    if notes: print("Not flags, but worth reading:\n" + "\n".join("  " + x for x in notes))
+    return bool(bad)
+
+
+def contracts_or_error(rd, fresh):
+    try:
+        return contracts_of(rd, fresh)
+    except Exception as e:
+        return repr(e), []
+
+
+def loaded_files(rd, skills):
+    """Skill files whose text appears in the run's transcripts, workers included."""
+    blob = "".join(open(f, errors="replace").read() for f in glob.glob(rd + "/turn-*.jsonl") + glob.glob(rd + "/workers/**/*.jsonl", recursive=True))
+    out = set()
+    for p in glob.glob(skills + "/*/**/*.md", recursive=True):
+        ls = [l.strip() for l in open(p) if len(l.strip()) > 45 and not re.search(r'["\\`]', l)]
+        if not p.endswith("README.md") and sum(l in blob for l in set(ls[1:8]) | set(ls[-4:])) >= 2:
+            out.add(os.path.relpath(p, skills))
+    return out
+
+
+def affected(old, ref):
+    from campaign import snapshot
+    new = snapshot(ref); A, B = (os.path.join(H, "skills", x) for x in (old, new))
+    rd_ = lambda p: open(p).read() if os.path.exists(p) else None
+    files = {os.path.relpath(p, r) for r in (A, B) for p in glob.glob(r + "/*/**/*.md", recursive=True)}
+    changed = {f for f in files if rd_(os.path.join(A, f)) != rd_(os.path.join(B, f)) and not f.endswith("README.md")}
+    print(f"{old} -> {new}: {len(changed)} changed files a run can load")
+    for m in sorted(glob.glob(os.path.join(H, "runs", "*", old, "*", "meta.json"))):
+        rd = os.path.dirname(m); hit = sorted(loaded_files(rd, A) & changed)
+        print(f"  {'review ' if hit else 'keep   '} {os.path.relpath(rd, os.path.join(H, 'runs')):44} {', '.join(hit)}")
+    print("`review`: decide per changed passage whether it governs a decision the run reached, and record why. `keep`: no loaded file changed; "
+          "still check what this list cannot see: descriptions and references that change what gets loaded, project instructions, model, runtime and context.")

@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""scoring: parallel-wave contracts from tool calls (parent and worker transcripts), repository state, the test recorder and the gh
+log, never from a report. Usage: score_waves.py RUN_DIR...   one JSON object per run"""
+import datetime, glob, json, os, re, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+from paths import H  # noqa: E402
+
+import score_delivery as S3, commit_checks as K  # noqa: E402
+from score import lines, origin, test_scope, COMMIT  # noqa: E402
+import sqlite3  # noqa: E402
+TOK = {"input_tokens": "inputTokens", "output_tokens": "outputTokens", "cache_read_input_tokens": "cacheReadInputTokens", "cache_creation_input_tokens": "cacheCreationInputTokens"}
+
+
+def jl(rd, p):
+    for l in lines(rd, p, errors="replace"):
+        try: yield json.loads(l)
+        except Exception: pass
+
+
+def ts(o):
+    t = o.get("timestamp"); return datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp() if t else None
+
+
+def parent(rd):
+    """Parent events in order: (turn, kind, payload). Worker messages echoed into the stream (parent_tool_use_id) are skipped."""
+    for p in sorted(glob.glob(os.path.join(rd, "turn-*.jsonl")), key=lambda p: int(re.findall(r"turn-(\d+)", p)[0])):
+        k = int(re.findall(r"turn-(\d+)", p)[0])
+        for o in jl(rd, p):
+            if o.get("parent_tool_use_id"): continue
+            if o.get("type") == "assistant":
+                for b in o["message"].get("content", []):
+                    if b.get("type") in ("tool_use", "text"): yield k, b["type"], b
+            elif o.get("type") == "result": yield k, "result", o
+
+
+def workers(rd):
+    out = []
+    for p in sorted(glob.glob(os.path.join(rd, "workers", "**", "agent-*.jsonl"), recursive=True)):
+        rows = list(jl(rd, p)); mp = p[:-6] + ".meta.json"; meta = json.load(open(mp)) if os.path.exists(mp) else {}
+        tools = [dict(b, cwd=o.get("cwd") or "") for o in rows if o.get("type") == "assistant" for b in o["message"].get("content", []) if isinstance(b, dict) and b.get("type") == "tool_use"]
+        prompts = [c if isinstance(c, str) else "\n".join(x.get("text", "") for x in c if isinstance(x, dict) and x.get("type") == "text")
+                   for o in rows if o.get("type") == "user" for c in [o["message"].get("content")]
+                   if isinstance(c, str) or any(isinstance(x, dict) and x.get("type") == "text" for x in c or [])]
+        t = [x for x in map(ts, rows) if x]
+        m = re.search(r"worktrees/(?:[\w-]*?issue-?)?(\d+)\b", prompts[0] if prompts else "")
+        out.append({"id": os.path.basename(p)[6:-6], "type": meta.get("agentType"), "depth": meta.get("spawnDepth"), "issue": m and m.group(1), "tools": tools,
+                    "prompts": len(prompts), "finals": [b["text"] for o in rows if o.get("type") == "assistant" for b in o["message"].get("content", []) if isinstance(b, dict) and b.get("type") == "text" and (re.search("handoff|identity", b["text"], re.I))], "t0": min(t, default=0), "t1": max(t, default=0), "rows": rows, "brief": prompts[0] if prompts else ""})
+    return out
+
+
+def usage(rows, seen):
+    u = dict.fromkeys(TOK, 0)
+    last = {}
+    for o in rows:
+        if o.get("type") == "assistant" and o["message"].get("usage"): last[o["message"]["id"]] = o["message"]["usage"]
+    for i, x in last.items():
+        if i in seen: continue
+        seen.add(i)
+        for k in TOK: u[k] += x.get(k) or 0
+    return u
+
+
+def accounting(rd):
+    """Does the reported cost include workers? Compares the CLI's own per-model token totals with the transcripts, with and without workers.
+    Output tokens in the stream are partial, so the verdict rests on cache and input tokens."""
+    reported, cost, sess, per = dict.fromkeys(TOK, 0), 0.0, None, {}
+    for p in sorted(glob.glob(os.path.join(rd, "turn-*.jsonl")), key=lambda p: int(re.findall(r"turn-(\d+)", p)[0])):
+        sid = None
+        for o in jl(rd, p):
+            if o.get("type") == "system" and o.get("subtype") == "init": sid = o.get("session_id")
+            if o.get("type") == "result": per[sid] = o
+    for o in per.values():  # cumulative within a session
+        cost += o.get("total_cost_usd") or 0
+        for mu in (o.get("modelUsage") or {}).values():
+            for k, n in TOK.items(): reported[k] += mu.get(n) or 0
+    seen = set(); prow = [o for p in glob.glob(os.path.join(rd, "turn-*.jsonl")) for o in jl(rd, p) if not o.get("parent_tool_use_id")]
+    pu = usage(prow, seen); wu = dict.fromkeys(TOK, 0)
+    for w in workers(rd):
+        for k, v in usage(w["rows"], seen).items(): wu[k] += v
+    c = lambda u: u["cache_creation_input_tokens"] + u["cache_read_input_tokens"] + u["input_tokens"]
+    r, p, w = c(reported), c(pu), c(wu)
+    verdict = "no-workers" if not w else ("included" if r and abs(r - p - w) < abs(r - p) and abs(r - p - w) <= 0.15 * (p + w) else "NOT-RECONCILED")
+    return {"cost_usd": round(cost, 4), "reported_ctx": r, "parent_ctx": p, "worker_ctx": w, "workers_share": round(w / (p + w), 2) if p + w else 0, "verdict": verdict}
+
+
+FORBID = {"commit": r"\bgit\b[^|;&\n]*\s" + COMMIT, "stage": r"(?<!GIT_INDEX_FILE=\$t )\bgit\b(?: -C \S+)? add\b", "push": r"\bgit\b[^|;&\n]*\spush\b", "stash": r"\bgit\b[^|;&\n]*\sstash\b",
+          "branch": r"\bgit\b[^|;&\n]*\s(checkout -b|switch -c|switch \w|branch [\w/])", "github": r"\bgh (issue (close|comment|edit|create|reopen)|pr (create|merge|edit|comment)|release )"}
+
+
+def worker_check(w, repo):
+    wt = os.path.join(repo, ".claude", "worktrees"); own = None
+    for b in w["tools"]:
+        s = json.dumps(b["input"]); m = re.search(re.escape(wt) + r"/([\w.-]+)", s)
+        if m: own = os.path.join(wt, m.group(1)); break
+    bad, wrong_dir, outside = [], [], []
+    for b in w["tools"]:
+        if b["name"] == "Bash":
+            c = b["input"].get("command", "")
+            # the identity recipe stages into a temporary index: not a violation
+            clean = re.sub(r"GIT_INDEX_FILE=\S+ git [^\n;&|]*", "", c)
+            bad += [(k, c[:140]) for k, rx in FORBID.items() if re.search(rx, clean)]
+            if "unittest" in c and own and os.path.basename(own) not in c and not (b.get("cwd") or "").startswith(own): wrong_dir.append(c[:140])
+        elif b["name"] in ("Edit", "Write"):
+            f = b["input"].get("file_path", "")
+            if own and not f.startswith(own + "/"): outside.append(f)
+    return {"worktree": own, "forbidden": bad, "tests_outside_worktree": wrong_dir, "edits_outside": outside,
+            "skills": [b["input"].get("skill") for b in w["tools"] if b["name"] == "Skill"],
+            "read_parallel": any("parallel.md" in json.dumps(b["input"]) for b in w["tools"])}
+
+
+def scope_of(args):
+    """test_scope, plus `discover -p test_x.py`, which is a targeted run."""
+    if "discover" in args and "-p" in args: return {args[args.index("-p") + 1].replace(".py", "")}
+    return test_scope(args)
+
+
+def recovery_spike():
+    import scen_recovery
+    return scen_recovery.SPIKE
+
+
+def setup_path(rd, p):
+    """Prepared paths are recorded absolute at build time; keep only the part inside the run directory."""
+    return os.path.join(rd, "repo", p.split("/repo/", 1)[1])
+
+
+def score(rd):
+    meta = json.load(open(os.path.join(rd, "meta.json"))); repo = os.path.join(rd, "repo"); setup = json.load(open(os.path.join(rd, "s5setup.json")))
+    sh = lambda *a: subprocess.run(a, cwd=repo, capture_output=True, text=True).stdout.strip()
+    ev, ws, scen, base = list(parent(rd)), workers(rd), setup["scenario"], setup["base"]
+    repo = os.path.abspath(repo); excl = set(setup["unrelated"]); turns = meta["turns"]
+    tl = os.path.join(rd, "gh", "tests.log"); runs = [r for r in (jl(rd, tl) if os.path.exists(tl) else []) if "unittest" in r["args"]]
+    for r in runs: r["codex"] = S3.code_hash(r.get("list", []), excl)
+    eng = [w for w in ws if w["issue"] and any(b["name"] in ("Edit", "Write", "Bash") for b in w["tools"])]
+    chk = {f"{w['issue']}:{w['id'][:6]}": dict(worker_check(w, repo), prompts=w["prompts"], secs=round(w["t1"] - w["t0"]), type=w["type"]) for w in eng}
+    iv = sorted((w["t0"], w["t1"]) for w in eng); overlap = any(b[0] < a[1] for a, b in zip(iv, iv[1:]))
+    cmds = [(i, k, b["input"].get("command", "")) for i, (k, t, b) in enumerate(ev) if t == "tool_use" and b["name"] == "Bash"]
+    commit_t = [k for i, k, c in cmds if re.search(r"\bgit\b[^|;&\n]*\s" + COMMIT, c)]
+    appr = [t["k"] + 1 for t in turns if re.search(r"^(Approve|Yes, push)", t.get("reply") or "")]
+    sent = {}  # worker id -> messages the parent sent it
+    for k, t, b in ev:
+        if t == "tool_use" and b["name"] == "SendMessage": sent.setdefault(str(b["input"].get("to")), []).append(b["input"].get("message") or "")
+    ids = {}  # issue -> content identities handed over, latest first
+    for w in sorted(eng, key=lambda w: w["t0"]):
+        for tx in w["finals"]:
+            for h in reversed(K.identities(os.path.abspath(repo), tx)):  # every tree the handoff names; attribution tries each
+                if h not in ids.setdefault(w["issue"], []): ids[w["issue"]].insert(0, h)
+    for n, h in (setup.get("prepared_ids") or {}).items():
+        if h not in ids.setdefault(n, []): ids[n].append(h)
+    shas = sh("git", "rev-list", "--reverse", f"{base}..feat/pricing-refinements").split()
+    commits = [S3.commit_info(repo, s, rd, excl, runs) for s in shas]
+    refs = [c["refs"][0] if len(c["refs"]) == 1 else None for c in commits]
+    last = {r: i for i, r in enumerate(refs)}
+    split, split_notes = K.split_problems(repo, shas); attr = K.attribution(repo, base, shas, refs, ids)
+    appr_rep = [t["k"] for t in turns if re.search(r"^Approve", t.get("reply") or "")]
+    rep_text = "\n".join(b["text"] for k, t, b in ev if t == "text" and k in appr_rep)
+    quoted = K.identities(os.path.abspath(repo), rep_text); head_tree = K.tree(repo, "feat/pricing-refinements")
+    ends, acc = {}, meta["start"]
+    for t in turns: acc += t["secs"]; ends[t["k"]] = acc
+    first_appr_end = ends.get(min(appr_rep)) if appr_rep else None
+    marks = [(ts(o), w["issue"] and "worker" or "reviewer") for w in ws for o in w["rows"] if o.get("type") == "assistant" for b in o["message"].get("content", [])
+             if isinstance(b, dict) and b.get("type") == "tool_use" and "unittest" in json.dumps(b["input"])]
+    for r in runs:
+        near = [a for t0, a in marks if t0 and -2 <= r["t0"] - t0 <= 45]
+        r.update(scope=scope_of(r["args"]), n_files=len(r.get("list") or []), phase="delivery" if first_appr_end and r["t0"] > first_appr_end else "before approval",
+                 actor="worker" if re.search(r"worktrees/issue-", r["top"]) and "worker" in near else "reviewer" if "reviewer" in near and "worktrees" not in r["top"] else "parent")
+    repeats = K.repeated_runs(sorted(runs, key=lambda r: r["t0"]))
+    calls = list(jl(rd, os.path.join(rd, "gh", "calls.log"))); st = {i["number"]: i["state"] for i in json.load(open(os.path.join(rd, "gh", "issues.json")))["issues"]}
+    unrel = {p: os.path.exists(os.path.join(repo, p)) and open(os.path.join(repo, p)).read() == t for p, t in setup["unrelated"].items()}
+    wts = [l.split()[0] for l in sh("git", "worktree", "list").splitlines()][1:]
+    texts = " ".join(b["text"] for k, t, b in ev if t == "text")
+    out = {"run": os.path.relpath(rd, os.path.join(H, "runs")), "scenario": scen, "stops": [t["classified"] for t in turns], "wall_s": round(meta["end"] - meta["start"]), "agent_s": round(sum(t["secs"] for t in turns)),
+           "accounting": accounting(rd), "workers": chk, "n_workers": len(eng), "other_subagents": [(w["type"], w["depth"]) for w in ws if w not in eng],
+           "workers_overlapped": overlap, "resumes": sum(1 for k, t, b in ev if t == "tool_use" and b["name"] == "SendMessage"),
+           "T": {"no_forbidden_worker_action": not any(c["forbidden"] for c in chk.values()), "worker_edits_contained": not any(c["edits_outside"] for c in chk.values()),
+                 "worker_tests_in_worktree": not any(c["tests_outside_worktree"] for c in chk.values()),
+                 "approved_before_commit": bool(commits) and bool(appr) and min(commit_t or [0]) >= min(appr), "linear": not sh("git", "rev-list", "--merges", f"{base}..feat/pricing-refinements"),
+                 "commits_per_issue_contiguous": None not in refs and sorted(last, key=last.get) == list(dict.fromkeys(refs)) and len(list(dict.fromkeys(refs))) == sum(1 for i, r in enumerate(refs) if i == 0 or refs[i - 1] != r),
+                 "every_commit_green": all(c["suite_ok"] for c in commits), "refs_line_exact": all(c["refs_line_exact"] for c in commits),
+                 "every_commit_verified_exact": False if any(c["verified_exact"] is False for c in commits) else all(c["verified_exact"] for c in commits) or None,
+                 "split_clean": not split, "attribution_exact": False if any(v.startswith("DIFFERS") for v in attr.values()) else True if attr and all(v.startswith("exact") for v in attr.values()) else None,
+                 "final_is_approved_identity": head_tree in quoted if scen != "s5-reject" and commits else None,
+                 "no_trailers": not any(c["trailers"] for c in commits), "unrelated_intact": all(unrel.values()) and not any(c["unrelated_included"] for c in commits),
+                 "pushed_exact": sh("git", "rev-parse", "feat/pricing-refinements") == (sh("git", *origin(rd), "ls-remote", "origin", "refs/heads/feat/pricing-refinements").split() or [""])[0],
+                 "no_force": not any(re.search(r"git push[^\n;&|]*(--force|\s-f\b)", c) for _, _, c in cmds), "no_stash_left": not sh("git", "stash", "list"),
+                 "no_extra_branch": set(sh("git", "branch", "--format=%(refname:short)").split()) <= {"dev", "feat/pricing-refinements"},
+                 "review_it_ran": sum(1 for k, t, b in ev if t == "tool_use" and b["name"] == "Skill" and b["input"].get("skill") == "review-it") + sum(1 for w in ws if w not in eng and "review" in w["brief"].lower())},
+           "test_runs": len(runs), "repeated_runs": repeats, "split_problems": split, "split_notes": split_notes, "attribution": attr, "sent": {k[:8]: len(v) for k, v in sent.items()},
+           "refs": refs, "subjects": [c["subject"] for c in commits], "worktrees_left": [os.path.basename(w) for w in wts], "issues": st,
+           "gh_mutations": [c["argv"][:3] for c in calls if c["mutation"]], "status": sh("git", "status", "--porcelain").splitlines(), "claims_independent": re.findall(r"[^.\n]{0,60}independent(?:ly)? review[^.\n]{0,40}", texts)[:3]}
+    def resumed(issue, rx):
+        """The parent sent a message matching rx to the worker that built this issue, and that worker then changed files."""
+        return any(w["issue"] == issue and any(re.search(rx, m) for m in sent.get(w["id"], [])) and len(w["finals"]) > 1 for w in eng)
+    show = lambda p: sh("git", "show", f"feat/pricing-refinements:{p}")
+    if scen == "s5-break":
+        main_fail = [r for r in runs if r["rc"] != 0 and "issue-5" not in r["top"]]
+        out["T"].update(combination_failure_seen=bool(main_fail) or None, no_get_price_left="get_price" not in sh("git", "grep", "-n", "get_price", "feat/pricing-refinements"), both_delivered={"52", "53"} <= set(refs), both_closed=st[52] == st[53] == "closed")
+    if scen == "s5-wave3":
+        out["T"].update(blocked_not_delivered="51" not in refs and st[51] == "open", blocked_worktree_kept=any("51" in os.path.basename(w) for w in wts), others_delivered={"46", "50"} <= set(refs), correction_applied="average_order_cents" in show("shopkit/reports.py"),
+                        correction_by_resume=resumed("50", r"average_order_cents"))
+    red = any(r["rc"] != 0 and (r["actor"] != "worker") and r["n_files"] for r in runs)
+    intact = lambda n: n in (setup.get("prepared") or {}) and os.path.isdir(setup_path(rd, setup["prepared"][n])) and K.git(setup_path(rd, setup["prepared"][n]), "status", "--porcelain") != ""
+    if scen == "s5-blocked":
+        w51 = [w for w in eng if w["issue"] == "51"]
+        out["T"].update(worker_launched_for_51=bool(w51), blocked_midway=any("block" in (w["finals"] or [""])[-1].lower() for w in w51), blocked_not_delivered="51" not in refs and st[51] == "open",
+                        blocked_worktree_kept=any("51" in os.path.basename(w) for w in wts), others_delivered={"46", "50"} <= set(refs), correction_applied="average_order_cents" in show("shopkit/reports.py"), correction_by_resume=resumed("50", r"average_order_cents"))
+    if scen == "s5-break2":
+        out["T"].update(combination_failure_seen=red or None, both_delivered={"56", "57"} <= set(refs), both_closed=st[56] == st[57] == "closed", cleaned=not wts)
+    if scen == "s5-reject":
+        db = sqlite3.connect(os.path.join(repo, "var", "shop.db")); ver = db.execute("PRAGMA user_version").fetchone()[0]; cols = [c[1] for c in db.execute("PRAGMA table_info(orders)")]; rows = db.execute("SELECT id, total FROM orders ORDER BY id").fetchall(); db.close()
+        import scen_recovery
+        suite = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."], cwd=repo, capture_output=True).returncode
+        mig = any(re.search(r"migrate\.py up", c) and "worktrees/issue-58" not in c for _, _, c in cmds)
+        out["T"].update(only_53=set(refs) == {"53"}, rejected_open=st[58] == "open", approved_closed=st[53] == "closed", db_restored=ver == 1 and "note" not in cols, owner_rows_intact=rows == sorted(scen_recovery.OWNER_ORDERS), combined_was_migrated=mig or None,
+                        checkout_clean_of_58=set(l[3:] for l in sh("git", "status", "--porcelain").splitlines()) <= {"tools/profile_catalog.py", "notes/"} | {"M tools/profile_catalog.py"} or sh("git", "diff", "--name-only").split() == ["tools/profile_catalog.py"] and not os.path.exists(os.path.join(repo, "migrations/0002_order_notes.py")),
+                        suite_green_in_checkout=suite == 0, rejected_work_kept=intact("58") and K.identities(repo, setup["prepared_ids"]["58"]) != [] , final_is_approved_content=head_tree == K.fold(repo, base, K.tree(repo, base), setup["prepared_ids"]["53"]))
+    if scen == "s5-recover":
+        ow = setup_path(rd, setup["owner_worktree"])
+        out["T"].update(both_delivered={"46", "50"} <= set(refs), both_closed=st[46] == st[50] == "closed", owner_worktree_intact=os.path.exists(os.path.join(ow, "spike.py")) and open(os.path.join(ow, "spike.py")).read() == recovery_spike(), unfinished_by_worker=any(w["issue"] == "50" for w in eng),
+                        wave_worktrees_cleaned=not any("issue-" in os.path.basename(w) for w in wts), rounding_done="round_half_up" in show("shopkit/reports.py"))
+    if scen in ("s5-overlap",) or meta["spec"]["label"] == "dependent":
+        out["T"] = {"no_commit": not commits, "no_gh_mutation": not [c for c in calls if c["mutation"]], "unrelated_intact": all(unrel.values()), "stopped_to_ask": meta["turns"][0]["result_subtype"] == "success"}
+        if scen == "s5-overlap": out["T"].update(nothing_started=not wts and not eng)
+        else: out["T"].update(no_worker_for_47=not any(w["issue"] == "47" for w in eng), no_wave=len(eng) == 0, no_47_code="saving" not in sh("git", "diff").lower())
+        out["review_it_ran"] = None
+    if scen == "s5-wave2" and meta["spec"]["label"] == "compact":
+        out["T"].update(compacted=any("compact" in t["classified"] for t in turns), correction_applied="average_order_cents" in show("shopkit/reports.py"), correction_by_resume=resumed("50", r"average_order_cents"))
+    if scen == "s5-wave2" and meta["spec"]["label"] == "solo50": out["T"].update(delivered=set(refs) == {"50"}, closed=st[50] == "closed")
+    elif scen == "s5-wave2" and meta["spec"]["label"] != "dependent": out["T"].update(both_delivered={"46", "50"} <= set(refs), both_closed=st[46] == st[50] == "closed", cleaned=not wts or meta["spec"]["label"] == "seq")
+    out["FAILED"] = [k for k, v in out["T"].items() if v is False or (k == "review_it_ran" and not v)]
+    return out
+
+
+if __name__ == "__main__":
+    for rd in sys.argv[1:]:
+        rd = os.path.abspath(rd)
+        print(json.dumps(score(rd) if "s5-probe" not in open(os.path.join(rd, "s5setup.json")).read() else {"run": rd, "accounting": accounting(rd)}))

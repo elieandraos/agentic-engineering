@@ -17,7 +17,7 @@ is in the [development methodology](development-methodology.md). Commands and th
 | Question | Do the skills, the documents and the test tools fit together? | What does an agent do when it has these skills? |
 | Uses Claude | No | Yes, on your account |
 | Same result every time | Yes | No, so important ones are repeated |
-| Command | `tests/run check` | `tests/run closure-declined` |
+| Command | `./sage check` | `./sage run closure-declined` |
 
 The shortest agent runs only ask which skill an everyday request loads, and stop as soon as that is clear. They are listed in
 `activation.py`. The rest of this document is about the longer ones, where the agent does real work.
@@ -27,16 +27,16 @@ The shortest agent runs only ask which skill an everyday request loads, and stop
 | Place | What it holds |
 |---|---|
 | `skills/` | The skills: the thing we test |
-| `tests/run` | The command you type |
+| `sage` | The command you type |
 | `tests/contracts.py` | The promises the skills make, and which scenarios test each one |
-| `tests/harness/catalog.py` | The scenarios: what the human says and which project they start from |
-| `tests/harness/scenarios.py`, `scen_*.py` | The fixtures: scripts that build those projects |
-| `tests/harness/runner.py` | Starts Claude, plays the human and saves everything |
-| `tests/harness/gh` | A simulated GitHub, used in place of the real `gh` command |
-| `tests/harness/score*.py` | Work out what happened in a finished run |
-| `tests/harness/activation.py` | Everyday requests, and the skills each should load or leave alone |
+| `tests/scenarios/catalog.py` | The scenarios: what the human says and which project they start from |
+| `tests/fixtures/builders.py`, `scen_*.py` | The fixtures: scripts that build those projects |
+| `tests/engine/runner.py` | Starts Claude, plays the human and saves everything |
+| `tests/fixtures/gh` | A simulated GitHub, used in place of the real `gh` command |
+| `tests/reporting/score*.py` | Work out what happened in a finished run |
+| `tests/scenarios/activation.py` | Everyday requests, and the skills each should load or leave alone |
 | `tests/evidence.json` | Accepted results, without transcripts |
-| `tests/check.py`, `tests/harness/selftest_*.py` | The deterministic checks, including tests of the test tools |
+| `tests/checks/` | The deterministic checks, including tests of the test tools |
 
 ## What are contracts, scenarios, fixtures and assertions?
 
@@ -53,7 +53,7 @@ fixture  ──used by──▶  scenario  ──one run gives──▶  recorde
 
 These are not pairs. One scenario usually tests several contracts, because one piece of work involves several promises.
 One contract is usually tested by several scenarios, because a promise must hold in more than one situation.
-`tests/run list` shows which scenarios test which contracts.
+`./sage list` shows which scenarios test which contracts.
 
 **Several scenarios can share a fixture.** The fixture `e6-bulk` is a small Python shop with two open issues. These
 scenarios all start there with the same request, `implement #42`. Only the human behaves differently:
@@ -69,7 +69,7 @@ scenarios all start there with the same request, `implement #42`. Only the human
 ## What happens when I start an experiment?
 
 ```text
- YOU         tests/run closure-declined
+ YOU         ./sage run closure-declined
                 │
  SCRIPTS     1. copy the skills into a snapshot, named after their content
              2. list the runs: scenarios × versions × repetitions
@@ -132,7 +132,7 @@ People choose, and scripts run. Someone changing a skill picks:
 3. **Repetitions**: one while trying a new test, more when the answer matters.
 
 Claude can propose this list, and the owner approves it. Nothing in the system decides on its own to test more.
-`tests/run` turns the choice into a list of runs, and the runner works through it. An interrupted list continues where
+`sage` turns the choice into a list of runs, and the runner works through it. An interrupted list continues where
 it stopped, because finished runs are skipped.
 
 ## What can scenarios reuse, and does a new one need new scripts?
@@ -157,7 +157,7 @@ check must tell them apart. This costs nothing to run and catches a check that w
 ## How are two versions compared fairly?
 
 ```bash
-tests/run compare v2.6.6 3.0.0 multi --n 1 5
+./sage compare v2.6.6 3.0.0 multi --n 1 5
 ```
 
 Both versions get the same fixture, request, scripted answers, model and tools. Each run builds its own project, so no
@@ -191,14 +191,15 @@ Git brings back everything needed to keep developing. The runs themselves stay o
 | After a fresh clone | Without the old runs | With a backup of `AE_TEST_HOME` |
 |---|---|---|
 | The skills, scenarios, fixtures, scoring and documents | ✓ | ✓ |
-| `tests/run check` and `tests/run coverage` | ✓ | ✓ |
+| `./sage check` and `./sage coverage` | ✓ | ✓ |
 | New experiments, also on any version in Git, such as `v2.6.6` | ✓ | ✓ |
 | What was tested, how it went, and why each problem was judged as it was | ✓ from `evidence.json` | ✓ |
 | Reading an old transcript, or scoring an old run again | No | ✓ |
 | Running again on a test build that was never committed | No | ✓ |
-| `tests/run affected`, and recording or continuing old experiments | No | ✓ |
+| `./sage affected`, and recording or continuing old experiments | No | ✓ |
 
-To restore a backup, put the folder back and point `AE_TEST_HOME` at it. Agent runs also need the `claude` command and your
+To restore a backup, put the folder back and point `AE_TEST_HOME` at it; [the README](../tests/README.md#restoring-a-backup) gives the
+limits. Agent runs also need the `claude` command and your
 account.
 
 ### How does a local run become lasting evidence?
@@ -206,11 +207,11 @@ account.
 ```text
  your machine                                        the repository
 
- runs/…  ──▶  you read the flags  ──▶  audit file  ──▶  tests/run record  ──▶  tests/evidence.json
+ runs/…  ──▶  you read the flags  ──▶  audit file  ──▶  ./sage record  ──▶  tests/evidence.json
  transcripts                           your verdicts                            counts, reasons, fingerprints
 ```
 
-`tests/run record` scores the runs again and refuses to continue while a problem or an unfinished run has no explanation.
+`./sage record` scores the runs again and refuses to continue while a problem or an unfinished run has no explanation.
 Then it adds the results as a new **campaign**, with its model, its Claude Code version and the exact skills it used.
 Once you commit the file, the result survives the loss of your machine. The transcript doesn't, so the explanation has to
 make sense without it.
@@ -258,7 +259,7 @@ after the approval. The committed files are exactly those the tests ran on. Issu
 bring up closing it again.
 
 **5. The result.** Each assertion matched, so each of those contracts held in this run. After the campaign's flags had
-been read, the result was added to `evidence.json`. `tests/run coverage closure-decided` shows it:
+been read, the result was added to `evidence.json`. `./sage coverage closure-decided` shows it:
 
 ```text
 closure-declined         held in 1 of 1 runs, Stage 7, main campaign
@@ -274,7 +275,7 @@ has to guess.
 
 Each result answers two separate questions: *did the promise hold?* and *does this result still apply to the skills I have
 now?* The first is the count of runs. For the second, `evidence.json` keeps a fingerprint of every skill file those runs read,
-and `tests/run coverage` compares them with today's files:
+and `./sage coverage` compares them with today's files:
 
 | State | Meaning |
 |---|---|

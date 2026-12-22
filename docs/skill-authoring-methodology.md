@@ -231,7 +231,7 @@ different.
 
 ## Before you publish
 
-`tests/run check` covers names, description length, links, rule references, shared copies and template syntax. It can't judge
+`./sage check` covers names, description length, links, rule references, shared copies and template syntax. It can't judge
 meaning, so check these yourself:
 
 - The headings, tables and lists show correctly, and the order fits this subject.

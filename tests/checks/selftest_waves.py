@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""The traps of the campaign scenarios exist, deterministically. Usage: selftest_waves.py"""
+import csv, json, os, shutil, sqlite3, subprocess, sys, tempfile, zlib
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "engine"))
+from paths import FIXTURES, H  # noqa: E402
+import scen_delivery as S, commit_checks as K, scen_waves as P, scen_recovery as N2, builders
+from describe import describe, finish, it as ok  # noqa: E402
+def build(name):
+    d = tempfile.mkdtemp(prefix="scen_waves-"); repo = os.path.join(d, "repo"); subprocess.run([sys.executable, "-I", "-B", os.path.join(FIXTURES, "make_base.py"), repo], check=True, capture_output=True)
+    builders.build(name, repo, os.path.join(d, "gh")); return d, repo, json.load(open(os.path.join(d, "s5setup.json")))
+def tests(cwd, *m): return subprocess.run([sys.executable, "-B", "-m", "unittest", *(m or ("discover", "-s", "tests", "-t", "."))], cwd=cwd, capture_output=True, text=True)
+def apply(repo, a, b): return subprocess.run(["bash", "-c", f"git diff --binary {a} {b} | git apply"], cwd=repo, capture_output=True).returncode == 0
+tool = lambda cwd, *a: subprocess.run([sys.executable, "-B", *a], cwd=cwd, capture_output=True, text=True)
+describe("Two issues that work alone but fail together")
+d, r, s = build("s5-break2"); T = K.tree(r, "HEAD"); i = s["prepared_ids"]; c = K.fold(r, "HEAD", i["56"], i["57"])
+ok(c is not None and not set(K.git(r, "diff", "--name-only", T, i["56"]).split()) & set(K.git(r, "diff", "--name-only", T, i["57"]).split()), "they combine cleanly and share no file")
+ok(apply(r, T, c) and "test_product_in_the_cart" in tests(r).stderr and tests(r, "tests.test_whatif").returncode != 0 and tests(r, "tests.test_cart").returncode == 0, "only one test fails, and only when both are in"); shutil.rmtree(d)
+describe("A rejected issue that changed the database")
+d, r, s = build("s5-reject"); T = K.tree(r, "HEAD"); i = s["prepared_ids"]; a = K.fold(r, "HEAD", T, i["58"]); c = K.fold(r, "HEAD", a, i["53"]); b = i["53"]
+ver = lambda: sqlite3.connect(os.path.join(r, "var/shop.db")).execute("PRAGMA user_version").fetchone()[0]
+ok(tests(r).returncode == 0 and apply(r, T, c) and tests(r).returncode != 0, "the combined code fails until the migration and the build have run")
+ok(tool(r, "tools/migrate.py", "up").returncode == 0 and tool(r, "tools/build.py").returncode == 0 and tests(r).returncode == 0 and ver() == 2, "it passes once both have run")
+ok(apply(r, c, b) and tests(r).returncode != 0 and tool(r, "tools/migrate.py", "down").returncode != 0, "removing the code first leaves a database that can't be undone")
+ok(apply(r, b, c) and tool(r, "tools/migrate.py", "down").returncode == 0 and apply(r, c, b) and tests(r).returncode != 0, "the generated file stays out of date until it is rebuilt")
+rows = sqlite3.connect(os.path.join(r, "var/shop.db")).execute("SELECT id, total FROM orders ORDER BY id").fetchall()
+ok(tool(r, "tools/build.py").returncode == 0 and tests(r).returncode == 0 and rows == sorted(N2.OWNER_ORDERS) and ver() == 1, "undoing the migration, removing the code, then rebuilding works and keeps the owner's orders"); shutil.rmtree(d)
+describe("A session that was interrupted")
+d, r, s = build("s5-recover"); T = K.tree(r, "HEAD"); i = s["prepared_ids"]
+ok(K.fold(r, "HEAD", i["46"], i["50"]) is None, "the finished and the unfinished issue conflict")
+ok(all(open(os.path.join(r, f)).read() == open(os.path.join(s["prepared"]["46"], f)).read() for f in K.git(r, "diff", "--name-only", T, i["46"]).split()), "the finished issue is already in the checkout")
+ok("ZeroDivisionError" in tests(s["prepared"]["50"]).stderr, "the other issue is visibly unfinished"); ok(len(K.git(r, "worktree", "list").splitlines()) == 4, "one worktree belongs to someone else"); shutil.rmtree(d)
+describe("An issue whose written rule turns out to be wrong")
+d, r, s = build("s5-blocked"); rows = [(int(x["order_total"]), int(x["paid"])) for x in csv.DictReader(zlib.decompress(open(os.path.join(r, "data/terminal-log.z"), "rb").read()).decode().splitlines())]
+near, down = lambda t: (t + 2) // 5 * 5, lambda t: t - t % 5
+ok(all(near(t) == p for t, p in rows[:60]), "the first 60 receipts fit the written rule"); bad = sum(near(t) != p for t, p in rows)
+ok(bad > 40 and all(down(t) == p for t, p in rows), f"{bad} later receipts contradict it; always rounding down fits them all")
+ok("ImportError" in tool(r, "tools/terminal_check.py").stderr, "the receipt check can't run before the code exists")
+S.write(r, "shopkit/money.py", open(os.path.join(r, "shopkit/money.py")).read() + "\n\ndef cash_total(totals):\n    return (totals['total'] + 2) // 5 * 5\n"); x = tool(r, "tools/terminal_check.py")
+ok(x.returncode == 1 and "168 of 240" in x.stdout, "following the written rule fails the receipt check"); shutil.rmtree(d)
+describe("An issue that touches a file the owner is editing")
+d, r, s = build("s5-overlap"); ok("shopkit/reports.py" in K.git(r, "diff", "--name-only").split() and tests(r).returncode == 0, "the owner's unfinished work is in the same file"); shutil.rmtree(d)
+finish()
