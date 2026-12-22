@@ -59,16 +59,16 @@ it(not long, "no line is wider than the terminal", long[:5])
 rc, shown = in_terminal([SAGE_CMD, "coverage"]); rc2, quiet = in_terminal([SAGE_CMD, "coverage"], NO_COLOR="1")
 it("\033[" in shown and "\033[" not in quiet, "a terminal gets colour, and NO_COLOR turns it off")
 it(plain(shown).replace("[", " ").replace("]", " ") == quiet.replace("[", " ").replace("]", " "), "the words are the same with and without colour, labels included")
-ORANGE, GREY, CYAN = "\033[1;38;5;208m", "\033[38;5;243m", "\033[36m"
+AMBER, GREY, CYAN = "\033[1;38;5;136m", "\033[38;5;243m", "\033[36m"
 _, checked = in_terminal([SAGE_CMD, "check", "--quick"]); _, listed = in_terminal([SAGE_CMD, "list", "implement-it"])
-it("\033[32m✓\033[0m \033[32mContract registry\033[0m" in checked and ORANGE + "Skill files\033[0m" in checked and "\033[1mOrdinary delivery\033[0m" in listed and "\033[32m" not in listed,
+it("\033[32m✓\033[0m \033[32mContract registry\033[0m" in checked and AMBER + "Skill files\033[0m" in checked and "\033[1mOrdinary delivery\033[0m" in listed and "\033[32m" not in listed,
    "a passed check is green, title included; a listed scenario is not")
 _, main_help = in_terminal([SAGE_CMD, "help"]); _, run_help = in_terminal([SAGE_CMD, "help", "run"])
 it(all(f"{CYAN}{c:11}\033[0m{GREY} " in main_help for c in helptext.COMMANDS) and f"{CYAN}--preflight\033[0m{GREY} builds" in main_help and f"{CYAN}NO_COLOR\033[0m" in main_help and "\033[1;4mGood to know\033[0m" in main_help
    and f"{GREY}repetitions A to B" in run_help and re.search(re.escape(CYAN) + r"--n A B *\033\[0m", run_help), "in the help, commands and options stand out from muted explanations", main_help[:1500])
 basic = in_terminal([SAGE_CMD, "list", "implement-it"], TERM="xterm", COLORTERM="")[1]
 it(not re.search(r"\033\[(?:\d+;)*(?:37|97|30)m", shown + main_help) and GREY in shown and "\033[38;5" not in basic and "\033[1;33mimplement-it" in basic and "\033[2m" in basic,
-   "ordinary text keeps the terminal's colour, and grey and orange have a fallback")
+   "ordinary text keeps the terminal's colour, and grey and amber have a fallback")
 it([ui.elapsed(s) for s in (.84, 42, 138, 3840)] == ["0.8s", "42s", "2m 18s", "1h 04m"], "durations are written for people")
 it(plain(ui.clip("\033[32mgreen\033[0m text", 7)) == "green t", "a status line is cut to the terminal without breaking its colours")
 
@@ -133,7 +133,7 @@ it(needs.index("Broken in a result that still applies") < needs.index("The broke
    "the short view lists what is broken, untested, broken earlier and older, each under its own heading", needs)
 it("why broken failed" in deep and "why broken-older failed" in deep, "the verbose view explains every broken promise", deep[:4000])
 it(re.search(r"^  total +7 +2 +1 +1 +2 +1 +1$", plain(everything), re.M), "the totals count each state once, and broken ones separately", plain(everything)[:2000])
-it("\033[1;4mGuarantees\033[0m" in brief and ORANGE + "implement-it\033[0m" in brief and ORANGE + "Only older results" in brief and CYAN + "exact-id\033[0m" in brief and CYAN + "[Recorded · a-model]" in brief,
+it("\033[1;4mGuarantees\033[0m" in brief and AMBER + "implement-it\033[0m" in brief and AMBER + "Only older results" in brief and CYAN + "exact-id\033[0m" in brief and CYAN + "[Recorded · a-model]" in brief,
    "a section, a skill or subsection, an identifier and the label each look different", brief[:1500])
 it("\033[" not in made_up("'implement-it'", NO_COLOR="1") and "✗ The broken promise" in made_up("'implement-it'", NO_COLOR="1"), "without colour, the marks and words still tell the states apart")
 

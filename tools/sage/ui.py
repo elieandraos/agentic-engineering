@@ -1,7 +1,7 @@
 """How Sage looks: labels, colours, indentation, wrapping and the live status line. Every command prints through this module, and nothing here
 decides what is true or what runs.
 
-A major section is bold and underlined; a skill or a subsection is bold orange. What passed is green and what failed red, title included; yellow
+A major section is bold and underlined; a skill or a subsection is bold amber. What passed is green and what failed red, title included; yellow
 is an older result, a warning or AI usage. Anything not judged, such as a scenario in a list, has a neutral title, and so has a result in the
 coverage unless it is broken: there a green mark says that it still applies. Descriptions are muted, identifiers and commands cyan.
 Ordinary text keeps the terminal's own colour. Without a terminal, or with NO_COLOR, the same words are printed without colour, so no meaning
@@ -40,8 +40,8 @@ def dim(text):
 
 
 def accent(text):
-    """A skill or a subsection: orange, or bold yellow where the terminal has no orange."""
-    return colour("1;" + shade(208, "33"), text)
+    """A skill or a subsection: a muted amber, or bold yellow where the terminal has only basic colours."""
+    return colour("1;" + shade(136, "33"), text)
 
 
 def explain(line):
