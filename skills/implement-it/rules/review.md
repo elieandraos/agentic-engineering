@@ -26,6 +26,11 @@ List every path that differs from the base, untracked files included, at the cur
   reviewed nothing this skill can rely on: the path is unreviewed and goes to `document-it`'s documentation
   review of a change. A correction made after the pass — even one the pass asked for — is a change (see
   "After a change").
+
+  Bind a documentation review to what it inspected: in one command, print each saved documentation path
+  it covers and take the identity (`cat <paths>; <the identity command>`), and review that output, not the
+  draft or the edit. State its `Reviewed: <paths> at <identity>` line wherever the review is relied on: in
+  the approval report, and before a commit that follows a change after the approval.
 - **Documentation-only change otherwise.** Invoke `document-it`'s documentation review of a change for
   those paths. `review-it` is not invoked: there is no code to review.
 - **Everything else** — code, tests, configuration and any documentation not yet reviewed — goes to one

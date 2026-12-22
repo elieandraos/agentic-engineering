@@ -66,7 +66,7 @@ Outcome first, concise:
 - verification: targeted and blast-radius results and the full-suite decision with its source (run result,
   skip, or not applicable);
 - engineering review: each reviewer's outcome, context and coverage — clean, or each finding and how it
-  was resolved and re-reviewed;
+  was resolved and re-reviewed — and each documentation review's `Reviewed` line (`rules/review.md`);
 - `Evidence: <identity>`, so the approval binds to it.
 
 End with one question, through the consuming agent's question mechanism when available:
