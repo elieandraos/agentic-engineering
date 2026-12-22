@@ -18,7 +18,6 @@ class Check(NamedTuple):
     name: str
     run: Callable  # returns the problems, or (problems, events)
     about: str = ""
-    simulated: bool = False  # a script plays the agent
 
 
 def describe(title, kind=""):

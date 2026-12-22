@@ -49,7 +49,7 @@ def select(queries):
 def start(title, preflight, about, rows, idle=False):
     """Say what is about to happen, who does it and where it goes, before anything starts. `idle`: every run exists, so no session will start."""
     if idle and not preflight: ui.title(title, "recorded", about="Every one of these runs already exists, so nothing starts and no AI model is called.")
-    elif preflight: ui.title(title + " --preflight", "deterministic", about="Builds and checks the test projects. No AI model is called.")
+    elif preflight: ui.title(title + " --preflight", "deterministic", about="Builds and checks the test projects.")
     else: ui.title(title, "live", runner.MODEL, about)
     ui.say(); ui.facts(*rows); ui.say()
 

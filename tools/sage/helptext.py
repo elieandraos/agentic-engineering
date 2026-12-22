@@ -50,7 +50,7 @@ def main():
     ui.say(); ui.say(f"  {ui.bold('Sage')}"); ui.text("Tests the Agentic Engineering skills: whether they fit together, and what AI agents do with them.", paint=ui.dim)
     ui.say(); ui.say(f"  {ui.bold('Usage')}  ./sage COMMAND [options]")
     for name, kind, about, cs in GROUPS:
-        ui.say(); ui.say(f"  {ui.colour('1;36', name)}  {ui.label(kind)}"); ui.text(about, paint=ui.dim) if about else None; ui.say()
+        ui.say(); ui.say(f"  {ui.heading(name)}  {ui.label(kind)}"); ui.text(about, paint=ui.dim) if about else None; ui.say()
         for c in cs: ui.text(f"{c:11} {COMMANDS[c][0]}", 4, lambda l: l.replace(l[:11], ui.info(l[:11]), 1) if l[:1].strip() else l, 12)
     ui.section("Start here"); ui.say()
     ui.commands(("./sage check", "is everything in order?"), ("./sage check --verbose", "every case"), ("./sage list implement-it", "a skill's scenarios"), ("./sage list closure-decided", "a contract's scenarios"),

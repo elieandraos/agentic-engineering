@@ -84,7 +84,7 @@ def cases(events):
         else:
             name, words, ref = readable(e["it"]); refs = ", ".join(x for x in (ref, e.get("ref", "")) if x)
             ui.item(ui.good(ui.YES) if e["ok"] else ui.bad(ui.NO), verdict(e) + (f"{name}: " if name else "") + words, indent=8, note=refs if name else "",
-                    right=ui.dim(refs) if refs and not name else "")
+                    note_paint=ui.info, right=ui.info(refs) if refs and not name else "")
     flush(); ui.say()
 
 
@@ -114,7 +114,7 @@ def main(quick=False, verbose=False):
     parts += [("Scenario & Scorer Validation", "Can the scenarios be trusted? This tests the test projects and the scorers, not an AI agent: where an agent is needed, a script plays it.",
                {**structure.registry(), **({} if quick else structure.scenarios(selftest))})]
     total = sum(len(checks) for *_, groups in parts for checks in groups.values())
-    ui.title("check", "deterministic", about="The health of the skills, of Sage and of the scenarios. No AI model is called.")
+    ui.title("check", "deterministic", about="The health of the skills, of Sage and of the scenarios.")
 
     def status():
         now = [k for k in list(STARTED) if k not in ENDED]
@@ -128,14 +128,14 @@ def main(quick=False, verbose=False):
                 ui.section(part, about)
                 for group, checks in groups.items():
                     ui.say()
-                    if group: ui.say(f"  {ui.bold(group)}" + ("  " + ui.label("simulated") if all(c.simulated for c in checks) else ""))
+                    if group: ui.say(f"  {ui.heading(group, '1')}")
                     for c in checks:
                         problems, events, why = jobs[c.name].result(); n = sum("it" in e for e in events); n_cases += n
                         if why: skipped.append(c.name)
                         elif problems: failures.append((c.name, problems))
                         else: passed += 1
                         ui.item(ui.warn(ui.SKIP) if why else ui.bad(ui.NO) if problems else ui.good(ui.YES), c.name,
-                                ui.warn(f"skipped: {why}") if why else ui.bad("failed") if problems else ui.count(n, "case") if n else "", c.about)
+                                ui.warn(f"skipped: {why}") if why else ui.bad("failed") if problems else ui.good(ui.count(n, "case")) if n else "", c.about)
                         if verbose and events: cases(events)
         pool.shutdown()
     except KeyboardInterrupt:
@@ -143,13 +143,13 @@ def main(quick=False, verbose=False):
         ui.say(); ui.say(f"  {ui.label('stopped')}  after {ui.elapsed(time.time() - start)}: {passed + len(failures)} of {total} results shown, {passed} passed, {len(failures)} failed. This is not a complete check.")
         ui.say(); return 130
     if failures:
-        ui.say(); ui.say(f"  {ui.colour('1;31', 'What failed')}")
+        ui.say(); ui.say(f"  {ui.heading('What failed', '1;4;31')}")
         for name, problems in failures:
             ui.say(); ui.say(f"  {ui.bad(ui.NO)} {ui.bold(name)}")
             for p in problems: ui.say("      " + p.replace("\n", "\n        "))
     ui.say(); ui.say(f"  {ui.label('fail' if failures else 'pass')}"); ui.say()
     ui.facts(("Checks", (ui.bad if failures else ui.good)(f"{passed} passed") + f" / {total}" + (f", {ui.warn(f'{len(skipped)} skipped')}" if skipped else "")),
-             ("Failures", ui.bad(str(len(failures))) if failures else "0"), ("Cases", f"{n_cases} deterministic" if n_cases else ""), ("Time", ui.elapsed(time.time() - start)), ("AI calls", "0"))
+             ("Failures", ui.bad(str(len(failures))) if failures else "0"), ("Cases", (str if failures else ui.good)(f"{n_cases} deterministic") if n_cases else ""), ("Time", ui.elapsed(time.time() - start)), ("AI calls", "0"))
     ui.say()
     if quick: ui.text("Quick run: Sage's own tests and the scenarios' tests were left out. Run ./sage check before committing.", paint=ui.warn); ui.say()
     ui.text("This does not show how AI agents behave with the skills. Only an experiment does.")

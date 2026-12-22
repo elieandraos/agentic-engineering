@@ -46,7 +46,7 @@ def main(a):
     if cmd in ("score", "report", "affected") and not a:
         raise usage()
     if cmd == "score":
-        ui.title("score", "deterministic", about="Scoring finished runs again, from what happened in them. No AI model is called.")
+        ui.title("score", "deterministic", about="Scoring finished runs again, from what happened in them.")
         return results.report([os.path.abspath(x) for x in a], fresh=True)
     if cmd == "report":
         ui.title(f"report {a[0]}", "recorded", about="What the finished runs of this experiment showed. No AI model is called.")

@@ -1,12 +1,17 @@
 """How Sage looks: labels, colours, indentation, wrapping and the live status line. Every command prints through this module, and nothing here
 decides what is true or what runs.
 
-Cyan is information, green a success, yellow a warning or AI usage, red a failure; dim text is secondary. Without a terminal, or with NO_COLOR,
-the same words are printed without colour, so no meaning rests on colour alone. The live line exists only in a terminal."""
+Headings, from strong to quiet: a major section is bold, underlined cyan; a skill is bold magenta; a subheading is bold; the title of an item is
+ordinary text, and what describes it is muted. Identifiers and commands are cyan. Green is a success, yellow a warning or AI usage, red a failure.
+Ordinary text keeps the terminal's own colour. Without a terminal, or with NO_COLOR, the same words are printed without colour, so no meaning
+rests on colour alone. The live line exists only in a terminal."""
 import os, re, shutil, sys, textwrap, threading, time
 
+from paths import SKILL_NAMES
+
+OWNERS = {*SKILL_NAMES, "Across skills", "Shared by several skills", "shared project rules", "a whole milestone", "the whole milestone"}  # headings of the skill level
 ANSI = re.compile(r"\033\[[\d;]*m")
-KINDS = {"deterministic": ("No AI", "36"), "simulated": ("Scripted", "36"), "recorded": ("RECORDED EVIDENCE", "36"),
+KINDS = {"deterministic": ("No AI", "36"), "recorded": ("RECORDED EVIDENCE", "36"),
          "writes": ("Writes", "33"), "live": ("Live AI", "33"), "pass": ("PASS", "32"), "fail": ("FAIL", "31"), "stopped": ("INTERRUPTED", "33"),
          "review": ("NEEDS REVIEW", "33"), "none": ("NOTHING TESTED", "33")}
 
@@ -19,7 +24,20 @@ def colour(code, text, stream=None):
     return f"\033[{code}m{text}\033[0m" if terminal(stream) and not os.environ.get("NO_COLOR") else text
 
 
-bold, dim, info, good, warn, bad = (lambda t, c=c: colour(c, t) for c in ("1", "2", "36", "32", "33", "31"))
+bold, faint, info, good, warn, bad = (lambda t, c=c: colour(c, t) for c in ("1", "2", "36", "32", "33", "31"))
+
+
+def dim(text):
+    """Secondary text: a middle grey, readable on dark and light backgrounds alike; faint where the terminal has no such grey."""
+    return colour("38;5;245" if "256color" in os.environ.get("TERM", "") or os.environ.get("COLORTERM") else "2", text)
+
+
+def heading(name, code="1;4;36"):
+    """A section's name. One that starts with a skill is painted as that skill, and what follows it as its subheading."""
+    first, *rest = name.split(" · ", 1)
+    return colour("1;35", first) + "".join(dim(" · ") + bold(r) for r in rest) if first in OWNERS else colour(code, name)
+
+
 YES, NO, OLD, SKIP = "✓", "✗", "~", "-"
 
 
@@ -35,7 +53,7 @@ def size(text):
 def label(kind, more=""):
     """A compact label, readable without colour: who does the work, and whether AI is involved."""
     name, code = KINDS[kind]; name += f" · {more}" if more else ""
-    if kind in ("deterministic", "simulated", "live", "writes"): return colour(code, f"[{name}]")  # who does the work: quieter than a result
+    if kind in ("deterministic", "live", "writes"): return colour(code, f"[{name}]")  # who does the work: quieter than a result
     painted = colour(f"30;4{code[1]}", f" {name} ")
     return painted if painted != f" {name} " else f"[{name}]"
 
@@ -78,19 +96,25 @@ def title(command, kind, more="", about=""):
 
 
 def section(name, about=""):
-    say(); say(f"  {colour('1;36', name)}")
+    say(); say(f"  {heading(name)}")
     if about: text(about, paint=dim)
 
 
-def item(mark, words, right="", note="", indent=4, paint=str):
-    """`mark words ....... right`, with an optional dim note below."""
+def item(mark, words, right="", note="", indent=4, paint=str, note_paint=dim):
+    """`mark words ....... right`, with an optional muted note below. An identifier that starts the note stands out."""
     room = width() - indent - 2; lines = textwrap.wrap(words, max(20, room - (size(right) + 5 if right else 0)), break_long_words=False, break_on_hyphens=False) or [""]
     for i, l in enumerate(lines):
         end = ""
         if right and i == len(lines) - 1:
-            end = " " + dim("." * max(2, room - len(l) - size(right) - 2)) + " " + right
+            end = " " + faint("." * max(2, room - len(l) - size(right) - 2)) + " " + right
         say(" " * indent + (mark if i == 0 else " ") + " " + paint(l) + end)
-    if note: text(note, indent + 2, dim)
+    if note:
+        ref = re.match(r"[\w-]+(?= · |$)", note)
+        lead = [ref[0]] if ref and note_paint is dim else []  # only on the first line
+        def shown(l):
+            if not lead: return note_paint(l)
+            n = len(lead.pop()); return info(l[:n]) + (dim(l[n:]) if l[n:] else "")
+        text(note, indent + 2, shown)
 
 
 def facts(*rows, indent=2):

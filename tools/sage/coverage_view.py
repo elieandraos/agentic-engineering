@@ -83,8 +83,8 @@ def attention(cv, chosen, asked, all_=False):
         for i in dict.fromkeys(i for i, _ in lost): ui.item(warn(ui.OLD), f"Request \"{cv.asked[i]['prompt']}\"", note=i, indent=6)
     if old:
         ui.say(); ui.say(f"    {bold(f'Only older results ({len(old)})')}")
-        ids([c[0] for c in old], dim)
-    if silent: ui.say(); ui.say(f"    {bold(f'Requests never tried ({len(silent)})')}"); ids(silent, dim)
+        ids([c[0] for c in old], info)
+    if silent: ui.say(); ui.say(f"    {bold(f'Requests never tried ({len(silent)})')}"); ids(silent, info)
     for r in proposed:
         ui.say(); ui.text(f"Waiting for your decision: reuse {ui.count(len(r['scenarios']), 'scenario result')} of an earlier campaign. {effect(cv, r)}", 4, warn)
     held = sum(bool(later(cv, x[0], x[1])) for x in was) + len(gone) - len(lost)
@@ -176,7 +176,7 @@ def history(cv, old, aside):
     if aside:
         ui.section("Runs that count for nothing", "Discarded, or ended without an answer."); ui.say()
         for _, a in aside: ui.item("-", f"{a['run']}, {a['verdict']}: {a['note']}")
-    if old: ui.section(f"Scenarios with only older results ({len(old)})"); ui.say(); ids(old, indent=4)
+    if old: ui.section(f"Scenarios with only older results ({len(old)})"); ui.say(); ids(old, info, 4)
     ui.section("Campaigns"); ui.say()
     for n, v in cv.ev["campaigns"].items():
         com = cv.ev["builds"][v["build"]]["commit"]

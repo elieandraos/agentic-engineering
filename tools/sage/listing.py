@@ -13,7 +13,7 @@ def tested(l):
 
 
 def scenarios(labels, queries, verbose=False):
-    ui.title("list" + "".join(f" {q}" for q in queries), "deterministic", about="Situations we can put an AI agent in, to see whether the skills keep their promises. Listing them calls no AI model.")
+    ui.title("list" + "".join(f" {q}" for q in queries), "deterministic", about="Situations we can put an AI agent in, to see whether the skills keep their promises.")
     for (skill, topic), group in names.NAMES.items():
         mine = [l for l in group if l in labels]
         if not mine: continue
@@ -37,13 +37,13 @@ def detail(l, by):
                        ("Human", "says nothing more" if s.get("human") == "none" or s.get("followups") == [] else "answers from a script"),
                        ("Planning", f"modeled at ${s['cost_est']}, an estimate used to stay under the usage limits"), indent=6)
     for owner, cs in by.items():
-        ui.say(); ui.say(f"      {ui.bold(owner)}")
+        ui.say(); ui.say(f"      {ui.heading(owner, '1')}")
         for c in cs: ui.item("-", c[1], note=f"{c[0]} · {c[2]}", indent=6)
     ui.say()
 
 
 def requests(verbose=False):
-    ui.title("list activation", "deterministic", about="Everyday requests, and the skills each should load. Listing them calls no AI model.")
+    ui.title("list activation", "deterministic", about="Everyday requests, and the skills each should load.")
     groups = {}
     for i, s in activation.ALL.items():
         groups.setdefault("No skill needed" if s["mode"] == "end" else "Look-alikes: a skill that should stay out" if s.get("avoid") else (s.get("targets") or s["expect"])[0], []).append((i, s))

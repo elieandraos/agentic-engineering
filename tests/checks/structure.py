@@ -195,9 +195,9 @@ def scenarios(selftest):
             Check("Planted difficulties in parallel work", t("waves"), "The conflicts, broken combinations and wrong rules these scenarios rely on are really there.")],
         "review-it": [
             Check("Planted defects in specialist reviews", t("surfaces"), "The migration, compatibility and test-infrastructure defects a reviewer must find can be reproduced.")],
-        "ship-it": [Check(k, t("shipping", *v), about, simulated=True) for k, (about, v) in groups.items()],
+        "ship-it": [Check(k, t("shipping", *v), about) for k, (about, v) in groups.items()],
         "Across skills": [
-            Check("From issue to release", t("flows"), "implement-it, review-it, ship-it: commits, attribution, a wave's reviewer and whole milestones.", simulated=True),
+            Check("From issue to release", t("flows"), "implement-it, review-it, ship-it: commits, attribution, a wave's reviewer and whole milestones."),
             Check("Planning, investigation and support", t("roles"),
-                  "plan-it, lab-it, audit-it, pair-it, document-it, steward-it, laravel-inertia-stack.", simulated=True)],
+                  "plan-it, lab-it, audit-it, pair-it, document-it, steward-it, laravel-inertia-stack.")],
     }
