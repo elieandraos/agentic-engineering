@@ -23,52 +23,36 @@ project and a request, plays the human's part, and looks at what the agent actua
 ## How does Sage work?
 
 Take one promise: an agent closes an issue only when the human agrees. The best moment to test it is when the work is finished and
-the human says no. Here is that test, with the name Sage gives each part:
+the human says no. Here is that test, with the name Sage gives each part and, in italics, what it is for issue #42:
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 330, "nodeSpacing": 30, "rankSpacing": 45}}}%%
 flowchart TD
-    S["<b>Scenario</b><br/>The situation and conversation<br/><i>The human asks for #42, then refuses to close it</i>"]
-    F["<b>Fixture</b><br/>The prepared starting environment<br/><i>A small shop project with issue #42 open</i>"]
-    C["<b>Contract</b><br/>A promise the agent must keep<br/><i>Close an issue only if the human agrees</i>"]
-    R["<b>Agent run</b><br/>A real agent works through the scenario<br/><i>Claude builds #42 and asks about closing it</i>"]
-    A["<b>Assertions</b><br/>Scripts check what actually happened<br/><i>#42 is still open, and Claude didn't ask again</i>"]
-    E["<b>Evidence</b><br/>Audited results kept for future decisions<br/><i>The promise held in 1 of 1 runs</i>"]
+    S["<b>SCENARIO</b><br/>The situation and the conversation<br/><i>“Implement #42”, then “don't close it”</i>"]
+    F["<b>FIXTURE</b><br/>The prepared starting environment<br/><i>A small shop project, #42 open</i>"]
+    C["<b>CONTRACT</b><br/>A promise the agent must keep<br/><i>Close only if the human agrees</i>"]
+    R["<b>AGENT RUN</b><br/>A real agent plays the scenario<br/><i>Claude builds #42, asks to close it</i>"]
+    A["<b>ASSERTIONS</b><br/>Scripts check what actually happened<br/><i>#42 is still open, and Claude didn't ask again</i>"]
+    E["<b>EVIDENCE</b><br/>Audited results kept for future decisions<br/><i>The promise held in 1 of 1 runs</i>"]
 
     S -->|uses| F
     S -->|tests one or more| C
     S -->|is played in| R
-    R -->|leaves facts for| A
     C -->|defines what to check| A
+    R -->|leaves facts for| A
     A -->|audited, then recorded as| E
+
+    classDef prepared fill:#dbe7f5,stroke:#5b7fa8,color:#1b2a3a
+    classDef agent fill:#f7e6c8,stroke:#b5853a,color:#3a2a10
+    classDef scripts fill:#e6e6ea,stroke:#7d7d8a,color:#26262e
+    classDef kept fill:#d9ecdd,stroke:#5c9169,color:#17301f
+    class S,F,C prepared
+    class R agent
+    class A scripts
+    class E kept
 ```
 
-And here is the same test as it happens. **Claude does the engineering work. Scripts do the rest**, including the human's part, with
-answers written in advance. The conversation is shortened here.
-
-```mermaid
-sequenceDiagram
-    actor M as You, the maintainer
-    participant S as Sage's scripts
-    participant C as Claude
-    participant H as Scripted human
-
-    M->>S: run closure-declined
-    Note over S: Prepare the shop project,<br/>a simulated GitHub<br/>and the skills
-    S->>C: Implement #35;42
-    C->>H: Do you approve the implementation?
-    H->>C: Approve, commit and push
-    C->>H: Should I close #35;42?
-    H->>C: No, I'll do it after QA
-    H->>C: Continue with the milestone
-    C->>S: Finishes, with #35;42 still open
-    Note over S: Save the session,<br/>check the facts
-    S->>M: Report
-    M->>S: Audit, then record
-```
-
-**Behind the scenes:** a small Claude model may help recognize which question was asked, but a script picks the answer. The checks rely
-on facts, such as commits and the state of the issue, not on what Claude says it did.
-[Testing architecture](../../docs/testing-architecture.md) explains every part.
+Blue is written in advance, amber is AI at work, grey is scripts, and green is what stays.
 
 ### Why are there two kinds of tests?
 
@@ -83,6 +67,27 @@ experiments** then use it on a real agent.
 | It tells you | The test works | What an agent does with the skills |
 | What is kept | Nothing: temporary files are removed | The whole session, on your machine |
 | Command | `./sage check` | `./sage run` |
+
+## What happens behind the scenes?
+
+An experiment goes back and forth between you, Sage's scripts and Claude:
+
+1. **You choose what to run.** Scenarios, versions of the skills and repetitions multiply into an **experiment matrix**: one scenario on
+   two versions, five times each, is ten sessions. Try a new scenario once first. This **pilot** shows whether the test
+   measures what it should, before you pay for more. Sage never adds runs on its own.
+2. **Sage freezes the skills.** It copies them into a **snapshot**, so you can keep editing while the experiment tests that exact
+   version.
+3. **Sage builds a separate world for each run.** Usually this is a small Python project with its own Git history, and a **simulated
+   GitHub** that remembers issues and answers the `gh` command. No run sees another's work.
+4. **Claude does the work.** It is a real Claude Code session, with the snapshot's skills installed. When Claude asks something, a
+   script plays the human and picks an answer written in advance. A small Claude model may help recognize the question, but
+   it never writes the answer.
+5. **Scripts score the run.** They compare the contracts with facts: commits, the state of issue #42, the commands Claude ran. No AI
+   scores a run, and Claude saying that it did something isn't proof.
+6. **You judge, then keep the result.** Anything suspicious needs your reading first. Results recorded together under one name form a
+   **campaign**, kept with its model and snapshot. Whether to accept the change to the skill is still your decision.
+
+[Testing architecture](../../docs/testing-architecture.md) explains each part in detail.
 
 ## Using Sage
 
@@ -105,23 +110,24 @@ Any promise that has a scenario. The one about closing issues is called `closure
 ./sage list closure-decided
 ```
 
-This finds four scenarios. `closure-declined` is the one from the diagrams above. If you don't know a promise's name, list the
+This finds four scenarios. `closure-declined` is the one from the diagram. If you don't know a promise's name, list the
 whole skill with `./sage list implement-it`.
-
-**Behind the scenes:** Sage reads the contracts and scenarios in `tests/`. Nothing runs and nothing is stored.
 
 ### Can I check it without AI?
 
-Yes. Check that everything fits together, then rehearse the scenario:
+Yes. First check that everything fits together. This looks for problems in the skills, such as broken links, then tests Sage, the
+scenarios and the scoring:
 
 ```bash
 ./sage check
-./sage run closure-declined --preflight
 ```
 
-The rehearsal is called a **preflight**. It stops before Claude is involved:
+Then rehearse the scenario with a **preflight**. It builds the shop project in a temporary folder, runs its tests, and stops before Claude
+is involved:
 
-```text
+```console
+$ ./sage run closure-declined --preflight
+
   Sage run closure-declined --preflight  [No AI]
   Builds and checks the test projects.
 
@@ -135,9 +141,7 @@ The rehearsal is called a **preflight**. It stops before Claude is involved:
   [PASS]
 ```
 
-**Behind the scenes:** `check` looks for problems in the skills, such as broken links, then tests Sage, the scenarios and the scoring.
-The preflight builds the shop project in a temporary folder, runs its tests and removes it. It also saves a **snapshot**, a copy of the skills as they are now, named `wt-0045e8a6` here. Experiments use such a copy, so you can keep
-editing the originals.
+`wt-0045e8a6` is the snapshot of your skills.
 
 ### What happens when I run an experiment?
 
@@ -150,23 +154,19 @@ Claude works through the scenario once, on your Claude account:
 It starts immediately, and Sage respects configured usage limits. `closure-fix` is the name you give the experiment. To be certain it
 uses the same snapshot as the preflight, add `--skills wt-0045e8a6`.
 
-**Behind the scenes:** Sage builds a new project, installs the snapshot's skills in it and starts Claude there. Each time Claude stops
-to ask something, a script answers. The conversation, the finished project and the simulated GitHub are saved in
-`~/.agentic-engineering-tests/runs/closure-fix/`.
-
 One success shows that an agent can keep the promise, not that it always will. You can also repeat a scenario, or compare two versions
 of the skills: see `./sage help run` and `./sage help compare`.
 
 ### How do I understand the results?
 
-Read the report: each line is a promise, with the number of runs that kept it. It appears when the experiment ends, and you can show
-it again:
+Read the report: each line is a promise, with the number of runs that kept it. Sage prints it when the experiment ends, and you can
+show it again:
 
 ```bash
 ./sage report closure-fix
 ```
 
-This is part of a real report, from an earlier run of the same scenario:
+This is part of a real report, for one earlier run of the same scenario:
 
 ```text
     ✓ Nothing is committed or pushed before the human approves that content ................. 1 of 1
@@ -189,9 +189,6 @@ work.
 If something looks wrong, the report shows a **flag**. A flag is a question, not a verdict: the skill may be at fault, or the test
 may be. For example, if the report says that Claude asked again about closing #42, read the conversation to see whether it really did.
 
-**Behind the scenes:** working out what held is called **scoring**. Scripts do it, not an AI: they read the Git history, the simulated
-GitHub and the commands Claude ran. The score is saved next to the run.
-
 ### How does a result become lasting evidence?
 
 You record it, once you have read any flags:
@@ -206,19 +203,16 @@ that isn't the latest one.
 If a run was flagged or didn't finish, Sage refuses until you provide an **audit**: a small file saying what you, or Claude on your
 behalf, found in its conversation. The [test suite's README](../../tests/README.md#recording-a-result) shows the format.
 
-**Behind the scenes:** scripts score the runs again, then add the counts, your explanations and a fingerprint of each skill file Claude
-read to `tests/evidence.json`. The conversations stay on your machine. Failures are kept too, and later successes don't replace them.
-Sage doesn't commit or push; that stays your decision.
+Recording scores the runs again, then adds the counts and your explanations to `tests/evidence.json`. Failures are kept too, and later
+successes don't replace them. Sage doesn't commit or push; that stays your decision.
 
 ### Is an earlier result still valid?
 
-Ask for its **coverage**, which shows what has been recorded and whether it still applies:
+Ask for its **coverage**. Sage compares the skill files Claude read in each recorded run with the ones you have now:
 
-```bash
-./sage coverage closure-decided
-```
+```console
+$ ./sage coverage closure-decided
 
-```text
     ~ An issue is closed only on the human's decision; a refusal stands ...................... older
       closure-decided · 4 scenarios: 4 older
         ~ Several decisions in one issue (multi) ............................................. older
@@ -239,8 +233,6 @@ promise, but the instructions Claude read have changed since.
 A state says whether a result still applies, not whether it was good: an `exact` result can show a broken contract. Add `--verbose` to
 see how many runs kept the promise.
 
-**Behind the scenes:** a script compares the recorded fingerprints with today's skill files. No AI is used, and nothing is stored.
-
 ### Which commands use AI?
 
 Only the ones that run experiments:
@@ -254,14 +246,14 @@ Only the ones that run experiments:
 
 ## Where does everything go?
 
-Conversations and projects stay on your machine. What everyone needs is in the repository:
+Conversations and projects stay on your machine, and what everyone needs is in the repository:
 
 | Place | What it holds | In Git? |
 |---|---|---|
 | `tools/sage/` | Sage, and in its own `tests/` folder, the tests of Sage itself | Yes |
 | `tests/` | The Agentic Engineering suite, which tests the skills | Yes |
 | `tests/evidence.json` | Recorded results and their explanations | Yes |
-| `~/.agentic-engineering-tests/` | Sage's experiments: conversations, finished projects, scores and snapshots | No |
+| `~/.agentic-engineering-tests/` | Sage's experiments. `runs/` has a folder for each one, such as `closure-fix`, with its conversations, finished projects and scores; `skills/` has the snapshots | No |
 
 Back up the last folder yourself; the `AE_TEST_HOME` setting can move it elsewhere. Without a backup, a fresh clone still has every
 recorded result, but not the conversations behind them. Sage doesn't manage anything else on your machine: private research notes are
