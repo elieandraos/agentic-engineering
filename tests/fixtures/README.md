@@ -1,12 +1,12 @@
 # Fixtures
 
-**What does the project look like when the agent starts?** A fixture is a script that builds that project from nothing, for every run: its
-files, its Git history and its simulated GitHub issues.
+**What does the project look like when the agent starts?** A fixture is that prepared starting environment: the
+project's files, its Git history and its simulated GitHub issues. The scripts in this folder build it anew for every run.
 
 ## What belongs here?
 
-- **`make_base.py`**: the small Python shop most fixtures start from.
-- **`builders.py` and `scen_*.py`**: what each fixture adds to it, such as unfinished work, a failing CI or a planted defect.
+- **`make_base.py`**: builds the small Python shop most fixtures start from.
+- **`builders.py` and `scen_*.py`**: add what each fixture needs, such as unfinished work, a failing CI or a planted defect.
 - **`faults.py`**: checks that a planted problem is really there before an agent meets it.
 - **`reviewer-*.json`**: recorded briefs for replaying a review.
 

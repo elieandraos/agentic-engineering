@@ -7,7 +7,8 @@ still keep those promises: asking before they commit, for example, or closing an
 
 ## How does a change begin?
 
-With an ordinary request to your agent. You don't need to know how the tests work:
+With an ordinary request. Open a fresh agent session in the Agentic Engineering repository and say what bothers you. You don't need to
+know how the tests work:
 
 > *“Commit delivery in implement-it feels heavier than necessary for small changes. Investigate whether we can simplify it without
 > weakening its guarantees.”*
@@ -58,17 +59,24 @@ flowchart TB
     class U,T,V phase
 ```
 
-The investigation may also find that nothing can safely go. The bigger the risk, the more runs: the
-[development methodology](../docs/development-methodology.md) explains how to choose.
+The investigation may also find that nothing can safely go. Run only the experiments needed to validate the change and
+protect existing behavior. The [development methodology](../docs/development-methodology.md) explains how to choose.
 
 ## Where do I start?
 
+These commands use no AI:
+
 ```bash
-./sage check                              # does everything fit together? no AI
-./sage coverage implement-it              # what is already known about a skill? no AI
-./sage list implement-it                  # which situations test it? no AI
-./sage run at-push-none --preflight       # is this test ready? no AI
-./sage run at-push-none                   # try it with a real agent, on your account
+./sage check                         # does everything fit together?
+./sage coverage implement-it         # what is already known about a skill?
+./sage list implement-it             # which situations test it?
+./sage run at-push-none --preflight  # is this test ready?
+```
+
+This one starts a real agent, on your Claude account:
+
+```bash
+./sage run at-push-none
 ```
 
 ## What lives where?
@@ -76,7 +84,7 @@ The investigation may also find that nothing can safely go. The bigger the risk,
 | Place | What it answers |
 |---|---|
 | [`contracts.py`](contracts.py) | What do the skills promise, and which scenario tests each promise? |
-| [`scenarios/`](scenarios/README.md) | What does the human ask, and how do they answer? |
+| [`scenarios/`](scenarios/README.md) | What situation does the agent face? |
 | [`fixtures/`](fixtures/README.md) | What does the project look like when the agent starts? |
 | [`scorers/`](scorers/README.md) | What did the agent actually do? |
 | [`checks/`](checks/README.md) | Do the skills' files and the tests themselves hold up? No AI |
@@ -126,10 +134,10 @@ First see whether an existing fixture and scorer
 <details>
 <summary>Usage limits, where runs go, and more commands</summary>
 
-Agent runs use the `claude` CLI and your account. They stop at usage ceilings (`AE_LIMIT_5H`, default 0.60, and
-`AE_LIMIT_7D`, default 0.80), wait for the reset, then continue; they stop entirely if the account starts using paid extra
-usage. On macOS the runner holds sleep off while it lives; keep the lid open and the power connected. Runs, skill
-snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
+Agent runs use the `claude` CLI and your account. Sage checks your Claude account usage before starting each batch of runs and waits
+if its configured limits would be exceeded. Use `./sage help run` to see the current limits; `AE_LIMIT_5H` and `AE_LIMIT_7D` change
+them. If Sage sees that the account is using paid extra usage, it stops instead of waiting. On macOS the runner holds sleep off
+while it lives; keep the lid open and the power connected. Runs, skill snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
 
 ```bash
 ./sage run trailer-convention              # one contract, scenario, group or skill, on the working tree

@@ -1,7 +1,7 @@
 # Scenarios
 
-**What does the human ask, and how do they answer?** A scenario is a conversation written in advance, so that every agent faces the same
-situation.
+**What situation does the agent face?** A scenario is a situation that puts a promise to the test: a starting project, a request, and
+the way the human answers. It is written in advance, so every agent faces the same one.
 
 ## What belongs here?
 
