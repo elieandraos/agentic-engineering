@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 872 252" width="872" height="252" role="img" aria-label="Terminal output of the closure-declined preflight: the test project builds, and the check passes">
+<rect x=".5" y=".5" width="871" height="251" rx="6" fill="#0d1117" stroke="#4b535d"/>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14" xml:space="preserve">
+<text x="32.8" y="30.5" textLength="310.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">Sage run closure-declined --preflight</text>
+<text x="360.4" y="30.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">[No AI]</text>
+<text x="32.8" y="50.5" textLength="302.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Builds and checks the test projects.</text>
+<text x="32.8" y="90.5" textLength="84.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">Experiment</text>
+<text x="133.6" y="90.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">targeted</text>
+<text x="32.8" y="110.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">Skills</text>
+<text x="133.6" y="110.5" textLength="252.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">wt-0045e8a6 (the working tree)</text>
+<text x="32.8" y="130.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">Scenarios</text>
+<text x="133.6" y="130.5" textLength="134.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">closure-declined</text>
+<text x="32.8" y="150.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">Runs</text>
+<text x="133.6" y="150.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">1</text>
+<text x="32.8" y="190.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">✓</text>
+<text x="49.6" y="190.5" textLength="226.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">Test project e6-bulk builds</text>
+<text x="284.8" y="190.5" textLength="336.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">........................................</text>
+<text x="629.2" y="190.5" textLength="226.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">its tests pass at the start</text>
+<rect x="32.8" y="217" width="50.4" height="17" rx="2" fill="#4cc261"/>
+<text x="41.2" y="230.5" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#0d1117" font-weight="700">PASS</text>
+</g>
+</svg>
