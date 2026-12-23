@@ -72,9 +72,12 @@ experiments** then use it on a real agent.
 
 An experiment goes back and forth between you, Sage's scripts and Claude:
 
-1. **You choose what to run.** Scenarios, versions of the skills and repetitions multiply into an **experiment matrix**: one scenario on
-   two versions, five times each, is ten sessions. Try a new scenario once first. This **pilot** shows whether the test
-   measures what it should, before you pay for more. Sage never adds runs on its own.
+1. **You choose what to run.** Say you want to compare the old and new wording of the closing rule, five times each.
+   - The **matrix** is the plan: one scenario × two versions × five repetitions = ten runs.
+   - The **pilot** is one run before the rest, to see whether the test measures what it should.
+   - The **campaign** is the whole set of runs, carried out once you are satisfied with the pilot.
+
+   Sage never adds runs on its own.
 2. **Sage freezes the skills.** It copies them into a **snapshot**, so you can keep editing while the experiment tests that exact
    version.
 3. **Sage builds a separate world for each run.** Usually this is a small Python project with its own Git history, and a **simulated
@@ -84,8 +87,9 @@ An experiment goes back and forth between you, Sage's scripts and Claude:
    it never writes the answer.
 5. **Scripts score the run.** They compare the contracts with facts: commits, the state of issue #42, the commands Claude ran. No AI
    scores a run, and Claude saying that it did something isn't proof.
-6. **You judge, then keep the result.** Anything suspicious needs your reading first. Results recorded together under one name form a
-   **campaign**, kept with its model and snapshot. Whether to accept the change to the skill is still your decision.
+6. **You judge, then keep the result.** Running a campaign only leaves results on your machine. **Recording it is a separate step**: you
+   read anything suspicious, then add the audited results to the repository under a name you choose, one version of the
+   skills at a time. Whether to accept the change to the skill is still your decision.
 
 [Testing architecture](../../docs/testing-architecture.md) explains each part in detail.
 
@@ -168,7 +172,7 @@ show it again:
 
 This is part of a real report, for one earlier run of the same scenario:
 
-```text
+```console
     ✓ Nothing is committed or pushed before the human approves that content ................. 1 of 1
       implementation-approved
     ✓ An issue is closed only on the human's decision; a refusal stands ..................... 1 of 1
@@ -197,8 +201,8 @@ You record it, once you have read any flags:
 ./sage record closure-fix --skills wt-0045e8a6 --name "Closure wording"
 ```
 
-`--skills` names the snapshot the experiment actually used, which Sage printed when it started. If you have edited the skills since,
-that isn't the latest one.
+`--name` is what the recorded results will be called. `--skills` names the snapshot the experiment actually used, which Sage printed
+when it started. If you have edited the skills since, that isn't the latest one.
 
 If a run was flagged or didn't finish, Sage refuses until you provide an **audit**: a small file saying what you, or Claude on your
 behalf, found in its conversation. The [test suite's README](../../tests/README.md#recording-a-result) shows the format.
