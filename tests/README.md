@@ -139,13 +139,13 @@ if its configured limits would be exceeded. Use `./sage help run` to see the cur
 them. If Sage sees that the account is using paid extra usage, it stops instead of waiting. On macOS the runner holds sleep off
 while it lives; keep the lid open and the power connected. Runs, skill snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
 
-```bash
-./sage run trailer-convention              # one contract, scenario, group or skill, on the working tree
-./sage activation start c-typo             # which skills natural requests load (no names: all of them)
-./sage compare v2.6.6 3.0.0 multi --n 1 5  # baseline and candidate, repeated
-./sage affected SNAPSHOT                   # which stored runs a change puts in question
-./sage resume EXP                          # continue an interrupted experiment
-```
+| Command | Purpose | Uses AI? |
+|---|---|---|
+| `./sage run trailer-convention` | Run one contract, scenario, group or skill on the working tree | Yes |
+| `./sage activation start c-typo` | See which skills natural requests load; without names, all of them | Yes |
+| `./sage compare v2.6.6 3.0.0 multi --n 1 5` | Compare a baseline and a candidate, with repeated runs | Yes |
+| `./sage resume EXP` | Continue an interrupted experiment | Yes |
+| `./sage affected SNAPSHOT` | See which stored runs a change puts in question | No |
 
 </details>
 
