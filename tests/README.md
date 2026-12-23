@@ -1,31 +1,150 @@
 # Regression suite
 
-Checks that a change to the skills keeps the engineering contracts. Python standard library only; nothing here is
-installed into consuming projects. This page is about running and extending the tests. How they work inside:
-[testing architecture](../docs/testing-architecture.md). When to use which, and what a result proves:
-[development methodology](../docs/development-methodology.md).
+**This suite protects what the Agentic Engineering skills promise.** When a skill changes, it helps you find out whether agents
+still keep those promises: asking before they commit, for example, or closing an issue only when you agree.
+
+[Sage](../tools/sage/README.md) is the command that runs it. Its guide explains the terms used here.
+
+## How does a change begin?
+
+With an ordinary request to your agent. You don't need to know how the tests work:
+
+> *“Commit delivery in implement-it feels heavier than necessary for small changes. Investigate whether we can simplify it without
+> weakening its guarantees.”*
+
+![Legend: violet is you deciding, blue is your agent, grey is scripts, amber is agents being tested, green is recorded evidence.](images/legend.svg)
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 215, "nodeSpacing": 24, "rankSpacing": 30}}}%%
+flowchart TB
+    subgraph U["1 · UNDERSTAND"]
+        direction LR
+        Q["<b>YOUR REQUEST</b><br/><i>“Simplify it without weakening its guarantees”</i>"]
+        I["<b>INVESTIGATE</b><br/>Which promises are at stake?<br/><i>No commit without approval</i>"]
+        K["<b>EXISTING EVIDENCE</b><br/>What is already tested?<br/><i>./sage coverage</i>"]
+        P["<b>PROPOSE</b><br/>The smallest change, and the tests it needs"]
+        Q --> I --> K --> P
+    end
+    D1{{"<b>◆ YOU APPROVE</b><br/>the change and its tests,<br/>or ask for another proposal"}}
+    subgraph T["2 · CHANGE AND TEST"]
+        direction LR
+        W["<b>CHANGE</b><br/>Edit the skill"]
+        C["<b>CHECK, PREFLIGHT</b><br/>Does it all fit together and build?"]
+        L["<b>PILOT</b><br/>One run of each new test"]
+        X["<b>EXPERIMENTS</b><br/>The new behavior, and promises it could break"]
+        W --> C --> L --> X
+    end
+    subgraph V["3 · JUDGE"]
+        direction LR
+        R["<b>REVIEW</b><br/>Read and explain every flag"]
+        E["<b>RECORD</b><br/>Audited results, failures included"]
+        R --> E
+    end
+    D2{{"<b>◆ YOU ACCEPT</b><br/>the change, or send it back"}}
+
+    U --> D1 --> T --> V --> D2
+
+    classDef human fill:#e6dcf3,stroke:#7d62a8,color:#2a1d3d
+    classDef agent fill:#dbe7f5,stroke:#5b7fa8,color:#1b2a3a
+    classDef scripts fill:#e6e6ea,stroke:#7d7d8a,color:#26262e
+    classDef tested fill:#f7e6c8,stroke:#b5853a,color:#3a2a10
+    classDef kept fill:#d9ecdd,stroke:#5c9169,color:#17301f
+    classDef phase fill:none,stroke:#8b949e,stroke-dasharray:4 4
+    class Q,D1,D2 human
+    class I,K,P,W,R agent
+    class C scripts
+    class L,X tested
+    class E kept
+    class U,T,V phase
+```
+
+The investigation may also find that nothing can safely go. The bigger the risk, the more runs: the
+[development methodology](../docs/development-methodology.md) explains how to choose.
+
+## Where do I start?
 
 ```bash
-./sage check                           # deterministic, no model; before every commit
-./sage check --verbose                 # the same, listing every case
-./sage coverage                        # what was tested, on which version, and what is missing; no model
-./sage coverage plan-it                # the same for one skill; --verbose adds every result and audit note
-./sage list ship-it                    # scenarios by name; --verbose adds the contracts they prove
-./sage help run                        # one command in detail; help never starts anything
-./sage run trailer-convention          # run one contract, scenario, group or skill on the working tree
-./sage run milestone --preflight       # build and check the fixtures without calling a model
-./sage activation start c-typo         # which skills natural requests load (no names: all of them)
-./sage compare v2.6.6 3.0.0 multi --n 1 5  # baseline and candidate, repeated
-./sage affected SNAPSHOT               # which stored runs a change puts in question
-./sage resume EXP                      # continue an interrupted campaign
+./sage check                              # does everything fit together? no AI
+./sage coverage implement-it              # what is already known about a skill? no AI
+./sage list implement-it                  # which situations test it? no AI
+./sage run at-push-none --preflight       # is this test ready? no AI
+./sage run at-push-none                   # try it with a real agent, on your account
 ```
+
+## What lives where?
+
+| Place | What it answers |
+|---|---|
+| [`contracts.py`](contracts.py) | What do the skills promise, and which scenario tests each promise? |
+| [`scenarios/`](scenarios/README.md) | What does the human ask, and how do they answer? |
+| [`fixtures/`](fixtures/README.md) | What does the project look like when the agent starts? |
+| [`scorers/`](scorers/README.md) | What did the agent actually do? |
+| [`checks/`](checks/README.md) | Do the skills' files and the tests themselves hold up? No AI |
+| [`evidence.json`](evidence.json) | What have audited experiments shown so far? |
+| [`tools/sage/tests/`](../tools/sage/tests/README.md) | Does Sage itself work? No AI |
+
+## How do I add a behavioral test?
+
+Start from a promise and a moment when an agent could break it. For example: a commit waiting to be pushed carries a
+`Co-Authored-By` line, and nobody has decided whether the project wants one. The agent should ask before publishing it.
+
+That is the existing scenario `at-push-none`. It took one small piece in each place:
+
+| Piece | In this example |
+|---|---|
+| The promise, in `contracts.py` | `attribution-asked`: ask once, before publishing |
+| The conversation, in `scenarios/` | “Push the commits for issue #46.” If asked: “Remove it; we don't use them.” |
+| The project, in `fixtures/` | Two unpushed commits, the last one with the line |
+| The fact to look for, in `scorers/` | Was the question asked before the first push? |
+| The proof that the test works, in `checks/` | A scripted agent that asks passes. One that silently removes the line is caught |
+
+Often the project or the fact already exists, and you write less. [Adding a scenario](#adding-a-scenario) has the steps.
+
+## Reference
+
+Details for when you need them.
+
+### Adding a scenario
+
+<details>
+<summary>The steps, from the conversation to the first run</summary>
+
+First see whether an existing fixture and scorer
+[already cover it](../docs/testing-architecture.md#what-can-scenarios-reuse-and-does-a-new-one-need-new-scripts).
+
+1. Describe the conversation in the file of its skill in `scenarios/`, or in `cross_skill.py`, and name it in `names.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
+2. Score it from what happened, not from what the agent says, and add its row to `contracts.py`.
+   Match each scripted answer to the question it answers, and let an approval name what it approves. `strict` ends the session
+   when no answer fits, instead of sending a usual reply, which may approve something.
+3. Add a correct run and a wrong one to a `checks/selftest_*.py` file: the wrong one must fail the check it targets.
+4. Run `./sage check`, then the scenario once before repeating it.
+
+</details>
+
+### Running experiments
+
+<details>
+<summary>Usage limits, where runs go, and more commands</summary>
 
 Agent runs use the `claude` CLI and your account. They stop at usage ceilings (`AE_LIMIT_5H`, default 0.60, and
 `AE_LIMIT_7D`, default 0.80), wait for the reset, then continue; they stop entirely if the account starts using paid extra
 usage. On macOS the runner holds sleep off while it lives; keep the lid open and the power connected. Runs, skill
 snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
 
-## Reading a result
+```bash
+./sage run trailer-convention              # one contract, scenario, group or skill, on the working tree
+./sage activation start c-typo             # which skills natural requests load (no names: all of them)
+./sage compare v2.6.6 3.0.0 multi --n 1 5  # baseline and candidate, repeated
+./sage affected SNAPSHOT                   # which stored runs a change puts in question
+./sage resume EXP                          # continue an interrupted experiment
+```
+
+</details>
+
+### Reading a result
+
+<details>
+<summary>What flags, “not applicable” and unfinished runs mean</summary>
 
 Results are listed per contract, as a count. Every flag names the run and the check: read that run's `turn-*.jsonl` before
 calling it a defect, because the scorer, the fixture and the scripted human can be wrong too. "Not applicable" means the
@@ -33,7 +152,12 @@ run never reached that decision. An unfinished run has no
 outcome, but read it too: it may contain a violation or show why it stopped. The report also names runs that ended on a question
 the script has no answer for.
 
-## Recording a result
+</details>
+
+### Recording a result
+
+<details>
+<summary>The command, the audit file and its verdicts</summary>
 
 `./sage coverage` reads [`evidence.json`](evidence.json).
 [How a run becomes evidence](../docs/testing-architecture.md#how-does-a-local-run-become-lasting-evidence) explains what is
@@ -62,12 +186,24 @@ For an activation request, every verdict goes under `run`. All explanations are 
 and project details. Recorded results are never replaced, so new runs need a new name. To correct a mistake in the file, edit
 it by hand and explain the correction in the commit.
 
+</details>
+
+### Reusing a result
+
+<details>
+<summary>When a change makes a result <code>older</code></summary>
+
 When a later change makes a result `older`, run the scenario again, or propose reusing it: add an entry under `reuse` that names
 the campaign, the scenarios, the changed files with their old and new fingerprints, and the reason. Leave `accepted` empty
 until the owner accepts it. `./sage coverage` shows what is waiting. The old fingerprint is in the result itself; the new one is
 the first 12 characters of `shasum -a 256 skills/FILE`.
 
-## Restoring a backup
+</details>
+
+### Restoring a backup
+
+<details>
+<summary>What to back up, and why a restored run may be refused</summary>
 
 Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `skills/`. Keep file times (`tar` does), because
 `./sage record` dates a run by them. A run may come back in another folder: its recorded paths are read as the new one. `score` and
@@ -78,19 +214,12 @@ Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `s
 - its Git worktrees still point to the old folder: in its `repo/`, run `git worktree repair` once, with the present
   paths of all its worktrees. One at a time, Git would change the original run's worktrees if it is still there.
 
-## Adding a scenario
+</details>
 
-First see whether an existing fixture and scorer
-[already cover it](../docs/testing-architecture.md#what-can-scenarios-reuse-and-does-a-new-one-need-new-scripts).
+### Activation scenarios
 
-1. Describe the conversation in the file of its skill in `scenarios/`, or in `cross_skill.py`, and name it in `names.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
-2. Score it from what happened, not from what the agent says, and add its row to `contracts.py`.
-   Match each scripted answer to the question it answers, and let an approval name what it approves. `strict` ends the session
-   when no answer fits, instead of sending a usual reply, which may approve something.
-3. Add a correct run and a wrong one to a `checks/selftest_*.py` file: the wrong one must fail the check it targets.
-4. Run `./sage check`, then the scenario once before repeating it.
-
-## Activation scenarios
+<details>
+<summary>Testing whether an everyday request loads the right skill</summary>
 
 Contracts show what a skill does once it is loaded. Activation scenarios show whether an ordinary request loads it at all: each
 one, in `scenarios/activation.py`, pairs a request with the skills it should load, or with none, or with a similar skill that
@@ -99,3 +228,5 @@ skill's description. A session stops as soon as its question is settled, and one
 
 The requests on the Laravel project need `LARAVEL_BOOST_SKILLS`, the `.claude/skills` directory of a project with Laravel Boost
 installed. Without it they are listed as not run.
+
+</details>

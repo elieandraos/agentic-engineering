@@ -1,0 +1,27 @@
+# Sage's self-tests
+
+**Does Sage itself work?** These tests cover the tool: its commands, its simulated GitHub, and how it reads and reports runs. They use no
+AI, and `./sage check` runs them.
+
+They say nothing about the skills. The tests for those are in the [regression suite](../../../tests/README.md).
+
+## What belongs here?
+
+| File | What it protects |
+|---|---|
+| `selftest_cli.py` | What the commands print, and that help never starts anything |
+| `selftest_gh.py` | The simulated GitHub, and a session from start to end |
+| `selftest_probe.py` | Whether loading a skill is recognized |
+| `selftest_reads.py` | Whether reading a rule file is recognized |
+| `selftest_coverage.py` | What coverage claims, and that recording never replaces a result |
+| `selftest_restore.py` | Runs restored from a backup |
+| `stub_claude` | The script that plays Claude in sessions, also for the suite's checks |
+
+## When do I change it?
+
+When you change Sage. A new test file must also be listed in `engine()`, in [`check.py`](../check.py), or it never runs.
+
+## An example
+
+Someone restores a backup, but the snapshot of the skills is missing. Scoring that run would give a wrong answer without saying so.
+`selftest_restore.py` builds such a run and expects Sage to refuse it and leave no score behind.

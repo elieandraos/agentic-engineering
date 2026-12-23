@@ -1,0 +1,29 @@
+# Fixtures
+
+**What does the project look like when the agent starts?** A fixture is a script that builds that project from nothing, for every run: its
+files, its Git history and its simulated GitHub issues.
+
+## What belongs here?
+
+- **`make_base.py`**: the small Python shop most fixtures start from.
+- **`builders.py` and `scen_*.py`**: what each fixture adds to it, such as unfinished work, a failing CI or a planted defect.
+- **`faults.py`**: checks that a planted problem is really there before an agent meets it.
+- **`reviewer-*.json`**: recorded briefs for replaying a review.
+
+## When do I change it?
+
+When no existing fixture gives the starting point you need. Look first: several scenarios can share one. Changing a fixture changes
+every scenario that uses it, and `./sage coverage` can't notice that, so decide which earlier results still count.
+
+**Never leave the expected answer in the project.** The agent could read it. What the scorer needs is saved beside the project.
+
+## An example
+
+`at-push-none`, in `scen_attribution.py`, builds issue #46 with two commits that were never pushed. The last one carries a
+`Co-Authored-By` line, and the project's instructions say nothing about it. To build it without AI:
+
+```bash
+./sage run at-push-none --preflight
+```
+
+Next: [the conversation](../scenarios/README.md) · [how the result is judged](../scorers/README.md)
