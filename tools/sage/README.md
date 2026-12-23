@@ -27,13 +27,24 @@ could get it wrong: the work is finished, and the human says no.
 
 Sage has a name for each part of that test:
 
-- The promise is a **contract**: an issue is closed only on the human's decision.
-- The starting project is a **fixture**: here, a small shop with an open issue, #42.
-- The situation is a **scenario**: that project, the request to implement #42, and a human who refuses to close it.
-- One attempt by an agent is a **run**.
-- Each fact we check afterwards is an **assertion**: issue #42 is still open.
+```mermaid
+flowchart TD
+    S["<b>Scenario</b><br/>The situation and conversation"]
+    F["<b>Fixture</b><br/>The prepared starting environment"]
+    C["<b>Contract</b><br/>The promise we want the agent to keep"]
+    R["<b>Agent run</b><br/>A real agent works through the scenario"]
+    A["<b>Assertions</b><br/>Scripts check what actually happened"]
+    E["<b>Evidence</b><br/>Audited results retained for future decisions"]
 
-[Testing architecture](../../docs/testing-architecture.md#what-are-contracts-scenarios-fixtures-and-assertions) shows how they relate.
+    S -->|uses| F
+    S -->|tests one or more| C
+    S -->|is played in| R
+    R -->|leaves facts for| A
+    C -->|defines what to check| A
+    A -->|audited, then recorded as| E
+```
+
+[Testing architecture](../../docs/testing-architecture.md#what-are-contracts-scenarios-fixtures-and-assertions) explains them further.
 One run looks like this:
 
 ```text
@@ -47,11 +58,11 @@ One run looks like this:
                  │
  ◆ YOU        judge the result
                  │
- EVIDENCE     the result you accepted, kept in the repository
+ EVIDENCE     the audited result, kept in the repository
 ```
 
-The agent is real; the world around it is controlled. The human's answers are written in advance, and the comparison relies on
-facts such as commits and test runs, not on what the agent says it did.
+The agent is real; the world around it is controlled. The human's answers are written in advance, and a script chooses the one that
+fits the question. The comparison relies on facts such as commits and test runs, not on what the agent says it did.
 
 Experiments cost time and usage, so Sage also has **deterministic checks**: ordinary tests, without AI, that give the same result
 every time. They are made of **cases**, each a small question with a known answer. In one case, a script plays an agent that adds
@@ -70,8 +81,14 @@ us what a real agent does, and the next run may go differently.
 Let's follow one change. You have reworded how the `implement-it` skill closes issues, and you want to know whether agents still
 respect a human who says no.
 
-Run `./sage` from the root of the repository. There is nothing to install, but experiments need the `claude` command. If you
-prefer to type `sage`, you can add `alias sage=./sage` to your shell; it works only from that folder.
+Start by typing `./sage` at the root of the repository. It lists what you can do and which commands use AI, and
+`./sage help COMMAND` explains one of them. Asking for help never starts anything.
+
+**Default output for discovery. Verbose output for investigation.** `check`, `list` and `coverage` show the essentials first;
+add `--verbose` when you need the detail.
+
+There is nothing to install, but experiments need the `claude` command. If you prefer to type `sage`, you can add
+`alias sage=./sage` to your shell; it works only from that folder.
 
 ### What can I test?
 
@@ -128,7 +145,7 @@ of the skills: see `./sage help run` and `./sage help compare`.
 
 ### How do I understand the results?
 
-When the agent has finished, scripts work out which promises it kept. This is called **scoring**. Sage prints the outcome as a
+When the agent has finished, scripts, not an AI, work out which promises it kept. This is called **scoring**. Sage prints the outcome as a
 report, and `./sage report closure-fix` shows it again. Here is part of a real one, from an earlier run of this scenario:
 
 ```text
@@ -153,7 +170,8 @@ may the test. Read the transcript, the full record of the session, to find out.
 
 ### How does a result become lasting evidence?
 
-So far, the result exists only on your machine. **Recording** adds it to the repository, where the next person can find it:
+So far, the result exists only on your machine. **Recording** writes it to `tests/evidence.json`, where the next person can find it. It doesn't commit or push
+anything; that stays your decision:
 
 ```bash
 ./sage record closure-fix --skills wt-0045e8a6 --name "Closure wording"
@@ -190,8 +208,8 @@ have changed since. **Older evidence isn't failed evidence**: here, it is a good
 | `older` | Those files changed, and that question is still open |
 | `untested` | No result has been recorded |
 
-These states say whether a result still applies, not whether it was good. Add `--verbose` to see how many runs kept the promise, and
-what changed since.
+These states say whether a result still applies, not whether it was good: an `exact` result can show a broken contract. Add
+`--verbose` to see how many runs kept the promise, and what changed since.
 
 ### Which commands use AI?
 
@@ -202,24 +220,25 @@ what changed since.
 | Study finished runs | `report`, `score`, `affected` | No; they may update local results |
 | Keep a result | `record` | No; it changes `tests/evidence.json` |
 
-`./sage help COMMAND` explains any of them, and never starts anything.
-
 ## Where does everything go?
 
 | Place | What it holds | In Git? |
 |---|---|---|
-| `tools/sage/` | Sage, and the tests of Sage itself | Yes |
-| `tests/` | The Agentic Engineering suite: the contracts and scenarios for the skills | Yes |
+| `tools/sage/` | Sage, and in its own `tests/` folder, the tests of Sage itself | Yes |
+| `tests/` | The Agentic Engineering suite, which tests the skills | Yes |
 | `tests/evidence.json` | Recorded results and their explanations | Yes |
-| `~/.agentic-engineering-tests/` | Transcripts, finished projects and snapshots | No |
+| `~/.agentic-engineering-tests/` | Sage's experiments: transcripts, finished projects and snapshots | No |
 
 Back up the last folder yourself; the `AE_TEST_HOME` setting can move it elsewhere. Without a backup, a fresh clone still has every recorded
-result, but not the sessions behind them.
+result, but not the sessions behind them. Sage doesn't manage anything else on your machine: private research notes are yours to
+keep, and Claude Code has its own storage in `~/.claude/`.
 
 ## Beyond skill development
 
 Nothing in the idea is specific to skills: name a promise, create a situation that tests it, let an agent work, and judge what it
-did. It could one day help test a project's own agent instructions, or a workflow several agents share.
+did. Wherever people rely on an agent, the same questions return: does it do what we asked, and does it still do so after a
+change? The approach could one day help test a project's own agent instructions, a workflow several agents share, or the move to
+a new model.
 
 That is a possibility, not a feature. Today, Sage serves Agentic Engineering and works with Claude Code. It doesn't orchestrate
 agents in everyday work, and projects that install the skills neither receive it nor need it.
