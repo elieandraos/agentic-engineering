@@ -104,6 +104,24 @@ add `--verbose` when you need the detail.
 There is nothing to install, but experiments need the `claude` command. To type `sage` instead, you can add `alias sage=./sage` to
 your shell; it works only from the repository root.
 
+### How do the commands fit together?
+
+```text
+check ──▶ run ──▶ report ──▶ ◆ audit ──▶ record ──▶ coverage
+          results on your machine        results in tests/evidence.json
+```
+
+| Step | What it does |
+|---|---|
+| `check` | Verifies the skills' structure and the testing machinery. It doesn't test how a real agent behaves |
+| `run` | Conducts an experiment and saves its results on your machine |
+| `report` | Shows what happened |
+| ◆ Audit | Not a command: you, or Claude on your behalf, investigate any flagged result |
+| `record` | Adds the audited results to `tests/evidence.json` |
+| `coverage` | Reads that recorded evidence and assesses whether it still applies |
+
+**Running an experiment does not update coverage. Recording its audited results does.**
+
 The steps below follow one change: you have reworded how the `implement-it` skill closes issues.
 
 ### What can I test?
