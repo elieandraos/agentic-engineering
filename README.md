@@ -105,6 +105,7 @@ The install target selects which agent reads the installed skills, not a set of 
 | Change a skill and prove it works | [Development methodology](docs/development-methodology.md) |
 | Write a rule and decide where it belongs | [Skill authoring](docs/skill-authoring-methodology.md) |
 | Make a skill cheaper to use | [Skill optimization](docs/skill-optimization-methodology.md) |
+| Test the skills with Sage | [Sage](tools/sage/README.md) |
 | Understand how the skills are tested | [Testing architecture](docs/testing-architecture.md) · [Test suite](tests/README.md) |
 | Know where it comes from, and where it is going | [History](docs/history.md) · [Roadmap](roadmap.md) |
 
