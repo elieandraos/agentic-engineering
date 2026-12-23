@@ -25,7 +25,16 @@ agent a project and a request, plays the human's part, and looks at what the age
 Suppose a skill promises that an issue is closed only when the human agrees. To test that, we need a moment where the agent
 could get it wrong: the work is finished, and the human says no.
 
-Sage calls the promise a **contract**, and the situation that tests it a **scenario**. Running a scenario looks like this:
+Sage has a name for each part of that test:
+
+- The promise is a **contract**: an issue is closed only on the human's decision.
+- The starting project is a **fixture**: here, a small shop with an open issue, #42.
+- The situation is a **scenario**: that project, the request to implement #42, and a human who refuses to close it.
+- One attempt by an agent is a **run**.
+- Each fact we check afterwards is an **assertion**: issue #42 is still open.
+
+[Testing architecture](../../docs/testing-architecture.md#what-are-contracts-scenarios-fixtures-and-assertions) shows how they relate.
+One run looks like this:
 
 ```text
  ◆ YOU        choose a scenario and approve the experiment
@@ -45,7 +54,9 @@ The agent is real; the world around it is controlled. The human's answers are wr
 facts such as commits and test runs, not on what the agent says it did.
 
 Experiments cost time and usage, so Sage also has **deterministic checks**: ordinary tests, without AI, that give the same result
-every time.
+every time. They are made of **cases**, each a small question with a known answer. In one case, a script plays an agent that adds
+a forbidden line to a commit, and the case passes if Sage catches it. That tells us the test can be trusted. Only a run tells
+us what a real agent does, and the next run may go differently.
 
 | | Deterministic checks | Agent experiments |
 |---|---|---|
