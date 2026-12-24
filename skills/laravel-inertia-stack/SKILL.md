@@ -1,19 +1,20 @@
 ---
 name: laravel-inertia-stack
-description: "Companion conventions for a Laravel + InertiaJS + Vue 3 + Pest stack, loaded alongside Laravel Boost's laravel-best-practices and testing-best-practices skills — never a replacement for them. Activate for Laravel, Inertia, or Pest work on this stack — always alongside the matching Boost skill(s), never alone. See the routing table inside for the specific capabilities covered."
+description: "Conventions for Laravel + InertiaJS + Vue 3 + Pest applications that Laravel Boost's skills don't contain. Use whenever writing, changing or reviewing code in such an application, however small the change: policies and authorization, controllers, actions, form requests, models, queries, migrations, routes, Inertia pages and forms, and Pest tests. Always paired with Boost, before the first edit: whenever laravel-best-practices applies, load this skill too; whenever you load this one, load the matching Boost skill(s) too (laravel-best-practices for PHP, testing-best-practices for tests, inertia-vue-development for Vue)."
 ---
 
 # laravel-inertia-stack
 
 Personal companion conventions for Laravel + InertiaJS + Vue 3 + Pest. Laravel Boost's
 `laravel-best-practices` and `testing-best-practices` are the first-party baseline for general Laravel
-and Pest, and `inertia-vue-development` is the reference for Inertia/Vue client-side patterns. Load this
-skill alongside the matching Boost skill(s), never as a substitute for them.
+and Pest, and `inertia-vue-development` is the reference for Inertia/Vue client-side patterns. This skill
+never substitutes for them.
 
-**Before the first edit or review finding:** check which Boost skills the task needs and whether they
-are available. You may read the project first. If one is missing, stop: name it and ask the user whether
-to continue without it. Once they agree, treat this skill as incomplete for that area, and don't
-improvise the missing baseline.
+**Now, before this skill's own rule files,** load each Boost skill the task needs that isn't loaded yet,
+however small the change: `laravel-best-practices` for any PHP, `testing-best-practices` for tests,
+`inertia-vue-development` for Vue. If one is missing, stop before the first edit or review finding: name it
+and ask the user whether to continue without it. Once they agree, treat this skill as incomplete for that
+area, and don't improvise the missing baseline.
 
 ## Relationship to Boost
 
