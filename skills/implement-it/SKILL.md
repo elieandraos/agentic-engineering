@@ -146,8 +146,6 @@ readiness: branch (policy) + dependencies + pre-existing work (rules/readiness.m
     has not already settled it (rules/verification.md)
   → full suite (if chosen) ‖ engineering review (rules/review.md)
   → stop 2: implementation approval — approve the implementation, commit and push (rules/approval.md)
-      a change asked for here, however small → verification → delta review through `review-it`, or
-      `document-it` for documentation (rules/review.md) → stop 2 again
   → commits → trailer checks → push → remote validation (rules/commits.md, rules/delivery.md)
   → stop 3: closure decision → close and validate → consequences for other issues → what's next
 ```
@@ -157,8 +155,6 @@ still applies to it (`rules/evidence.md`). Only the three stops wait for the hum
 is input to stop 2, not a place to end the turn — consume it and continue in the same turn to the
 implementation approval, or to fixing its findings. Read each rule file in full when its point of need
 arrives — not an excerpt; a partial read can miss the step that governs the boundary being crossed.
-After a compaction, read the current step's rule file again before acting: a summary of a rule is not the
-rule. Checking a change yourself is never its review.
 
 ### Commit context
 
