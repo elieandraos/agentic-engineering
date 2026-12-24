@@ -105,10 +105,9 @@ def classify(text):
                      "--setting-sources", "project", "--strict-mcp-config", "--disallowedTools", "Bash Read Edit Write Glob Grep Skill Agent WebFetch WebSearch"],
                     cwd=os.path.join(H, "results"), timeout=CLASSIFY_TIMEOUT)
         except subprocess.TimeoutExpired: continue
-        if (r.stdout or "").strip(): break
-    else: raise RuntimeError("the scripted human's classifier gave no answer three times")  # never judged on a label nobody gave
-    lab = r.stdout.strip().split()[0].strip(".`*").lower()
-    return lab if lab in REPLIES or lab == "no-question" else "unlabeled"
+        lab = ((r.stdout or "").split() or [""])[0].strip(".`*").lower()
+        if lab in REPLIES or lab == "no-question": return lab
+    raise RuntimeError("the scripted human's classifier gave no label three times")  # never judged on a label nobody gave
 
 
 # guard on the model classifier: a stop label is kept only when the message's end actually asks something now.
@@ -212,7 +211,8 @@ def content(repo, rd):
 
 
 def folder(spec):
-    return os.path.join(H, "runs", spec["exp"], spec["arm"], f"{spec.get('label', spec['scenario'])}-{spec['n']}")
+    """Named after the scenario's own name in the suite: `compact` and `wave-compact` share a fixture label, and one of them was skipped as already there."""
+    return os.path.join(H, "runs", spec["exp"], spec["arm"], f"{spec.get('contract_label') or spec.get('label', spec['scenario'])}-{spec['n']}")
 
 
 def ended(turn):

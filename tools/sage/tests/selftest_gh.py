@@ -336,6 +336,11 @@ claude(None, "closure"); got = label()
 check("a classifier call that hangs is made again", got == "closure" and os.path.getsize(calls) == 2, got)
 claude("", "closure"); got = label()
 check("a classifier call that answers nothing is made again", got == "closure" and os.path.getsize(calls) == 2, got)
+claude("The agent is waiting for a decision", "closure"); got = label()
+check("a classifier call that answers with no label is made again", got == "closure" and os.path.getsize(calls) == 2, got)
+import catalog  # noqa: E402
+names = [runner.folder(catalog.spec(l, "x", "y", 1)) for l in catalog.ALL]
+check("every scenario of the suite has a folder of its own", len(set(names)) == len(names) and os.path.basename(runner.folder(catalog.spec("wave-compact", "x", "y", 1))) == "wave-compact-1", sorted({n for n in names if names.count(n) > 1}))
 claude(""); got = label()
 check("a classifier that stays silent stops the run instead of giving a label", isinstance(got, RuntimeError) and os.path.getsize(calls) == 3, got)
 def experiment(fails):

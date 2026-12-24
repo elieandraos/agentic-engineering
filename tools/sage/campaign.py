@@ -95,7 +95,7 @@ def cut_short(runs, again, command, exp):
 
 def campaign(specs, preflight=False, parallel=None, title="run", versions=()):
     """Save the schedule, then hand it to the runner, which waits at the usage ceilings and skips finished runs."""
-    exp = specs[0]["exp"]; p = os.path.join(H, "results", f"schedule-{exp}.json"); names = list(dict.fromkeys(s["label"] for s in specs))
+    exp = specs[0]["exp"]; p = os.path.join(H, "results", f"schedule-{exp}.json"); names = list(dict.fromkeys(s.get("contract_label") or s["label"] for s in specs))
     json.dump(specs, open(p if not preflight else p + ".preflight", "w"), indent=1)
     cmd = [sys.executable, "-B", "-u", os.path.join(SAGE, "runner.py"), p + (".preflight" if preflight else "")] + (["--preflight"] if preflight else []) + (["--parallel", parallel] if parallel else [])
     folders = [runner.folder(s) for s in specs]; there = sum(map(os.path.exists, folders))

@@ -72,7 +72,7 @@ def main(a):
     failed = campaign.campaign(specs, pre, par, title=" ".join([cmd, *a]), versions=versions)
     if failed or pre:
         return 1 if failed else 0
-    done = [d for d in (os.path.join(H, "runs", s["exp"], s["arm"], f"{s['label']}-{s['n']}") for s in specs) if os.path.exists(d + "/meta.json")]
+    done = [d for d in map(campaign.runner.folder, specs) if os.path.exists(d + "/meta.json")]
     return max(results.report([d for d in done if f"/{arm}/" in d], name=v if len(arms) > 1 else "") for arm, v in zip(arms, versions))
 
 
