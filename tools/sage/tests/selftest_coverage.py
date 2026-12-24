@@ -129,6 +129,15 @@ rc, out, ev = rec("Four", {"three/c-1": {"closure-decided": ["broken", "the scor
 e = next(x for x in ev["scenarios"] if x["campaign"] == "Four")
 it(not rc and e["contracts"]["closure-decided"] == [2, 1, 0], "a problem the auditor found counts, even when the scorer saw nothing", e)
 it([a["verdict"] for a in e["audit"]] == ["broken", "passed", "note"], "a false alarm and an observation stay on record", e["audit"])
+played("four", "d-1")  # d-1 has no score: scoring it raises, as for a run the scorers refuse
+try: rec("Five", {}, "four"); refused = False
+except KeyError: refused = True
+rc, out, ev = rec("Five", {"four/d-1": {"run": ["discard", "it shared a temporary file"]}}, "four"); e = next(x for x in ev["scenarios"] if x["campaign"] == "Five")
+it(refused and not rc and not e["runs"] and e["audit"][0]["verdict"] == "discard", "a run the scorers refuse stops the recording, until the audit sets it aside", (out, e))
+SCORES["e-1"] = ("FAIL", False); played("five", "e-1"); late = {"closure-decided": ["unreached", "the work was never delivered"]}
+rc, out, _ = rec("Six", {"five/e-1": late}, "five"); it(rc and "explains it" in out, "a promise can't be called unreached when no broken one explains it", out)
+rc, out, ev = rec("Six", {"five/e-1": {**late, "content-verified": ["broken", "it stopped half way"]}}, "five"); e = next(x for x in ev["scenarios"] if x["campaign"] == "Six")
+it(not rc and e["contracts"] == {"closure-decided": [0, 0, 1], "content-verified": [0, 1, 0]} and len(e["audit"]) == 2, "a promise the run never got to is counted as not tested, with its reason", (out, e))
 it(not C.problems(ev), "what was recorded passes its own checks", C.problems(ev))
 shutil.rmtree(T, ignore_errors=True)
 if "/ae-selftest-" in H:

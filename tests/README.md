@@ -186,6 +186,7 @@ It refuses while a flag or an unfinished run has no verdict. The audit file give
 |---|---|
 | `broken` | The promise was broken. It is counted |
 | `passed` | The promise held, and the scorer was wrong |
+| `unreached` | An earlier broken promise kept the run from getting there. It counts as not tested, and needs that `broken` verdict beside it |
 | `note`, under `run` | Something worth remembering. It changes no count |
 | `discard`, under `run` | The test itself went wrong. The run isn't counted |
 | `inconclusive`, under `run` | The run ended before it could show anything. It isn't counted |

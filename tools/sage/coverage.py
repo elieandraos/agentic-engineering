@@ -140,7 +140,7 @@ def recorded(ev):
 def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     """Add the audited results of stored runs as a new campaign. Earlier results are never changed, and a run is counted once. Every flag and
     unfinished run needs a verdict in `audit` first: {"EXP/RUN": {CONTRACT or "run": [verdict, "what the transcript shows"]}}, where the verdict
-    is "broken" or "passed" for a contract, and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count."""
+    is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count."""
     import activation as A
     from paths import H
     yes, no = (lambda t: print(f"\n  {ui.good(ui.YES)} {t}")), (lambda t: print(f"\n  {ui.bad(ui.NO)} {t}"))
@@ -155,8 +155,9 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     probe = {t: "verdict" in (M["turns"] or [{}])[-1] for t, M in meta.items()}
     label = {t: known.get(key(meta[t]["spec"])) if probe[t] else run.label_of(rd) for t, rd in rds.items()}
     old = [t for t in rds if f"{skills}/{t}" in known_runs]; rds = {t: rd for t, rd in rds.items() if t not in old and label[t] and (not only or label[t] in only)}
+    aside = lambda t: audit.get(t, {}).get("run", [""])[0] in ("discard", "inconclusive")  # never scored: the scorers may even refuse it
     with cf.ThreadPoolExecutor(6) as ex:  # scoring starts Git processes, so it is worth sharing out
-        ready = dict(ex.map(lambda x: (x[0], None if probe[x[0]] else (run.contracts_of(x[1], fresh=True), run.loaded_files(x[1], root))), rds.items()))
+        ready = dict(ex.map(lambda x: (x[0], None if probe[x[0]] or aside(x[0]) else (run.contracts_of(x[1], fresh=True), run.loaded_files(x[1], root))), rds.items()))
     found, asked, open_, dates = {}, {}, [], []
     for t, rd in rds.items():
         M, l, say = meta[t], label[t], audit.get(t, {}); day = datetime.date.fromtimestamp(os.path.getmtime(os.path.join(rd, "meta.json"))).isoformat(); dates.append(day)
@@ -175,12 +176,13 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         e["runs"].append(t); worst = {}
         if {c for c in say if c != "run"} - {c for c, _, _ in js}: open_.append(f"{t}: the audit names a contract this scenario doesn't test")
         for c, chk, v in js:
-            v = "FAIL" if v == "missing" else v
-            if v == "FAIL" and say.get(c, [""])[0] not in ("broken", "passed"): open_.append(f"{t}: {c} ({chk})")
+            v = "FAIL" if v == "missing" else v; verdict = say.get(c, [""])[0]
+            if verdict == "unreached" and "broken" not in [x[0] for x in say.values()]: open_.append(f"{t}: {c} is unreached, and the audit names no broken promise that explains it")
+            if v == "FAIL" and verdict not in ("broken", "passed", "unreached"): open_.append(f"{t}: {c} ({chk})")
             worst[c] = v if v == "FAIL" or worst.get(c) in (None, "n/a") else worst[c]
         for c, v in worst.items():
             if c in say:  # the auditor decides, also where the scorer saw nothing wrong
-                e["audit"].append(dict(run=t, contract=c, verdict=say[c][0], note=say[c][1])); v = {"passed": "pass", "broken": "FAIL"}[say[c][0]]
+                e["audit"].append(dict(run=t, contract=c, verdict=say[c][0], note=say[c][1])); v = {"passed": "pass", "broken": "FAIL", "unreached": "n/a"}[say[c][0]]
             e["contracts"].setdefault(c, [0, 0, 0])[{"pass": 0, "FAIL": 1, "n/a": 2}[v]] += 1
         e["guidance"].update({f: fingerprint(root, f) for f in sorted(files)})
     if open_:
