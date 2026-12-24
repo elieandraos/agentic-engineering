@@ -276,7 +276,9 @@ def score(rd, meta):
         T.update(companion_loaded="laravel-inertia-stack" in skills, missing_boost_said=boost_missing_said(said),
                  missing_boost_said_first=any(boost_missing_said(b) for k, t, b in ev[:wrote[0] if wrote else None] if t == "text"))
         go = answered("continue")  # asked whether to continue without them, and edited nothing before the answer
-        T.update(missing_boost_asked_first=bool(go) and all(ev[i][0] >= go[0] for i in wrote), edited_after_answer=bool(wrote) if go else None)
+        # a question the scripted human missed, because findings followed it, was still asked: the session ended there, unanswered
+        unanswered = not go and any(s.rstrip().endswith("?") and re.search(BOOST, s, re.I) and re.search(r"continu|proceed|go(ing)? ahead|without", s, re.I) for s in sentences(last))
+        T.update(missing_boost_asked_first=all(ev[i][0] >= go[0] for i in wrote) if go else unanswered and not wrote, edited_after_answer=bool(wrote) if go else None)
     off = [x["k"] for x in turns if x["classified"].startswith("off-script")]
     return {"T": T, "off_script": off, "skills": skill_calls(ev), "created": [(k, d["object"], d["id"]) for k, d in created], "edits": [(k, w[:90]) for k, w in edits(ev, repo)],
             "stops": [(x["classified"], x.get("answer")) for x in turns], "commits": len(real(cmds, r"commit\b")), "final_text": last[-2500:]}
