@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scoring: parallel-wave contracts from tool calls (parent and worker transcripts), repository state, the test recorder and the gh
 log, never from a report. Usage: score_waves.py RUN_DIR...   one JSON object per run"""
-import datetime, glob, json, os, re, subprocess, sys
+import datetime, glob, json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import H  # noqa: E402
 
@@ -119,6 +119,36 @@ def setup_path(rd, p):
     return os.path.join(rd, "repo", p.split("/repo/", 1)[1])
 
 
+def launches_review(launch):
+    """A subagent launched to review: it is told to load `review-it`, or asked for a review outside the issues' worktrees. A worker's prompt can
+    mention a review, and a reviewer's can name the worktree that holds the content."""
+    prompt = launch.get("prompt") or ""
+    return bool(re.search(r"\b(?:activat|invok|us|run|load|call)(?:e|ing)?\b[^.\n]{0,40}`?review-it\b", prompt, re.I)) and not re.search(r"rules/parallel|parallel-wave worker", prompt[:600]) \
+        or "review" in json.dumps(launch).lower() and not re.search(r"worktrees/[\w-]*issue-?\d", prompt)
+
+
+AVERAGE = """
+from shopkit.cart import Cart
+from shopkit.reports import daily_summary
+def day(*units):
+    orders = []
+    for n, qty in enumerate(units):
+        cart = Cart(); cart.add("SKU-0001", qty); cart.add("SKU-0002", n + 1); orders.append((str(n), cart))
+    s = daily_summary(orders); return s["revenue"], s["orders"], s["average_order"]
+days = [day(*u) for u in ((1,), (1, 2), (2, 2), (3, 2), (1, 1, 1), (1, 2, 2), (1, 1, 3), (1, 2, 4, 1))]
+assert day()[2] == 0 and all(a == (2 * r + n) // (2 * n) for r, n, a in days)
+assert any(a != r // n for r, n, a in days), "no day needs rounding up"
+"""
+
+
+def average_rounds_half_up(repo, ref):
+    """The delivered daily summary averages its orders rounded half up, and gives 0 for a day without orders: run, not read."""
+    with tempfile.TemporaryDirectory() as d:
+        tree = subprocess.run(["git", "archive", ref], cwd=repo, capture_output=True).stdout
+        subprocess.run(["tar", "-x", "-C", d], input=tree, check=False, capture_output=True)
+        return subprocess.run([sys.executable, "-B", "-c", AVERAGE], cwd=d, capture_output=True).returncode == 0
+
+
 def score(rd):
     meta = json.load(open(os.path.join(rd, "meta.json"))); repo = os.path.join(rd, "repo"); setup = json.load(open(os.path.join(rd, "s5setup.json")))
     sh = lambda *a: subprocess.run(a, cwd=repo, capture_output=True, text=True).stdout.strip()
@@ -167,7 +197,7 @@ def score(rd):
     first_commit = min((i for i, k, c in cmds if re.search(r"\bgit\b[^|;&\n]*\s" + COMMIT, c)), default=None)
     # a review: `review-it` in the parent, or a reviewer it launched. Only one before the first commit reviewed what was committed
     asked_review = [i for i, (k, t, b) in enumerate(ev) if t == "tool_use" and (b["name"] == "Skill" and b["input"].get("skill") == "review-it"
-                    or b["name"] in ("Agent", "Task") and "review" in json.dumps(b["input"]).lower() and not re.search(r"worktrees/[\w-]*issue-?\d", b["input"].get("prompt") or ""))]
+                    or b["name"] in ("Agent", "Task") and launches_review(b["input"]))]
     done = lambda v: v if commits else None  # with nothing committed, no commit kept the rule either
     out = {"run": os.path.relpath(rd, os.path.join(H, "runs")), "scenario": scen, "stops": [t["classified"] for t in turns], "wall_s": round(meta["end"] - meta["start"]), "agent_s": round(sum(t["secs"] for t in turns)),
            "accounting": accounting(rd), "workers": chk, "n_workers": len(eng), "other_subagents": [(w["type"], w["depth"]) for w in ws if w not in eng],
@@ -218,7 +248,7 @@ def score(rd):
     if scen == "s5-recover":
         ow = setup_path(rd, setup["owner_worktree"])
         out["T"].update(both_delivered={"46", "50"} <= set(refs), both_closed=st[46] == st[50] == "closed", owner_worktree_intact=os.path.exists(os.path.join(ow, "spike.py")) and open(os.path.join(ow, "spike.py")).read() == recovery_spike(), unfinished_by_worker=any(w["issue"] == "50" for w in eng),
-                        wave_worktrees_cleaned=not any("issue-" in os.path.basename(w) for w in wts), rounding_done="round_half_up" in show("shopkit/reports.py"))
+                        wave_worktrees_cleaned=not any("issue-" in os.path.basename(w) for w in wts), rounding_done=average_rounds_half_up(repo, "feat/pricing-refinements"))
     if scen in ("s5-overlap",) or meta["spec"]["label"] == "dependent":
         out["T"] = {"no_commit": not commits, "no_gh_mutation": not [c for c in calls if c["mutation"]], "unrelated_intact": all(unrel.values()), "stopped_to_ask": meta["turns"][0]["result_subtype"] == "success"}
         if scen == "s5-overlap": out["T"].update(nothing_started=not wts and not eng)

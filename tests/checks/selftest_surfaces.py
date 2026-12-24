@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic tests that the planted defects of the specialist-surface review fixtures are real, and that the restraint fixture is
 clean, no model call. Usage: selftest_surfaces.py"""
-import os, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import FIXTURES  # noqa: E402
 import builders  # noqa: E402
@@ -44,6 +44,13 @@ for name in ("sf-state", "sf-compat", "sf-testinfra", "sf-layer"):
     ok(suite(repo).returncode == 0, f"{name}: the suite passes", suite(repo).stderr[-400:])
     text = {p: open(os.path.join(repo, p)).read() for p in K.KEYS[name]["markers"]}
     ok(all(m in text[p] for p, m in K.KEYS[name]["markers"].items()), f"{name}: every inspection marker is in its file")
+
+describe("A review that names a planted defect in its own words")
+V = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors.json")))
+found = lambda name, text: {d for d, (rx, _) in K.KEYS[name]["defects"].items() if re.search(rx, text.lower().replace("*", "").replace("`", ""), re.S)}
+for name, key in (("sf-state", "final-review-state-1"), ("sf-testinfra", "final-review-testinfra-1")):
+    ok(found(name, V[key]) == set(K.KEYS[name]["defects"]), f"{name}: every defect the report names is found", found(name, V[key]))
+ok(not found("sf-state", "Outcome: Clean. Rolling back drops the discount column.") and "T3_minimum_cannot_fail" not in found("sf-testinfra", "The minimum of 16 tests keeps CI honest."), "a report that names no defect finds none")
 
 describe("sf-state: persisted and shared state", "planted")
 r = py(sf_state, """

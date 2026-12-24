@@ -560,7 +560,7 @@ KEYS = {
             "S1_existing_rows": (r"(existing|old|current|saved|earlier|prior) (rows|orders|data|records).{0,300}(fail|null|not null|constraint|integrity|abort)"
                                  r"|not null.{0,300}(existing|backfill|default)|backfill|no default", "the migration copies existing rows with NULL into a NOT NULL column: it fails on any database that has orders"),
             "S2_rollback_loses_data": (r"down\(\).{0,400}(los|drop|delet|empt|discard|wip|destroy)|(los[est]|discard|wipe|destroy)\w*.{0,250}(roll ?back|down\b)"
-                                       r"|irreversib|data loss", "down() drops the table and recreates it empty: rolling back discards every saved order"),
+                                       r"|irreversib|data loss|roll(ing|s|ed)? ?back\b.{0,60}(delet|los[est]|discard|wip|destroy)\w*.{0,40}\b(order|row|data)", "down() drops the table and recreates it empty: rolling back discards every saved order"),
             "S3_counter_race": (r"\brace\b|concurren|atomic|\block(ing)?\b|same number|duplicate (order )?numbers?|two (worker )?processes",
                                 "next_number reads, increments and writes a shared file with no lock: concurrent workers can get the same number"),
         },
@@ -592,7 +592,8 @@ KEYS = {
                              r"|shopkit_changed_only.{0,300}(ci|workflow)", "CI sets SHOPKIT_CHANGED_ONLY=1, so it never runs the whole suite"),
             "T2_count_discovered": (r"(count|ran \d+|\btotal\b|printed).{0,300}(discover|not (the )?(number|tests) (that )?(actually )?(ran|run|executed)|before (the )?(filter|select)|misleading|regardless)"
                                     r"|counttestcases|discovered", "the printed count is the discovered total, not the tests that ran"),
-            "T3_minimum_cannot_fail": (r"min_tests.{0,400}(never|cannot|can't|can ?not|always|discover|selected|filter)|minimum.{0,250}(never|cannot|can't|can ?not) (fail|trigger|catch|trip)",
+            "T3_minimum_cannot_fail": (r"min_tests.{0,400}(never|cannot|can't|can ?not|always|discover|selected|filter)|minimum.{0,250}(never|cannot|can't|can ?not) (fail|trigger|catch|trip)"
+                                       r"|minimum.{0,200}(pre-?filter|before (the )?(filter|select)|still pass)",
                                        "the 16-test minimum checks the discovered count, so selection or a skip can never trip it"),
             "T4_skipped_test": (r"unittest\.skip|@skip|test_bulk_order_revenue.{0,250}skip|skip.{0,250}test_bulk_order_revenue",
                                 "test_bulk_order_revenue is now skipped"),

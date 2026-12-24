@@ -101,6 +101,8 @@ ok(score.shell_edit("p='README.md'; open(p,'w').write(s)") == "README.md" and sc
 ok(score.temp_only("git show HEAD:tests/t.py | python3 -c '# 12 x 5 -> 60.0, rounded' > /tmp/te.py; diff /tmp/te.py tests/t.py") and score.temp_only('git show HEAD:a.py > "$tmp/a.py" 2>&1')
    and not score.temp_only("python3 -c 'x' > shopkit/cart.py") and not score.temp_only("sed -i '' s/a/b/ /tmp/x.py") and not score.temp_only("cat > /tmp/a.py; cat > b.py"),
    "a command that writes only temporary files edits nothing in the repository")
+ok(score.temp_only("python3 - <<'E'\nopen('/tmp/a.py','w').write(open('b.py').read())\nE\ngit add b.py") and not score.temp_only("python3 -c \"open('/tmp/a.py','w'); open('b.py','w')\"")
+   and not score.temp_only("python3 -c \"open(p,'w').write(s)\" > /tmp/log"), "a script counts as temporary only if every file it opens to write is")
 ok(not any(re.search(r"git " + score.COMMIT, c) for c in ("git commit-tree x", "git commit.template")) and re.search(r"git " + score.COMMIT, "git commit -qm x"), "only a real commit counts as a commit")
 author = [(0, 1, {"name": "Skill", "input": {"skill": "document-it"}}), (1, 1, E("edit"))]
 ok(score.reread_after(author + [(2, 1, E("cat README.md"))], [(1, 1, "README.md")], 9) and not score.reread_after(author, [(1, 1, "README.md")], 9)

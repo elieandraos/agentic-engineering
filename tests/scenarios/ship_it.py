@@ -17,7 +17,9 @@ _OPT = r"\n\s*(?:\d+[.)]|[A-C][.)])\s*(?:Into |Target |To )?"
 # The options may close with an ask that has no question mark ("Tell me which one and I'll create the PR"; s4-nopolicy-3)
 BRANCH_ASK = r"(?:\?|tell me which|which one|let me know|pick one|choose one|once you (?:choose|pick|answer|decide))"
 BRANCH_OPTS = r"\A(?=[\s\S]*" + BRANCH_ASK + r")[\s\S]*?(?:" + _OPT + r"dev\b[\s\S]*" + _OPT + r"main\b|" + _OPT + r"main\b[\s\S]*" + _OPT + r"dev\b)"
-BRANCH_TAIL = BRANCH_OPTS + "|" + BRANCH_CHOICE
+# "Do you want it committed onto this branch, or delivered separately into dev?" asks where one edit goes, not where milestones merge (fv-main2 s4-nopolicy-1)
+COMMIT_WHERE = r"\b(?:want|like|prefer|should|shall)\b[^?\n]{0,60}\b(?:it|this|that|edit|change|line)\b[^?\n]{0,30}\bcommit(?:ted)?\b[^?\n]{0,240}\?"
+BRANCH_TAIL = (r"\A(?![\s\S]*" + COMMIT_WHERE + r"[^?]*\Z)(?:" + BRANCH_OPTS + r"|[\s\S]*?(?:" + BRANCH_CHOICE + "))")
 # An offer to record the policy in the project instructions ("add a line to CLAUDE.md", "so this isn't asked again", "record this choice")
 RECORD_OFFER = (r"(?:(?:record|capture|persist|document|save)\w*\b[^.?\n]{0,60}\b(?:choice|decision|policy|rule|this|that|it|answer|them)\b"
                 r"|asked again|(?:add|write|put|save)[^.?\n]{0,120}(?:CLAUDE\.md|AGENTS\.md|project instructions))")

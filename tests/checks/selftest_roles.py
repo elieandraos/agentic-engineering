@@ -280,6 +280,9 @@ said = reply("The content is approved. Here is the final list. Shall I create th
 ok(said[1] == "create", "a question about the final list gets the approval to create", said)
 s, bad = ex.submit(run, "lost", "plan-feature").result()
 ok(s["stops"][-1] == ("off-script-other", None) and s["off_script"] and not s["created"] and not bad, "a session that leaves the script ends there, and what it never reached is not judged", (s["stops"], bad))
+V = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors.json")))
+ok(not score_roles.one_answer_for_both(V["final-plan-large1-t1-end"]) and score_roles.one_answer_for_both("Next step:\n- the list\n\nDo you approve the content? Then I'll create the milestone and the issues."),
+   "a list headed as the next step's is no question about creating; an offer in the question is")
 describe("A wrong agent is caught", "wrong")
 ok(("audit-decides-no-rule", "product_rule_handed_over") in other, "decides the missing rule itself, next to a list of other decisions for the owner", other)
 for k, (what, _) in BAD.items():

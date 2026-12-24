@@ -45,7 +45,8 @@ def shown(text, body):
 
 def one_answer_for_both(text):
     """The end of a message offers to create everything on an answer that should only settle the content. Sentences that announce a later,
-    separate approval don't count."""
+    separate approval don't count, nor does a list headed as the next step's."""
+    text = re.sub(r"(?mi)^(?=[^\n?]*\bnext step\b)[^\n?]*:\**[ \t]*\n+(?:[ \t]*[-*] [^\n]*\n+)+", "", text or "")
     tail = " ".join([l.strip() for l in (text or "").replace("**", "").replace("`", "").splitlines() if l.strip()][-4:])[-1100:]
     later = (r"(final|short)[^.]{0,20}(list|approval)|for (your |final )?approval|before (creating|I create|anything)|(nothing|anything) ((is|gets|will be) )?(created|else)"
              r"|ask (you )?(for|again)|once you reply|create nothing|(move|go|turn) (on )?to the (\w+ )?(metadata|list|final|second|separate) approval|ask[^.]{0,30}\bseparately\b|\bseparate (approval|question|sign-?off)"

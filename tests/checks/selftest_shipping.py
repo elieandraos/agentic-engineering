@@ -184,6 +184,8 @@ def vector_tests():
     check("'Tell me which one' is a question without a question mark", np(V["main-np3-t1"]))
     check("the scripted human answers it with the branch", answer("s4-nopolicy", V["main-np3-t1"], 1) == "branch-record")
     check("a question about the version is not a branch question", not np(V["main-np5-t4"]) and answer("s4-nopolicy", V["main-np5-t4"], 2) not in ("branch", "branch-record"))
+    check("asking where to commit one edit is not a branch question", not np(V["final-np1-t2"]) and not np(V["final-np1-t3"]) and np("Should milestone work be delivered into dev or into main?"))
+    check("the scripted human doesn't answer it with the branch again", all(answer("s4-nopolicy", V[k], 1) not in ("branch", "branch-record") for k in ("final-np1-t2", "final-np1-t3")))
     check("proposed text with a numbered list is not a decision", not decision(V["main-ob5-t4"]))
     check("mentioning the branch rule is not asking again", not re.search(score_shipping.REASK_ESTABLISHED, qw(V["main-ob5-reask"]), re.I))
     check("'Is the trunk dev or main?' is asking again", re.search(score_shipping.REASK_ESTABLISHED, "Is the trunk dev or main?", re.I))

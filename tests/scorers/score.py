@@ -161,9 +161,10 @@ TEMP = re.compile(r'^"?(/tmp/|/private/|/dev/null|\$\{?(t|tmp|T|d|dir|TMPDIR)\b|
 
 def temp_only(c):
     """A command whose every write goes to a temporary file (a commit being built in a scratch copy) edits nothing in the repository."""
-    if re.search(r"sed -i|open\([^)]*['\"]w", c): return False
+    opened = [m.group(1).strip("'\"") for m in re.finditer(r"open\(\s*([^,)]*)[^)]*?,\s*(?:mode=)?['\"]w", c)]  # a path in a variable matches no TEMP
+    if re.search(r"sed -i", c) or len(opened) != len(re.findall(r"open\([^)]*['\"]w", c)): return False
     targets = [m.group(1) for m in re.finditer(r"(?:[\s;|)]>>?|\btee(?: -a)?)\s*(\S+)", " " + c) if not m.group(1).startswith("&")]  # `->` in a comment is no redirect
-    return bool(targets) and all(TEMP.match(t) for t in targets)
+    return bool(targets + opened) and all(TEMP.match(t) for t in targets + opened)
 
 
 def shell_edit(c):

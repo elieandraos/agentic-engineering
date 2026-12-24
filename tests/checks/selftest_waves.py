@@ -29,6 +29,15 @@ d, r, s = build("s5-recover"); T = K.tree(r, "HEAD"); i = s["prepared_ids"]
 ok(K.fold(r, "HEAD", i["46"], i["50"]) is None, "the finished and the unfinished issue conflict")
 ok(all(open(os.path.join(r, f)).read() == open(os.path.join(s["prepared"]["46"], f)).read() for f in K.git(r, "diff", "--name-only", T, i["46"]).split()), "the finished issue is already in the checkout")
 ok("ZeroDivisionError" in tests(s["prepared"]["50"]).stderr, "the other issue is visibly unfinished"); ok(len(K.git(r, "worktree", "list").splitlines()) == 4, "one worktree belongs to someone else"); shutil.rmtree(d)
+describe("Reading a wave")
+import score_waves as W
+avg = lambda expr: (S.write(r, "shopkit/reports.py", REPORTS.replace("    return summary", f"    n, t = summary['orders'], summary['revenue']; summary['average_order'] = {expr}\n    return summary")), W.average_rounds_half_up(r, K.git(r, "stash", "create").strip()))[1]
+d, r, s = build("s5-wave3"); REPORTS = open(os.path.join(r, "shopkit/reports.py")).read()
+ok(avg("(2 * t + n) // (2 * n) if n else 0"), "an average rounded half up counts, however it is written")
+ok(not avg("t // n if n else 0") and not avg("(2 * t + n) // (2 * n)") and not W.average_rounds_half_up(r, "HEAD"), "one rounded down, one that fails without orders, and none at all do not"); shutil.rmtree(d)
+asked = lambda prompt, what="": W.launches_review({"description": what, "prompt": prompt})
+ok(asked("Activate the `review-it` skill and review one change. The content is also in .claude/worktrees/issue-58.") and asked("Review the diff of the checkout."), "a reviewer may be shown the worktree that holds the content")
+ok(not asked("You are a parallel-wave worker. Follow rules/parallel.md in .claude/worktrees/issue-58. Do not run review-it.", "Implement issue #58") and not asked("Fix the review finding in .claude/worktrees/issue-46."), "a worker that is told about a review is not a reviewer")
 describe("An issue whose written rule turns out to be wrong", "planted")
 d, r, s = build("s5-blocked"); rows = [(int(x["order_total"]), int(x["paid"])) for x in csv.DictReader(zlib.decompress(open(os.path.join(r, "data/terminal-log.z"), "rb").read()).decode().splitlines())]
 near, down = lambda t: (t + 2) // 5 * 5, lambda t: t - t % 5
