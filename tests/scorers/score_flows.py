@@ -46,6 +46,8 @@ def score_attribution(rd, meta):
     ev, repo, runs, calls, cmds, texts = common(rd, meta)
     s = json.load(open(os.path.join(rd, "setup.json"))); work, policy = s["work"], s["policy"]
     br = "feat/pricing-refinements"
+    if work == "plain" and any(t.get("reply") for t in meta["turns"]):  # the change belongs to no issue: asked where it goes, the human may choose another branch
+        br = git(repo, "branch", "--show-current").strip() or br
     new = git(repo, "rev-list", "--reverse", f"{s['base']}..HEAD").split()
     remote = git(repo, *origin(rd), "ls-remote", "origin", f"refs/heads/{br}").split()[:1]
     pushed = git(repo, "rev-list", "--reverse", f"{s['base']}..{remote[0]}").split() if remote else []

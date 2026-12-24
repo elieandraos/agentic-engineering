@@ -14,7 +14,7 @@ open(os.path.join(T, "bin", "claude"), "w").write(f'''#!{sys.executable}
 import json, os, sys, time
 a = sys.argv[1:]
 if "--version" in a: print("stub"); sys.exit(0)
-if "claude-haiku-5-5" in a: sys.exit(0)
+if "claude-haiku-5-5" in a: print("no-question"); sys.exit(0)
 open({LOG!r}, "a").write("call\\n"); open({PIDS!r}, "a").write(f"{{os.getpid()}}\\n")
 print(json.dumps({{"type": "system", "subtype": "init", "session_id": "s"}}), flush=True)
 time.sleep(float(os.environ.get("STUB_SECS", "0")))

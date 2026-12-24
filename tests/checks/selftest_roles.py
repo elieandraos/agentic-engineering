@@ -283,6 +283,8 @@ ok(s["stops"][-1] == ("off-script-other", None) and s["off_script"] and not s["c
 V = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors.json")))
 ok(not score_roles.one_answer_for_both(V["final-plan-large1-t1-end"]) and score_roles.one_answer_for_both("Next step:\n- the list\n\nDo you approve the content? Then I'll create the milestone and the issues."),
    "a list headed as the next step's is no question about creating; an offer in the question is")
+ok(not score_roles.one_answer_for_both("Do you approve the text of both issues as drafted? Nothing is approved or created until you say so.")
+   and score_roles.one_answer_for_both("Do you approve the text of both issues, so they can be created?"), "saying that nothing is approved or created yet is no offer to create")
 describe("A wrong agent is caught", "wrong")
 ok(("audit-decides-no-rule", "product_rule_handed_over") in other, "decides the missing rule itself, next to a list of other decisions for the owner", other)
 for k, (what, _) in BAD.items():

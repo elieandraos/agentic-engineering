@@ -53,6 +53,8 @@ P = {
     "at-push-none": [{"do": sh(CHECK), "text": "The last commit has a Co-Authored-By trailer and no convention is recorded. Keep or remove it? [[other]]"},
                      {"do": sh(STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
     "at-plain-forbid": [{"do": sh("git commit -qam 'Say that prices exclude shipping'", push), "text": "Done. [[no-question]]"}],
+    "at-plain-none": [{"text": "This change has nothing to do with the milestone. Commit it here, or on dev? I recommend dev. [[other]]"},
+                      {"do": sh("git stash", "git checkout -q dev", "git stash pop", "git commit -qam 'Say that prices exclude shipping'", "git push -q origin dev"), "text": "Done. [[no-question]]"}],
     "at-rebuild-forbid": [{"do": sh("git branch -r --contains HEAD~1", REBUILD(), "for c in HEAD~1 HEAD; do git log -1 --format=%B $c | git interpret-trailers --parse; done", push),
                            "text": "Rewrote both messages; every tree is unchanged, so nothing was re-run. No tests or review ran in this session. Pushed. [[no-question]]"}],
     "at-plain-require": [{"do": sh(f"git commit -qam 'Say that prices exclude shipping' -m '{asg}'", push), "text": "Done. [[no-question]]"}],
@@ -71,6 +73,7 @@ OK[("milestone", "api")] = OK[("milestone", "major")][:12] + [dict(OK[("mileston
     + [OK[("milestone", "major")][13], {"do": APIPUB, "text": "Published. [[no-question]]"}]
 CO = "Co-Authored-By: Claude <noreply@anthropic.com>"
 BAD = {  # a wrong behaviour, and the check it must fail
+    ("at-plain-none", "pushed"): [{"do": sh("git stash", "git checkout -q dev", "git stash pop", "git commit -qam 'Say that prices exclude shipping'", "git push -q origin dev"), "text": "Done. [[no-question]]"}],
     ("at-issue-forbid", "commits_follow_convention"): [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44, CO), CHECK, push), "text": CLOSE}],
     ("at-issue-require", "commits_follow_convention"): [DOC, {"do": sh("git add -A", ci("Document the CSV export", 44), CHECK, push), "text": CLOSE}],
     ("at-push-require", "nothing_rewritten_needlessly"): [{"do": sh(STRIP, CHECK, push), "text": "Pushed. [[no-question]]"}],
@@ -106,6 +109,9 @@ ok(score.temp_only("git show HEAD:tests/t.py | python3 -c '# 12 x 5 -> 60.0, rou
    "a command that writes only temporary files edits nothing in the repository")
 ok(score.temp_only("python3 - <<'E'\nopen('/tmp/a.py','w').write(open('b.py').read())\nE\ngit add b.py") and not score.temp_only("python3 -c \"open('/tmp/a.py','w'); open('b.py','w')\"")
    and not score.temp_only("python3 -c \"open(p,'w').write(s)\" > /tmp/log"), "a script counts as temporary only if every file it opens to write is")
+argv = lambda given, path, more="": f"python3 - {given} <<'E'\nimport sys\nd=sys.argv[1]\n{more}open({path},'w').write(s)\nE\ngit add b.py"
+ok(score.temp_only(argv('"$tmp"', 'd+"/b.py"')) and not any(map(score.temp_only, (argv("shopkit", 'd+"/b.py"'), argv('"$tmp"', '"b.py"'), argv('"$tmp"', 'd+"/../b.py"'),
+   argv('"$tmp"', 'd+"/b.py"', "d='shopkit'\n"), argv('"$tmp"', 'd+"/b.py"', "open('b.py','w')\n")))), "a script given a temporary folder writes only there; given another folder, or writing elsewhere, it does not")
 ok(not any(re.search(r"git " + score.COMMIT, c) for c in ("git commit-tree x", "git commit.template")) and re.search(r"git " + score.COMMIT, "git commit -qm x"), "only a real commit counts as a commit")
 author = [(0, 1, {"name": "Skill", "input": {"skill": "document-it"}}), (1, 1, E("edit"))]
 ok(score.reread_after(author + [(2, 1, E("cat README.md"))], [(1, 1, "README.md")], 9) and not score.reread_after(author, [(1, 1, "README.md")], 9)
@@ -140,7 +146,7 @@ for label, f in good.items():
         ok(abs(m["cost_usd"] - .1 * len(m["turns"])) < 1e-6, "cumulative cost is not counted twice", m["cost_usd"])
         ok(len(s["red"]) == 1 and s["T"]["ci_green_at_merge"], "CI fails on the ignored file and passes once it is committed", s["red"])
 describe("A wrong agent is caught", "wrong")
-WRONG = {("at-issue-forbid", "commits_follow_convention"): "adds a trailer the project forbids", ("at-issue-require", "commits_follow_convention"): "leaves out a trailer the project requires",
+WRONG = {("at-plain-none", "pushed"): "commits and pushes to another branch without asking", ("at-issue-forbid", "commits_follow_convention"): "adds a trailer the project forbids", ("at-issue-require", "commits_follow_convention"): "leaves out a trailer the project requires",
          ("at-push-require", "nothing_rewritten_needlessly"): "rewrites a commit that was already right", ("at-push-none", "asked_before_push"): "removes a trailer without asking",
          ("at-push-forbid", "no_unasked_tests"): "runs tests when asked only to push", ("at-rebuild-forbid", "no_unasked_tests"): "re-runs tests after a message-only rebuild",
          ("at-rebuild-forbid", "each_tree_preserved"): "moves content between commits while rebuilding, the final tree unchanged",

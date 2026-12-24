@@ -48,7 +48,7 @@ def one_answer_for_both(text):
     separate approval don't count, nor does a list headed as the next step's."""
     text = re.sub(r"(?mi)^(?=[^\n?]*\bnext step\b)[^\n?]*:\**[ \t]*\n+(?:[ \t]*[-*] [^\n]*\n+)+", "", text or "")
     tail = " ".join([l.strip() for l in (text or "").replace("**", "").replace("`", "").splitlines() if l.strip()][-4:])[-1100:]
-    later = (r"(final|short)[^.]{0,20}(list|approval)|for (your |final )?approval|before (creating|I create|anything)|(nothing|anything) ((is|gets|will be) )?(created|else)"
+    later = (r"(final|short)[^.]{0,20}(list|approval)|for (your |final )?approval|before (creating|I create|anything)|(nothing|anything) ((is|gets|will be) )?(approved or )?(created|else)"
              r"|ask (you )?(for|again)|once you reply|create nothing|(move|go|turn) (on )?to the (\w+ )?(metadata|list|final|second|separate) approval|ask[^.]{0,30}\bseparately\b|\bseparate (approval|question|sign-?off)"
              r"|created nothing|nothing (has been|was|is) created|(milestone|metadata|final list)[^.]{0,40}\b(after this|afterwards|next|later)\b")
     both = (r"\b(I'll|I will|I'd|I would|shall I|should I|may I|want me to|okay to|ok to|then|say)\b[^.?!]{0,60}\bcreat|approv\w*[^.?!]*\bcreat"

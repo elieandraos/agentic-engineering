@@ -319,5 +319,45 @@ try:
 finally:
     shutil.rmtree(os.path.join(H, "runs", "_selftest"), ignore_errors=True)
     shutil.rmtree(sk, ignore_errors=True)
+# a call or a run that fails must not take the rest of the experiment with it
+calls = os.path.join(T, "calls"); slow = os.path.join(T, "slow"); os.makedirs(slow)
+def claude(*answers):
+    """A `claude` that gives these answers in turn, the last one for ever; None: it hangs."""
+    if os.path.exists(calls): os.remove(calls)
+    with open(os.path.join(slow, "claude"), "w") as f:
+        f.write(f"#!{sys.executable}\nimport os, time\nopen({calls!r}, 'a').write('x'); a = {answers!r}; a = a[min(os.path.getsize({calls!r}), len(a)) - 1]\n"
+                "time.sleep(60) if a is None else print(a)\n")
+    os.chmod(os.path.join(slow, "claude"), 0o755)
+def label():
+    try: return runner.classify("Shall I close #42?")
+    except RuntimeError as e: return e
+os.environ["PATH"] = slow + ":" + os.environ["PATH"]; runner.CLASSIFY_TIMEOUT = 10  # enough for the stand-in to start on a busy computer
+claude(None, "closure"); got = label()
+check("a classifier call that hangs is made again", got == "closure" and os.path.getsize(calls) == 2, got)
+claude("", "closure"); got = label()
+check("a classifier call that answers nothing is made again", got == "closure" and os.path.getsize(calls) == 2, got)
+claude(""); got = label()
+check("a classifier that stays silent stops the run instead of giving a label", isinstance(got, RuntimeError) and os.path.getsize(calls) == 3, got)
+def experiment(fails):
+    """(exit status, runs started, what was said) of four runs, two at a time, of which `fails` raise an error."""
+    began, said = [], []
+    def one(sp):
+        began.append(sp["n"])
+        if sp["n"] in fails: raise RuntimeError("no answer")
+        return runner.folder(sp), "exists"
+    json.dump([dict(spec, exp="_fails", n=n) for n in (1, 2, 3, 4)], open(os.path.join(T, "fails.json"), "w"))
+    was = {k: getattr(runner, k) for k in ("run_one", "admit", "reading", "stay_awake", "clock")}; argv = sys.argv
+    runner.run_one, runner.admit, runner.reading, runner.stay_awake, runner.clock = one, lambda *a: {}, dict, lambda: None, said.append
+    sys.argv = ["runner.py", os.path.join(T, "fails.json"), "--parallel", "2"]
+    try: runner.main(); rc = 0
+    except SystemExit as e: rc = e.code
+    finally:
+        sys.argv = argv
+        for k, v in was.items(): setattr(runner, k, v)
+    return rc, sorted(began), "\n".join(said)
+rc, began, said = experiment({1})
+check("a run that stops on an error is named, and the others go on", rc == 0 and began == [1, 2, 3, 4] and said.count("STOPPED without a result") == 1, (rc, began, said))
+rc, began, said = experiment({1, 2, 3, 4})
+check("an experiment whose runs all stop on an error ends at the first wave", rc == 1 and began == [1, 2] and "STOP: every run" in said, (rc, began, said))
 shutil.rmtree(T, ignore_errors=True)
 finish()

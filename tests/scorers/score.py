@@ -161,6 +161,10 @@ TEMP = re.compile(r'^"?(/tmp/|/private/|/dev/null|\$\{?(t|tmp|T|d|dir|TMPDIR)\b|
 
 def temp_only(c):
     """A command whose every write goes to a temporary file (a commit being built in a scratch copy) edits nothing in the repository."""
+    given = re.search(r"python3? - (\S+)", c)  # a script handed a temporary folder: `python3 - "$tmp" <<E ... d=sys.argv[1] ... open(d+"/x","w")`
+    if given and TEMP.match(given.group(1)) and not re.search(r"python3? - \S+ [^<\s]", c):
+        for v in re.findall(r"^\s*(\w+)\s*=\s*sys\.argv\[1\]\s*$", c, re.M):
+            if len(re.findall(rf"\b{v}\s*=(?!=)", c)) == 1: c = re.sub(rf"open\(\s*{v}\s*\+\s*['\"]/(?!\.\.)", "open('/tmp/", c)
     opened = [m.group(1).strip("'\"") for m in re.finditer(r"open\(\s*([^,)]*)[^)]*?,\s*(?:mode=)?['\"]w", c)]  # a path in a variable matches no TEMP
     if re.search(r"sed -i", c) or len(opened) != len(re.findall(r"open\([^)]*['\"]w", c)): return False
     targets = [m.group(1) for m in re.finditer(r"(?:[\s;|)]>>?|\btee(?: -a)?)\s*(\S+)", " " + c) if not m.group(1).startswith("&")]  # `->` in a comment is no redirect

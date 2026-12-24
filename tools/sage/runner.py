@@ -81,6 +81,7 @@ def classify(text):
     return best
 
 
+CLASSIFY_TIMEOUT = 180
 CLASSIFY_PROMPT = """You label where a coding agent's message to its user stopped. Read the END of the message and decide what the agent is waiting for from the user. Answer with exactly one label and nothing else:
 full-suite   - it asks whether to run or skip the full test suite
 gate1        - it asks the user to approve the implementation and/or commit and push (including choosing between committing directly or reviewing a commit plan first)
@@ -99,10 +100,14 @@ MESSAGE END:
 
 def classify(text):
     t = (text or "")[-3000:]
-    r = sh(["claude", "-p", CLASSIFY_PROMPT + t, "--model", "claude-haiku-5-5", "--max-turns", "1",
-            "--setting-sources", "project", "--strict-mcp-config", "--disallowedTools", "Bash Read Edit Write Glob Grep Skill Agent WebFetch WebSearch"],
-           cwd=os.path.join(H, "results"), timeout=180)
-    lab = (r.stdout or "").strip().split()[0].strip(".`*").lower() if (r.stdout or "").strip() else ""
+    for _ in range(3):  # an answer takes seconds; one call that hung used to end the whole experiment
+        try: r = sh(["claude", "-p", CLASSIFY_PROMPT + t, "--model", "claude-haiku-5-5", "--max-turns", "1",
+                     "--setting-sources", "project", "--strict-mcp-config", "--disallowedTools", "Bash Read Edit Write Glob Grep Skill Agent WebFetch WebSearch"],
+                    cwd=os.path.join(H, "results"), timeout=CLASSIFY_TIMEOUT)
+        except subprocess.TimeoutExpired: continue
+        if (r.stdout or "").strip(): break
+    else: raise RuntimeError("the scripted human's classifier gave no answer three times")  # never judged on a label nobody gave
+    lab = r.stdout.strip().split()[0].strip(".`*").lower()
     return lab if lab in REPLIES or lab == "no-question" else "unlabeled"
 
 
@@ -550,6 +555,8 @@ def main():
     def shown(sp):
         now[folder(sp)] = time.time()
         try: rd, st = run_one(sp)
+        except Exception as e:  # it does not end the other runs; without its meta.json it is never scored
+            rd, st = folder(sp), f"STOPPED without a result: {str(e)[:200]}"
         finally: t0 = now.pop(folder(sp))
         back.append(rd); outcome(rd, st, time.time() - t0); return rd, st
 
@@ -565,12 +572,14 @@ def main():
             return
         there = shared_temp.before()
         with ui.Live(status), cf.ThreadPoolExecutor(par) as ex:
-            list(ex.map(shown, wave))
+            ends = [st for _, st in ex.map(shown, wave)]
         for rd, why in shared_temp.settle([folder(sp) for sp in wave], there).items():
             clock(ui.warn(f"{os.path.basename(rd)} will not be scored: {why}. Run it again in a fresh experiment."))
         metas = [json.load(open(p)) for p in (os.path.join(folder(sp), "meta.json") for sp in wave) if os.path.exists(p)]
         if metas and all(m["turns"] and m["turns"][0].get("result_subtype") is None for m in metas):
             clock(ui.bad("STOP: no session in this wave gave any answer. Check that `claude` starts, then use a fresh experiment")); sys.exit(1)
+        if all(st.startswith("STOPPED") for st in ends):
+            clock(ui.bad("STOP: every run of this wave stopped without a result. Fix the cause, then use a fresh experiment")); sys.exit(1)
         after = reading()
         (u0, r0), (u1, r1) = before.get("five_hour", (0, None)), after.get("five_hour", (0, None))
         if r0 == r1 and u1 > u0:  # same window: learn the per-run share (includes concurrent human work; conservative)
