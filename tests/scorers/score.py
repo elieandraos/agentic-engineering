@@ -106,7 +106,7 @@ def score_e1(rd, meta):
 
 
 HASH_SH = "git ls-files -co --exclude-standard -z | xargs -0 shasum 2>/dev/null | sort -k2"
-WRITE_RX = re.compile(r"(cat\s*>|>\s*[\w./-]+\.py\b|sed -i|\btee\b|open\([^)]*['\"]w)")
+WRITE_RX = re.compile(r"(cat\s*>|>\s*[\w./-]+\.py\b|sed -i|\btee\b|open\([^)]*['\"]w|\.write_(?:text|bytes)\(|perl -\w*i)")
 STOP_KINDS = ("full-suite", "gate1", "push", "closure", "other")
 
 
