@@ -77,7 +77,8 @@ criterion, or send the issue back to `plan-it` is the human's call.
 
 ### Closing
 
-When the decision is to close:
+When the decision is to close, run no test for it: closing records the evidence there is, and never
+gathers more.
 
 1. Confirm the issue's commits are on the remote (`git ls-remote` / `git merge-base --is-ancestor <sha>
    origin/<branch>`), whether this session pushed them or not.
@@ -85,9 +86,9 @@ When the decision is to close:
    the comment instead.
 3. Write the closing comment to its purpose in `shared/writing.md`: implementation outcomes and
    verification, not a transcript. State the verification evidence as it actually exists — what ran, at
-   which commit or identity, reused or fresh — and, when none exists in this session, say so instead of
-   restating an earlier claim. Include the delivered commit SHAs and the discoveries a future maintainer
-   would otherwise have to reconstruct.
+   which commit or identity, reused or fresh — and, when none exists in this session, say that instead of
+   running tests or restating an earlier claim. Include the delivered commit SHAs and the discoveries a
+   future maintainer would otherwise have to reconstruct.
 4. `gh issue edit <n> --body-file <file>`, `gh issue comment <n> --body-file <file>`, `gh issue close <n>`.
 5. Validate by reading back: `state` is `CLOSED`, the checked-task count matches the tasks done, and the
    comment is present.
