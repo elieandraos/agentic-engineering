@@ -21,7 +21,8 @@ def uses(rd):
             if "tool_use" not in l and "tool_result" not in l: continue
             try: o = json.loads(l)
             except ValueError: continue
-            t, content = when(o), (o.get("message") or {}).get("content")
+            m = o.get("message") if isinstance(o, dict) else None  # a refused command is reported with a message of plain text
+            t, content = when(o), m.get("content") if isinstance(m, dict) else None
             for b in content if isinstance(content, list) else []:
                 if not isinstance(b, dict) or t is None: continue
                 if b.get("type") == "tool_use":

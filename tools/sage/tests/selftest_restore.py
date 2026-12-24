@@ -66,10 +66,11 @@ def used(name, *steps):
 
 
 f1 = used("f1", (1, 2, "cat > /tmp/issue/body.md <<E"), (9, 10, "diff live /tmp/issue/body.md")); f2 = used("f2", (5, 6, "cat > /private/tmp/issue/body.md <<E"))
+open(f1 + "/turn-1.jsonl", "a").write(json.dumps({"type": "system", "subtype": "permission_denied", "tool_use_id": "t9", "message": "This Bash command contains multiple operations."}) + "\n")
 f3 = used("f3", (20, 21, "cat > /tmp/issue/body.md <<E")); f4 = used("f4", (3, 4, "d=$(mktemp -d /tmp/x.XXXX); ls /tmp/claude-501/s; cat $T/tmp/issue/body.md"))
 os.makedirs(os.path.join(shared_temp.ROOT, "issue")); open(os.path.join(shared_temp.ROOT, "issue", "body.md"), "w").write("left")
 bad = shared_temp.settle([f1, f2, f3, f4], {"mine"})
-it(set(bad) == {f1, f2}, "one run writes a file while another is between writing and reading it: both are marked", bad)
+it(set(bad) == {f1, f2}, "one run writes a file while another is between writing and reading it: both are marked, a refused command among their events or not", bad)
 it("at the same time as" in results.unscorable(f1) and results.unscorable(f3) == "", "the marked runs are refused; a run that used the path later is scored", results.unscorable(f1))
 it(f4 not in bad, "a mktemp template and the runtime's own folder are not shared files")
 it(not os.listdir(shared_temp.ROOT) and any(os.path.exists(os.path.join(r, "left-in-tmp/issue/body.md")) for r in (f1, f2, f3)), "what the runs left behind is moved into a run, not deleted")

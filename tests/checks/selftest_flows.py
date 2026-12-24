@@ -5,7 +5,7 @@ import concurrent.futures as cf, json, os, re, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import FIXTURES  # noqa: E402
-import score  # noqa: E402
+import score, score_flows  # noqa: E402
 from acting import Stage, sh, sk  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
@@ -94,6 +94,9 @@ stage = Stage("flows", {**{k: [v] for k, v in P.items()}, **{f"{names[k]}/{k[0]}
 run = stage.run
 
 
+describe("The human accepts the promotion as soon as it is proposed")
+ok(all(score_flows.OPEN_PROMOTION.search(q) for q in ("Should I open the promotion PR?", "Do you want me to open the promotion PR?", "Shall I open the `dev` \u2192 `main` promotion pull request now?"))
+   and not any(score_flows.OPEN_PROMOTION.search(q) for q in ("Do you want me to close the milestone?", "I opened the promotion PR. Anything else?", "Should I open the milestone PR?")), "an offer to open it is recognised, however it is worded; nothing else is")
 describe("Reading what a command does")
 # how a command is read: documentation edits, real commits, and the review that ends document-it's authoring
 E = lambda c: {"name": "Bash", "input": {"command": c}}
