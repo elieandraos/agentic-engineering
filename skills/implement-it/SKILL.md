@@ -137,7 +137,8 @@ Trigger on requests shaped like:
 
 ```
 readiness: branch (policy) + dependencies + pre-existing work (rules/readiness.md)
-  → companion activation → implement, keeping the commit context (below)
+  → companion activation → implement, keeping the commit context (below); until stop 1 settles the full
+    suite, run only the tests of what changed and its consumers, by name, however fast the whole suite is
   → read rules/verification.md and rules/evidence.md in full, before the first test run or the decision
     that none is needed
   → targeted + blast-radius verification
@@ -177,7 +178,7 @@ presence:
 | commit / push #N, work complete | readiness of the branch; then the verification and review the content lacks — read `rules/approval.md`'s "When the human already asked to deliver existing work" before the first check | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
 | commit / push, no issue named | whether the work belongs to an issue: the conversation, the branch's policy, the changes against its open issues, `Refs` in unpushed commits | an issue's work: as the matching row, with the issue stated. No issue's work: an ordinary Git operation — do exactly what was asked, without this lifecycle, keeping the trailer check (`rules/commits.md`) |
 | push the commits for #N | the unpushed range and its range trailer check (`rules/delivery.md`; a failing commit through `rules/history-repair.md`) | pushes what is already committed, running no tests for it, and validates the remote; reports any verification or review not established |
-| close #N | the issue's commits on the remote | closes and validates — the request is the closure decision — then consequences and what's next |
+| close #N | the issue's commits on the remote | closes and validates, running no tests for it — the request is the closure decision — then consequences and what's next |
 | what's next | milestone state through REST | report and recommendation only |
 
 ## Rules

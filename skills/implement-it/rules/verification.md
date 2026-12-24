@@ -48,7 +48,7 @@ Once the approved implementation is complete:
    exporters, reports, persisted formats, configuration readers — and run the tests that cover those
    consumers, by name. A change to shared behavior is not proven by the tests of the module that changed.
    Blast-radius verification is never the full suite: running the whole suite is the full-suite decision
-   below, and a discretionary one is asked, however cheap the suite is.
+   below.
 3. **Code-quality checks** at their narrowest reliable scope. Pre-existing unrelated formatter, linter
    or static-analysis violations are tolerated debt; the question is whether this change introduces new
    ones. This never weakens test pass/fail semantics.
