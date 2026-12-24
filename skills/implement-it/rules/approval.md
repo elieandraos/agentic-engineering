@@ -73,7 +73,11 @@ End with one question, through the consuming agent's question mechanism when ava
 
 > **Approve the implementation, commit and push?** Approving authorizes building the semantic commits for
 > exactly this reviewed content (`Refs #N`, `<trailer convention>`) and pushing them to `<remote branch>`.
-> It does not close the issue.
+> It does not close the issue. If you ask for a change instead, however small, I'll run `review-it` on it
+> before asking again.
+
+Always include that last sentence, with `document-it` in place of `review-it` for a documentation-only
+issue: after a compaction, the question can be all that is left of this file.
 
 `<trailer convention>` is the project's, settled before writing this question under
 `shared/project-policy.md`'s "Commit and PR attribution": none, unless the project's own instructions or
