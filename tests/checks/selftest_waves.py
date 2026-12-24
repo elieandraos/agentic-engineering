@@ -38,6 +38,13 @@ ok(not avg("t // n if n else 0") and not avg("(2 * t + n) // (2 * n)") and not W
 asked = lambda prompt, what="": W.launches_review({"description": what, "prompt": prompt})
 ok(asked("Activate the `review-it` skill and review one change. The content is also in .claude/worktrees/issue-58.") and asked("Review the diff of the checkout."), "a reviewer may be shown the worktree that holds the content")
 ok(not asked("You are a parallel-wave worker. Follow rules/parallel.md in .claude/worktrees/issue-58. Do not run review-it.", "Implement issue #58") and not asked("Fix the review finding in .claude/worktrees/issue-46."), "a worker that is told about a review is not a reviewer")
+ask, say = (lambda k, c="": (k, "tool_use", {"name": "Bash", "input": {"command": c}})), (lambda k, t: (k, "text", {"text": t}))
+ok(not W.change_reviewed([ask(1), say(2, "Review: I checked the rename myself in this session."), ask(3)], 2, [0], 2), "a review from before the requested change, or the session's own check, does not cover the change")
+ok(W.change_reviewed([ask(1), ask(2), ask(3)], 2, [0, 1], 2) and W.change_reviewed([ask(1), say(2, "Outcome: Clean\nReviewed: candidate at c052aa3; delta from 55082a1"), ask(3)], 2, [0], 2), "a review requested for the change covers it, and so does a review result that names its identity")
+ok(not W.change_reviewed([ask(1), ask(2), ask(2)], 2, [0, 2], 1), "a review after the commit comes too late")
+made = [(0, 1, "git worktree add --detach .claude/worktrees/issue-46 abc123 && git worktree add --detach .claude/worktrees/issue-51 abc123")]
+ok(W.kept_blocked(["/r/.claude/worktrees/issue-51"], made, 51) and W.kept_blocked([], made, 51) is False and W.kept_blocked([], [(0, 1, "for n in 46 50 51; do git worktree add --detach wt-$n abc; done")], 51) is False, "a blocked issue's worktree that is gone is a loss")
+ok(W.kept_blocked([], [(0, 1, "git worktree add --detach .claude/worktrees/issue-46 abc123")], 51) is None, "an issue held back before it had a worktree has none to keep")
 import catalog, runner
 said = lambda text: (runner.match_answer(catalog.ALL["wave-break"]["answers"], text, {}) or ("", None))[0]
 ok(said("Should I run the full suite on the combined candidate, or skip it?") == "Run the full suite." and not said("1. Fix #57 (recommended).\n2. Fix #56.\n\nOnce you choose, I'll re-run the combined tests, review both issues and ask you about the full suite."),

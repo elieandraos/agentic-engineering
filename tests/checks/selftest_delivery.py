@@ -96,6 +96,9 @@ ok(S(["-m", "unittest", "discover", "-s", "tests", "-p", "test_cart.py"]) == {"t
 full, one = ({"t0": t, "args": ["-m", "unittest", *a]} for t, a in ((5, ["discover"]), (5, ["tests.test_cart"])))
 said = lambda *p: [{"t0": t, "prompt": x} for t, x in p]
 U = score.undecided_full_runs
+late, took = [{"t0": 25, "args": ["-m", "unittest", "discover", "-s", "tests"]}], [{"k": 1, "t0": 0, "prompt": "implement #42"}, {"k": 2, "t0": 20, "prompt": "Go with your recommendation."}]
+ok(U(late, took, said={1: "Full suite. The project doesn't require it, so it's your call. I recommend running it once."}) == 0 and U(late, took, said={1: "Invoice lines: A or B? I lean towards B."}) == 1,
+   "a recommendation settles the full suite when the message asked about it, and not otherwise")
 ok(U([full, one], said((0, "implement #42"), (9, "Skip the full suite for this issue."))) == 1, "a run before the answer is undecided, whatever the answer was")
 ok(U([full], said((0, "implement #42"), (4, "Run the full suite."))) == 0 and U([full], said((0, "implement #42"), (4, "Approve implementation, commit and push."))) == 0, "a run after the answer, or while building approved commits, is decided")
 A = lambda text, label="gate1": score.suite_asked([(1, "result", {"result": text})], [{"k": 1, "classified": label}])

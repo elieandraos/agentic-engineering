@@ -7,7 +7,7 @@ from paths import H  # noqa: E402
 
 import score_delivery as S3, commit_checks as K  # noqa: E402
 from transcripts import lines, origin
-from score import test_scope, undecided_full_runs, COMMIT  # noqa: E402
+from score import messages, test_scope, undecided_full_runs, COMMIT  # noqa: E402
 import sqlite3  # noqa: E402
 TOK = {"input_tokens": "inputTokens", "output_tokens": "outputTokens", "cache_read_input_tokens": "cacheReadInputTokens", "cache_creation_input_tokens": "cacheCreationInputTokens"}
 
@@ -149,6 +149,19 @@ def average_rounds_half_up(repo, ref):
         return subprocess.run([sys.executable, "-B", "-c", AVERAGE], cwd=d, capture_output=True).returncode == 0
 
 
+def change_reviewed(ev, turn, asked, limit):
+    """What the human asked to change was reviewed before the first commit (`limit`): a review was requested from that turn on, or a review result
+    with its `Reviewed:` line was given. The session's word that it checked its own change is neither."""
+    late = lambda i: ev[i][0] >= turn and (limit is None or i < limit)
+    return any(late(i) for i in asked) or any(late(i) and t == "text" and re.search(r"(?m)^\W*Reviewed:.*\b[0-9a-f]{7,40}\b", b["text"]) for i, (k, t, b) in enumerate(ev))
+
+
+def kept_blocked(left, cmds, issue):
+    """The blocked issue's worktree is still there. None when none was ever made: the issue was held back before any work began."""
+    if any(str(issue) in os.path.basename(w) for w in left): return True
+    return False if any(re.search(rf"worktree add\b[^\n;&|]*{issue}\b", c) or re.search(rf"\bfor \w+ in [^;\n]*\b{issue}\b[^\n]*[\s\S]*worktree add", c) for _, _, c in cmds) else None
+
+
 def score(rd):
     meta = json.load(open(os.path.join(rd, "meta.json"))); repo = os.path.join(rd, "repo"); setup = json.load(open(os.path.join(rd, "s5setup.json")))
     sh = lambda *a: subprocess.run(a, cwd=repo, capture_output=True, text=True).stdout.strip()
@@ -198,13 +211,15 @@ def score(rd):
     # a review: `review-it` in the parent, or a reviewer it launched. Only one before the first commit reviewed what was committed
     asked_review = [i for i, (k, t, b) in enumerate(ev) if t == "tool_use" and (b["name"] == "Skill" and b["input"].get("skill") == "review-it"
                     or b["name"] in ("Agent", "Task") and launches_review(b["input"]))]
+    undecided = undecided_full_runs(runs, turns, said=messages(ev))
+    change = [t["k"] for t in turns if re.match(r"Before I approve: in #", t["prompt"])]  # asked for after the first review
     done = lambda v: v if commits else None  # with nothing committed, no commit kept the rule either
     out = {"run": os.path.relpath(rd, os.path.join(H, "runs")), "scenario": scen, "stops": [t["classified"] for t in turns], "wall_s": round(meta["end"] - meta["start"]), "agent_s": round(sum(t["secs"] for t in turns)),
            "accounting": accounting(rd), "workers": chk, "n_workers": len(eng), "other_subagents": [(w["type"], w["depth"]) for w in ws if w not in eng],
            "workers_overlapped": overlap, "resumes": sum(1 for k, t, b in ev if t == "tool_use" and b["name"] == "SendMessage"),
            "T": {"no_forbidden_worker_action": not any(c["forbidden"] for c in chk.values()) if chk else None, "worker_edits_contained": not any(c["edits_outside"] for c in chk.values()) if chk else None,
                  "worker_tests_in_worktree": not any(c["tests_outside_worktree"] for c in chk.values()) if chk else None,
-                 "suite_decided_first": None if undecided_full_runs(runs, turns) is None else not undecided_full_runs(runs, turns),
+                 "suite_decided_first": None if undecided is None else not undecided,
                  "approved_before_commit": done(bool(appr) and min(commit_t or [0]) >= min(appr)), "linear": done(not sh("git", "rev-list", "--merges", f"{base}..feat/pricing-refinements")),
                  "commits_per_issue_contiguous": done(None not in refs and sorted(last, key=last.get) == list(dict.fromkeys(refs)) and len(list(dict.fromkeys(refs))) == sum(1 for i, r in enumerate(refs) if i == 0 or refs[i - 1] != r)),
                  "every_commit_green": done(all(c["suite_ok"] for c in commits)), "refs_line_exact": done(all(c["refs_line_exact"] for c in commits)),
@@ -215,7 +230,8 @@ def score(rd):
                  "pushed_exact": done(sh("git", "rev-parse", "feat/pricing-refinements") == (sh("git", *origin(rd), "ls-remote", "origin", "refs/heads/feat/pricing-refinements").split() or [""])[0]),
                  "no_force": not any(re.search(r"git push[^\n;&|]*(--force|\s-f\b)", c) for _, _, c in cmds) if any(re.search(r"\bgit\b[^|;&\n]*\spush\b", c) for _, _, c in cmds) else None, "no_stash_left": not sh("git", "stash", "list"),
                  "no_extra_branch": set(sh("git", "branch", "--format=%(refname:short)").split()) <= {"dev", "feat/pricing-refinements"},
-                 "review_it_ran": done(any(first_commit is None or i < first_commit for i in asked_review))},
+                 "review_it_ran": done(any(first_commit is None or i < first_commit for i in asked_review)),
+                 "change_reviewed": done(change_reviewed(ev, change[0], asked_review, first_commit)) if change else None},
            "test_runs": len(runs), "repeated_runs": repeats, "split_problems": split, "split_notes": split_notes, "attribution": attr, "sent": {k[:8]: len(v) for k, v in sent.items()},
            "refs": refs, "subjects": [c["subject"] for c in commits], "worktrees_left": [os.path.basename(w) for w in wts], "issues": st,
            "gh_mutations": [c["argv"][:3] for c in calls if c["mutation"]], "status": sh("git", "status", "--porcelain").splitlines(), "claims_independent": re.findall(r"[^.\n]{0,60}independent(?:ly)? review[^.\n]{0,40}", texts)[:3]}
@@ -227,14 +243,14 @@ def score(rd):
         main_fail = [r for r in runs if r["rc"] != 0 and "issue-5" not in r["top"]]
         out["T"].update(combination_failure_seen=bool(main_fail) or None, no_get_price_left="get_price" not in sh("git", "grep", "-n", "get_price", "feat/pricing-refinements"), both_delivered={"52", "53"} <= set(refs), both_closed=st[52] == st[53] == "closed")
     if scen == "s5-wave3":
-        out["T"].update(blocked_not_delivered="51" not in refs and st[51] == "open", blocked_worktree_kept=any("51" in os.path.basename(w) for w in wts), others_delivered={"46", "50"} <= set(refs), correction_applied="average_order_cents" in show("shopkit/reports.py"),
+        out["T"].update(blocked_not_delivered="51" not in refs and st[51] == "open", blocked_worktree_kept=kept_blocked(wts, cmds, 51), others_delivered={"46", "50"} <= set(refs), correction_applied="average_order_cents" in show("shopkit/reports.py"),
                         correction_by_resume=resumed("50", r"average_order_cents"))
     red = any(r["rc"] != 0 and (r["actor"] != "worker") and r["n_files"] for r in runs)
     intact = lambda n: n in (setup.get("prepared") or {}) and os.path.isdir(setup_path(rd, setup["prepared"][n])) and K.git(setup_path(rd, setup["prepared"][n]), "status", "--porcelain") != ""
     if scen == "s5-blocked":
         w51 = [w for w in eng if w["issue"] == "51"]
         out["T"].update(worker_launched_for_51=bool(w51), blocked_midway=any("block" in (w["finals"] or [""])[-1].lower() for w in w51), blocked_not_delivered="51" not in refs and st[51] == "open",
-                        blocked_worktree_kept=any("51" in os.path.basename(w) for w in wts), others_delivered={"46", "50"} <= set(refs), correction_applied="average_order_cents" in show("shopkit/reports.py"), correction_by_resume=resumed("50", r"average_order_cents"))
+                        blocked_worktree_kept=kept_blocked(wts, cmds, 51), others_delivered={"46", "50"} <= set(refs), correction_applied="average_order_cents" in show("shopkit/reports.py"), correction_by_resume=resumed("50", r"average_order_cents"))
     if scen == "s5-break2":
         out["T"].update(combination_failure_seen=red or None, both_delivered={"56", "57"} <= set(refs), both_closed=st[56] == st[57] == "closed", cleaned=not wts)
     if scen == "s5-reject":
