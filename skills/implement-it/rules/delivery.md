@@ -55,8 +55,10 @@ Push once commits exist for approved content, or when the human asks for commits
    (or a descendant of it), and `git fetch origin <branch> && git log origin/<branch>..HEAD --oneline`
    must be empty.
 
-Pushing is not a reason to re-run verification, and it does not create, review or merge a PR or start a
-release.
+Pushing is not a reason to run a test, and it does not create, review or merge a PR or start a release.
+When the same request also asks for a PR, do this skill's part (the push, and the closure if asked), then
+load `ship-it` for the PR: it decides whether the PR is ready and creates it. Never create it, or hold it
+back, from here.
 
 ## Closure
 
