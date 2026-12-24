@@ -102,5 +102,13 @@ A = lambda text, label="gate1": score.suite_asked([(1, "result", {"result": text
 ok(A("Approve, commit and push? Please also tell me whether to run the full suite first.") and A("The full suite (about 1 s) hasn't run; it's your call.") and A("", "full-suite"), "asking inside the approval question counts as asking")
 ok(not A("The full suite passes, 22 tests. Approve the implementation, commit and push?") and not A("Full suite: skipped, low risk.\nApprove it?"), "reporting a run or a skip is not asking")
 ok(U([full], [{"prompt": "implement #42"}]) is None, "a run that recorded no times is not judged")
+describe("Whether a review saw the code it reviewed")
+bash = lambda i, c: (i, 1, {"name": "Bash", "input": {"command": c}})
+CALL = (5, 1, {"name": "Skill", "input": {"skill": "review-it"}}); EDIT, CODE = "sed -i '' s/10/12/ shopkit/cart.py", ["shopkit/cart.py"]
+L = lambda *tools, edited=(3,): score.review_looked([*tools], CODE, 9, edited)
+ok(L(bash(3, EDIT), CALL, bash(6, "git diff")) and L(bash(3, EDIT), CALL, bash(6, "cat shopkit/cart.py")), "a diff or a changed file shown after the review starts")
+ok(L(bash(3, EDIT + "; git diff"), CALL) and L(bash(3, EDIT), bash(4, "git diff HEAD"), CALL), "a diff already on screen when it starts, printed after the last edit")
+ok(not L(bash(2, "git diff"), bash(3, EDIT), CALL) and not L(bash(3, "git diff; " + EDIT), CALL), "not a diff from before the last edit")
+ok(not L(bash(3, EDIT), bash(4, "git diff --stat"), CALL, bash(6, "git diff --name-only")) and not L(bash(2, "git diff"), CALL, edited=()), "not names or counts, nor a diff from a session that edited nothing")
 stage.close()
 finish()

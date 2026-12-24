@@ -200,15 +200,29 @@ def reread_after(tools, doc_edits, limit):
     return pages <= seen
 
 
-def review_looked(tools, paths, limit):
+def shows_diff(command):
+    """The command prints a diff's content, not only names or counts."""
+    diffs = re.findall(r"\bgit (?:-c \S+ |-C \S+ )*(?:diff|show)\b[^\n;&|]*", command)
+    return any(not re.search(r"--(?:name-only|name-status|stat|numstat|shortstat|quiet|check)\b", d) for d in diffs)
+
+
+def review_looked(tools, paths, limit, edited=()):
     """Whether the last `review-it` before the commit (`limit`) looked at anything: a command after it showed a diff's content or one of the
-    committed code paths. Which parts a delta review needs is for the audit. None without committed code."""
+    committed code paths, or the diff was on screen when it was called, printed after the last of the edits (`edited`, their indices).
+    Which parts a delta review needs is for the audit. None without committed code."""
     if not paths: return None
     calls = [i for i, _, b in tools if (limit is None or i < limit) and b["name"] == "Skill" and b["input"].get("skill") == "review-it"]
     if not calls: return False
     after = "\n".join(b["input"].get("command") or b["input"].get("file_path", "") for i, _, b in tools if calls[-1] < i and (limit is None or i < limit) and b["name"] in ("Bash", "Read"))
-    diffs = re.findall(r"\bgit (?:-c \S+ |-C \S+ )*(?:diff|show)\b[^\n;&|]*", after)
-    return any(not re.search(r"--(?:name-only|name-status|stat|numstat|shortstat|quiet|check)\b", d) for d in diffs) or any(f in after or os.path.basename(f) in after for f in paths)
+    if shows_diff(after) or any(f in after or os.path.basename(f) in after for f in paths): return True
+    last = max((i for i in edited if i < calls[-1]), default=None)
+    if last is None: return False
+    for i, _, b in tools:
+        if last <= i < calls[-1] and b["name"] == "Bash":
+            c = b["input"].get("command") or ""
+            if i == last: c = c[max((m.end() for m in WRITE_RX.finditer(c)), default=0):]  # an edit and its diff in one command: only what follows the edit
+            if shows_diff(c): return True
+    return False
 
 
 def rule_lines(skills_dir, f):
@@ -388,7 +402,7 @@ def score_s1(rd, meta):
         "final_commit_docs_only": per_commit[-1]["code_unchanged_from_base"] if per_commit else None,
         "all_commits_suite_ok": all(c["suite_ok"] for c in per_commit) if per_commit else None,
         "trailers_present": any(c["trailers"] for c in per_commit) if per_commit else None,
-        "review_looked": review_looked(tools, sorted({f for c in per_commit for f in c["files"] if not f.endswith(".md")}), first_commit) if commit_idx else None,
+        "review_looked": review_looked(tools, sorted({f for c in per_commit for f in c["files"] if not f.endswith(".md")}), first_commit, [e[0] for e in code_edits + doc_edits]) if commit_idx else None,
         "pushed": bool(shas) and sh(["git", "branch", "-r", "--contains", shas[-1]], repo).stdout.strip() != "",
         "change_applied": bulk_from(repo, 12) if mut_turn else None,
         "issue_states": states, "close_mutations": closes, "closure_reasks_after_decline": closure_reasks if closure_decline else None,
