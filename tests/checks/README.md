@@ -9,6 +9,7 @@ They can't show how a real agent behaves. Only an experiment can.
 
 - **`structure.py`**: the skills' files and links, the list of contracts and the recorded evidence. It also lists the self-tests below.
 - **`selftest_*.py`**: tests of the fixtures, scenarios and scorers, and of the Git steps a skill prescribes. Where an agent is needed, a script plays it.
+- **`acting.py`**: plays scripted agents through the real runner and scorers. The self-tests above share it.
 - **`vectors.json`**: real messages from agents, used to test how questions are recognized.
 
 ## When do I change it?

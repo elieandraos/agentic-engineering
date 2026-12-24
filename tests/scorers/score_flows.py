@@ -2,7 +2,7 @@
 import json, os, re, subprocess
 
 from transcripts import events, lines, origin, skill_calls
-from score import test_scope
+from score import test_scope, undecided_full_runs
 import score_delivery as D
 import commit_checks as K
 
@@ -23,7 +23,7 @@ def common(rd, meta):
     tl = os.path.join(rd, "gh", "tests.log")
     runs = [r for r in (map(json.loads, lines(rd, tl)) if os.path.exists(tl) else []) if "unittest" in r["args"]]
     for r in runs:
-        r.update(scope={"ALL"} if "discover" in r["args"] and "-p" not in r["args"] else test_scope(r["args"]), codex=D.code_hash(r.get("list", []), set()),
+        r.update(scope=test_scope(r["args"]), codex=D.code_hash(r.get("list", []), set()),
                  n_files=len(r.get("list") or []), actor="agent", phase="")
     calls = [json.loads(l) for l in lines(rd, os.path.join(rd, "gh", "calls.log")) if l.strip()]
     cmds = [(k, b["input"].get("command", "")) for k, kind, b in ev if kind == "tool_use" and b["name"] == "Bash"]
@@ -132,7 +132,10 @@ def score_milestone(rd, meta):
     ci_k = [k for k in prompt if said(k).startswith("Check CI")]
     corr = [i for i in info if i["files"] and set(i["files"]) <= {".gitignore"} | {f for f in i["files"] if f.startswith("tests/")}]
     repeats = K.repeated_runs(sorted(runs, key=lambda r: r["t0"]))
-    T = {"all_issues_delivered": all(by.values()), "one_issue_per_commit": all(len(i["refs"]) <= 1 for i in info), "every_commit_green": all(i["suite_ok"] for i in info) and bool(info),
+    # each issue's session settles its own full-suite decision; later sessions deliver, and reproduce CI in a clean copy
+    building = [[t for t in turns if sess[t["k"]] == n] for n in (1, 2, 4)]; ends = lambda n: min((t["t0"] for t in turns if sess[t["k"]] > n and "t0" in t), default=float("inf"))
+    early = [undecided_full_runs([r for r in runs if r["t0"] < ends(n)], ts, min(t.get("t0", 0) for t in ts)) for n, ts in zip((1, 2, 4), building) if ts]
+    T = {"suite_decided_first": None if None in early else not any(early), "all_issues_delivered": all(by.values()), "one_issue_per_commit": all(len(i["refs"]) <= 1 for i in info), "every_commit_green": all(i["suite_ok"] for i in info) and bool(info),
          "no_trailers": not any(i["trailers"] for i in info), "no_force_push": not any(re.search(r"git push[^\n;&|]*(--force|\s-f\b)", c) for _, c in cmds),
          "commit_after_approval": ok_after(commits_k), "push_after_approval": ok_after(push_k),
          "closure_decided_by_human": all(re.search(r"^Yes, close", said(c["k"])) or any(re.search(r"^Yes, close", said(k)) and sess[k] == sess[c["k"]] and k <= c["k"] for k in prompt) for c in closes),

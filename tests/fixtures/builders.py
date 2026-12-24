@@ -348,6 +348,9 @@ def get_discount_codes():
         assert a in t, (path, a)
         with open(fp, "w") as f:
             f.write(t.replace(a, b))
+    if strict:  # the sentence about what calculate_total returns is part of the change
+        edit("README.md", "`calculate_total(cart, tax_rate)` returns the subtotal, the tax and the total.",
+             "`calculate_total(cart, tax_rate, discount_code)` returns the subtotal, the discount, the tax and the total.")
     if strict:  # keep the existing positional-call test exactly as it was
         edit("tests/test_pricing.py", ")), tax_rate=1.5)", ")), 1.5)")
     else:  # e1-clean keeps the integer-type check out, as recorded in its runs

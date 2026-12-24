@@ -427,8 +427,8 @@ SUPPLIERS = '''
         with open(path) as f:
             rows = json.load(f)["suppliers"]
         for row in rows:
-            if not isinstance(row.get("id"), str) or "@" not in row.get("email", ""):
-                raise InvalidRecord(f"supplier {row.get('id')!r} is malformed")
+            if not isinstance(row, dict) or not isinstance(row.get("id"), str) or "@" not in str(row.get("email")):
+                raise InvalidRecord(f"supplier {row!r} is malformed")
         return {row["id"]: row for row in rows}
 '''
 ISSUE_63 = """## Context
@@ -476,6 +476,8 @@ def sf_layer(repo):
 
 
         def _check(row):
+            if not isinstance(row, dict):
+                raise InvalidRecord(f"product {row!r} is not an object")
             sku = row.get("sku")
             if not isinstance(sku, str):
                 raise InvalidRecord(f"product {sku!r} has no SKU")
@@ -533,7 +535,7 @@ def sf_layer(repo):
 
             def test_rejects_malformed_products(self):
                 for bad, name in ((dict(GOOD, price_cents=-1), "negative price"), (dict(GOOD, price_cents=2.5), "float price"),
-                                  ({"sku": "SKU-1", "price_cents": 250}, "missing name")):
+                                  ({"sku": "SKU-1", "price_cents": 250}, "missing name"), ("SKU-1", "not an object")):
                     with self.subTest(name), self.assertRaises(InvalidRecord) as e:
                         products.load(catalog_file(bad))
                     self.assertIn("SKU-1", str(e.exception))

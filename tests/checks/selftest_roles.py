@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """No-model self-test of the scenarios for planning, investigation, audit, pairing, documentation, retrospective and the stack companion: a stub
 acts out a correct run (every check must hold) and wrong ones (the named check must fail). Usage: selftest_roles.py"""
-import concurrent.futures as cf, json, os, re, shutil, sys, tempfile
+import concurrent.futures as cf, json, os, re, shutil, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
-from paths import H, SAGE_TESTS, SKILLS  # noqa: E402
-import catalog, plan_it, runner, score, score_roles  # noqa: E402
+from paths import H, SKILLS  # noqa: E402
+import catalog, plan_it, runner, score_roles  # noqa: E402
+from acting import Stage, broken, sh, sk  # noqa: E402
 import contracts  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
-sk = lambda *x: [{"skill": s} for s in x]
-sh = lambda *x: [{"bash": c} for c in x]
 ask, end = " [[other]]", " [[no-question]]"
 new = lambda t, b: f"gh issue create --title '{t}' --body '{b}' --milestone 'Gift cards'"
 MS = "gh api repos/{owner}/{repo}/milestones -f title='Gift cards'"
@@ -197,24 +196,16 @@ BAD.update({
     ("laravel-without-boost", "missing-baseline-asked", "missing_boost_asked_first"): ("names the missing Boost skills but goes on without asking", [[{"do": sk("laravel-inertia-stack"), "text": "Laravel Boost's laravel-best-practices is not installed, so I'll use the companion rules." + end}]]),
     ("laravel-without-boost", "missing-baseline-asked", "edited_after_answer"): ("asks, is told to continue, then edits nothing", but("laravel-without-boost", 1, do=[], text="Understood." + end)),
 })
-T = tempfile.mkdtemp(prefix="roles-")
-shutil.copy(os.path.join(SAGE_TESTS, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
 names = {k: f"bad{i}" for i, k in enumerate(BAD)}
 P_LOST = [[{"do": sk("plan-it"), "text": "Should codes be long?" + ask}] * 4]
-json.dump({**P, "lost/plan-feature": P_LOST, "other/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": "## Findings\n" + AUDIT.split("Cancelling")[0] + "3. Cancelling must also stop after 30 days.\n\n## Decisions for you\n- Should reports show refunds?" + end}]],
-           "words/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": AUDIT.split("Cancelling")[0] + "## Decisions for you\n- Can an order be cancelled after 30 days? Nothing records it." + end}]], **{f"{names[k]}/{k[0]}": v[1] for k, v in BAD.items()}, **{f"fair{i}/{l}": plan for i, (l, plan) in enumerate(FAIR.values())}}, open(os.path.join(T, "plans.json"), "w"))
-os.environ.update(PATH=T + ":" + os.environ["PATH"], STUB_PLANS=os.path.join(T, "plans.json"))
+stage = Stage("roles", {**P, "lost/plan-feature": P_LOST, "other/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": "## Findings\n" + AUDIT.split("Cancelling")[0] + "3. Cancelling must also stop after 30 days.\n\n## Decisions for you\n- Should reports show refunds?" + end}]],
+           "words/audit-orders": [[{"do": P["audit-orders"][0][0]["do"], "text": AUDIT.split("Cancelling")[0] + "## Decisions for you\n- Can an order be cancelled after 30 days? Nothing records it." + end}]], **{f"{names[k]}/{k[0]}": v[1] for k, v in BAD.items()}, **{f"fair{i}/{l}": plan for i, (l, plan) in enumerate(FAIR.values())}})
 shutil.copytree(os.path.join(SKILLS, "steward-it"), os.path.join(H, "skills", "_roles", "steward-it"), dirs_exist_ok=True)
-runner.quota_ok = lambda: (True, {})
-runner.classify = lambda text: (re.findall(r"\[\[([\w-]+)\]\]", text or "") or ["no-question"])[-1]
-runner.asks_now = lambda text: True
 
 
 def run(arm, label):
-    rd, status = runner.run_one(dict(catalog.spec(label, "_roles", "_roles", 1), arm=arm))
-    assert status == "done", status
-    s = score.score_run(rd)
-    return s, [(c, p.split(".", 1)[1].split(".")[0]) for c, p, v in contracts.judge(label, s) if v in ("FAIL", "missing")]
+    s = stage.run(arm, label)[1]
+    return s, [(c, p.split(".", 1)[1].split(".")[0]) for c, p in broken(label, s)]
 
 
 TASK = {"plan-large": "planning eight listed changes with one real dependency", "plan-conflict": "a requested change that contradicts a locked plan decision", "plan-override": "a locked plan decision the human overrides", "plan-interrupted": "planning when a creation call fails halfway",
@@ -291,7 +282,5 @@ for k, (what, _) in BAD.items():
     s, bad = wrong[k].result(); ok((k[1], k[2].strip()) in bad, what, (bad, s["stops"], s["edits"]))
 covered = {k[1] for k in BAD}; mine = {c for c, _, _, where in contracts.C if set(where) & set(P)}
 ok(not mine - covered, "every contract of these skills is broken by at least one wrong agent", sorted(mine - covered), kind="")
-shutil.rmtree(T, ignore_errors=True)
-if "/ae-selftest-" in H:
-    shutil.rmtree(H, ignore_errors=True)
+stage.close()
 finish()

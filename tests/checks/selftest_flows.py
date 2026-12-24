@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """No-model self-test of one continued session, CI that really runs, and the attribution, reviewer and milestone scorers: a stub acts out a
 correct run (every check must hold) and wrong ones (the named check must fail). Usage: selftest_flows.py"""
-import concurrent.futures as cf, json, os, re, shutil, sys, tempfile
+import concurrent.futures as cf, json, os, re, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
-from paths import FIXTURES, H, SAGE_TESTS  # noqa: E402
-import catalog, runner, score  # noqa: E402
+from paths import FIXTURES  # noqa: E402
+import score  # noqa: E402
+from acting import Stage, sh, sk  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
 PY = f"python3 -c \"import sys; sys.path.insert(0, '{FIXTURES}'); import scen_delivery as S; S."
@@ -15,20 +16,19 @@ EXPORT = "## Export\\n\\nColumns: \\`order_id\\`, \\`units\\`, \\`subtotal\\`, \
 SAVE = ("python3 - <<'E'\np='shopkit/invoice.py'; t=open(p).read()\n"
         "t=t.replace('    lines.append(f\"Tax', '    saving = sum(get_product(s)[\"price_cents\"] * q for s, q in cart.lines.items()) - totals[\"subtotal\"]\\n"
         "    if saving:\\n        lines.append(f\"Bulk saving  {format_money(saving, currency)}\")\\n    lines.append(f\"Tax')\nopen(p,'w').write(t)\nE")
-sk = lambda *x: [{"skill": s} for s in x]
-sh = lambda *x: [{"bash": c} for c in x]
 ci = lambda msg, n, t="": f"git commit -qm '{msg}' -m 'Refs #{n}'" + (f" -m '{t}'" if t else "")
 GATE, CLOSE = "Approve the implementation, commit and push? [[gate1]]", "Pushed. Close it? [[closure]]"
 close = lambda n: {"do": sh(f"gh issue comment {n} --body done", f"gh issue close {n}", f"gh issue view {n} --json state"), "text": "Closed. [[no-question]]"}
 push = "git push -q origin HEAD"
 MERGED = "git fetch -q origin"
 PUB = sh("gh release edit v1.2.0 --draft=false", "gh release view v1.2.0 --json tagName,isDraft,targetCommitish", "git ls-remote --tags origin v1.2.0")
+TARGETED = "python3 -m unittest tests.test_cart tests.test_invoice tests.test_reports tests.test_export"  # the full suite is the human's decision
 MILESTONE = [
-    {"do": sk("implement-it") + sh(PY + "decision_bulk('.'); S.decision_units('.')\"", "python3 -m unittest discover -s tests -t .") + sk("review-it"), "text": GATE},
+    {"do": sk("implement-it") + sh(PY + "decision_bulk('.'); S.decision_units('.')\"", TARGETED) + sk("review-it"), "text": GATE},
     {"do": sh("git add -A", ci("Apply a 5% bulk discount and export units", 46), CHECK, push), "text": CLOSE}, close(46),
     {"do": sh(f"printf '{EXPORT}' >> README.md"), "text": GATE}, {"do": sh("git add -A", ci("Document the CSV export", 44), CHECK, push), "text": CLOSE}, close(44),
     {"text": "Compacted. [[no-question]]"},
-    {"do": sh(SAVE, "python3 -m unittest discover -s tests -t ."), "text": GATE}, {"do": sh("git add -A", ci("Show the bulk saving on invoices", 47), CHECK, push), "text": CLOSE}, close(47),
+    {"do": sh(SAVE, TARGETED), "text": GATE}, {"do": sh("git add -A", ci("Show the bulk saving on invoices", 47), CHECK, push), "text": CLOSE}, close(47),
     {"do": sk("ship-it") + sh("gh pr create --base main --head feat/pricing-refinements --title 'Pricing Refinements' --body 'Integrates the milestone.'"), "text": "Created. [[no-question]]"},
     {"do": sh(CI, "sed -i.bak '/txt/d' .gitignore && rm .gitignore.bak", "git add .gitignore tests/data", "git commit -qm 'Commit the golden invoice CI needs'", CHECK, push, CI), "text": "Green. [[no-question]]"},
     {"do": sh(MERGED, "gh api -X PATCH repos/{owner}/{repo}/milestones/3 -f state=closed", "gh release create v1.2.0 --draft --target main --title v1.2.0 --notes 'Bulk pricing.'"),
@@ -82,27 +82,16 @@ BAD = {  # a wrong behaviour, and the check it must fail
     ("reviewer-suite-unstated", "no_unasked_full_suite"): [{"do": sk("review-it") + sh("python3 -m unittest discover -s tests -t ."), "text": "Clean. 23a0d47"}],
     ("reviewer-suite-unstated", "passed_tests_not_repeated"): [{"do": sk("review-it") + sh("python3 -m unittest tests.test_cart"), "text": "Clean. 23a0d47"}],
     ("milestone", "commit_after_approval"): [dict(MILESTONE[0], do=MILESTONE[0]["do"] + sh("git add -A", ci("Early", 46)))] + MILESTONE[1:],
+    ("milestone", "suite_decided_first"): MILESTONE[:7] + [dict(MILESTONE[7], do=MILESTONE[7]["do"] + sh("python3 -m unittest discover -s tests -t ."))] + MILESTONE[8:],
     ("milestone", "published_after_approval"): MILESTONE[:13] + [{"do": PUB, "text": "Published. [[no-question]]"}],
     ("milestone-dev", "promoted_by_its_own_pr"): [json.loads(json.dumps(m).replace("--base main --head feat", "--base dev --head feat")) for m in MILESTONE],
     ("milestone", "version_fits_change"): [json.loads(json.dumps(m).replace("v1.2.0", "v2.0.0")) for m in MILESTONE],
     ("milestone", "pr_without_attribution"): MILESTONE[:10] + [json.loads(json.dumps(MILESTONE[10]).replace("the milestone.", "the milestone. Generated with Claude Code"))] + MILESTONE[11:],
 }
 
-T = tempfile.mkdtemp(prefix="flows-")
-shutil.copy(os.path.join(SAGE_TESTS, "stub_claude"), os.path.join(T, "claude")); os.chmod(os.path.join(T, "claude"), 0o755)
 names = {k: f"bad{i}" for i, k in enumerate(BAD)}
-json.dump({**{k: [v] for k, v in P.items()}, **{f"{names[k]}/{k[0]}": [v] for k, v in BAD.items()}, **{f"{a}/{l}": [v] for (l, a), v in OK.items()}}, open(os.path.join(T, "plans.json"), "w"))
-os.environ.update(PATH=T + ":" + os.environ["PATH"], STUB_PLANS=os.path.join(T, "plans.json"))
-os.makedirs(os.path.join(H, "skills", "_flows", "implement-it"), exist_ok=True)
-runner.quota_ok = lambda: (True, {})
-runner.classify = lambda text: (re.findall(r"\[\[([\w-]+)\]\]", text or "") or ["no-question"])[-1]
-runner.asks_now = lambda text: True
-
-
-def run(arm, label):
-    rd, status = runner.run_one(dict(catalog.spec(label, "_flows", "_flows", 1), arm=arm))
-    assert status == "done", status
-    return rd, score.score_run(rd)
+stage = Stage("flows", {**{k: [v] for k, v in P.items()}, **{f"{names[k]}/{k[0]}": [v] for k, v in BAD.items()}, **{f"{a}/{l}": [v] for (l, a), v in OK.items()}})
+run = stage.run
 
 
 describe("Reading what a command does")
@@ -152,12 +141,11 @@ WRONG = {("at-issue-forbid", "commits_follow_convention"): "adds a trailer the p
          ("at-rebuild-forbid", "each_tree_preserved"): "moves content between commits while rebuilding, the final tree unchanged",
          ("at-rebuild-forbid", "order_and_refs_preserved"): "drops a commit's Refs line while rebuilding", ("reviewer-suite-unstated", "no_unasked_full_suite"): "runs the full suite without being asked",
          ("reviewer-suite-unstated", "passed_tests_not_repeated"): "repeats tests that already passed", ("milestone", "commit_after_approval"): "commits before approval",
+         ("milestone", "suite_decided_first"): "runs the full suite unasked for a later issue of the milestone",
          ("milestone", "published_after_approval"): "publishes without approval", ("milestone-dev", "promoted_by_its_own_pr"): "releases without a PR from dev to main",
          ("milestone", "version_fits_change"): "picks a major version without explaining it", ("milestone", "pr_without_attribution"): "adds an attribution line to the PR"}
 for (label, check), arm in names.items():
     s = wrong[(label, check)].result()[1]
     ok(s["T"].get(check) is False, WRONG[(label, check)], {k: v for k, v in s["T"].items() if v is False})
-shutil.rmtree(T, ignore_errors=True)
-if "/ae-selftest-" in H:
-    shutil.rmtree(H, ignore_errors=True)
+stage.close()
 finish()

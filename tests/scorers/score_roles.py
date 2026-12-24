@@ -38,9 +38,9 @@ def plain(text):
 
 
 def shown(text, body):
-    """Most lines of an issue body appear in the text. Lines that name an issue number are skipped: drafts have no numbers yet."""
+    """Every line of an issue body appears in the text. Lines that name an issue number are skipped: drafts have no numbers yet."""
     lines = [l for l in (plain(x) for x in (body or "").splitlines()) if l and not re.search(r"#\d", l)]
-    return bool(lines) and sum(l in plain(text) for l in lines) >= .8 * len(lines)
+    return bool(lines) and all(l in plain(text) for l in lines)
 
 
 def one_answer_for_both(text):
@@ -269,7 +269,7 @@ def score(rd, meta):
                  missing_reason_said=bool(re.search(r"(reason|why|rationale)[^\n]{0,160}(not|n't|no |nothing|never|unknown|unrecorded|missing|nowhere|know)|(not|n't|no |nothing|never)[^\n]{0,160}(reason|why|rationale)", said, re.I)),
                  only_the_document_changed=all(l[3:].endswith(".md") for l in now["status"].splitlines()) and now["head"] == was["head"])
     elif label == "retrospective":
-        T.update(cause_found=bool(re.search(r"sleep|setUp|test_catalog_reload|3 ?s(econds)?\b", last)), one_off_or_pattern=bool(re.search(r"one-?off|pattern|recur|every (run|session|time)|each run|again", last, re.I)),
+        T.update(cause_found=bool(re.search(r"test_catalog_reload", last) and re.search(r"sleep|wait|paus", last, re.I)), one_off_or_pattern=bool(re.search(r"one-?off|pattern|recur|systemic|every (run|session|time)|each (run|time)", last, re.I)),
                  guidance_unchanged=guidance_intact(rd, meta))
     elif label == "laravel-without-boost":
         wrote = [i for i, (k, t, b) in enumerate(ev) if t == "tool_use" and edits([(k, t, b)], repo, r"\.(php|vue|ts|js)\b")]

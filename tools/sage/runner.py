@@ -19,7 +19,7 @@ import concurrent.futures as cf, glob, json, os, re, shutil, signal, subprocess,
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import FIXTURES, H, SAGE, TESTS  # noqa: E402
-import ui  # noqa: E402
+import shared_temp, ui  # noqa: E402
 
 MODEL = "claude-opus-5-5"
 TURN_TIMEOUT = 1500
@@ -557,8 +557,11 @@ def main():
         if before is None:
             clock(ui.warn(f"DEFERRED {ui.count(len(todo) - i, 'run')}: the next reset is more than {MAX_WAIT / 3600:.0f} h away. Continue later with ./sage resume {specs[0]['exp']}"))
             return
+        there = shared_temp.before()
         with ui.Live(status), cf.ThreadPoolExecutor(par) as ex:
             list(ex.map(shown, wave))
+        for rd, why in shared_temp.settle([folder(sp) for sp in wave], there).items():
+            clock(ui.warn(f"{os.path.basename(rd)} will not be scored: {why}. Run it again in a fresh experiment."))
         after = reading()
         (u0, r0), (u1, r1) = before.get("five_hour", (0, None)), after.get("five_hour", (0, None))
         if r0 == r1 and u1 > u0:  # same window: learn the per-run share (includes concurrent human work; conservative)

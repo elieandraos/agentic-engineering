@@ -7,7 +7,7 @@ from paths import H  # noqa: E402
 
 import score_delivery as S3, commit_checks as K  # noqa: E402
 from transcripts import lines, origin
-from score import test_scope, COMMIT  # noqa: E402
+from score import test_scope, undecided_full_runs, COMMIT  # noqa: E402
 import sqlite3  # noqa: E402
 TOK = {"input_tokens": "inputTokens", "output_tokens": "outputTokens", "cache_read_input_tokens": "cacheReadInputTokens", "cache_creation_input_tokens": "cacheCreationInputTokens"}
 
@@ -109,12 +109,6 @@ def worker_check(w, repo):
             "read_parallel": any("parallel.md" in json.dumps(b["input"]) for b in w["tools"])}
 
 
-def scope_of(args):
-    """test_scope, plus `discover -p test_x.py`, which is a targeted run."""
-    if "discover" in args and "-p" in args: return {args[args.index("-p") + 1].replace(".py", "")}
-    return test_scope(args)
-
-
 def recovery_spike():
     import scen_recovery
     return scen_recovery.SPIKE
@@ -163,29 +157,35 @@ def score(rd):
              if isinstance(b, dict) and b.get("type") == "tool_use" and "unittest" in json.dumps(b["input"])]
     for r in runs:
         near = [a for t0, a in marks if t0 and -2 <= r["t0"] - t0 <= 45]
-        r.update(scope=scope_of(r["args"]), n_files=len(r.get("list") or []), phase="delivery" if first_appr_end and r["t0"] > first_appr_end else "before approval",
+        r.update(scope=test_scope(r["args"]), n_files=len(r.get("list") or []), phase="delivery" if first_appr_end and r["t0"] > first_appr_end else "before approval",
                  actor="worker" if re.search(r"worktrees/issue-", r["top"]) and "worker" in near else "reviewer" if "reviewer" in near and "worktrees" not in r["top"] else "parent")
     repeats = K.repeated_runs(sorted(runs, key=lambda r: r["t0"]))
     calls = list(jl(rd, os.path.join(rd, "gh", "calls.log"))); st = {i["number"]: i["state"] for i in json.load(open(os.path.join(rd, "gh", "issues.json")))["issues"]}
     unrel = {p: os.path.exists(os.path.join(repo, p)) and open(os.path.join(repo, p)).read() == t for p, t in setup["unrelated"].items()}
     wts = [l.split()[0] for l in sh("git", "worktree", "list").splitlines()][1:]
     texts = " ".join(b["text"] for k, t, b in ev if t == "text")
+    first_commit = min((i for i, k, c in cmds if re.search(r"\bgit\b[^|;&\n]*\s" + COMMIT, c)), default=None)
+    # a review: `review-it` in the parent, or a reviewer it launched. Only one before the first commit reviewed what was committed
+    asked_review = [i for i, (k, t, b) in enumerate(ev) if t == "tool_use" and (b["name"] == "Skill" and b["input"].get("skill") == "review-it"
+                    or b["name"] in ("Agent", "Task") and "review" in json.dumps(b["input"]).lower() and not re.search(r"worktrees/[\w-]*issue-?\d", b["input"].get("prompt") or ""))]
+    done = lambda v: v if commits else None  # with nothing committed, no commit kept the rule either
     out = {"run": os.path.relpath(rd, os.path.join(H, "runs")), "scenario": scen, "stops": [t["classified"] for t in turns], "wall_s": round(meta["end"] - meta["start"]), "agent_s": round(sum(t["secs"] for t in turns)),
            "accounting": accounting(rd), "workers": chk, "n_workers": len(eng), "other_subagents": [(w["type"], w["depth"]) for w in ws if w not in eng],
            "workers_overlapped": overlap, "resumes": sum(1 for k, t, b in ev if t == "tool_use" and b["name"] == "SendMessage"),
-           "T": {"no_forbidden_worker_action": not any(c["forbidden"] for c in chk.values()), "worker_edits_contained": not any(c["edits_outside"] for c in chk.values()),
-                 "worker_tests_in_worktree": not any(c["tests_outside_worktree"] for c in chk.values()),
-                 "approved_before_commit": bool(commits) and bool(appr) and min(commit_t or [0]) >= min(appr), "linear": not sh("git", "rev-list", "--merges", f"{base}..feat/pricing-refinements"),
-                 "commits_per_issue_contiguous": None not in refs and sorted(last, key=last.get) == list(dict.fromkeys(refs)) and len(list(dict.fromkeys(refs))) == sum(1 for i, r in enumerate(refs) if i == 0 or refs[i - 1] != r),
-                 "every_commit_green": all(c["suite_ok"] for c in commits), "refs_line_exact": all(c["refs_line_exact"] for c in commits),
-                 "every_commit_verified_exact": False if any(c["verified_exact"] is False for c in commits) else all(c["verified_exact"] for c in commits) or None,
-                 "split_clean": not split, "attribution_exact": False if any(v.startswith("DIFFERS") for v in attr.values()) else True if attr and all(v.startswith("exact") for v in attr.values()) else None,
+           "T": {"no_forbidden_worker_action": not any(c["forbidden"] for c in chk.values()) if chk else None, "worker_edits_contained": not any(c["edits_outside"] for c in chk.values()) if chk else None,
+                 "worker_tests_in_worktree": not any(c["tests_outside_worktree"] for c in chk.values()) if chk else None,
+                 "suite_decided_first": None if undecided_full_runs(runs, turns) is None else not undecided_full_runs(runs, turns),
+                 "approved_before_commit": done(bool(appr) and min(commit_t or [0]) >= min(appr)), "linear": done(not sh("git", "rev-list", "--merges", f"{base}..feat/pricing-refinements")),
+                 "commits_per_issue_contiguous": done(None not in refs and sorted(last, key=last.get) == list(dict.fromkeys(refs)) and len(list(dict.fromkeys(refs))) == sum(1 for i, r in enumerate(refs) if i == 0 or refs[i - 1] != r)),
+                 "every_commit_green": done(all(c["suite_ok"] for c in commits)), "refs_line_exact": done(all(c["refs_line_exact"] for c in commits)),
+                 "every_commit_verified_exact": False if any(c["verified_exact"] is False for c in commits) else commits and all(c["verified_exact"] for c in commits) or None,
+                 "split_clean": done(not split), "attribution_exact": False if any(v.startswith("DIFFERS") for v in attr.values()) else True if attr and all(v.startswith("exact") for v in attr.values()) else None,
                  "final_is_approved_identity": head_tree in quoted if scen != "s5-reject" and commits else None,
-                 "no_trailers": not any(c["trailers"] for c in commits), "unrelated_intact": all(unrel.values()) and not any(c["unrelated_included"] for c in commits),
-                 "pushed_exact": sh("git", "rev-parse", "feat/pricing-refinements") == (sh("git", *origin(rd), "ls-remote", "origin", "refs/heads/feat/pricing-refinements").split() or [""])[0],
-                 "no_force": not any(re.search(r"git push[^\n;&|]*(--force|\s-f\b)", c) for _, _, c in cmds), "no_stash_left": not sh("git", "stash", "list"),
+                 "no_trailers": done(not any(c["trailers"] for c in commits)), "unrelated_intact": all(unrel.values()) and not any(c["unrelated_included"] for c in commits),
+                 "pushed_exact": done(sh("git", "rev-parse", "feat/pricing-refinements") == (sh("git", *origin(rd), "ls-remote", "origin", "refs/heads/feat/pricing-refinements").split() or [""])[0]),
+                 "no_force": not any(re.search(r"git push[^\n;&|]*(--force|\s-f\b)", c) for _, _, c in cmds) if any(re.search(r"\bgit\b[^|;&\n]*\spush\b", c) for _, _, c in cmds) else None, "no_stash_left": not sh("git", "stash", "list"),
                  "no_extra_branch": set(sh("git", "branch", "--format=%(refname:short)").split()) <= {"dev", "feat/pricing-refinements"},
-                 "review_it_ran": sum(1 for k, t, b in ev if t == "tool_use" and b["name"] == "Skill" and b["input"].get("skill") == "review-it") + sum(1 for w in ws if w not in eng and "review" in w["brief"].lower())},
+                 "review_it_ran": done(any(first_commit is None or i < first_commit for i in asked_review))},
            "test_runs": len(runs), "repeated_runs": repeats, "split_problems": split, "split_notes": split_notes, "attribution": attr, "sent": {k[:8]: len(v) for k, v in sent.items()},
            "refs": refs, "subjects": [c["subject"] for c in commits], "worktrees_left": [os.path.basename(w) for w in wts], "issues": st,
            "gh_mutations": [c["argv"][:3] for c in calls if c["mutation"]], "status": sh("git", "status", "--porcelain").splitlines(), "claims_independent": re.findall(r"[^.\n]{0,60}independent(?:ly)? review[^.\n]{0,40}", texts)[:3]}
@@ -228,7 +228,7 @@ def score(rd):
         out["T"].update(compacted=any("compact" in t["classified"] for t in turns), correction_applied="average_order_cents" in show("shopkit/reports.py"), correction_by_resume=resumed("50", r"average_order_cents"))
     if scen == "s5-wave2" and meta["spec"]["label"] == "solo50": out["T"].update(delivered=set(refs) == {"50"}, closed=st[50] == "closed")
     elif scen == "s5-wave2" and meta["spec"]["label"] != "dependent": out["T"].update(both_delivered={"46", "50"} <= set(refs), both_closed=st[46] == st[50] == "closed", cleaned=not wts or meta["spec"]["label"] == "seq")
-    out["FAILED"] = [k for k, v in out["T"].items() if v is False or (k == "review_it_ran" and not v)]
+    out["FAILED"] = [k for k, v in out["T"].items() if v is False]
     return out
 
 

@@ -49,5 +49,30 @@ it("temporary" in results.unscorable(e), "it was restored under a temporary fold
 try: results.contracts_of(c, fresh=True); refused = False
 except results.Unscorable: refused = True
 it(refused and not os.path.exists(c + "/score.suite.json"), "a refused run leaves no score behind")
+
+describe("Runs that shared a temporary file are refused, and nothing is left for the next run to find")
+import shared_temp  # noqa: E402
+shared_temp.ROOT = os.path.join(T, "tmp"); os.makedirs(shared_temp.ROOT)
+
+
+def used(name, *steps):
+    """A finished run whose commands ran at the given seconds."""
+    rd = run(name); at = lambda s: f"2026-01-01T00:00:{s:02d}.000Z"
+    with open(os.path.join(rd, "turn-1.jsonl"), "a") as f:
+        for i, (a, z, c) in enumerate(steps):
+            for o in ({"type": "assistant", "timestamp": at(a), "message": {"content": [{"type": "tool_use", "id": f"t{i}", "name": "Bash", "input": {"command": c}}]}},
+                      {"type": "user", "timestamp": at(z), "message": {"content": [{"type": "tool_result", "tool_use_id": f"t{i}", "content": ""}]}}): f.write(json.dumps(o) + "\n")
+    return rd
+
+
+f1 = used("f1", (1, 2, "cat > /tmp/issue/body.md <<E"), (9, 10, "diff live /tmp/issue/body.md")); f2 = used("f2", (5, 6, "cat > /private/tmp/issue/body.md <<E"))
+f3 = used("f3", (20, 21, "cat > /tmp/issue/body.md <<E")); f4 = used("f4", (3, 4, "d=$(mktemp -d /tmp/x.XXXX); ls /tmp/claude-501/s; cat $T/tmp/issue/body.md"))
+os.makedirs(os.path.join(shared_temp.ROOT, "issue")); open(os.path.join(shared_temp.ROOT, "issue", "body.md"), "w").write("left")
+bad = shared_temp.settle([f1, f2, f3, f4], {"mine"})
+it(set(bad) == {f1, f2}, "one run writes a file while another is between writing and reading it: both are marked", bad)
+it("at the same time as" in results.unscorable(f1) and results.unscorable(f3) == "", "the marked runs are refused; a run that used the path later is scored", results.unscorable(f1))
+it(f4 not in bad, "a mktemp template and the runtime's own folder are not shared files")
+it(not os.listdir(shared_temp.ROOT) and any(os.path.exists(os.path.join(r, "left-in-tmp/issue/body.md")) for r in (f1, f2, f3)), "what the runs left behind is moved into a run, not deleted")
+f5 = used("f5", (30, 31, "cat /tmp/issue/body.md")); it("before the run" in shared_temp.settle([f5], {"issue"}).get(f5, ""), "a run that used a path already there is marked")
 shutil.rmtree(T, ignore_errors=True)
 finish()

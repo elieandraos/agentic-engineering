@@ -14,7 +14,9 @@ class Unscorable(Exception):
 
 def unscorable(rd):
     """Why a run cannot be scored where it is, or "". Paths recorded in another folder are translated (transcripts.recorded_in); these are not."""
-    skills = json.load(open(os.path.join(rd, "meta.json")))["spec"].get("skills")
+    meta = json.load(open(os.path.join(rd, "meta.json"))); skills = meta["spec"].get("skills")
+    if meta.get("shared_temp"):
+        return f"{meta['shared_temp']}, so it may have read files it did not write; run it again in a fresh experiment"
     if skills and not os.path.isdir(os.path.join(H, "skills", skills)):
         return f"the skills it used, {skills}, are not in {H}/skills; restore that snapshot first"
     was = recorded_in(rd)
