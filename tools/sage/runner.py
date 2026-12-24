@@ -210,6 +210,11 @@ def folder(spec):
     return os.path.join(H, "runs", spec["exp"], spec["arm"], f"{spec.get('label', spec['scenario'])}-{spec['n']}")
 
 
+def ended(turn):
+    """The session answered this turn. A timeout, an error, or a session the system stopped before it said anything did not."""
+    return turn.get("rc") == 0 and turn.get("result_subtype") == "success"
+
+
 def used(meta):
     """(seconds, modeled dollars) a finished run or probe took, as its sessions reported them. Within a session the cost is a running total."""
     turns = meta.get("turns") or []; costs = [t.get("cost_usd", t.get("reported")) for t in turns]
@@ -525,7 +530,8 @@ def outcome(rd, st, secs):
     """One line for a run that came back. Finished says only that: its contracts are judged in the report."""
     name = os.path.basename(rd)
     if st == "done":
-        m = json.load(open(os.path.join(rd, "meta.json"))); cost = used(m)[1]
+        m = json.load(open(os.path.join(rd, "meta.json"))); cost = used(m)[1]; bad = next((t for t in m["turns"] if not ended(t)), None)
+        if bad: clock(f"{ui.warn(ui.OLD)} {ui.info(name)} " + ui.warn(f"did not finish: turn {bad['k']} ended with {bad.get('result_subtype') or 'no answer'} (exit {bad.get('rc')})")); return
         clock(f"{ui.good(ui.YES)} {ui.info(name)} finished in {ui.elapsed(secs)}" + ui.dim(f" · {ui.count(len(m['turns']), 'turn')} · ${cost:.2f} modeled · {m['spec']['arm']}"))
     elif st == "exists": clock(f"{ui.SKIP} {name} skipped, already there")
     else: clock(f"{ui.warn(ui.OLD)} {ui.info(name)} {ui.warn(st)}")
@@ -562,6 +568,9 @@ def main():
             list(ex.map(shown, wave))
         for rd, why in shared_temp.settle([folder(sp) for sp in wave], there).items():
             clock(ui.warn(f"{os.path.basename(rd)} will not be scored: {why}. Run it again in a fresh experiment."))
+        metas = [json.load(open(p)) for p in (os.path.join(folder(sp), "meta.json") for sp in wave) if os.path.exists(p)]
+        if metas and all(m["turns"] and m["turns"][0].get("result_subtype") is None for m in metas):
+            clock(ui.bad("STOP: no session in this wave gave any answer. Check that `claude` starts, then use a fresh experiment")); sys.exit(1)
         after = reading()
         (u0, r0), (u1, r1) = before.get("five_hour", (0, None)), after.get("five_hour", (0, None))
         if r0 == r1 and u1 > u0:  # same window: learn the per-run share (includes concurrent human work; conservative)

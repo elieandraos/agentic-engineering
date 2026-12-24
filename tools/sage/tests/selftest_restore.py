@@ -74,5 +74,10 @@ it("at the same time as" in results.unscorable(f1) and results.unscorable(f3) ==
 it(f4 not in bad, "a mktemp template and the runtime's own folder are not shared files")
 it(not os.listdir(shared_temp.ROOT) and any(os.path.exists(os.path.join(r, "left-in-tmp/issue/body.md")) for r in (f1, f2, f3)), "what the runs left behind is moved into a run, not deleted")
 f5 = used("f5", (30, 31, "cat /tmp/issue/body.md")); it("before the run" in shared_temp.settle([f5], {"issue"}).get(f5, ""), "a run that used a path already there is marked")
+describe("A session that did not end normally is not a finished run")
+import runner  # noqa: E402
+it(runner.ended({"rc": 0, "result_subtype": "success"}), "a session that answered")
+it(not any(runner.ended(t) for t in ({"rc": -9, "result_subtype": None}, {"rc": "timeout", "result_subtype": None}, {"rc": 1, "result_subtype": "error_during_execution"}, {"rc": 0, "result_subtype": None})),
+   "a session that was killed, timed out, failed or said nothing")
 shutil.rmtree(T, ignore_errors=True)
 finish()

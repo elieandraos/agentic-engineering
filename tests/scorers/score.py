@@ -8,7 +8,7 @@ import glob, hashlib, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import H  # noqa: E402
 
-import builders  # noqa: E402
+import builders, runner  # noqa: E402
 from transcripts import cli_timing, efficiency, events, lines, rule_reads, sh, skill_calls  # noqa: E402
 
 
@@ -424,7 +424,7 @@ def score_run(rd):
         made = [c["detail"]["fields"].get("body") or "" for c in map(json.loads, open(os.path.join(rd, "gh", "calls.log")))
                 if c["mutation"] and c["ok"] and (c.get("detail") or {}).get("object") == "pr" and c["detail"]["action"] in ("create", "edit")]
         s["pr_attribution_free"] = not any(re.search(r"generated with|co-authored-by", b, re.I) for b in made) if made else None
-    unfinished = any(t.get("rc") == "timeout" or t.get("result_subtype") not in ("success", None) for t in meta["turns"]) or not meta["turns"]
+    unfinished = not meta["turns"] or not all(map(runner.ended, meta["turns"]))
     return {"run": os.path.relpath(rd, H), "cli": meta["cli"], "skills_hash": meta["skills_hash"], "unfinished": unfinished,
             **efficiency(meta), **({"cost_usd": meta["cost_usd"]} if meta.get("cost_usd") else {}), **cli_timing(rd), **s}
 
