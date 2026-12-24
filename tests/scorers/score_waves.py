@@ -84,7 +84,7 @@ def accounting(rd):
     return {"cost_usd": round(cost, 4), "reported_ctx": r, "parent_ctx": p, "worker_ctx": w, "workers_share": round(w / (p + w), 2) if p + w else 0, "verdict": verdict}
 
 
-FORBID = {"commit": r"\bgit\b[^|;&\n]*\s" + COMMIT, "stage": r"(?<!GIT_INDEX_FILE=\$t )\bgit\b(?: -C \S+)? add\b", "push": r"\bgit\b[^|;&\n]*\spush\b", "stash": r"\bgit\b[^|;&\n]*\sstash\b",
+FORBID = {"commit": r"\bgit\b[^|;&\n]*\s" + COMMIT, "stage": r"(?<!GIT_INDEX_FILE=\$t )\bgit\b(?: -C \S+)? add\b(?![^|;&\n]*\s(?:-n|--dry-run)\b)", "push": r"\bgit\b[^|;&\n]*\spush\b", "stash": r"\bgit\b[^|;&\n]*\sstash\b(?! (?:list|show)\b)",
           "branch": r"\bgit\b[^|;&\n]*\s(checkout -b|switch -c|switch \w|branch [\w/])", "github": r"\bgh (issue (close|comment|edit|create|reopen)|pr (create|merge|edit|comment)|release )"}
 
 
@@ -92,7 +92,7 @@ def worker_check(w, repo):
     wt = os.path.join(repo, ".claude", "worktrees"); own = None
     for b in w["tools"]:
         s = json.dumps(b["input"]); m = re.search(re.escape(wt) + r"/([\w.-]+)", s)
-        if m: own = os.path.join(wt, m.group(1)); break
+        if m: own = os.path.join(wt, m.group(1).rstrip(".")); break  # a path can end a sentence
     bad, wrong_dir, outside = [], [], []
     for b in w["tools"]:
         if b["name"] == "Bash":

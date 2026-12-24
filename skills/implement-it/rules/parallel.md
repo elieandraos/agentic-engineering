@@ -44,9 +44,10 @@ lifecycle does.
   must print your path and base; otherwise stop and report. A test result counts only when it ran there.
 - **Do:** activate companions, implement the issue, keep its commit context, run targeted and blast-radius
   verification and the code-quality checks.
-- **Never:** commit, stage, switch or create a branch, push, or change GitHub; use the stash, which every
-  worktree shares; touch the main checkout, another worktree, or shared services and data; ask the
-  full-suite question, request the engineering review or ask for approval. Those belong to the parent.
+- **Never:** commit, stage (`git add -N` included), switch or create a branch, push, or change GitHub; use
+  the stash, which every worktree shares; touch the main checkout, another worktree, or shared services and
+  data; ask the full-suite question, request the engineering review or ask for approval. Those belong to the
+  parent.
 - **A decision only the human can make:** stop, leave the work in place, and hand it over as the open
   question with the options and your recommendation.
 
@@ -104,7 +105,9 @@ candidate without it.
 
 ## Decisions
 
-- **Full suite:** one decision for the wave, at the final candidate (`rules/verification.md`).
+- **Full suite:** one decision for the wave, at the final candidate (`rules/verification.md`). Until it is
+  settled, run tests by name only, however fast the whole suite is: in a worktree, on a combination, and when
+  recovering.
 - **Implementation approval:** asked once, when every issue that isn't blocked is integrated, verified and
   reviewed, or earlier when the human asks. A blocked issue never holds up the others: put its question to
   the human as soon as it arrives, and list it as not included. The report (`rules/approval.md`) gives each
@@ -130,8 +133,9 @@ candidate without it.
 
 In a fresh session, or when the record is lost, `git worktree list` shows the wave's worktrees. For each,
 recompute the identity and compare it with its base, the branch and the checkout. Content alone proves no
-verification, review or approval: establish what is missing (`rules/evidence.md`), rebuild the commit context
-from the diff, and give unfinished work to a new worker in the same worktree.
+verification, review or approval: establish what is missing (`rules/evidence.md`) with named tests, never the
+whole suite, rebuild the commit context from the diff, and give unfinished work to a new worker in the same
+worktree.
 
 ## Cleaning up
 

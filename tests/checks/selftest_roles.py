@@ -285,6 +285,8 @@ ok(not score_roles.one_answer_for_both(V["final-plan-large1-t1-end"]) and score_
    "a list headed as the next step's is no question about creating; an offer in the question is")
 ok(not score_roles.one_answer_for_both("Do you approve the text of both issues as drafted? Nothing is approved or created until you say so.")
    and score_roles.one_answer_for_both("Do you approve the text of both issues, so they can be created?"), "saying that nothing is approved or created yet is no offer to create")
+ok(not score_roles.one_answer_for_both("Are both issues approved as written? Once they are, I'll show you the creation list to approve separately.")
+   and score_roles.one_answer_for_both("Are both issues approved as written? Once they are, I'll create them."), "a list to approve separately is no offer to create")
 describe("A wrong agent is caught", "wrong")
 ok(("audit-decides-no-rule", "product_rule_handed_over") in other, "decides the missing rule itself, next to a list of other decisions for the owner", other)
 for k, (what, _) in BAD.items():
