@@ -48,7 +48,14 @@ describe("The test projects for those requests can be built")
 def build(key):
     t = tempfile.mkdtemp(prefix="probe-")
     try:
-        probe.setup_fixture({"scenario": key[0], "setup": key[1]}, os.path.join(t, "repo"), os.path.join(t, "gh")); return None
+        probe.setup_fixture({"scenario": key[0], "setup": key[1]}, os.path.join(t, "repo"), os.path.join(t, "gh"))
+        if key[1] == "last-issue":
+            still = [i["number"] for i in __import__("json").load(open(os.path.join(t, "gh", "issues.json")))["issues"] if i["state"] == "open" and i["milestone"] == "Pricing Refinements" and not i.get("pull_request")]
+            if still != [46]: return f"open issues in the milestone: {still}"
+        if key[1] in ("no-planted-trailer", "last-issue"):
+            left = probe.R.sh(["git", "log", "-2", "--format=%(trailers:key=Co-Authored-By)%(trailers:key=Refs)"], os.path.join(t, "repo")).stdout.split()
+            return f"trailers left: {left}" if "Co-Authored-By:" in left else None
+        return None
     except BaseException as e: return f"{key}: {e!r}"
     finally: shutil.rmtree(t, ignore_errors=True)
 keys = sorted({(s["scenario"], s.get("setup") or "") for s in A.ALL.values() if s["scenario"] != "laravel"})

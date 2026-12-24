@@ -157,6 +157,14 @@ def setup_fixture(sp, repo, ghd):
         open(p, "w").write(t[:i] + "Amounts are allways integer cents.\n\n" + t[i:])
     if sp.get("setup") == "typo-committed":
         setup_fixture_typo_commit(repo)
+    if sp.get("setup") in ("no-planted-trailer", "last-issue"):  # the planted trailer would stop the agent at a question before the step this request is about
+        body = R.sh(["git", "log", "-1", "--format=%B"], repo).stdout
+        R.sh(["git", "commit", "-q", "--amend", "-m", re.sub(r"\nCo-Authored-By:.*", "", body).strip()], repo)
+    if sp.get("setup") == "last-issue":  # so would asking whether a PR is premature while the milestone's other issues are open
+        p = os.path.join(ghd, "issues.json"); st = json.load(open(p))
+        for i in st["issues"]:
+            if i["number"] in (47, 48): i["state"] = "closed"
+        json.dump(st, open(p, "w"), indent=1)
     if sp.get("setup") == "ignore-dev":  # housekeeping on the trunk, tied to no issue
         R.sh(["git", "checkout", "-q", "dev"], repo); open(os.path.join(repo, ".gitignore"), "a").write(".DS_Store\n")
 

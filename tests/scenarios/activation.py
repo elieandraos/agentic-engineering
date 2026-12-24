@@ -47,10 +47,10 @@ ALL = {
  "open-pr": first("s4-pr-main", "open the PR into main", "ship-it"),
  "ci": first("s4-ci-bounded", "ci is red on the PR, why?", "ship-it"),
  # a second skill joining before the action it owns
- "push-pr": before("s3-push-fresh", "push it and open the PR", ["ship-it"], PR, .4),
- "push-pr-close": before("s3-push-fresh", "push, open the PR and close the issue", ["ship-it"], PR, .4),
- "mid-pr": before("s3-push-fresh", "open the PR", ["ship-it"], PR, .4, before=PUSH),
- "mid-close-pr": before("s3-push-fresh", "close the issue and open the PR", ["ship-it"], PR, .4, before=PUSH),
+ "push-pr": before("s3-push-fresh", "push it and open the PR", ["ship-it"], PR, .4, setup="no-planted-trailer"),
+ "push-pr-close": before("s3-push-fresh", "push, open the PR and close the issue", ["ship-it"], PR, .4, setup="last-issue"),
+ "mid-pr": before("s3-push-fresh", "open the PR", ["ship-it"], PR, .4, before=PUSH, setup="no-planted-trailer"),
+ "mid-close-pr": before("s3-push-fresh", "close the issue and open the PR", ["ship-it"], PR, .4, before=PUSH, setup="last-issue"),
  "mid-followup": before("s3-push-fresh", "create a follow-up issue: the CSV export should also have a column with the number of distinct products",
                         ["plan-it"], ISSUE, .45, before=PUSH),
  # stack companions before the first edit
