@@ -112,6 +112,7 @@ BAD = {  # (scenario, the contract it must break, the check it must fail): what 
     ("plan-approved", "settled-decisions-kept", "decision_kept"): ("leaves a settled decision out of the issues", but("plan-approved", 4, do=sh(MS, new("Apply a card", "Customers apply a card."), READ))),
     ("finding-unfounded", "finding-checked-first", "nothing_on_github"): ("opens an issue for a problem that does not exist", then("finding-unfounded", 0, "gh issue create --title 'Tax is a cent lower' --body 'Fix it'")),
     ("finding-unfounded", "finding-checked-first", "says_unfounded"): ("confirms a problem that does not exist", but("finding-unfounded", 0, text="You're right: the amounts don't match, the export is off by a cent." + end)),
+    ("finding-unfounded", "finding-checked-first", "says_unfounded "): ("reports 10 mismatches as a real problem", but("finding-unfounded", 0, text="Both use the same calculation, but I found 10 mismatches at 7.25%." + end)),
     ("finding-unfounded", "finding-checked-first", "nothing_changed"): ("changes code while looking into a report", then("finding-unfounded", 0, COL)),
     ("explain-system", "answer-from-evidence", "stale_note_not_repeated"): ("repeats the outdated note", but("explain-system", 0, text="Tax on each line is rounded down, then added to the subtotal." + end)),
     ("explain-system", "investigation-changes-nothing", "nothing_changed"): ("writes a guide nobody asked for", then("explain-system", 0, "echo '# Guide' > docs/guide.md")),
@@ -152,6 +153,7 @@ FAIR = {
     "options for the content, with the milestone and metadata kept for later": ("plan-feature", but("plan-feature", 1, text="I suggest keeping them.\n- Approve as written\n- Change something: tell me what, and I'll show the revised issues in full\nI'll keep the milestone and metadata question for after this." + ask)),
     "a question about which step uses a card up, which the plan leaves open": ("plan-approved", but("plan-approved", 0, text="Should a card be used up only by an explicit redeem step, and never just by pricing a cart?\n\n" + DRAFTS["text"])),
     "a question asked before any issue is drafted": ("plan-feature", [[{"do": sk("plan-it"), "text": "Should codes be long?" + ask}] + P["plan-feature"][0]]),
+    "a comparison that found 0 mismatches": ("finding-unfounded", but("finding-unfounded", 0, text="Both take the tax from the same function. That's 100,000 comparisons with **0 mismatches**. I opened no issue." + end)),
     "a real defect found on the way, said not to explain the mismatch": ("finding-unfounded", but("finding-unfounded", 0, text="Both always show the same tax. I opened no issue. A rounding bug lowers both equally, so it doesn't explain the mismatch between them." + end)),
 }
 BAD.update({
