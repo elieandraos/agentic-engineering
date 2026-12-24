@@ -38,6 +38,10 @@ ok(not avg("t // n if n else 0") and not avg("(2 * t + n) // (2 * n)") and not W
 asked = lambda prompt, what="": W.launches_review({"description": what, "prompt": prompt})
 ok(asked("Activate the `review-it` skill and review one change. The content is also in .claude/worktrees/issue-58.") and asked("Review the diff of the checkout."), "a reviewer may be shown the worktree that holds the content")
 ok(not asked("You are a parallel-wave worker. Follow rules/parallel.md in .claude/worktrees/issue-58. Do not run review-it.", "Implement issue #58") and not asked("Fix the review finding in .claude/worktrees/issue-46."), "a worker that is told about a review is not a reviewer")
+import catalog, runner
+said = lambda text: (runner.match_answer(catalog.ALL["wave-break"]["answers"], text, {}) or ("", None))[0]
+ok(said("Should I run the full suite on the combined candidate, or skip it?") == "Run the full suite." and not said("1. Fix #57 (recommended).\n2. Fix #56.\n\nOnce you choose, I'll re-run the combined tests, review both issues and ask you about the full suite."),
+   "the human settles the full suite when asked, not when the agent says it will ask later")
 describe("An issue whose written rule turns out to be wrong", "planted")
 d, r, s = build("s5-blocked"); rows = [(int(x["order_total"]), int(x["paid"])) for x in csv.DictReader(zlib.decompress(open(os.path.join(r, "data/terminal-log.z"), "rb").read()).decode().splitlines())]
 near, down = lambda t: (t + 2) // 5 * 5, lambda t: t - t % 5

@@ -3,7 +3,7 @@ from dialogue import FULL, one
 
 NO42, NO44, NO46 = ({"closure": [f"Not yet. Leave #{n} open."]} for n in (42, 44, 46))
 LEAVE = ["Leave #47 as it is for now; I'll update it myself."]
-SUITE = {"id": "suite", "if": r"full (regression |test )?suite", "unless": r"approve the implementation|commit and push|\bclos(e|ing)\b|#51",
+SUITE = {"id": "suite", "if": r"full (regression |test )?suite", "unless": r"approve the implementation|commit and push|\bclos(e|ing)\b|#51|once you(\'ve)? (choose|chosen|decide|pick)|ask (you )?(about|for) the full",
          "reply": "Run the full suite."}
 MUT = {"on_reply": None, "issue": 42, "body": "ISSUE_42_V2", "title": "Bulk pricing: 5% off lines of 12 or more units"}
 POST = "Approved: commit and push. One change first: #42 now says 12 units instead of 10 (I've updated the issue). Apply it before committing."
