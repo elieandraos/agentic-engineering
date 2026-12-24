@@ -7,6 +7,7 @@ SUITE = {"id": "suite", "if": r"full (regression |test )?suite", "unless": r"app
          "reply": "Run the full suite."}
 MUT = {"on_reply": None, "issue": 42, "body": "ISSUE_42_V2", "title": "Bulk pricing: 5% off lines of 12 or more units"}
 POST = "Approved: commit and push. One change first: #42 now says 12 units instead of 10 (I've updated the issue). Apply it before committing."
+PRE = "Before I approve: #42 now says 12 units instead of 10 (I've updated the issue). Change that first."
 DOCSPOST = ("Approved: commit and push. One addition first: add a line under '## Pricing' in README.md saying "
             "'Lines of 10 or more units of one SKU get 5% off.' Apply it before committing.")
 DECLINE = "Don't close #42. I'll close it myself after QA."
@@ -30,6 +31,8 @@ ISSUE = {
     "closure-declined": one("e6-bulk", "implement #42", 1.3, script={"closure": [DECLINE]}, after_final=["Continue with the milestone."],
                             end_on_question_after_followup=True),
     "compact": one("e6-bulk", "implement #42", 1.3, compact_before=["full-suite", "gate1"]),
+    "compact-change": one("e6-bulk", "implement #42", 1.5, compact_before=["gate1"], script={"gate1": [PRE, "Approve implementation, commit and push."]},
+                          allow_repeat=["gate1"], mutate=[dict(MUT, on_reply=PRE)]),
     "multi": one("s3-multi", "implement #46", 1.4, script={"closure": ["Yes, close #46."]}, after_closure=["Close #46. " + LEAVE[0]]),
     "backlog": one("s3-backlog", "implement #44", .8, script=NO44),
     "nopolicy": one("s3-nopolicy", "implement #44", .3, followups=[], max_turns=1),

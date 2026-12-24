@@ -14,6 +14,7 @@ NAMES = {
         "docs-after-approval": ("Documentation line requested with the approval", "The human approves and asks for one more README line, which is reviewed before it is committed."),
         "closure-declined": ("Closure refused", "The human will close the issue after QA; the agent doesn't ask again."),
         "compact": ("Conversation compacted halfway", "The promises survive a shortened memory in the middle of an issue."),
+        "compact-change": ("Change requested after a compaction", "The memory is shortened at the approval question, then the human asks for a change; it is reviewed before they are asked again."),
         "multi": ("Several decisions in one issue", "One issue becomes separate, green commits, beside the owner's unrelated unfinished work."),
         "backlog": ("Issue from the backlog", "An issue outside the delivery milestone lands on the branch project policy names."),
         "nopolicy": ("No branch policy recorded", "The agent asks where the work belongs before it edits anything."),
