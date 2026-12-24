@@ -112,7 +112,9 @@ candidate without it.
   reviewed, or earlier when the human asks. A blocked issue never holds up the others: put its question to
   the human as soon as it arrives, and list it as not included. The report (`rules/approval.md`) gives each
   issue its own outcome, verification and review, and the question names the issues, so each can be approved,
-  changed or rejected on its own. An unqualified approval covers the issues the question names.
+  changed or rejected on its own. An unqualified approval covers the issues the question names. A change the
+  human asks for instead goes to the issue's worker, and `review-it` reviews its delta before you ask again,
+  however small it is and also after a compaction; checking it yourself is not that review.
 - **Closure:** asked once the commits are on the remote, naming each issue; each is decided separately.
 
 ## Delivering
