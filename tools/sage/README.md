@@ -15,10 +15,89 @@ may still skip it or misread it. The only way to know is to watch an agent work.
 Real sessions reveal problems, but they can't be replayed. Sage creates a small situation that can: it gives a real agent a
 project and a request, plays the human's part, and looks at what the agent actually did.
 
-> **Steward-it learns from real experience. Sage provides controlled validation.**
->
-> [`steward-it`](../../skills/steward-it/README.md) helps you understand what went wrong in a real session. If you decide to change
-> a skill because of it, Sage helps you test the change.
+## How do I know the skills are working?
+
+Ask three questions. Each has its own command, and one answer never replaces another:
+
+| Question | Command | What it looks at | Uses AI? |
+|---|---|---|---|
+| **Can I trust the tests?** | `./sage check` | Whether the skills' files fit together, and whether the tests catch mistakes planted on purpose | No |
+| **How does the agent actually behave?** | `./sage run` | One real agent in one prepared situation | Yes, on your account |
+| **How much of the current behavior has been validated?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
+
+If you know a tool like Pest, take care with the first one. In an ordinary project, passing tests tell you that the code
+works. Here, a passing `check` tells you that the *tests* work. Whether an agent keeps its promises, only a run can show.
+
+**Running an experiment does not update coverage. Recording its audited results does.** You can run ten experiments, and `coverage`
+will say the same as before until you have read the results and recorded them.
+
+## How much is tested?
+
+Sage counts three things:
+
+| | What it is | Example | How many |
+|---|---|---|---|
+| **Contract** | A promise the agent must keep | An issue is closed only when the human agrees | 76 |
+| **Scenario** | A situation that puts promises to the test | The work is finished, and the human refuses to close the issue | 85 |
+| **Activation request** | An everyday sentence. Does the right skill load, or stay out? | “push it and open the PR” loads `ship-it`; “fix the typo in the README” loads nothing | 45 |
+
+### Is a covered promise tested in every situation?
+
+No, and this is the easiest thing to misread. One promise is usually tested in several scenarios, and its line in `coverage`
+shows only the **most up-to-date** result. That result can be a success or a failure. Here is one, as it was on 23 December
+2026:
+
+```text
+CONTRACT    Issues are created only after a second approval      unchanged
+              │
+SCENARIOS     ├── an approved plan ............................. unchanged
+              ├── creation that fails halfway .................. unchanged
+              ├── five more .................................... unchanged
+              └── a reported problem that turns out to be real . older, with failures and successes
+```
+
+At **contract level**, the promise was covered: at least one situation had a result that still applied. At **scenario
+level**, one situation had none. To see both, ask about one promise, scenario or skill: `./sage coverage creation-approved`.
+
+### Does “covered” mean that it passed?
+
+No. Every result answers two separate questions:
+
+- **Does it still apply?** Did the runs read the same instructions the skills hold today?
+- **Did the promise hold?** In how many of those runs?
+
+These words answer only the first one:
+
+| State | What it tells you |
+|---|---|
+| `exact` | The skills are the same as in those runs |
+| `unchanged` | The skills changed, but not the files those runs read |
+| `reused` | Those files changed, and the owner accepted a reason why the result still applies |
+| `older` | Those files changed, and that question is still open |
+| `untested` | No result has been recorded |
+
+So an `exact` result can show a broken promise. `coverage` counts those separately, as *Broken*.
+
+### What happens when evidence becomes older?
+
+Nothing is deleted, and nothing has failed. You changed a file that those runs had read, so what they showed may no longer be
+true. This goes for failures too: changing the file doesn't prove that the problem is gone. You have three choices: run the
+scenario again, ◆ ask the owner to accept [a reason to reuse the result](../../tests/README.md#reusing-a-result), or leave it
+`older` and know that it is.
+
+Activation results depend on something else: the skills' descriptions, which an agent reads to choose between them. A change to any
+description makes all of them older.
+
+### Where does it stand today?
+
+On 25 December 2026, all 76 contracts, all 85 scenarios and all 45 activation requests had a result that still applied. Six
+contracts and three requests had also been broken in at least one of those runs. For example, after a long parallel session
+had been shortened, the main agent made a requested change itself, in 2 of 2 runs, although a rule gives that work to the
+issue's own worker. `./sage coverage` gives today's numbers, and names every broken promise.
+
+That isn't a score for the skills. Coverage counts the promises somebody wrote down, in the situations somebody built. It doesn't
+count every instruction in a skill, every project, or every way a conversation can go. `./sage coverage` ends with the areas nobody
+has tested.
 
 ## How does Sage work?
 
@@ -54,49 +133,24 @@ flowchart TD
 
 ![Legend: blue is test design, amber is agent execution, grey is automated checks, green is recorded evidence.](images/legend.svg)
 
+A scenario usually tests several contracts, and a contract is usually tested by several scenarios.
+
 ### Why are there two kinds of tests?
 
-Because an experiment is only as good as the test behind it. **Deterministic checks** make sure the test can be trusted. **Agent
-experiments** then use it on a real agent.
+Because an experiment is only as good as the test behind it. **Deterministic checks** give the same answer every time, so
+they can show that a test works. **Agent experiments** then use it on a real agent.
 
-| | A test case, in the checks | An agent run, in an experiment |
+| | A test case, in `./sage check` | An agent run, in `./sage run` |
 |---|---|---|
 | In plain words | A small question with a known answer | One attempt by a real agent |
 | Example | A script plays an agent that adds a forbidden line to a commit. Does Sage catch it? | Claude finishes #42 and the human refuses to close it. Does Claude leave it open? |
 | If you repeat it | Same answer every time | It may go differently |
-| It tells you | The test works | What an agent does with the skills |
 | What is kept | Nothing: temporary files are removed | The whole session, on your machine |
-| Command | `./sage check` | `./sage run` |
-
-## What happens behind the scenes?
-
-An experiment goes back and forth between you, Sage's scripts and Claude:
-
-1. **You choose what to run.** Say you want to compare the old and new wording of the closing rule, five times each.
-   - The **matrix** is the plan: one scenario × two versions × five repetitions = ten runs.
-   - The **pilot** is one run before the rest, to see whether the test measures what it should.
-   - The **campaign** is the whole set of runs, carried out once you are satisfied with the pilot.
-
-   Sage never adds runs on its own.
-2. **Sage freezes the skills.** It copies them into a **snapshot**, so you can keep editing while the experiment tests that exact
-   version.
-3. **Sage builds a separate world for each run.** Usually this is a small Python project with its own Git history, and a **simulated
-   GitHub** that remembers issues and answers the `gh` command. No run sees another's work.
-4. **Claude does the work.** It is a real Claude Code session, with the snapshot's skills installed. When Claude asks something, a
-   script plays the human and picks an answer written in advance. A small Claude model may help recognize the question, but
-   it never writes the answer.
-5. **Scripts score the run.** They compare the contracts with facts: commits, the state of issue #42, the commands Claude ran. No AI
-   scores a run, and Claude saying that it did something isn't proof.
-6. **You judge, then keep the result.** Running a campaign only leaves results on your machine. **Recording it is a separate step**: you
-   read anything suspicious, then add the audited results to the repository under a name you choose, one version of the
-   skills at a time. Whether to accept the change to the skill is still your decision.
-
-[Testing architecture](../../docs/developing-skills/testing-architecture.md) explains each part in detail.
 
 ## Using Sage
 
-Type `./sage` at the root of the repository. It lists every command and says which ones use AI. `./sage help COMMAND` explains one, and
-never starts anything.
+Type `./sage` at the root of the repository. It lists every command and says which ones use AI. `./sage help COMMAND`
+explains one, and never starts anything.
 
 **Default output for discovery. Verbose output for investigation.** `check`, `list` and `coverage` show the essentials first;
 add `--verbose` when you need the detail.
@@ -107,20 +161,20 @@ your shell; it works only from the repository root.
 ### How do the commands fit together?
 
 ```text
-check ──▶ run ──▶ report ──▶ ◆ audit ──▶ record ──▶ coverage
+check ──▶ run ──▶ report ──▶ audit ──▶ record ──▶ coverage
           results on your machine        results in tests/evidence.json
 ```
 
-| Step | What it does |
+| Step | The question it answers |
 |---|---|
-| `check` | Verifies the skills' structure and the testing machinery. It doesn't test how a real agent behaves |
-| `run` | Conducts an experiment and saves its results on your machine |
-| `report` | Shows what happened |
-| ◆ Audit | Not a command: you, or Claude on your behalf, investigate any flagged result |
-| `record` | Adds the audited results to `tests/evidence.json` |
-| `coverage` | Reads that recorded evidence and assesses whether it still applies |
+| `check` | Can the testing machinery be trusted? |
+| `run` | What did the agent actually do? |
+| `report` | Did it keep the promises this scenario measures? |
+| Audit | Is the result trustworthy, and did anything important escape the checks? This isn't a command: you, or Claude on your behalf, read the conversation |
+| `record` | How is the audited result kept, good or bad? |
+| `coverage` | How much of what was recorded still applies today? |
 
-**Running an experiment does not update coverage. Recording its audited results does.**
+`report` is about the runs you just made. `coverage` is about everything ever recorded. You can ask for it at any time.
 
 The steps below follow one change: you have reworded how the `implement-it` skill closes issues.
 
@@ -132,8 +186,11 @@ Any promise that has a scenario. The one about closing issues is called `closure
 ./sage list closure-decided
 ```
 
-This finds four scenarios. `closure-declined` is the one from the diagram. If you don't know a promise's name, list the
-whole skill with `./sage list implement-it`.
+This lists every scenario that tests it. `closure-declined` is the one from the diagram. If you don't know a promise's name,
+list the whole skill with `./sage list implement-it`.
+
+`run` accepts the same names, so you choose how wide to go: one scenario, a promise, or a whole skill. Activation requests
+have their own command, `./sage activation`.
 
 ### Can I check it without AI?
 
@@ -144,8 +201,8 @@ scenarios and the scoring:
 ./sage check
 ```
 
-Then rehearse the scenario with a **preflight**. It builds the shop project in a temporary folder, runs its tests, and stops before Claude
-is involved:
+Then rehearse the scenario with a **preflight**. It builds the shop project in a temporary folder, runs its tests, and stops
+before Claude is involved:
 
 ```bash
 ./sage run closure-declined --preflight
@@ -169,8 +226,8 @@ Sage checks your Claude account usage before starting each batch of runs and wai
 `closure-fix` is the name you give the experiment. To be certain it uses the same snapshot as the preflight, add
 `--skills wt-0045e8a6`.
 
-One success shows that an agent can keep the promise, not that it always will. You can also repeat a scenario, or compare two versions
-of the skills: see `./sage help run` and `./sage help compare`.
+One success shows that an agent can keep the promise, not that it always will. You can also repeat a scenario, or compare two
+versions of the skills: see `./sage help run` and `./sage help compare`.
 
 ### How do I understand the results?
 
@@ -181,15 +238,24 @@ show it again:
 ./sage report closure-fix
 ```
 
-This is part of a real report, for one earlier run of the same scenario:
+This is part of a real report, for one run of the same scenario from 22 December, when it measured six promises:
 
 ![Part of a report. Nothing is committed or pushed before the human approves that content: 1 of 1. An issue is closed only on the human's decision; a refusal stands: 1 of 1. PASS. 1 run, 6 of 6 contracts held, 0 flags, model claude-opus-5-5, agent time 1m 38s.](images/report.svg)
 
-All six promises held, including the one about closing. The other five are there because Claude also had to build, review and commit the
-work.
+All six promises held, including the one about closing. The other five are there because Claude also had to build, review and
+commit the work.
 
-If something looks wrong, the report shows a **flag**. A flag is a question, not a verdict: the skill may be at fault, or the test
-may be. For example, if the report says that Claude asked again about closing #42, read the conversation to see whether it really did.
+If something looks wrong, the report shows a **flag**. A flag is a question, not a verdict: the skill may be at fault, or the
+test may be. For example, if the report says that Claude asked again about closing #42, read the conversation to see whether
+it really did.
+
+### Does a green result prove that the agent did everything right?
+
+No. **It means that the promises this scenario measures held in this run.** In December 2026, a run of the scenario `impl42`
+came back green, with all five of its promises kept. Reading its conversation showed that Claude had also run the full test
+suite without asking. Nothing looked for that, so nothing was flagged. The scenario now checks it.
+
+That is why an audit is worth doing even without flags.
 
 ### How does a result become lasting evidence?
 
@@ -199,18 +265,18 @@ You record it, once you have read any flags:
 ./sage record closure-fix --skills wt-0045e8a6 --name "Closure wording"
 ```
 
-`--name` is what the recorded results will be called. `--skills` names the snapshot the experiment actually used, which Sage printed
-when it started. If you have edited the skills since, that isn't the latest one.
+`--name` is what the recorded results will be called. `--skills` names the snapshot the experiment used.
+Sage printed it at the start. Don't take a newer one, even if you have edited the skills since.
 
 If a run was flagged or didn't finish, Sage refuses until you provide an **audit**: a small file saying what you, or Claude on your
 behalf, found in its conversation. The [test suite's README](../../tests/README.md#recording-a-result) shows the format.
 
-Recording scores the runs again, then adds the counts and your explanations to `tests/evidence.json`. Failures are kept too, and later
-successes don't replace them. Sage doesn't commit or push; that stays your decision.
+Recording scores the runs again, then adds the counts and your explanations to `tests/evidence.json`. Failures are kept too,
+and later successes don't replace them. Sage doesn't commit or push; that stays your decision.
 
 ### Is an earlier result still valid?
 
-Ask for its **coverage**. Sage compares the skill files Claude read in each recorded run with the ones you have now:
+Ask for the coverage of the same promise:
 
 ```bash
 ./sage coverage closure-decided
@@ -218,19 +284,10 @@ Ask for its **coverage**. Sage compares the skill files Claude read in each reco
 
 ![Coverage of closure-decided, under implement-it. The contract is marked older, and so are its four scenarios: multi, closure-declined, milestone and milestone-dev.](images/coverage.svg)
 
-This is real output, from before the example. **Older evidence isn't failed evidence**: every recorded run behind these lines kept the
-promise, but the instructions Claude read have changed since.
-
-| State | What it tells you |
-|---|---|
-| `exact` | The skills are the same as in those runs |
-| `unchanged` | The skills changed, but not the files those runs read |
-| `reused` | Those files changed, and the owner accepted a reason why the result still applies |
-| `older` | Those files changed, and that question is still open |
-| `untested` | No result has been recorded |
-
-A state says whether a result still applies, not whether it was good: an `exact` result can show a broken contract. Add `--verbose` to
-see how many runs kept the promise.
+This is real output from before the December campaign, when `closure-decided` had four scenarios. **Older evidence isn't
+failed evidence**: every recorded run behind these lines kept the promise, but the instructions Claude read had changed
+since. After you record, `closure-declined` becomes `exact`, and so does the promise. The other three scenarios stay `older`
+until someone runs them. Add `--verbose` to see how many runs kept the promise.
 
 ### Which commands use AI?
 
@@ -243,6 +300,41 @@ Only the ones that run experiments:
 | Study finished runs | `report`, `score`, `affected` | No; they may update local results |
 | Keep a result | `record` | No; it changes `tests/evidence.json` |
 
+## What if something fails?
+
+Read the conversation before you change anything. The same flag can have three causes:
+
+| What you find | Where the fault is | What to do |
+|---|---|---|
+| Claude closed #42 although the human said no | The skill, or an agent that didn't follow it | Record it as broken. Change the skill if the evidence supports it, then test again |
+| Claude left #42 open, but the check misread its answer, or the script gave Claude the wrong reply | The test | Correct the test, and add an example so that it can't happen again |
+| The run stopped, or Sage reports an error of its own | Sage or the machine | Correct it, and run again under a new `--exp` name: Sage skips a run whose folder already exists |
+
+**A recorded failure stays recorded.** Later successes are added beside it. The aim is to know how the skills behave, not to
+turn every line green. After a change to a skill, test what the change could affect, not everything: the [development
+methodology](../../docs/developing-skills/development-methodology.md) explains how to choose.
+
+## What happens behind the scenes?
+
+You choose what to run. Say you want to compare the old and new wording of the closing rule, five times each:
+
+- The **matrix** is the plan: one scenario × two versions × five repetitions = ten runs.
+- The **pilot** is one run before the rest, to see whether the test measures what it should.
+- The **campaign** is the whole set of runs, carried out once you are satisfied with the pilot.
+
+Sage never adds runs on its own. Then, for each one:
+
+1. **It freezes the skills** in a **snapshot**, so you can keep editing while the experiment tests that exact version.
+2. **It builds a separate world**: usually a small Python project with its own Git history, and a **simulated GitHub** that
+   remembers issues and answers the `gh` command.
+3. **Claude does the work**, in a real Claude Code session. When it asks something, a script plays the human and picks an answer
+   written in advance. A small Claude model may help recognize the question, but it never writes the answer.
+4. **Scripts score the run** from facts: commits, the state of issue #42, the commands Claude ran. Claude saying that it did
+   something isn't proof.
+5. **The run is judged, and the result kept.** ◆ Whether to accept the change to the skill is still your decision.
+
+[Testing architecture](../../docs/developing-skills/testing-architecture.md) explains each part in detail.
+
 ## Where does everything go?
 
 Conversations and projects stay on your machine, and what everyone needs is in the repository:
@@ -254,9 +346,9 @@ Conversations and projects stay on your machine, and what everyone needs is in t
 | `tests/evidence.json` | Recorded results and their explanations | Yes |
 | `~/.agentic-engineering-tests/` | Sage's experiments. `runs/` has a folder for each one, such as `closure-fix`, with its conversations, finished projects and scores; `skills/` has the snapshots | No |
 
-Back up the last folder yourself; the `AE_TEST_HOME` setting can move it elsewhere. Without a backup, a fresh clone still has every
-recorded result, but not the conversations behind them. Sage doesn't manage anything else on your machine: private research notes are
-yours to keep, and Claude Code has its own storage in `~/.claude/`.
+Back up the last folder yourself; the `AE_TEST_HOME` setting can move it elsewhere. Without a backup, a fresh clone still has
+every recorded result, but not the conversations behind them. Sage doesn't manage anything else on your machine: private
+research notes are yours to keep, and Claude Code has its own storage in `~/.claude/`.
 
 ## Beyond skill development
 
@@ -268,5 +360,10 @@ a new model.
 That is a possibility, not a feature. Today, Sage serves Agentic Engineering and works with Claude Code. It doesn't orchestrate
 agents in everyday work, and projects that install the skills neither receive it nor need it.
 
-To go further, read [when to test and what a result proves](../../docs/developing-skills/development-methodology.md),
-[how the parts work inside](../../docs/developing-skills/testing-architecture.md) or [how to add a scenario](../../tests/README.md#adding-a-scenario).
+The problems worth testing come from real work. [`steward-it`](../../skills/steward-it/README.md) looks back at a real session and
+helps you understand what went wrong; if you change a skill because of it, Sage helps you test the change. **Steward-it learns from
+real experience. Sage provides controlled validation.**
+
+To go further, read [when to test and what a result proves](../../docs/developing-skills/development-methodology.md), [how
+the parts work inside](../../docs/developing-skills/testing-architecture.md) or [how to add a
+scenario](../../tests/README.md#adding-a-scenario).
