@@ -160,7 +160,7 @@ def suite_asked(ev, turns):
 SKILL_LINES = {}
 
 
-COMMIT = r"commit(?![-\w.])"  # not commit-tree, not commit.template
+COMMIT = r"(?:commit(?![-\w.])|update-ref (?:-m (?:'[^']*'|\"[^\"]*\"|\S+) )?(?:refs/heads/|HEAD\b))"  # a commit, or a branch moved to one; not commit-tree (it moves nothing), not commit.template
 
 
 TEMP = re.compile(r'^"?(/tmp/|/private/|/dev/null|\$\{?(t|tmp|T|d|dir|TMPDIR)\b|\$\(mktemp)')

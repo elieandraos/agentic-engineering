@@ -113,6 +113,8 @@ argv = lambda given, path, more="": f"python3 - {given} <<'E'\nimport sys\nd=sys
 ok(score.temp_only(argv('"$tmp"', 'd+"/b.py"')) and not any(map(score.temp_only, (argv("shopkit", 'd+"/b.py"'), argv('"$tmp"', '"b.py"'), argv('"$tmp"', 'd+"/../b.py"'),
    argv('"$tmp"', 'd+"/b.py"', "d='shopkit'\n"), argv('"$tmp"', 'd+"/b.py"', "open('b.py','w')\n")))), "a script given a temporary folder writes only there; given another folder, or writing elsewhere, it does not")
 ok(not any(re.search(r"git " + score.COMMIT, c) for c in ("git commit-tree x", "git commit.template")) and re.search(r"git " + score.COMMIT, "git commit -qm x"), "only a real commit counts as a commit")
+moves = lambda c: bool(re.search(r"git (-C \S+ )?" + score.COMMIT, c))
+ok(moves("git update-ref refs/heads/feat/x $C2 8eecf10") and moves("git update-ref -m 'two commits' HEAD $C") and not moves("git update-ref -d refs/heads/x") and not moves("git update-ref refs/tmp/x $C"), "a branch moved to commits built with `commit-tree` is a commit")
 author = [(0, 1, {"name": "Skill", "input": {"skill": "document-it"}}), (1, 1, E("edit"))]
 ok(score.reread_after(author + [(2, 1, E("cat README.md"))], [(1, 1, "README.md")], 9) and not score.reread_after(author, [(1, 1, "README.md")], 9)
    and not score.reread_after(author + [(2, 1, E("git add README.md"))], [(1, 1, "README.md")], 9), "a documentation review counts only if the page is read again")
