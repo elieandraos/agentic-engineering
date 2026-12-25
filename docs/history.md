@@ -1,9 +1,9 @@
 # History
 
-How Agentic Engineering came to be what it is, and what each step taught us.
+**How did Agentic Engineering come to be what it is, and what did each step teach?**
 
-This page explains the direction. The details of each version are in the
-[release notes](https://github.com/elieandraos/agentic-engineering/releases).
+This page explains the direction. The details of each version are in the [release
+notes](https://github.com/elieandraos/agentic-engineering/releases).
 
 ## At a glance
 
@@ -28,7 +28,7 @@ It started with three personal skills: one to plan features, one for Git, one to
 moved into this repository, so that more than one project could use them.
 
 That raised the question that still shapes the skills: *what is true everywhere, and what is true only here?* Version 1.0
-answered with a separation we have kept since. The method works in any project, a stack skill holds what is specific to a
+answered with a separation that has been kept since. The method works in any project, a stack skill holds what is specific to a
 technology, and the project holds the rest.
 
 ## Version 2: one skill, one responsibility
@@ -39,19 +39,22 @@ In version 1, `ship-it` did everything from writing the code to publishing the r
 The skills that followed each came from a different need: looking back at a session, auditing a system, building together. The
 later 2.x versions mostly refined what was there, from observations in real projects.
 
-By version 2.6 the workflow was complete, but a single issue passed through several approvals. And although each rule had a reason, we
-couldn't show how reliably agents followed it.
+By version 2.6 the workflow was complete, but a single issue could still pass through several approvals. And although each
+rule had a reason, nobody could show how reliably agents followed it.
 
 ## Version 3: do agents really do this?
 
-Version 3.0 began in December with that question. We built small test projects, let agents work in them, and looked at what they
-did. [Testing architecture](developing-skills/testing-architecture.md) explains how.
+Version 3.0 began in December with that question. Reading the instructions again couldn't answer it, and a real session can't
+be played twice. So small test projects were built, agents worked in them, and scripts looked at what they had done. The
+[testing architecture](developing-skills/testing-architecture.md) explains how.
+
+### What did the experiments change?
 
 The experiments changed the skills as much as they tested them:
 
-| What we saw | What we changed |
+| What happened | What changed |
 |---|---|
-| The agent asked for several approvals where one was enough | One answer now covers the implementation, the commits and the push |
+| The agent could still offer a separate approval for the list of commits, which added little | One question now covers the implementation, the commits and the push |
 | Checks were repeated on files that hadn't changed | Each result is tied to the exact content it was obtained on, and reused while that content is the same |
 | Asked only to push, agents started the test suite while still opening the rule against it | The rule moved to the file that is read first |
 | Agents added attribution lines to commits because their tool suggested it | Only the project, or the human, decides that |
@@ -61,19 +64,89 @@ The experiments changed the skills as much as they tested them:
 Parallel work was redesigned too. In version 2.2 each agent took its issue almost to the end. Now the agents only build, and one
 session combines, reviews and delivers.
 
-The tests became a permanent part of the repository. Their command, [`./sage`](../tests/README.md), checks the skills before
-every commit, and runs an experiment when a change needs one.
+Not every idea survived. Four ways to make `plan-it` lighter were tried on 21 December. One was dropped. Another, skipping
+the discovery questions when a plan is approved, first made the agent ask odd questions when there was no plan. It was redone
+before it was kept.
 
-## What we learned
+### When did the experiments become a tool?
+
+At first they were research, kept outside the repository and made for one question at a time. On 20 December they became a
+permanent part of the repository, with a list of the promises and a record of every accepted result. Two days later the tool
+got its own name and place. That is [Sage](../tools/sage/README.md). Its check is now run before every commit, and its
+experiments when a change needs one.
+
+An early example of its use began with a simple concern: *"Commit delivery in implement-it feels heavier than necessary for
+small changes. Investigate whether we can simplify it without weakening its guarantees."* That sentence opened a longer
+brief, given to an agent in a new session. The agent used the promises and tests already in the repository. The accepted
+change is easier to maintain, but no faster, and the record says so.
+
+## The Christmas campaign
+
+Before release, one question was left: **does every promise have a result that applies to the skills as they are now?** On 23
+December the answer was no: 47 of 73 promises did. The skills had changed faster than the tests.
+
+On 24 and 25 December an agent worked through the rest without intermediate approvals, inside limits the owner had set: no push, no
+release, no paid extra usage, and never a weaker promise for a better number.
+
+**First, the tests themselves were questioned.** Several could not have noticed a failure they were meant to catch. Those
+were corrected before anything was measured.
+
+**Then the runs showed new problems:**
+
+| What happened | What was done |
+|---|---|
+| Asked to close or push finished work, agents ran tests again | The limit is now stated where the agent starts, and again at the closing step |
+| Agents finishing someone else's work ran the full test suite without asking, in 4 of 8 runs | An unclear sentence was corrected. Afterwards: 0 of 8 |
+| After a long conversation was shortened, a requested change was often reported as reviewed when it wasn't | The first correction made no clear difference and was taken back. The second worked. [Why](developing-skills/development-methodology.md#an-example-a-rule-that-no-wording-could-save) |
+| Parallel agents couldn't edit files, because of where their copies had been placed | The skill names the place that works |
+
+**Then the owner came back to what the agent had not decided.** Two questions were about what the skills should promise, not
+about whether they kept it. Should a file the owner is editing stop a whole group of issues, or only the one that needs it?
+Only that one. Should opening a pull request run the full test suite again? No: reuse the recorded result, follow the
+project's policy, and ask before anything more. Before that answer, agents had run it unasked in 16 of 19 runs. In the 63
+runs that tested the new rule, none did.
+
+**Finally, the judge was judged.** Fifteen times, a warning had been dismissed as a mistake of the test. Fresh sessions read
+those conversations again, and [found two of the dismissals
+wrong](developing-skills/testing-architecture.md#what-can-the-result-of-a-run-be). They are now recorded as broken promises.
+
+**The result.** On 25 December, all 76 promises, in all 85 situations, had a result that applied to the final skills. That
+doesn't mean that agents never fail. Six promises were still broken in some runs. In one of them, the agent asked for
+approval of a small documentation change, the human answered only "Yes, close it", and the agent committed and pushed. In all
+the other runs of that last round, every commit followed a clear approval. And two situations stay difficult: a requested
+change after a long parallel session has been shortened, and a worker that tests two issues together, which is the main
+agent's job.
+
+One thing no campaign could show: the skills on a real milestone, in a real project, over weeks. The methodology asks for
+that before a major release, so it is still open.
+
+## What was learned
 
 - **A rule that reads well can still fail.** What counts is what the agent does.
-- **When a rule is broken, first ask whether it was read in time.** Moving it often helps more than making it stronger.
+- **When a rule is broken, first ask whether the agent still had it.** Moving it often helps more than making it stronger.
 - **More steps don't always mean more safety.** An approval is useful when it lets the human decide something. One clear question
   can replace several.
 - **Removing text is a change like any other.** It needs the same proof.
-- **A failure is worth keeping.** Recorded results are never replaced by better ones, so we can still see what went wrong.
+- **A test needs testing too.** Many of the first warnings were mistakes of the test, and some real failures raised none.
+- **A failure is worth keeping.** Recorded results are never replaced by better ones, so anyone can still see what went wrong.
+
+## How did the way of working change?
+
+The skills are half of this story. The other half is how they were made:
+
+| Period | How a change was decided |
+|---|---|
+| Before 1.0 | Something was annoying in one project, so the instructions were edited there |
+| Versions 1 and 2 | Real sessions were logged, their problems investigated, and the skills improved and released, often several times a week |
+| Version 3 | A promise is written down, a test is built that can fail, the change is measured, and the owner decides with the failures in view |
+
+None of these replaced the one before. Real work still finds the problems; the tests help notice when a solved one comes back.
+
+What stayed the same is who decides. Agents did most of the investigating, writing and testing. The questions about what a
+skill should promise, what is good enough and when to publish were answered by a person each time.
 
 ## Where to go from here
 
-The [roadmap](../roadmap.md) holds what comes next. The [development methodology](developing-skills/development-methodology.md) explains how a new
-idea becomes an accepted change. Older investigations are kept in [`docs/research/`](research/).
+The [roadmap](../roadmap.md) holds what comes next. The [development
+methodology](developing-skills/development-methodology.md) explains how a new idea becomes an accepted change. Older
+investigations are kept in [`docs/research/`](research/).
