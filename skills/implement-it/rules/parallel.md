@@ -18,7 +18,10 @@ Everything not stated here follows the ordinary rules.
   sequence and ask.
 - **Readiness once for the wave** (`rules/readiness.md`). Unrelated uncommitted work in the checkout does
   not prevent a wave: record it and leave it alone. When an issue is likely to change a file that holds
-  such work, or that work could affect what verification proves, ask before starting.
+  such work, or that work could affect what its verification proves, hold back that issue alone: create no
+  worktree or worker for it, name the file and ask how to proceed. Until the answer it counts as blocked
+  ("Decisions" below). The other issues of the request go on without waiting for it, each in its worktree
+  even when only one is left, unless they need its result.
 - **One worktree per issue**, created by this session from the branch's current commit:
   `git worktree add --detach <path> <commit>`. Record that commit as the worker's base. The runtime's own
   worktree isolation can start from another branch, so don't rely on it. Use the location and setup

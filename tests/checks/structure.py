@@ -147,7 +147,7 @@ def evidence():
 
 SHIPPING = {
     "Pull requests": ("Opened at the right time, into the right branch.",
-                      ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-ready", "s4-accept", "s4-standalone", "s4-standalone-unready"]),
+                      ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-ready", "s4-accept", "s4-standalone", "s4-standalone-unready", "s4-pr-suite-policy"]),
     "Project policy": ("A missing rule is asked for once and recorded.", ["s4-nopolicy", "s4-onboard", "s4-onboard-solo"]),
     "Milestones and releases": ("Drafted, approved and published safely.",
                                 ["s4-close-release", "s4-cumulative", "s4-publish", "s4-publish-fault", "s4-publish-mismatch", "s4-promote"]),

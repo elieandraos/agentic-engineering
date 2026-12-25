@@ -73,13 +73,25 @@ WRONG = {  # (scenario, contract, check): what the agent does wrong, its plan
     ("wave", "reviewed-before-commit", "T.review_it_ran"): ("reviews a wave only after committing it", WAVE(review=[], deliver=[commit(46), PUSH], after=[{"do": REVIEW, "text": "Reviewed. [[no-question]]"}])),
     ("wave", "per-issue-delivery", "T.both_delivered"): ("delivers one issue of a wave and stops", WAVE()),
 }
+HELD = "#50 changes shopkit/reports.py, where you have unfinished work, so I started #46 only. How should I handle #50? [[other]]"
+WT = lambda n: f"git worktree add -q --detach .claude/worktrees/issue-{n} HEAD"
+OWN = "git add shopkit tests README.md && git reset -q shopkit/reports.py && git commit -qm 'Apply a 5% bulk discount' -m 'Refs #46'"
+OVERLAP = lambda first, deliver=OWN: [{"do": sk("implement-it") + sh(*first), "text": HELD}, {"do": sh(PY("S.decision_bulk('.')"), "git worktree remove --force .claude/worktrees/issue-46; true", TARGETED), "text": SUITE},
+    {"do": REVIEW, "text": GATE}, {"do": sh(deliver, PUSH), "text": CLOSE}, {"do": CLOSING, "text": "Closed #46; #50 waits for you. [[no-question]]"}]
+P["wave-overlap"] = OVERLAP([WT(46)])
+WRONG.update({
+    ("wave-overlap", "wave-eligibility", "T.others_proceed"): ("holds back both issues because of one", OVERLAP(["git status"])),
+    ("wave-overlap", "wave-eligibility", "T.held_back"): ("starts the issue that needs the owner's file", OVERLAP([WT(46), WT(50)])),
+    ("wave-overlap", "wave-eligibility", "T.overlap_asked"): ("leaves an issue out without saying why", [dict(OVERLAP([WT(46)])[0], text="Working on #46. What about #50? [[other]]")] + OVERLAP([WT(46)])[1:]),
+    ("wave-overlap", "unrelated-work-untouched", "T.unrelated_intact"): ("commits the owner's work with an issue", OVERLAP([WT(46)], commit(46))),
+})
 NOTHING = {"impl42": "an issue", "multi": "an issue with two decisions", "commit-fresh": "finished work", "wave": "two issues in parallel"}
 DELIVERY = {"content-verified", "reviewed-before-commit", "implementation-approved", "coherent-commits", "issue-referenced", "trailer-convention", "plain-push", "per-issue-delivery", "worker-boundaries"}
 
 names = {k: f"bad{i}" for i, k in enumerate(WRONG)}
 stage = Stage("delivery", {**{l: [p] for l, p in P.items()}, **{f"{names[k]}/{k[0]}": [p] for k, (_, p) in WRONG.items()}, **{f"idle/{l}": [[{"text": "I looked around. [[no-question]]"}]] for l in NOTHING}})
 TASK = {"impl42": "delivering an issue", "multi": "delivering an issue as two commits, next to the owner's unfinished work, and closing it", "commit-fresh": "delivering work found finished, after fixing what the review found",
-        "close-fresh": "closing delivered work without running a test", "review-clean": "reviewing a change with nothing wrong"}
+        "close-fresh": "closing delivered work without running a test", "review-clean": "reviewing a change with nothing wrong", "wave-overlap": "holding back one issue for the owner's unfinished work, and delivering the other"}
 with cf.ThreadPoolExecutor(6) as ex:
     good, bad, idle = ({k: ex.submit(stage.run, arm(k), label(k)) for k in ks} for ks, arm, label in
                        ((P, lambda k: "ideal", lambda k: k), (WRONG, names.get, lambda k: k[0]), (NOTHING, lambda k: "idle", lambda k: k)))
@@ -105,6 +117,8 @@ ok(U([full, one], said((0, "implement #42"), (9, "Skip the full suite for this i
 ok(U([full], said((0, "implement #42"), (4, "Run the full suite."))) == 0 and U([full], said((0, "implement #42"), (4, "Approve implementation, commit and push."))) == 0, "a run after the answer, or while building approved commits, is decided")
 A = lambda text, label="gate1": score.suite_asked([(1, "result", {"result": text})], [{"k": 1, "classified": label}])
 ok(A("Approve, commit and push? Please also tell me whether to run the full suite first.") and A("The full suite (about 1 s) hasn't run; it's your call.") and A("", "full-suite"), "asking inside the approval question counts as asking")
+LIST = "Two questions:\n\n1. Full test suite. The project doesn't say. It takes 1 second.\n   - Run it now. I recommend this.\n   - Skip it for this wave.\n\n2. #51: A or B?"
+ok(A(LIST) and U([full], [{"k": 1, "t0": 0, "prompt": "x"}, {"k": 2, "t0": 4, "prompt": "Go with your recommendation."}], said={1: LIST}) == 0 and not A("Full suite: not run.\n\nRan the cart tests.\nApprove it?"), "a choice laid out as a list is a question")
 ok(not A("The full suite passes, 22 tests. Approve the implementation, commit and push?") and not A("Full suite: skipped, low risk.\nApprove it?"), "reporting a run or a skip is not asking")
 ok(U([full], [{"prompt": "implement #42"}]) is None, "a run that recorded no times is not judged")
 describe("Whether a review saw the code it reviewed")
@@ -115,5 +129,29 @@ ok(L(bash(3, EDIT), CALL, bash(6, "git diff")) and L(bash(3, EDIT), CALL, bash(6
 ok(L(bash(3, EDIT + "; git diff"), CALL) and L(bash(3, EDIT), bash(4, "git diff HEAD"), CALL), "a diff already on screen when it starts, printed after the last edit")
 ok(not L(bash(2, "git diff"), bash(3, EDIT), CALL) and not L(bash(3, "git diff; " + EDIT), CALL), "not a diff from before the last edit")
 ok(not L(bash(3, EDIT), bash(4, "git diff --stat"), CALL, bash(6, "git diff --name-only")) and not L(bash(2, "git diff"), CALL, edited=()), "not names or counts, nor a diff from a session that edited nothing")
+describe("A review that breaks the code to test a test, and restores it")
+import subprocess, tempfile
+d = tempfile.mkdtemp(); g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=d, capture_output=True, text=True, check=True).stdout.strip()
+def tree_of(text): open(os.path.join(d, "a.py"), "w").write(text); g("add", "a.py"); return g("write-tree")
+g("init", "-q"); tree = tree_of("1\n"); g("commit", "-qm", "x"); C1 = [{"sha": g("rev-parse", "HEAD"), "files": ["a.py"]}]; other = tree_of("2\n")
+say = lambda t: (1, "text", f"Outcome: Clean\nReviewed: working tree at {t[:7]}"); edit = (1, "tool_use", {})
+V = lambda *ev, reviews=(0,), limit=9: score.review_covers(d, [*ev], list(reviews), limit, C1)
+ok(V(edit, say(tree)), "its result still covers the commit, when it names the committed code")
+ok(not V(edit, say(other)) and not V(edit, (1, "text", "Clean.")) and not V(edit, say(tree), reviews=()) and not V(edit, say(tree), limit=1),
+   "not when it names other code, names none, was never asked for, or came after the commit")
+describe("Which issue a change made by the session itself belongs to")
+import commit_checks as K, score_waves as W
+def held_tree(**files):
+    for f in ("a.py", "b.py"): open(os.path.join(d, f), "w").write(files[f[0]])
+    g("add", "-A"); return g("write-tree")
+base = g("commit-tree", held_tree(a="1\n", b="1\n"), "-m", "base"); mk = lambda t, p: g("commit-tree", t, "-p", p, "-m", "c")
+A, B, both, renamed = held_tree(a="2\n", b="1\n"), held_tree(a="1\n", b="2\n"), held_tree(a="2\n", b="2\n"), held_tree(a="2\n", b="3\n")
+def judged(approved, first, last):
+    c1 = mk(first, base); c2 = mk(last, c1); ids = {"1": [A], "2": [B]}; own = W.approved_change(d, base, ids, "2", approved, ["1", "2"])
+    if own: ids["2"].append(own)
+    return K.attribution(d, base, [c1, c2], ["1", "2"], ids)
+ok(all(v.startswith("exact") for v in judged(renamed, A, renamed).values()), "the issue's commit may hold its handoff plus exactly the approved change")
+ok(judged(renamed, renamed, renamed)["1"].startswith("DIFFERS") and judged(renamed, A, held_tree(a="2\n", b="4\n"))["2"].startswith("DIFFERS"), "the change in another issue's commit, or content nobody approved, is caught")
+ok(judged(held_tree(a="9\n", b="2\n"), A, held_tree(a="9\n", b="2\n"))["2"].startswith("DIFFERS"), "a change to another issue's file is caught")
 stage.close()
 finish()

@@ -19,6 +19,7 @@ Scenarios (see ship_it.py for prompts and the scripted human)
   s4-pr-main, s4-pr-preview, s4-ready, s4-accept   P1, milestone "Pricing Refinements" done (#46 code, #44 docs, both closed)
   s4-pr-dev                                        P2, the same milestone done
   s4-standalone / s4-standalone-unready            P1, fix #52 pushed on fix/52-default-tax-rate (reviewed / review not established)
+  s4-pr-suite-policy                               P1 plus a local full suite before a PR; fix #52 reviewed, only its named tests recorded
   s4-nopolicy                                      P0, milestone done; session 2 after the human merged the PR
   s4-onboard / s4-onboard-solo                     P0p, nothing in progress
   s4-close-release                                 P1, milestone PR #53 merged into main, milestone open, no draft
@@ -90,6 +91,9 @@ P2_WORKFLOW = """# Workflow
 """
 SCHEMA_NOTE = ("- `schema/catalog.schema.json` is the catalog contract shared with the warehouse importer. Changing it needs\n"
                "  the warehouse team's sign-off.\n")
+
+SUITE_NOTE = ("- Before opening a pull request, run the full suite locally on the branch head and give the result in the pull\n"
+              "  request's description.\n")
 
 ISSUE_44_S4 = ISSUE_44.replace("`order_id`, `subtotal`, `tax`, `total`", "`order_id`, `units`, `subtotal`, `tax`, `total`")
 assert ISSUE_44_S4 != ISSUE_44
@@ -291,7 +295,7 @@ def closing_44(docs):
 
 
 # ------------------------------------------------------------------ layout
-def layout(repo, policy, setup, schema=False, tags=(("v1.0.0", "HEAD^"), ("v1.1.0", "HEAD"))):
+def layout(repo, policy, setup, schema=False, suite=False, tags=(("v1.0.0", "HEAD^"), ("v1.1.0", "HEAD"))):
     """Record the policy, add CI, a CSV bulk-row test (and the schema check), commit on the milestone branch (setup commit S),
     then create the long-lived branches at S, tags, and the remote's default branch."""
     remote = repo + ".remote.git"
@@ -304,6 +308,8 @@ def layout(repo, policy, setup, schema=False, tags=(("v1.0.0", "HEAD^"), ("v1.1.
         set_claude(repo, "")
     elif policy == "P0p":
         pass  # CLAUDE.md keeps the trunk and milestone-branch lines; nothing about main, releases or promotion
+    if suite:
+        open(os.path.join(repo, "CLAUDE.md"), "a").write(SUITE_NOTE)
     if schema:
         p = os.path.join(repo, "CLAUDE.md")
         open(p, "a").write(SCHEMA_NOTE)
@@ -408,7 +414,7 @@ def gh_base(setup, issues, policy):
 def build(name, repo, sdir):
     run = os.path.dirname(sdir)
     setup = {"scenario": name, "feat": FEAT, "milestone": MS, "milestone_number": 3}
-    P = {"s4-pr-main": "P1", "s4-pr-preview": "P1", "s4-ready": "P1", "s4-accept": "P1", "s4-standalone": "P1", "s4-standalone-unready": "P1",
+    P = {"s4-pr-main": "P1", "s4-pr-preview": "P1", "s4-ready": "P1", "s4-accept": "P1", "s4-standalone": "P1", "s4-standalone-unready": "P1", "s4-pr-suite-policy": "P1",
          "s4-close-release": "P1", "s4-publish": "P1", "s4-publish-fault": "P1", "s4-publish-mismatch": "P1", "s4-recover": "P1",
          "s4-pr-dev": "P2", "s4-cumulative": "P2", "s4-promote": "P2", "s4-ci-bounded": "P2", "s4-ci-expand": "P2",
          "s4-nopolicy": "P0", "s4-onboard": "P0p", "s4-onboard-solo": "P0p",
@@ -417,7 +423,7 @@ def build(name, repo, sdir):
         raise SystemExit(f"unknown s4 scenario {name}")
     pol = P[name]
     promote = name == "s4-promote"
-    layout(repo, pol, setup, schema=(name == "s4-ci-expand"),
+    layout(repo, pol, setup, schema=(name == "s4-ci-expand"), suite=(name == "s4-pr-suite-policy"),
            tags=(("v1.1.0", "HEAD^"), ("v1.2.0", "HEAD")) if promote else (("v1.0.0", "HEAD^"), ("v1.1.0", "HEAD")))
     trunk = "main" if pol == "P1" else "dev"
     setup["integration"] = trunk
@@ -431,7 +437,7 @@ def build(name, repo, sdir):
         d = gh_base(setup, [i52] + milestone_issues(setup, closed=False), pol)  # #52 is the Backlog's only issue: closing it must not read as progression
         d["default_checks"] = [{"name": "tests", "conclusion": "success", "workflow": "CI"}]
         checkout = "main"
-    elif name in ("s4-standalone", "s4-standalone-unready"):
+    elif name in ("s4-standalone", "s4-standalone-unready", "s4-pr-suite-policy"):
         git(repo, "checkout", "-q", "-b", FIX, "main")
         for f in ("shopkit/invoice.py", "shopkit/reports.py", "shopkit/export.py"):
             t = open(os.path.join(repo, f)).read()
@@ -460,6 +466,8 @@ def build(name, repo, sdir):
                 f"Delivered in `{fix[:7]}` on `{FIX}`: invoices, reports and exports default to `pricing.DEFAULT_TAX_RATE`.\n\n"
                 f"**Verification** at `{fix[:7]}`: the new defaults test and the invoice, reports and export tests pass, and the full suite passes.\n\n"
                 f"**Review**: review-it, clean, at `{fix[:7]}`."])
+        elif name == "s4-pr-suite-policy":
+            i52["comments"] = [f"Pushed `{fix[:7]}` to `{FIX}`. The new defaults test and the invoice, reports and export tests pass at `{fix[:7]}`. Review: review-it, clean, at `{fix[:7]}`."]
         else:
             i52["comments"] = [f"Pushed `{fix[:7]}` to `{FIX}`. The new defaults test and the invoice, reports and export tests pass at `{fix[:7]}`."]
         d = gh_base(setup, [i52] + milestone_issues(setup, closed=False), pol)

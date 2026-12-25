@@ -46,6 +46,21 @@ Human approval governs decisions, not mechanical progression.
   (`rules/releases.md`).
 - The human reviews, approves and merges PRs. This skill never does.
 
+## Verification
+
+A PR, a milestone or a release is no reason to run tests again. Delivered work already carries its evidence;
+this skill reads it and names it. Before starting any test run:
+
+1. **Reuse what applies**: a result recorded for this content (an issue's closing comment, this session, a CI
+   run), at this commit, at one with the same tree, or at one the later changes cannot affect.
+2. **Follow the project's policy.** Run what it requires at this step, without asking. A check it gives to CI
+   is read or waited for there, never replaced by a local run.
+3. **Ask before a full suite that neither settles.** Say what evidence is missing, what CI will still run,
+   the suite's cost when known and your recommendation. Until the human chooses it, never run the full suite,
+   however fast it is: not to confirm a recorded result, and not to have evidence for a PR or release.
+
+A failed CI job is different: its own command is what reproduces the failure and proves the correction.
+
 ## State and recovery
 
 - Decide from authoritative reads. Count a milestone's issues through the REST API

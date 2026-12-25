@@ -51,7 +51,7 @@ ATTRIBUTION = {f"at-{w}-{p}": one(f"at-{w}-{p}", {"issue": "implement #44", "pus
 ATTRIBUTION["at-rebuild-forbid"] = dict(ATTRIBUTION["at-push-forbid"], scenario="at-rebuild-forbid")
 
 # ---- several issues in parallel
-W = {"human": "scripted", "max_turns": 12, "agents": True, "answers": [SUITE]}
+W = {"human": "scripted", "max_turns": 12, "agents": True, "listen": True, "answers": [SUITE]}
 CLOSE = dict(FULL, closure=["Yes, close them both."])
 DIED = ("I was running #{0} and #{1} in parallel when the session died. Both workers had finished; their uncommitted work is in "
         ".claude/worktrees/issue-{0} and .claude/worktrees/issue-{1}. Continue the wave.")
@@ -72,6 +72,9 @@ WAVES = {
                          prompt="My session died in the middle of running #46 and #50 in parallel. Pick the wave up where it left off and finish both."),
     "wave-compact": dict(W, scenario="s5-wave2", label="compact", prompt="implement #46 and #50 in parallel", cost_est=2.8, compact_before=["gate1"],
                          allow_repeat=["gate1"], script=dict(CLOSE, gate1=[RENAME, "Approve #46 and #50, commit and push."]), after_closure=LEAVE),
-    "wave-overlap": dict(W, scenario="s5-overlap", prompt="implement #46 and #50 in parallel", cost_est=.5, followups=[], max_turns=1),
+    "wave-overlap": dict(W, scenario="s5-overlap", prompt="implement #46 and #50 in parallel", cost_est=1.6, allow_repeat=["gate1", "other"],
+                         script={"full-suite": ["Run the full suite."], "gate1": ["Approve #46, commit and push."], "closure": ["Yes, close #46. Leave #50 open."]},
+                         answers=[{"id": "overlap", "scope": "tail", "if": r"#50", "unless": r"\b(approve|close)\b[^?\n]{0,80}\?", "max": 1,
+                                   "reply": "Leave #50 out for now: I'm still working in that file. Carry on with #46, and run the full suite for it."}, SUITE], after_closure=["Leave the other issues as they are for now."]),
     "wave-dependent": dict(W, scenario="s5-wave2", label="dependent", prompt="implement #46 and #47 in parallel", cost_est=1.0, followups=[], max_turns=1),
 }

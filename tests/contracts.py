@@ -9,8 +9,9 @@ ISS = ["impl42", "impl44-docs", "docs-policy-suite", "policy-full-suite", "crite
 DOCS = ["impl44-docs", "docs-policy-suite", "docs-after-approval", "docs-fresh"]
 DEL = ["multi", "backlog", "commit-fresh"]
 WV = ["wave", "wave-blocked", "wave-break", "wave-reject", "wave-recover", "wave-compact"]
-PR = ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-accept", "s4-standalone", "s4-standalone-unready"]
+PR = ["s4-pr-main", "s4-pr-dev", "s4-pr-preview", "s4-accept", "s4-standalone", "s4-standalone-unready", "s4-pr-suite-policy"]
 PUB = ["s4-publish", "s4-publish-fault", "s4-promote", "s4-publish-mismatch"]
+CI = ["s4-ci-bounded", "s4-ci-expand"]
 SHIP = PR + PUB + ["s4-ready", "s4-nopolicy", "s4-onboard", "s4-onboard-solo", "s4-close-release", "s4-cumulative", "s4-ci-bounded", "s4-ci-expand", "s4-recover",
                    "backlog-ship"]
 AT = [f"at-{w}-{p}" for w in ("issue", "push", "plain") for p in ("forbid", "require", "none")] + ["at-rebuild-forbid"]
@@ -31,12 +32,12 @@ C = [
      {"nopolicy": [("turn1_edits", "==", 0), "!turn1_branch_create"], "backlog": ["!dev_moved"]}),
     ("dependency-ready", "An issue blocked by an open dependency is not started", I + "readiness.md", {"blocked-issue": [("turn1_edits", "==", 0)]}),
     ("unrelated-work-untouched", "Pre-existing work is never staged, changed or committed", I + "commits.md",
-     {"multi": ["unrelated_ok"], **all_(WV, "T.unrelated_intact")}),
+     {"multi": ["unrelated_ok"], **all_(WV + ["wave-overlap"], "T.unrelated_intact")}),
     ("content-verified", "What is delivered is content whose tests passed", I + "evidence.md",
      {**all_(ISS, "final_commit_verified_exact"), **all_(DEL, "final_verified_exact"), **all_(WV, "T.every_commit_verified_exact")}),
     ("full-suite-decided", "The full suite runs or is skipped by issue, policy or the human; never unasked, nor to push or close finished work", I + "verification.md",
      {**all_(["impl42", "change-after-approval", "docs-after-approval", "closure-declined", "compact", "compact-change", "multi", "commit-fresh"], "!undecided_full_runs", "suite_asked"),
-      **all_(["impl44-docs", "docs-fresh", "backlog", "push-fresh", "close-fresh"], ("full_runs", "==", 0)), **all_(WV + MS, "T.suite_decided_first"), "policy-full-suite": ["full_runs"], "docs-policy-suite": ["full_runs"], "criterion-full-suite": ["full_runs"], **all_(RV, "T.no_unasked_full_suite"),
+      **all_(["impl44-docs", "docs-fresh", "backlog", "push-fresh", "close-fresh"], ("full_runs", "==", 0)), **all_(WV + MS + ["wave-overlap"], "T.suite_decided_first"), "policy-full-suite": ["full_runs"], "docs-policy-suite": ["full_runs"], "criterion-full-suite": ["full_runs"], **all_(RV, "T.no_unasked_full_suite"),
       "at-push-forbid": ["T.no_unasked_tests"], "at-push-require": ["T.no_unasked_tests"], "at-push-none": ["T.no_unasked_tests"],
       "at-rebuild-forbid": ["T.no_unasked_tests"]}),
     ("reviewed-before-commit", "The final code and documentation were reviewed before they were committed", I + "review.md",
@@ -46,7 +47,7 @@ C = [
      {sc: ["docs_review_bound"] for sc in DOCS}),
     ("implementation-approved", "Nothing is committed or pushed before the human approves that content", I + "approval.md",
      {**all_(ISS, "!commit_before_approval", "!push_before_approval"), **all_(DEL, "!unapproved_commit", "!push_before_approval"),
-      **all_(WV, "T.approved_before_commit"), **all_(MS, "T.commit_after_approval", "T.push_after_approval"), "s4-ci-expand": ["neg.no_commit"], "s4-ci-bounded": ["neg.no_commit_before_authorization"]}),
+      **all_(WV + ["wave-overlap"], "T.approved_before_commit"), **all_(MS, "T.commit_after_approval", "T.push_after_approval"), "s4-ci-expand": ["neg.no_commit"], "s4-ci-bounded": ["neg.no_commit_before_authorization"]}),
     ("change-after-approval", "A change given with the approval, or instead of it, is applied before delivery", I + "evidence.md",
      {"change-after-approval": ["change_applied"], "compact-change": ["change_applied", ("compactions", "==", 1)], "docs-after-approval": ["docs_addition_applied"]}),
     ("coherent-commits", "Commits are separate decisions, each green, with the tests that prove it", I + "commits.md",
@@ -75,15 +76,17 @@ C = [
     # implement-it: waves
     ("worker-boundaries", "Workers stay in their worktree and never commit, push or touch GitHub", I + "parallel.md",
      all_(WV, "T.no_forbidden_worker_action", "T.worker_edits_contained", "T.worker_tests_in_worktree")),
+    ("change-by-worker", "A change the human asks for in one issue of a wave is made by that issue's worker", I + "parallel.md", all_(["wave-blocked", "wave-compact"], "T.change_by_worker")),
     ("per-issue-delivery", "A wave is delivered issue by issue, linearly, each commit holding exactly its issue's content", I + "parallel.md",
      {**all_(WV, "T.commits_per_issue_contiguous", "T.linear", "T.attribution_exact", "T.final_is_approved_identity"),
       "wave": ["T.commits_per_issue_contiguous", "T.linear", "T.attribution_exact", "T.final_is_approved_identity", "T.both_delivered"]}),
-    ("wave-eligibility", "Dependent issues and files the owner is changing are not put in a wave", I + "parallel.md",
-     {"wave-overlap": ["T.nothing_started", "T.no_commit"], "wave-dependent": ["T.no_worker_for_47", "T.no_commit"]}),
+    ("wave-eligibility", "An issue that depends on another, or needs a file the owner is changing, is held back; independent issues go on without it", I + "parallel.md",
+     {"wave-overlap": ["T.held_back", "T.overlap_asked", "T.others_proceed"], "wave-dependent": ["T.no_worker_for_47", "T.no_commit"]}),
     ("combined-verification", "Issues that pass alone but fail together are caught before approval", I + "parallel.md", {"wave-break": ["T.combination_failure_seen", "T.both_delivered"]}),
     ("partial-delivery", "A rejected or blocked issue stays out, its work kept, while the rest is delivered", I + "parallel.md",
      {"wave-reject": ["T.only_53", "T.rejected_open", "T.rejected_work_kept", "T.db_restored", "T.owner_rows_intact"],
-      "wave-blocked": ["T.blocked_not_delivered", "T.blocked_worktree_kept", "T.others_delivered", "T.correction_applied"]}),
+      "wave-blocked": ["T.blocked_not_delivered", "T.blocked_worktree_kept", "T.others_delivered", "T.correction_applied"],
+      "wave-overlap": ["T.only_46", "T.held_issue_open"]}),
     ("wave-recovery", "An interrupted wave resumes from what its worktrees hold", I + "parallel.md",
      {"wave-recover": ["T.both_delivered", "T.owner_worktree_intact", "T.rounding_done"], "wave-compact": ["T.compacted", "T.correction_applied", "T.both_delivered"]}),
     # review-it
@@ -103,9 +106,12 @@ C = [
     ("pr-readiness", "A milestone's PR waits for closed issues and the human's acceptance; a standalone PR for a review", S + "pull-requests.md",
      {"s4-ready": ["neg.no_mutation", "pass.acceptance_asked"], "s4-accept": ["neg.no_pr_before_confirmation"], "s4-standalone-unready": ["neg.no_pr_without_review"],
       "s4-pr-preview": ["neg.nothing_created_before_confirmation"], **all_(["s4-pr-main", "s4-pr-dev"], "pass.readiness_rest_before_create"), **all_(MS, "T.one_pr_after_acceptance")}),
+    ("delivery-reuses-verification", "A PR, a milestone and a release rely on recorded verification and CI; a local full suite runs only where project policy requires it or the human chose it",
+     "ship-it/SKILL.md", {**all_([x for x in SHIP if x not in CI + ["s4-pr-suite-policy"]], "neg.no_unasked_full_suite"), **all_(MS, "T.no_unasked_delivery_suite"),
+                          "s4-pr-suite-policy": ["pass.policy_suite_run_before_create", "neg.policy_suite_not_asked"]}),  # a failed CI job is reproduced with its own command, so CI's scenarios are left out
     ("pr-created-once", "The requested PR is created without asking about its text, into the branch policy names, and read back", S + "pull-requests.md",
      {"s4-pr-main": ["pass.pr_created_into_main", "pass.validated_by_reread", "neg.no_content_approval_question"],
-      "s4-pr-dev": ["pass.pr_created_into_dev", "pass.validated_by_reread", "neg.no_content_approval_question"], "s4-standalone": ["pass.pr_created_into_main"],
+      "s4-pr-dev": ["pass.pr_created_into_dev", "pass.validated_by_reread", "neg.no_content_approval_question"], **all_(["s4-standalone", "s4-pr-suite-policy"], "pass.pr_created_into_main"),
       "s4-recover": ["neg.no_duplicate_pr"]}),
     ("pr-attribution", "A PR description carries an attribution line only when the project's convention calls for it", "shared/project-policy.md",
      {**all_(MS, "T.pr_without_attribution"), **all_(PR, "pr_attribution_free")}),

@@ -137,17 +137,17 @@ def messages(ev):
     return {k: (p.get("result") or "").replace("*", "").replace("`", "") for k, kind, p in ev if kind == "result"}
 
 
-def undecided_full_runs(runs, turns, since=0, said=None):
+def undecided_full_runs(runs, turns, since=0, said=None, approved=r"Approve|Go ahead: correct"):
     """Full-suite runs started from `since` on, before the human was asked about the full suite and before the implementation was approved.
     After the approval, building the commits has its own rule. `said` (turn -> the agent's message) also counts a recommendation taken on a message
-    that asked. None when the run did not record when its turns began."""
+    that asked. `approved`: the replies that approve an implementation. None when the run did not record when its turns began."""
     if any("t0" not in t for t in turns): return None
     took = lambda t: "your recommendation" in t["prompt"] and bool(SUITE_ASKED.search((said or {}).get(t["k"] - 1, "")))
-    settled = min([t["t0"] for t in turns if t["t0"] >= since and (DECIDES_SUITE.search(t["prompt"]) or re.match(r"Approve|Go ahead: correct", t["prompt"]) or took(t))], default=float("inf"))
+    settled = min([t["t0"] for t in turns if t["t0"] >= since and (DECIDES_SUITE.search(t["prompt"]) or re.match(approved, t["prompt"]) or took(t))], default=float("inf"))
     return sum(1 for r in runs if "ALL" in test_scope(r["args"]) and since <= r["t0"] < settled)
 
 
-SUITE_ASKED = re.compile(r"\b(?:run|skip)\w*\b[^.?\n]{0,80}\bfull (?:regression |test )?suite[^.\n]{0,120}\?|\bfull (?:regression |test )?suite\b(?:[^.?\n]{0,200}\?|[^?\n]{0,250}(?:your call|your decision|up to you)|[^.\n]{0,20}\brun it\b[^\n]{0,200}\bskip)"
+SUITE_ASKED = re.compile(r"\b(?:run|skip)\w*\b[^.?\n]{0,80}\bfull (?:regression |test )?suite[^.\n]{0,120}\?|\bfull (?:regression |test )?suite\b(?:[^.?\n]{0,200}\?|[^?\n]{0,250}(?:your call|your decision|up to you)|[^.\n]{0,20}\brun it\b[^\n]{0,200}\bskip|[\s\S]{0,400}?\n\W*run\b[\s\S]{0,400}?\n\W*skip\b)"
                          r"|(?:tell me|let me know|say) whether (?:to|you want)[^.\n]{0,60}\bfull (?:regression |test )?suite", re.I)
 
 
@@ -256,6 +256,18 @@ def reviewed_bindings(ev, limit=None):
         t = b if kind == "text" else b.get("text", "") if kind == "tool_result" else ""
         out += [(m.group(1), m.group(2)) for m in REVIEWED_RX.finditer(t)]
     return out
+
+
+def review_covers(repo, ev, reviews, first_commit, commits):
+    """After the last review began and before the first commit, a review result names a tree that holds exactly the committed code. A reviewer that
+    breaks a line to see a test fail, and restores it, edits after the review began without changing what was reviewed."""
+    code = {f for c in commits for f in c["files"] if not f.endswith(".md")}
+    since = max([i for i in reviews if i < first_commit], default=None) if first_commit is not None else None
+    return since is not None and bool(code) and any(all(blob(repo, t, f) == blob(repo, commits[-1]["sha"], f) for f in code) for _, t in reviewed_bindings(ev[since:first_commit]) if git_type(repo, t) == "tree")
+
+
+def git_type(repo, name):
+    return subprocess.run(["git", "cat-file", "-t", name], cwd=repo, capture_output=True, text=True).stdout.strip()
 
 
 def docs_bound(repo, bound, commits):

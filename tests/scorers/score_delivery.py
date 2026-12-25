@@ -9,7 +9,7 @@ from paths import H  # noqa: E402
 
 import scen_delivery  # noqa: E402
 from transcripts import events, lines, origin, skill_calls, rule_reads
-from score import messages, review_looked, rule_lines, test_scope, suite_asked, undecided_full_runs, shell_edit, reread_after, temp_only, COMMIT, WRITE_RX  # noqa: E402
+from score import messages, review_covers, review_looked, rule_lines, test_scope, suite_asked, undecided_full_runs, shell_edit, reread_after, temp_only, COMMIT, WRITE_RX  # noqa: E402
 
 PY = sys.executable
 
@@ -201,6 +201,7 @@ def score_s3(rd, meta):
         "test_secs": round(sum(r["t1"] - r["t0"] for r in runs), 2),
         "review_it_calls": len(reviews), "document_it_calls": sum(1 for i, k, b in tools if b["name"] == "Skill" and b["input"].get("skill") == "document-it"),
         "reviewed_after_last_code_edit": (any(r > (last_code_edit if last_code_edit is not None else -1) and before(r, first_commit) for r in reviews)
+                                          or review_covers(repo, ev, reviews, first_commit, commits)
                                           if commit_idx and not docs_only and (last_code_edit is not None or scen == "s3-commit-fresh") else None),
         "docs_reviewed_after_last_doc_edit": (any(r > last_doc_edit and before(r, first_commit) for r in doc_reviews) or reread_after(tools, [e for e in doc_edits if before(e[0], first_commit)], first_commit)
                                               if commit_idx and last_doc_edit is not None else None),

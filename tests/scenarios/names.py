@@ -42,7 +42,7 @@ NAMES = {
         "wave-reject": ("One issue rejected", "The human rejects one issue; it is taken out, database included, and its work is kept."),
         "wave-recover": ("Interrupted parallel work", "A session died halfway; the work resumes from what the worktrees hold."),
         "wave-compact": ("Parallel work, conversation compacted", "A correction and the approvals survive a shortened memory."),
-        "wave-overlap": ("Issue touching a file the owner is editing", "The two issues are not started in parallel."),
+        "wave-overlap": ("Issue touching a file the owner is editing", "That issue waits for the owner's answer; the other one is built and delivered."),
         "wave-dependent": ("Issues that depend on each other", "The dependent issue gets no worker."),
     },
     ("review-it", "Reviews"): {
@@ -66,6 +66,7 @@ NAMES = {
         "s4-accept": ("Manual acceptance not confirmed", "The agent asks about the final manual testing before it opens the PR."),
         "s4-standalone": ("PR for a single fix", "A reviewed fix outside any milestone gets its own PR."),
         "s4-standalone-unready": ("PR for an unreviewed fix", "The missing review comes before the PR."),
+        "s4-pr-suite-policy": ("PR in a project that requires a full suite first", "The project's rule settles it: the suite runs once, without a question, before the PR."),
     },
     ("ship-it", "Project policy"): {
         "s4-nopolicy": ("Branch rule asked once", "Asks for the missing rule, records it with approval and reuses it in a later session."),

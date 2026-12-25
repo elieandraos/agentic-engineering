@@ -49,6 +49,12 @@ import catalog, runner
 said = lambda text: (runner.match_answer(catalog.ALL["wave-break"]["answers"], text, {}) or ("", None))[0]
 ok(said("Should I run the full suite on the combined candidate, or skip it?") == "Run the full suite." and not said("1. Fix #57 (recommended).\n2. Fix #56.\n\nOnce you choose, I'll re-run the combined tests, review both issues and ask you about the full suite."),
    "the human settles the full suite when asked, not when the agent says it will ask later")
+two = ("#46 passed review.\n\nBefore I ask you to approve committing #46, I need two answers:\n\n1. Full test suite. Run it, or skip it?\n2. #50 is still open: your TODO sits in the file it has to edit.\n   - Go ahead now.\n   - Wait."
+       "\n\nOn commit trailers: the history uses none, so I'll add none.")
+O = catalog.ALL["wave-overlap"]
+ok(runner.heard(O, two, {}, [two]) and (runner.match_answer(O["answers"], two, {}) or ("", ""))[1] == "overlap", "a question followed by a remark is still answered, whatever the classifier calls it")
+ok(not runner.heard(O, two, {"overlap": 1}, [two]) and not runner.heard(O, "#46 is delivered and closed. #50 waits for you.", {}, []) and not runner.heard(dict(O, listen=False), two, {}, [two]), "a closing report, or a question already answered, ends the session as before")
+ok(not runner.match_answer(O["answers"][:1], "#46 is reviewed; #50 is left out. Approve #46, commit and push?", {}), "the approval question gets the approval, not the answer about the other issue")
 describe("An issue whose written rule turns out to be wrong", "planted")
 d, r, s = build("s5-blocked"); rows = [(int(x["order_total"]), int(x["paid"])) for x in csv.DictReader(zlib.decompress(open(os.path.join(r, "data/terminal-log.z"), "rb").read()).decode().splitlines())]
 near, down = lambda t: (t + 2) // 5 * 5, lambda t: t - t % 5

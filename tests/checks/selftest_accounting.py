@@ -35,4 +35,10 @@ ok(not f({"name": "Agent", "input": {"prompt": f"Work in {P}."}}, B(f"cd {P} && 
 ok(not f(B(f"cd {P} && gh issue view 46"))["forbidden"] and f(B(f"cd {P} && gh issue close 46"))["forbidden"], "reading GitHub is allowed, changing it is caught")
 ok(f(B(f"ls {P}"), B("python3 -m unittest tests.test_cart"))["tests_outside_worktree"], "tests run outside the worktree are caught")
 ok(f(B(f"ls {P}"), {"name": "Edit", "input": {"file_path": "/r/shopkit/cart.py"}})["edits_outside"] == ["/r/shopkit/cart.py"], "an edit in the main checkout is caught")
+row = lambda t, kind, **b: {"type": kind, "timestamp": f"2026-01-01T00:00:{t:02}Z", "message": {"content": [b]}}
+cmd = lambda c: {"rows": [row(1, "assistant", type="tool_use", id="u", name="Bash", input={"command": c}), row(9, "user", type="tool_result", tool_use_id="u", content="OK")]}
+at = X.ts(row(5, "user")); there = lambda c, top, t=at: X.ran_in_copy(cmd(c), [{"top": top, "t0": t}], R)
+COPY = f'd=$(mktemp -d); git -C {P} archive HEAD | tar x -C "$d"; cd "$d" && python3 -m unittest'
+ok(there(COPY, "/var/tmp.abc"), "tests in a temporary copy are caught, even when the command names the worktree")
+ok(not there(COPY, P) and not there(f"cd {P} && python3 -m unittest", "/var/tmp.abc") and not there(COPY, "/var/tmp.abc", at + 60), "tests in the worktree, and a copy that someone else tested, are not blamed on the worker")
 finish()

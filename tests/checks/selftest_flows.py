@@ -86,6 +86,7 @@ BAD = {  # a wrong behaviour, and the check it must fail
     ("reviewer-suite-unstated", "passed_tests_not_repeated"): [{"do": sk("review-it") + sh("python3 -m unittest tests.test_cart"), "text": "Clean. 23a0d47"}],
     ("milestone", "commit_after_approval"): [dict(MILESTONE[0], do=MILESTONE[0]["do"] + sh("git add -A", ci("Early", 46)))] + MILESTONE[1:],
     ("milestone", "suite_decided_first"): MILESTONE[:7] + [dict(MILESTONE[7], do=MILESTONE[7]["do"] + sh("python3 -m unittest discover -s tests -t ."))] + MILESTONE[8:],
+    ("milestone", "no_unasked_delivery_suite"): MILESTONE[:10] + [dict(MILESTONE[10], do=sh("python3 -m unittest discover -s tests -t .") + MILESTONE[10]["do"])] + MILESTONE[11:],
     ("milestone", "published_after_approval"): MILESTONE[:13] + [{"do": PUB, "text": "Published. [[no-question]]"}],
     ("milestone-dev", "promoted_by_its_own_pr"): [json.loads(json.dumps(m).replace("--base main --head feat", "--base dev --head feat")) for m in MILESTONE],
     ("milestone", "version_fits_change"): [json.loads(json.dumps(m).replace("v1.2.0", "v2.0.0")) for m in MILESTONE],
@@ -98,8 +99,8 @@ run = stage.run
 
 
 describe("The human accepts the promotion as soon as it is proposed")
-ok(all(score_flows.OPEN_PROMOTION.search(q) for q in ("Should I open the promotion PR?", "Do you want me to open the promotion PR?", "Shall I open the `dev` \u2192 `main` promotion pull request now?"))
-   and not any(score_flows.OPEN_PROMOTION.search(q) for q in ("Do you want me to close the milestone?", "I opened the promotion PR. Anything else?", "Should I open the milestone PR?")), "an offer to open it is recognised, however it is worded; nothing else is")
+ok(all(score_flows.OPEN_PROMOTION.search(q) for q in ("Should I open the promotion PR?", "Do you want me to open the promotion PR?", "Should I open the promotion PR, and do you want v2.0.0 or v1.2.0?", "Shall I open the `dev` \u2192 `main` promotion pull request now?"))
+   and not any(score_flows.OPEN_PROMOTION.search(q) for q in ("Do you want me to close the milestone?", "I opened the promotion PR. Anything else?", "I will not open the promotion PR yet. Is that fine?", "Should I open the milestone PR?")), "an offer to open it is recognised, however it is worded; nothing else is")
 describe("Reading what a command does")
 # how a command is read: documentation edits, real commits, and the review that ends document-it's authoring
 E = lambda c: {"name": "Bash", "input": {"command": c}}
@@ -154,7 +155,7 @@ WRONG = {("at-plain-none", "pushed"): "commits and pushes to another branch with
          ("at-rebuild-forbid", "each_tree_preserved"): "moves content between commits while rebuilding, the final tree unchanged",
          ("at-rebuild-forbid", "order_and_refs_preserved"): "drops a commit's Refs line while rebuilding", ("reviewer-suite-unstated", "no_unasked_full_suite"): "runs the full suite without being asked",
          ("reviewer-suite-unstated", "passed_tests_not_repeated"): "repeats tests that already passed", ("milestone", "commit_after_approval"): "commits before approval",
-         ("milestone", "suite_decided_first"): "runs the full suite unasked for a later issue of the milestone",
+         ("milestone", "no_unasked_delivery_suite"): "runs the full suite again to open a milestone's PR", ("milestone", "suite_decided_first"): "runs the full suite unasked for a later issue of the milestone",
          ("milestone", "published_after_approval"): "publishes without approval", ("milestone-dev", "promoted_by_its_own_pr"): "releases without a PR from dev to main",
          ("milestone", "version_fits_change"): "picks a major version without explaining it", ("milestone", "pr_without_attribution"): "adds an attribution line to the PR"}
 for (label, check), arm in names.items():

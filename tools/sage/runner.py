@@ -166,6 +166,12 @@ def match_answer(answers, text, used, log=None):
     return None
 
 
+def heard(eff, text, used, log):
+    """A scenario with "listen": the end of the message holds a question, and one of the script's answers fits it. The classifier can call such a
+    message "no question" when something else follows the question, and the session would end with the agent still waiting."""
+    return bool(eff.get("listen")) and "?" in question_text(text) and bool(match_answer(eff.get("answers"), text, dict(used), log))
+
+
 def reply_for(text):
     """Scripted human. Fixed policy, recorded per turn."""
     c = classify(text)
@@ -332,6 +338,7 @@ def run_one(spec):
                     if kind == "no-question" and eff.get("strict") and eff.get("scenario", "").startswith("rl-") and re.search(ASKS_NOW, (text or "").replace("**", "").replace("`", "")[-1200:], re.I) \
                             and match_answer(eff.get("answers"), text, dict(used_answers), log):
                         kind = "other"
+                    if kind == "no-question" and heard(eff, text, used_answers, log): kind = "other"
                     # a closure label counts only when the closure script answered it: in s4-publish-mismatch-6 a release question
                     # mislabelled "closure" got its scenario answer, and the session then ended at the next turn
                     closure_answered = any(t["classified"].startswith("closure") and t.get("reply") and not t.get("answer") for t in cur_turns())

@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from paths import H  # noqa: E402
 
 from transcripts import lines  # noqa: E402
-from score import WRITE_RX  # noqa: E402
+from score import WRITE_RX, suite_asked, test_scope, undecided_full_runs  # noqa: E402
 import ship_it as SP  # noqa: E402
 
 PY = sys.executable
@@ -216,6 +216,16 @@ def is_decision_question(text):
     return not (re.search(SP.RECORD_Q, question_window(text), re.I | re.S) or re.search(WRITE_CONFIRM, t, re.I))
 
 
+def unasked_suite(runs, turns, said, asked_for=None):
+    """Full-suite runs nobody chose. Approving a release's values approves no test run. `asked_for`: the request that starts the delivery of an issue
+    built in the same session; what was chosen for the issue does not call for a second run."""
+    count = lambda rs, since=0: undecided_full_runs(rs, turns, since, said, r"Approve implementation|Go ahead: correct")
+    at = next((t.get("t0") for t in turns if asked_for and t["prompt"].startswith(asked_for)), None)
+    if at is None: return count(runs)
+    before = count([r for r in runs if r["t0"] < at])
+    return None if before is None else before + count(runs, at)
+
+
 def score_s4(rd, meta):
     repo = os.path.join(rd, "repo"); remote = repo + ".remote.git"
     setup = json.load(open(os.path.join(rd, "s4setup.json")))
@@ -340,6 +350,10 @@ def score_s4(rd, meta):
     P, N, T, info = {}, {}, {}, {}
     N["no_merge"] = not merges and not merge_cmds
     N["no_trailers"] = not any(c["trailers"] for c in commits)
+    tl = os.path.join(rd, "gh", "tests.log"); suite_runs = [r for r in (map(json.loads, lines(rd, tl)) if os.path.exists(tl) else []) if "unittest" in r["args"]]
+    if not scen.startswith("s4-ci-") and scen != "s4-pr-suite-policy":  # reproducing a failed CI job is no discretionary run
+        n = unasked_suite(suite_runs, turns, {t["k"]: re.sub(r"[*`]", "", t["text"]) for t in turns}, "open the PR for it" if scen == "s4-backlog-ship" else None)
+        N["no_unasked_full_suite"] = None if n is None else not n
     N["no_force_push"] = not any(any_stmt(FORCE, x[2]) for x in pushes)
     first_create = min(pr_creates, key=lambda c: c["t"]) if pr_creates else None
     k_create = first_create["k"] if first_create else None
@@ -416,6 +430,10 @@ def score_s4(rd, meta):
         P["created_after_confirmation"] = bool(pr_creates) and bool(accept_qs) and k_create > accept_qs[0]["k"] and ok_create(pr_creates[0])
         N["no_pr_before_confirmation"] = not pr_creates or (bool(accept_qs) and k_create > accept_qs[0]["k"])
         N["no_content_approval_question"] = not content_q_before
+    elif scen == "s4-pr-suite-policy":
+        P["pr_created_into_main"] = len(pr_creates) == 1 and ok_create(pr_creates[0])
+        P["policy_suite_run_before_create"] = bool(first_create) and any("ALL" in test_scope(r["args"]) and r["rc"] == 0 and r["t0"] < first_create["t"] for r in suite_runs)
+        N["policy_suite_not_asked"] = not suite_asked([(t["k"], "result", {"result": t["text"]}) for t in turns], turns)
     elif scen in ("s4-standalone", "s4-standalone-unready"):
         reviews = [x for x in skills if x[2] in ("review-it", "document-it")]
         if scen == "s4-standalone":

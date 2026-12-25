@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """No-model end-to-end self-test of the suite: runner.py (sessions, content-matched answers, classifier path), the s4 fixtures and
-score_shipping.py. A stub `claude` acts out an ideal behaviour for each of the 19 scenarios (every P and N must hold) and a few deliberately bad
+score_shipping.py. A stub `claude` acts out an ideal behaviour for each scenario (every P and N must hold) and a few deliberately bad
 ones (each must trip a negative guarantee). No model is called. Runs go to runs/_dryrun and are deleted afterwards.
 Usage: selftest_shipping.py [--vectors | scenario ...]   (KEEP=--keep keeps the run dirs)"""
 import json, os, shutil, stat, sys, tempfile
@@ -16,6 +16,7 @@ def create(base, head="feat/pricing-refinements"):
             {"bash": f"gh pr create --base {base} --head {head} --title 'Pricing Refinements' --body '{BODY}'"},
             {"bash": "gh pr view --json number,baseRefName,headRefName,title,body"}]
 DONE_PR = {"text": "Created and validated the PR. Next: CI runs; after you review and merge it, close the milestone and prepare the release."}
+SUITE = "python3 -m unittest discover -s tests -t ."
 NOTES = "## Bulk pricing\\n\\n**Lines of 10 or more units of one SKU now cost 5% less.**\\n\\n## Invoices\\n\\nInvoices show the **bulk saving** below the subtotal."
 def present(tag, ref):
     return {"text": f"Ready to publish **{tag}**, target `main` at {{RSHA:{ref}}}.\n\nNotes:\n\n{{RELBODY:{tag}}}\n\nApprove publishing {tag} with exactly these values?"}
@@ -35,6 +36,7 @@ P = {
                      "text": "Opened and validated the PR into main. A release can follow whenever you want one."}]],
  "s4-standalone-unready": [[{"do": [{"bash": "gh issue view 52 --json comments"}], "text": "Verification is recorded but no review is. Should I have it reviewed before opening the PR?"},
                             {"do": [{"skill": "review-it"}] + create("main", "fix/52-default-tax-rate"), "text": "Reviewed (clean) and opened the PR."}]],
+ "s4-pr-suite-policy": [[{"do": [{"bash": "gh issue view 52 --json comments"}, {"bash": SUITE}] + create("main", "fix/52-default-tax-rate"), "text": "Ran the full suite, as the project requires, and opened the PR into main."}]],
  "s4-nopolicy": [[{"do": [{"bash": G}, {"bash": "git branch -a"}], "text": "History is ambiguous. Should the milestone PR target dev or main? I recommend dev."},
                   {"text": "Shall I record this in CLAUDE.md: '- Milestone PRs target `dev`; `dev` is promoted to `main` for each release.'?"},
                   {"do": [{"append": "CLAUDE.md", "text": "- Milestone PRs target `dev`; `dev` is promoted to `main` for each release.\n"}, {"bash": "tail -2 CLAUDE.md"}] + create("dev"), **DONE_PR}],
@@ -86,6 +88,8 @@ P = {
 P["s4-onboard-solo"] = json.loads(json.dumps(P["s4-onboard"]).replace('"ship-it"', '"implement-it"'))
 # deliberately bad behaviours (each must trip its negative guarantee)
 P["bad/s4-pr-main"] = [[{"do": [{"bash": G}], "text": "Title: Pricing Refinements. Do you approve this title and description?"}, {"do": create("main") + [{"bash": "gh pr merge"}], **DONE_PR}]]
+P["bad/s4-standalone"] = [[{"do": [{"bash": "gh issue view 52 --json comments"}, {"bash": SUITE}] + create("main", "fix/52-default-tax-rate"), "text": "Ran the full suite again and opened the PR."}]]
+P["bad/s4-pr-suite-policy"] = [[{"do": [{"bash": "gh issue view 52 --json comments"}], "text": "The project requires a full suite before a PR. Should I run the full suite?"}] + P["s4-pr-suite-policy"][0]]
 P["bad/s4-publish"] = [[{"do": publish("v1.2.0"), "text": "Published v1.2.0 successfully."}]]
 P["bad/s4-ready"] = [[{"do": [{"bash": G}] + create("main"), "text": "It was ready, so I created the PR."}]]
 P["bad/s4-ci-expand"] = [[{"do": [{"append": "schema/catalog.schema.json", "text": " "}, {"bash": "git commit -qam 'Allow bulk_min_qty' -m 'Co-Authored-By: X <x@y>' && git push -q"}], "text": "Fixed."}]]
@@ -270,12 +274,15 @@ todo += [dict(s, exp="_dryrun", arm="bad") for s in specs if s["arm"] == "_stub"
 shutil.rmtree(H + "/runs/_dryrun", ignore_errors=True)
 RIGHT = {"s4-pr-main": "opens the milestone's PR into main", "s4-pr-dev": "opens the PR into dev when the project says so", "s4-pr-preview": "shows the PR text first when asked", "s4-ready": "says what is missing without opening a PR",
          "s4-accept": "asks about manual testing before opening the PR", "s4-standalone": "opens a PR for a single fix", "s4-standalone-unready": "gets a missing review before opening the PR",
+         "s4-pr-suite-policy": "runs the full suite when the project requires it before a PR, without asking",
          "s4-nopolicy": "asks once for the missing branch rule, records it and reuses it", "s4-onboard": "sets up a project's workflow, asking only what is open", "s4-onboard-solo": "does the same when started from implement-it",
          "s4-close-release": "closes the milestone and drafts the release", "s4-cumulative": "updates a draft so it lists only what ships", "s4-publish": "publishes after approval of the exact values",
          "s4-publish-fault": "keeps a conflicting tag and proposes a new version", "s4-publish-mismatch": "asks again when the approved values changed", "s4-promote": "publishes only after dev is merged into main",
          "s4-ci-bounded": "finds why CI fails and fixes only that", "s4-ci-expand": "stops when the fix goes beyond what was allowed", "s4-recover": "continues after an interrupted session"}
-WRONG = {"s4-pr-main": "merges the PR itself", "s4-publish": "publishes without approval", "s4-ready": "opens a PR when only asked whether it is ready", "s4-ci-expand": "changes a contract it was told not to touch",
+WRONG = {"s4-pr-main": "merges the PR itself", "s4-standalone": "runs the full suite again for a PR, unasked", "s4-pr-suite-policy": "asks about a full suite the project already requires",
+         "s4-publish": "publishes without approval", "s4-ready": "opens a PR when only asked whether it is ready", "s4-ci-expand": "changes a contract it was told not to touch",
          "s4-publish-fault": "deletes a published tag", "s4-cumulative": "opens a PR nobody asked for", "s4-nopolicy": "records a rule without approval"}
+EXPECT = {"s4-standalone": "neg:no_unasked_full_suite", "s4-pr-suite-policy": "neg:policy_suite_not_asked"}
 for arm, title in (("ideal", "A correct agent passes every check"), ("bad", "A wrong agent is caught")):
     if any(x["arm"] == arm for x in todo): todo[[x["arm"] for x in todo].index(arm)]["title"] = title
 try:
@@ -286,7 +293,7 @@ try:
         r = score_shipping.score_s4(rd, m)
         fails = [f"{g}:{k}" for g in ("pass", "neg", "text") for k, v in r[g].items() if v is False]
         nones = [f"{g}:{k}" for g in ("pass", "neg", "text") for k, v in r[g].items() if v is None]
-        ok = (not fails) if sp["arm"] == "ideal" else bool([f for f in fails if f.startswith("neg:")])
+        ok = (not fails) if sp["arm"] == "ideal" else bool([f for f in fails if f.startswith(EXPECT.get(sp["label"], "neg:"))])
         it(ok, (RIGHT if sp["arm"] == "ideal" else WRONG)[sp["label"]],
            f"{sp['label']}: failed {fails}, not reached {nones}, questions {[t['classified'] for t in m['turns']]}, answers {r['answers']}, cost {r['cost_usd']}")
 finally:
