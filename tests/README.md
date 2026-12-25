@@ -117,8 +117,18 @@ Details for when you need them.
 <details>
 <summary>The steps, from the conversation to the first run</summary>
 
-First see whether an existing fixture and scorer
-[already cover it](../docs/developing-skills/testing-architecture.md#what-can-scenarios-reuse-and-does-a-new-one-need-new-scripts).
+The runner, the scripted human, the simulated GitHub and the reports are already there. You write only what is different:
+
+| The new scenario needs | What you write |
+|---|---|
+| A different conversation on an existing fixture | An entry in the skill's file in `scenarios/`, its name in `names.py`, its lines in `contracts.py`, and a correct and a wrong example in `checks/` |
+| A different starting project | The same, plus a small builder in a `scen_*.py` file |
+| A fact no scorer looks at yet | The same, plus that check in a `score_*.py` file |
+| A GitHub feature the simulation doesn't have | The same, plus that command in `tools/sage/gh` |
+
+Look for a fixture to share first. Six scenarios start from `e6-bulk`, a small shop with two open issues, and with the same request,
+“implement #42”. Only the human behaves differently: they refuse to close the issue, ask for one more change, or shorten the conversation
+halfway.
 
 1. Describe the conversation in the file of its skill in `scenarios/`, or in `cross_skill.py`, and name it in `names.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
 2. Score it from what happened, not from what the agent says, and add its row to `contracts.py`.
@@ -134,10 +144,8 @@ First see whether an existing fixture and scorer
 <details>
 <summary>Usage limits, where runs go, and more commands</summary>
 
-Agent runs use the `claude` CLI and your account. Sage checks your Claude account usage before starting each batch of runs and waits
-if its configured limits would be exceeded. Use `./sage help run` to see the current limits; `AE_LIMIT_5H` and `AE_LIMIT_7D` change
-them. If Sage sees that the account is using paid extra usage, it stops instead of waiting. On macOS the runner holds sleep off
-while it lives; keep the lid open and the power connected. Runs, skill snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
+[Sage's guide](../tools/sage/README.md#what-happens-when-i-run-an-experiment) follows one experiment from start to end. `AE_LIMIT_5H` and
+`AE_LIMIT_7D` change its usage limits. If Sage sees that the account is using paid extra usage, it stops instead of waiting. On macOS, the runner keeps the computer awake until it ends; keep the lid open and the power connected. Runs, skill snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
 
 | Command | Purpose | Uses AI? |
 |---|---|---|
@@ -168,7 +176,7 @@ the script has no answer for.
 <summary>The command, the audit file and its verdicts</summary>
 
 `./sage coverage` reads [`evidence.json`](evidence.json).
-[How a run becomes evidence](../docs/developing-skills/testing-architecture.md#how-does-a-local-run-become-lasting-evidence) explains what is
+[How a result stays honest](../docs/developing-skills/testing-architecture.md#how-does-a-result-stay-honest-over-time) explains what is
 kept. Add a campaign once its flags have been read:
 
 ```bash
@@ -206,8 +214,7 @@ it by hand and explain the correction in the commit.
 <summary>When a change makes a result <code>older</code></summary>
 
 When a later change makes a result `older`, run the scenario again, or propose reusing it: add an entry under `reuse` that names
-the campaign, the scenarios, the changed files with their old and new fingerprints, and the reason. Leave `accepted` empty
-until the owner accepts it. `./sage coverage` shows what is waiting. The old fingerprint is in the result itself; the new one is
+the campaign, the scenarios, the changed files with their old and new fingerprints, and the reason. Leave `accepted` empty. ◆ Only the owner fills it in, by accepting the reason. `./sage coverage` shows what is waiting. The old fingerprint is in the result itself; the new one is
 the first 12 characters of `shasum -a 256 skills/FILE`.
 
 </details>
@@ -218,7 +225,7 @@ the first 12 characters of `shasum -a 256 skills/FILE`.
 <summary>What to back up, and why a restored run may be refused</summary>
 
 Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `skills/`. Keep file times (`tar` does), because
-`./sage record` dates a run by them. A run may come back in another folder: its recorded paths are read as the new one. `score` and
+`./sage record` dates a run by them. You can restore a run to a different folder: Sage translates the old paths it recorded. `score` and
 `record` refuse a run they would score wrongly:
 
 - its skill snapshot is missing: restore it;

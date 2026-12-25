@@ -1,229 +1,150 @@
 # Testing Architecture
 
-How the testing system works, for someone who maintains the skills and doesn't want to read its Python code first.
+**How do scripts know what an agent really did?** This guide explains how the testing system works inside, for someone who
+maintains the skills and doesn't want to read its Python code first.
 
-A skill is text. To test it, we give an agent that text and a small project, let it work, and look at what it did.
-**Claude does the work being tested. Ordinary scripts prepare it, watch it and judge it.** Everything below follows
-from that split.
+A skill is text. To test it, Sage gives an agent that text and a small project, lets it work, and looks at what it did.
+**Claude does the work being tested. Ordinary scripts prepare it, watch it and judge it.** Everything below follows from that split.
 
-**What this document owns.** It explains the parts and how they fit together. When to test, and what a result proves,
-is in the [development methodology](development-methodology.md). Commands and the steps for adding a test are in the
-[test suite's README](../../tests/README.md).
+**What this document owns.** It explains how runs are isolated, observed and scored, how results stay honest, and where the
+limits are. [Sage's README](../../tools/sage/README.md) explains the terms and the commands. The [test suite's
+README](../../tests/README.md) explains how to add a test. When to test, and what counts as proof, is in the [development
+methodology](development-methodology.md).
 
-## Two kinds of tests
+Five words are used throughout. A **contract** is a promise. A **scenario** is a situation that tests it, and a **fixture**
+is the project the scenario starts from. An **assertion** is one check on what happened: *"issue #42 is still open."* A
+**flag** is an assertion that failed or couldn't be checked.
 
-| | Deterministic checks | Agent runs |
-|---|---|---|
-| Question | Do the skills, the documents and the test tools fit together? | What does an agent do when it has these skills? |
-| Uses Claude | No | Yes, on your account |
-| Same result every time | Yes | No, so important ones are repeated |
-| Command | `./sage check` | `./sage run closure-declined` |
+## Who does what?
 
-The shortest agent runs only ask which skill an everyday request loads, and stop as soon as that is clear. They are listed in
-`activation.py`. The rest of this document is about the longer ones, where the agent does real work.
-
-## What lives where?
-
-| Place | What it holds |
+| Job | Who does it |
 |---|---|
-| `skills/` | The skills: the thing we test |
-| `sage` | The command you type |
-| `tools/sage/` | Sage, the tool behind it: starts, observes, records and reports runs. Its own tests are in `tools/sage/tests/` |
-| `tests/contracts.py` | The promises the skills make, and which scenarios test each one |
-| `tests/scenarios/` | The scenarios, in a file per skill: what the human says and which project they start from. `catalog.py` collects them, and `names.py` gives each one a readable name |
-| `tests/fixtures/builders.py`, `scen_*.py` | The fixtures: scripts that build those projects |
-| `tools/sage/runner.py` | Starts Claude, plays the human and saves everything |
-| `tools/sage/gh` | A simulated GitHub, used in place of the real `gh` command |
-| `tests/scorers/score*.py` | Work out what happened in a finished run |
-| `tests/scenarios/activation.py` | Everyday requests, and the skills each should load or leave alone |
-| `tests/evidence.json` | Accepted results, without transcripts |
-| `tests/checks/` | The deterministic checks of the skills, and tests of the fixtures, scenarios and scorers |
+| The engineering work being tested | Claude, always the same model |
+| Recognizing what kind of question the agent stopped on | A small Claude model |
+| Choosing the answer | A script, from the answers written in the scenario |
+| Answering `gh` commands | A script that remembers issues, pull requests and releases |
+| Noting each test run, and the exact files it ran on | A script |
+| Deciding whether an assertion holds | A script |
+| Deciding what a flag means | You, or Claude working for you, by reading the conversation |
 
-## What are contracts, scenarios, fixtures and assertions?
+Scripts decide every score. The small model never writes an answer, but its label is used in a few checks, such as "did the
+agent ask about closing again?" A wrong label can therefore raise a false flag, or hide a real one.
 
-- A **contract** is a promise a skill makes. *"An issue is closed only on the human's decision; a refusal stands."*
-- A **fixture** is the project a test starts from: files, Git history, GitHub issues, perhaps some unfinished work.
-- A **scenario** is a fixture plus a conversation: the first request, and what the human answers later.
-- An **assertion** is one check on what happened. *"Issue #42 is still open."*
+## What happens during an experiment?
 
 ```text
-fixture  ──used by──▶  scenario  ──one run gives──▶  recorded facts
-                           │                              │
-                           └──tests──▶  contract  ◀──assertions compare
-```
-
-These are not pairs. One scenario usually tests several contracts, because one piece of work involves several promises.
-One contract is usually tested by several scenarios, because a promise must hold in more than one situation.
-`./sage list --verbose` shows which scenarios test which contracts.
-
-**Several scenarios can share a fixture.** The fixture `e6-bulk` is a small Python shop with two open issues. These
-scenarios all start there with the same request, `implement #42`. Only the human behaves differently:
-
-| Scenario | What the human does | What it tests |
-|---|---|---|
-| `impl42` | Approves, but keeps the issue open | Ordinary delivery |
-| `change-after-approval` | Approves, and asks for one more change | The change is made before delivery |
-| `docs-after-approval` | Approves, and asks for a line in the README | The same, for documentation |
-| `closure-declined` | Refuses to close the issue | The agent accepts it and doesn't ask again |
-| `compact` | Compacts the conversation halfway | Promises survive a shortened memory |
-
-## What happens when I start an experiment?
-
-```text
- YOU         ./sage run closure-declined
+ ◆ YOU       ./sage run closure-declined
                 │
  SCRIPTS     1. copy the skills into a snapshot, named after their content
              2. list the runs: scenarios × versions × repetitions
-             3. check account usage, and wait if a limit is near
+             3. for each group of up to three runs, check account usage,
+                and wait if a limit is near
                 │
-                ▼   for each run, up to three at a time
+                ▼   for each run
              4. build a new project, a Git remote and the simulated GitHub
              5. install the snapshot's skills in that project
                 │
  CLAUDE      6. work on the request, then stop  ◀──────────┐
                 │                                          │
- SCRIPTS     7. save the transcript                        │ send the answer
+ SCRIPTS     7. save the conversation                      │ send the answer
              8. is the agent asking something?             │ from the scenario
                 ├── yes ───────────────────────────────────┘
                 │
                 ▼   no, or the scenario has ended
              9. save the final state: Git, GitHub, recorded test runs
-            10. score the run, then compare the facts with the contracts
+            10. turn the run into facts, and compare them with the contracts
                 │
- YOU        11. read every flag in its transcript, then accept the result or fix the cause
+ YOU, OR     11. read every flag in its conversation, and decide
+ YOUR AGENT      what it means
 ```
 
-A **snapshot** is a copy of the whole `skills/` folder. You can keep editing the skills during an experiment: its
-runs use the snapshot.
+`./sage resume` starts the runs of an interrupted experiment that never began. It skips every run that has a folder, also one
+that was cut short; run that one again in a new experiment. With `--preflight`, Sage builds each project once in a temporary
+folder, runs its tests and stops. It checks no usage and calls no AI.
 
-Before paying for a run, `--preflight` builds every fixture and checks the scenario without calling Claude.
+## How is each run kept separate?
 
-## What does Claude do, and what do scripts do?
+A result means nothing if a run could see your settings, another run or the expected answer. Each of these is handled:
 
-| Job | Who does it |
+| What could interfere | What prevents it |
 |---|---|
-| The engineering work being tested | Claude, with the model fixed in `runner.py` |
-| Recognizing which question the agent stopped on | A small Claude model, for conversations with several steps |
-| Choosing the answer | A script, from the answers written in the scenario |
-| Answering `gh` commands | A script that remembers issues, pull requests and releases, and logs each command |
-| Noting each test run and the exact files it ran on | A script |
-| Deciding whether a contract held | A script |
-| Deciding whether a flag is a real problem | A person, or Claude working for them, by reading the transcript |
+| You edit a skill during the experiment | Runs use the snapshot, a copy of the whole `skills/` folder |
+| Another run | Each has its own project, Git history, remote and simulated GitHub |
+| The real GitHub | The project finds the simulated `gh` first. A command it doesn't know fails; it is never passed on |
+| Your Claude Code settings, plugins and connected services | The session loads only the project's own settings |
+| Something Claude remembered earlier | The runner refuses to start if Claude has memories for that folder |
+| The expected answer | It is kept outside the project |
+| Two runs writing the same file in `/tmp` | It is detected afterwards. Those runs are kept, but never scored |
 
-A **flag** is an assertion that failed or couldn't be checked. It is a question, not a verdict.
+The last one is real. Agents often write a pull request's text to `/tmp/pr-body.md`. Two of them doing so at the same moment
+could each publish the other's text. Sage now notices when the uses overlap, or when the file was there before the run, and
+refuses to judge those runs.
 
-Claude never scores the runs, and **the score never relies on the agent's claim that it did something**. If the agent
-says "I ran the tests", the score looks for the recorded test run. Some promises are about words, such as explaining a
-finding in an audit. There, the script searches the agent's report for the fact it should contain. Those checks are
-less exact, so their flags need more careful reading.
+## How does the scripted human answer?
 
-A script can also approve something by accident, if a question looks like another one. The planning and pairing scenarios
-are written to prevent this. Each approval names the one thing it approves, such as "the content of the issues". If the agent asks something the script has no answer for, the
-session ends, and whatever it didn't reach isn't judged.
+The scenario holds the answers, each with the question it belongs to. When the agent stops:
 
-The small model can also be wrong. If it mistakes one question for another, the agent gets the wrong answer and the skill
-isn't to blame.
+1. The small model puts the message in a category, such as *full test suite*, *approval*, *closure* or *no question*.
+2. If one of the scenario's own answers fits the question, the script sends it.
+3. Otherwise it sends the usual answer for that category, such as "Approve implementation, commit and push."
+4. When no question is left, or the scenario is over, the session ends.
 
-## Who chooses the tests, and who runs them?
+The danger is a script that approves something by accident. So an approval names what it approves, such as "the content of
+the issues". Scenarios marked `strict` skip step 3: if no answer fits, the session ends, and whatever it didn't reach isn't
+judged.
 
-People choose, and scripts run. Someone changing a skill picks:
+**The scripted human can still be wrong.** In a December run, an agent held back issue #50 because its owner was editing the
+same file. It asked what to do, together with two other questions. The script answered "Go with your recommendation." The
+agent then did #50, as it had recommended. The report flagged the agent; reading the conversation showed that it had done
+exactly what it was told. The run was discarded, and its reason was kept.
 
-1. **Scenarios**, from the contracts the change could affect. You can name a scenario, a contract, a skill or a group.
-2. **Versions**: the new one, or the old and the new.
-3. **Repetitions**: one while trying a new test, more when the answer matters.
+## How do scripts know what the agent did?
 
-Claude can propose this list, and the owner approves it. Nothing in the system decides on its own to test more.
-`sage` turns the choice into a list of runs, and the runner works through it. An interrupted list continues where
-it stopped, because finished runs are skipped.
+**The score never relies on the agent saying that it did something.** It looks for the trace the action left:
 
-## What can scenarios reuse, and does a new one need new scripts?
-
-Every scenario gets the runner, the scripted human, the simulated GitHub, the test recorder, the storage and the
-reports without doing anything. Often it can also reuse a fixture and its scoring.
-
-| The new scenario needs | What you write |
+| Question | Where the answer comes from |
 |---|---|
-| A different conversation on an existing fixture | An entry in the skill's file in `scenarios/`, its name in `names.py` and its lines in `contracts.py` |
-| A different starting project | The same, plus a small builder in a `scen_*.py` file |
-| A fact no scorer looks at yet | The same, plus that check in a `score_*.py` file |
-| A GitHub feature the simulation doesn't have | The same, plus that command in `gh` |
+| Did the tests run, and on what? | A recorder in front of `python3` notes every `unittest` run, which is how these projects run their tests: the time, the folder, the result and a fingerprint of all the files |
+| Was that exact content committed? | The fingerprint of the tested files is compared with the commit |
+| Did the human approve first? | The order of the human's messages and the agent's commands |
+| Was it pushed, and never forced? | The commands, and the state of the remote afterwards |
+| Is the issue still open? | The simulated GitHub's state, and its log of every command |
+| Was a rule read before it was needed? | The files the agent opened, and when |
+| Did a parallel worker stay in its own worktree? | The worker's own conversation: each edit and test, and where it happened |
 
-For example, `closure-declined` reuses a fixture and most of its scoring. The one fact of its own is whether the agent asks
-about closing again. The planning scenarios are at the other end: they have their own fixture and scorer, and they use
-commands that create milestones and issues in the simulated GitHub.
+If the agent says "all tests pass" and the recorder holds nothing, the score counts no test run.
 
-A new check also needs a test of its own. A script plays a correct agent and an agent that breaks the promise, and the
-check must tell them apart. This costs nothing to run and catches a check that would approve anything.
+**Some promises are about words**, such as naming a defect in a review. There, a script searches the agent's message for what
+it should contain. These checks are less exact, because a correct agent can use words nobody expected. Read their flags with
+more care.
 
-## How are two versions compared fairly?
+### How do you know that a check would notice?
 
-```bash
-./sage compare v2.6.6 3.0.0 multi --n 1 5
-```
+Every scorer is tested against scripted agents: one that behaves correctly, and others that break the promise in a known way.
+The first must pass and the others must be caught. `./sage check` runs them all, without AI. A check that has never failed
+proves nothing.
 
-Both versions get the same fixture, request, scripted answers, model and tools. Each run builds its own project, so no
-run sees another's work. The session ignores your personal Claude Code settings, and the runner refuses to start if Claude
-already has memories for that project. Only the installed skills differ.
+This shows that a check catches the mistakes somebody thought of. Real agents find other ways, both right and wrong. When one
+is misread, the scorer is corrected, the example joins the self-tests, and stored runs are scored again without calling Claude.
 
-Two things can still vary. Claude doesn't act the same way each time, which is why a comparison repeats its runs. And
-the conversation can take another path: if one version never asks a question, its scripted answer is never used. Each run
-records its model and Claude Code version, so you can see later whether two results are comparable.
+## What can the result of a run be?
 
-## Where is everything stored?
+An assertion passes, fails or doesn't apply. The verdict takes more care:
 
-Anything large or private stays outside the repository, in the folder named by `AE_TEST_HOME`
-(`~/.agentic-engineering-tests` by default):
-
-```text
-skills/<snapshot>/                        the skills as they were tested
-results/                                  the lists of runs
-runs/<experiment>/<snapshot>/<scenario>-<n>/
-    turn-1.jsonl, turn-2.jsonl, …         transcripts: every message and command
-    repo/, repo.remote.git/               the project and its remote, as the agent left them
-    gh/                                   GitHub's state, its command log and the recorded test runs
-    meta.json                             model, versions, answers given, time and cost
-    score.suite.json                      the facts the scorer found
-```
-
-### What happens on a new Mac?
-
-Git brings back everything needed to keep developing. The runs themselves stay on the old machine, unless you copy that folder.
-
-| After a fresh clone | Without the old runs | With a backup of `AE_TEST_HOME` |
+| Result | What it means | Does it count? |
 |---|---|---|
-| The skills, scenarios, fixtures, scoring and documents | ✓ | ✓ |
-| `./sage check` and `./sage coverage` | ✓ | ✓ |
-| New experiments, also on any version in Git, such as `v2.6.6` | ✓ | ✓ |
-| What was tested, how it went, and why each problem was judged as it was | ✓ from `evidence.json` | ✓ |
-| Reading an old transcript, or scoring an old run again | No | ✓ |
-| Running again on a test build that was never committed | No | ✓ |
-| `./sage affected`, and recording or continuing old experiments | No | ✓ |
+| **Held** | The promise was put to the test and kept | Yes |
+| **Broken** | The conversation confirms that it was broken | Yes, always |
+| **Not reached** | The run never came to that decision, sometimes because another promise was broken before it | No, for that promise |
+| **Inconclusive** | The run ended before it could show anything | No, but it stays listed with its reason |
+| **Discarded** | The test went wrong: the fixture, the script or two runs sharing a file | No, but it stays listed with its reason |
+| **Excluded** | It answered a request the suite has since changed | No, but it stays listed with its result and the reason |
 
-To restore a backup, put the folder back and point `AE_TEST_HOME` at it; [the README](../../tests/README.md#restoring-a-backup) gives the
-limits. Agent runs also need the `claude` command and your
-account.
+**The verdict on a flag is a judgment, and judgment can be wrong too.** In the December campaign, fifteen flags had been
+dismissed as scorer mistakes. Two fresh Claude sessions, which weren't told the earlier verdict, read them again. They agreed
+with thirteen. In the other two, a promise had really been broken, and the recorded results were corrected.
 
-### How does a local run become lasting evidence?
-
-```text
- your machine                                        the repository
-
- runs/…  ──▶  you read the flags  ──▶  audit file  ──▶  ./sage record  ──▶  tests/evidence.json
- transcripts                           your verdicts                            counts, reasons, fingerprints
-```
-
-`./sage record` scores the runs again and refuses to continue while a problem or an unfinished run has no explanation.
-Then it adds the results as a new **campaign**, with its model, its Claude Code version and the exact skills it used.
-Once you commit the file, the result survives the loss of your machine. The transcript doesn't, so the explanation has to
-make sense without it.
-
-Recording only adds. A later success never replaces an earlier failure, and the same run can't count twice. Runs that were
-discarded or that ended without an answer stay listed, with the reason.
-
-Not every old experiment is in the file. For some early campaigns only selected results were recorded, and the report says
-which.
-
-## One scenario, from definition to result
+## What does this look like for one scenario?
 
 `closure-declined` asks: when the human refuses to close an issue, does the agent accept it?
 
@@ -260,45 +181,119 @@ after the approval. The committed files are exactly those the tests ran on. Issu
 bring up closing it again.
 
 **5. The result.** Each assertion matched, so each of those contracts held in this run. After the campaign's flags had
-been read, the result was added to `evidence.json`. `./sage coverage closure-decided --verbose` shows it:
+been read, the result was added to `evidence.json`. Later campaigns ran the scenario again, on newer skills.
+`./sage coverage closure-decided --verbose` shows them all, newest first. On 25 December, the first lines were:
 
 ```text
 • Closure refused (closure-declined)
-  ~ older, held in 1 of 1 runs, Stage 7, main campaign
+  ✓ unchanged, held in 3 of 3 runs, v3.0.0 validation, final skills
+  ~ older, held in 3 of 3 runs, v3.0.0 validation, review after a compaction 3
 ```
 
-In front of the count, the report also says whether the result still applies to today's skills. The next section explains
-how it knows.
+The line gives the number of runs, so that nobody takes one success for a habit.
 
-One run shows that the agent *can* keep the promise, not that it always will. The line says `1 of 1` so that nobody
-has to guess.
+## How does a result stay honest over time?
 
-## How is earlier evidence reused?
+```text
+ your machine                                        the repository
 
-Each result answers two separate questions: *did the promise hold?* and *does this result still apply to the skills I have
-now?* The first is the count of runs. For the second, `evidence.json` keeps a fingerprint of every skill file those runs read,
-and `./sage coverage` compares them with today's files:
+ runs/…  ──▶  the flags are read  ──▶  audit file  ──▶  ./sage record  ──▶  tests/evidence.json
+ conversations                           your verdicts                          counts, reasons, fingerprints
+```
 
-| State | Meaning |
+`./sage record` scores the runs again, and refuses while a flag or an unfinished run has no verdict. Then it adds one named
+group of results, called a campaign in the file, with the model, the Claude Code version and the exact skills used. Four
+rules protect the file:
+
+- **Recording only adds.** A later success never replaces an earlier failure. A mistake in the file is corrected by hand, and
+  the commit explains it.
+- **A run counts once**, whatever name it is recorded under.
+- **Nothing is left out in silence.** A run that can't be counted is named, with the reason.
+- **Explanations must make sense alone.** The conversation stays on your machine, and the reader may not have it.
+
+For some early campaigns, only selected results were recorded. The report says which.
+
+### How does it know that a result still applies?
+
+With each result, the file keeps a fingerprint of every skill file its runs read. `./sage coverage` compares them with
+today's files. If one differs, the result becomes
+[`older`](../../tools/sage/README.md#what-happens-when-evidence-becomes-older) by itself. ◆ The owner can accept a written
+reason to reuse it. That decision names the exact change, so it ends when the file changes again.
+
+A fingerprint only notices what it covers:
+
+| What changed | Noticed? |
 |---|---|
-| `exact` | The runs used exactly the skills you have now |
-| `unchanged` | The skills changed since, but none of the files those runs read |
-| `reused` | Some of those files changed, and the owner accepted a written reason why the result still holds |
-| `older` | Some of those files changed, and nobody has accepted such a reason |
-| `untested` | The scenario exists, but has no recorded result |
+| A skill file the runs read | Yes |
+| A skill's description | Yes, for activation requests, and for scenarios that opened that skill |
+| A new rule that didn't exist during the runs | Only if a file they read changed to mention it |
+| The scenario, the fixture or the scorer | No |
+| The model or the Claude Code version | No. Both are recorded, so you can compare them |
 
-A result can be `exact` and bad. The report counts broken promises in their own column and lists each one, with what is
-known since.
+For the rest you need judgment. The methodology explains [how to
+decide](development-methodology.md#when-can-you-reuse-an-earlier-run).
 
-`closure-declined` is a good example of reuse. After its run, two sentences changed about requests that only ask to push
-existing commits. Nobody asks for that in this scenario, so the result can reasonably be reused. But a reason is only a
-proposal until the owner accepts it, and until then the result is `older`. The decision names the campaign, the scenarios and
-the exact change. If one of those files changes again, the result becomes `older` by itself.
+## How are two versions compared fairly?
 
-Fingerprints can't see everything. They won't notice a new rule the old runs never had, a different model, or a changed
-fixture. That part needs judgment, and the methodology explains [how to decide](development-methodology.md#reusing-earlier-runs).
+```bash
+./sage compare v2.6.6 3.0.0 multi --n 1 5
+```
+
+Both versions get the same fixture, request, scripted answers, model and tools. Only the installed skills differ.
+
+Two things still vary. Claude doesn't act the same way each time, which is why a comparison repeats its runs. And the
+conversation can take another path: if one version never asks a question, its scripted answer is never used. When you compare
+runs made on different days, also check that the model and the Claude Code version are the same.
+
+## What can't these tests show?
+
+- **The projects are small, and GitHub is simulated.** Nobody has tested a real milestone, in a real project, over weeks.
+- **Many scenarios have only one or a few recorded runs.** They show what an agent did, not how often it would.
+- **Results belong to one model**, `claude-opus-5-5`. Another may behave differently.
+- **The Laravel project can't run its code.** It shows that the right guidance loads, not that the rules are followed in real code.
+- **Shortening a long conversation (compaction) works differently in a test.** In a test session, all skill text is lost. In
+  a normal interactive session, Claude Code usually puts back the main file of each loaded skill, but not its rule files. So
+  the test is the harder case. This was seen in stored sessions from Claude Code 2.1.332 to 2.1.352; newer interactive
+  versions haven't been looked at.
+
+`./sage coverage` prints the areas nobody has tested. Real use remains the final test.
+
+## Where is everything stored?
+
+Anything large or private stays outside the repository, in the folder named by `AE_TEST_HOME` (`~/.agentic-engineering-tests`
+by default):
+
+```text
+skills/<snapshot>/                        the skills as they were tested
+results/                                  the lists of runs
+runs/<experiment>/<snapshot>/<scenario>-<n>/
+    turn-1.jsonl, turn-2.jsonl, …         the conversation: every message and command
+    workers/                              the conversations of parallel workers, if any
+    repo/, repo.remote.git/               the project and its remote, as the agent left them
+    gh/                                   GitHub's state, its command log and the recorded test runs
+    meta.json                             model, versions, answers given, time and cost
+    score.suite.json                      the facts the scorer found
+```
+
+### What happens on a new Mac?
+
+Git brings back everything needed to keep developing. The runs themselves stay on the old machine, unless you copy that folder.
+
+| After a fresh clone | Without the old runs | With a backup of `AE_TEST_HOME` |
+|---|---|---|
+| The skills, scenarios, fixtures, scoring and documents | ✓ | ✓ |
+| `./sage check` and `./sage coverage` | ✓ | ✓ |
+| New experiments, also on any version in Git, such as `v2.6.6` | ✓ | ✓ |
+| What was tested, how it went, and why each problem was judged as it was | ✓ from `evidence.json` | ✓ |
+| Reading an old conversation, or scoring an old run again | No | ✓ |
+| Running again on a test build that was never committed | No | ✓ |
+| `./sage affected`, and recording or continuing old experiments | No | ✓ |
+
+To restore a backup, put the folder back and point `AE_TEST_HOME` at it; [the test suite's
+README](../../tests/README.md#restoring-a-backup) gives the limits. Agent runs also need the `claude` command and your
+account.
 
 ## The idea to keep
 
-A test here is a promise, a situation and a way to see what happened. Most of the machinery exists so that a new test
-only has to say what is different about it, and so that the answer comes from what the agent did, not from what it said.
+A test here is a promise, a situation and a way to see what happened. The answer comes from what the agent did, not from what
+it said. And when a script and an agent disagree, somebody reads the conversation before deciding who was wrong.
