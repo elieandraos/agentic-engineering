@@ -12,17 +12,17 @@ You say what you want. The agent investigates, writes, tests and checks. You mak
 stops to ask for them.
 
 ```text
-            lab-it   ──▶   plan-it   ──▶  implement-it  ──▶   ship-it
-                                            │      ▲
-                                            ▼      │
-                                           review-it
+            lab-it    ──▶   plan-it   ──▶   implement-it  ──▶      ship-it
+                                               │      ▲
+                                               ▼      │
+                                              review-it
 
- Question   What exists?    What work       How do we          Is it ready
-            What should     is needed?      build it? Is       to deliver?
-            change?                         it correct?
+ Question   What exists?    What work       How do we build it?    Is it ready
+            What should     is needed?      Is it correct?         to deliver?
+            change?
 
- Result     an answer, or   GitHub          commits, and a     a pull request,
-            a plan.md       issues          closed issue       a release
+ Result     an answer, or   GitHub          commits, and a         a pull request,
+            a plan.md       issues          closed issue           a release
 ```
 
 You can start anywhere. A small fix may need only one issue and `implement-it`. A question about the code may need only `lab-it`.
@@ -162,12 +162,12 @@ the exact version, commit and notes.
 > *"Implement issues #42, #43 and #44 in parallel."*
 
 ```text
- agent for #42 ──┐                            ┌── ◆ one approval, each issue
- agent for #43 ──┼──▶  main session combines  │   approved, changed or rejected
- agent for #44 ──┘     tests and reviews each ─┤
-                                              └── commits issue by issue, one push
- each in its own
- Git worktree
+ agent for #42 ──┐
+ agent for #43 ──┼──▶  main session  ──▶  ◆ YOU  ──▶  commits issue by issue,
+ agent for #44 ──┘     combines, tests    approve,    one push
+                       and reviews        change or
+ each in its own                          reject
+ Git worktree                             each issue
 ```
 
 The other agents only write and test code. The main session does everything else, so you still talk to one agent and

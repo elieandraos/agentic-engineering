@@ -25,7 +25,7 @@ is the project the scenario starts from. An **assertion** is one check on what h
 | Answering `gh` commands | A script that remembers issues, pull requests and releases |
 | Noting each test run, and the exact files it ran on | A script |
 | Deciding whether an assertion holds | A script |
-| Deciding what a flag means | You, or Claude working for you, by reading the conversation |
+| ◆ Deciding what a flag means | You, or Claude on your behalf, by reading the conversation. ◆ marks a judgment that no script makes |
 
 Scripts decide every score. The small model never writes an answer, but its label is used in a few checks, such as "did the
 agent ask about closing again?" A wrong label can therefore raise a false flag, or hide a real one.
@@ -54,8 +54,7 @@ agent ask about closing again?" A wrong label can therefore raise a false flag, 
              9. save the final state: Git, GitHub, recorded test runs
             10. turn the run into facts, and compare them with the contracts
                 │
- YOU, OR     11. read every flag in its conversation, and decide
- YOUR AGENT      what it means
+ ◆ YOU       11. read every flag in its conversation, and decide what it means
 ```
 
 `./sage resume` starts the runs of an interrupted experiment that never began. It skips every run that has a folder, also one
@@ -195,10 +194,10 @@ The line gives the number of runs, so that nobody takes one success for a habit.
 ## How does a result stay honest over time?
 
 ```text
- your machine                                        the repository
+ your machine                                                                 the repository
 
- runs/…  ──▶  the flags are read  ──▶  audit file  ──▶  ./sage record  ──▶  tests/evidence.json
- conversations                           your verdicts                          counts, reasons, fingerprints
+ runs/…  ──▶  ◆ you read the flags  ──▶  audit file  ──▶  ./sage record  ──▶  tests/evidence.json
+ conversations                           your verdicts                        counts, reasons, fingerprints
 ```
 
 `./sage record` scores the runs again, and refuses while a flag or an unfinished run has no verdict. Then it adds one named
