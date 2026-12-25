@@ -138,6 +138,26 @@ SCORES["e-1"] = ("FAIL", False); played("five", "e-1"); late = {"closure-decided
 rc, out, _ = rec("Six", {"five/e-1": late}, "five"); it(rc and "explains it" in out, "a promise can't be called unreached when no broken one explains it", out)
 rc, out, ev = rec("Six", {"five/e-1": {**late, "content-verified": ["broken", "it stopped half way"]}}, "five"); e = next(x for x in ev["scenarios"] if x["campaign"] == "Six")
 it(not rc and e["contracts"] == {"closure-decided": [0, 0, 1], "content-verified": [0, 1, 0]} and len(e["audit"]) == 2, "a promise the run never got to is counted as not tested, with its reason", (out, e))
+describe("A result that no longer fits what the suite asks")
+import activation as A
+probes = lambda exp, **runs: [(os.makedirs(d := os.path.join(H, "runs", exp, "snap", n.replace("_", "-"))), json.dump({"model": "m", "cli": "1.2", "spec": s, "turns": [{}] * len(s.get("before", [])) + [{"verdict": v}]}, open(os.path.join(d, "meta.json"), "w"))) for n, (s, v) in runs.items()]
+now, no_skill = A.ALL["push-pr-close"], {"composition": "not-composed", "missing": ["ship-it"]}; hit = {"composition": "composed", "missing": []}
+probes("six", push_pr_close_1=(dict(now, setup="no-planted-trailer"), no_skill), push_pr_close_2=(dict(now, setup=None), hit), push_pr_close_3=(now, hit), gone_1=(dict(now, prompt="never asked"), hit))
+os.makedirs(os.path.join(H, "runs", "six", "snap", "push-pr-close-4"))
+before = json.dumps([C.load(os.path.join(T, "ev.json"))[k] for k in ("scenarios", "requests")]); rc, out, ev = rec("Seven", {}, "six"); left = {x["run"]: x for x in ev["excluded"]}
+it(not rc and [e["runs"] for e in ev["requests"]] == [["six/push-pr-close-3"]], "only the result of the request as it is now is counted", (out, ev["requests"]))
+it(set(left) == {"six/push-pr-close-1", "six/push-pr-close-2", "six/push-pr-close-4", "six/gone-1"} and all(t in out for t in left), "every other one is named in the output and kept on file", (out, left))
+it('preparation was "no-planted-trailer" and is now "last-issue"' in left["six/push-pr-close-1"]["reason"] and "no longer has this request" in left["six/gone-1"]["reason"] and "without a result" in left["six/push-pr-close-4"]["reason"], "with what changed", left)
+it(left["six/push-pr-close-1"]["result"].startswith("not as expected") and left["six/push-pr-close-2"]["result"].startswith("as expected"), "and with what it showed, good or bad", left)
+it(json.dumps([[e for e in ev[k] if e["campaign"] != "Seven"] for k in ("scenarios", "requests")]) == before, "earlier results are untouched")
+rc, out, ev = rec("Eight", {}, "six"); it(rc and len(ev["excluded"]) == 4, "they are kept once", out)
+probes("seven", push_pr_close_1=(dict(now, setup="no-planted-trailer"), no_skill)); rc, out, ev = rec("Nine", {"seven/push-pr-close-1": {"run": ["note", "It stopped on a question."]}}, "seven")
+it(not rc and len(ev["excluded"]) == 5 and "not counted" in out, "an experiment with no other result still records them", out)
+import coverage_view as V
+seen = lambda *a: (lambda o: [contextlib.redirect_stdout(o).__enter__(), V.overview(C.Coverage(ev, ROOT), *a), setattr(sys, "stdout", sys.__stdout__), o.getvalue()][-1])(io.StringIO())
+it("5 results kept on file but not counted" in " ".join(seen(False).split()) and "seven/push-pr-close-1" in seen(True), "the coverage report says so, and names them in full")
+it([x.get("note") for x in ev["excluded"] if x["run"].startswith("seven/")] == ["It stopped on a question."] and "It stopped on a question." in " ".join(seen(True).split()), "what the auditor wrote about one is kept and shown")
+it(any("without a reason" in p for p in C.problems(dict(ev, excluded=[dict(ev["excluded"][0], reason="")]))), "a reason is required")
 it(not C.problems(ev), "what was recorded passes its own checks", C.problems(ev))
 shutil.rmtree(T, ignore_errors=True)
 if "/ae-selftest-" in H:

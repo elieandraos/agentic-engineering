@@ -15,7 +15,7 @@ import ui
 
 EVIDENCE = os.path.join(TESTS, "evidence.json")
 STATES = ["exact", "unchanged", "reused", "older", "untested"]
-EMPTY = {"builds": {}, "campaigns": {}, "reuse": [], "requests": [], "scenarios": []}
+EMPTY = {"builds": {}, "campaigns": {}, "reuse": [], "requests": [], "scenarios": [], "excluded": []}
 # from, to, when, the scenarios or requests that show it, and what they leave out
 HANDOFFS = [
     ("lab-it", "plan-it", "an approved plan.md becomes issues", ["plan-approved"], ""),
@@ -66,7 +66,7 @@ def whole(root):
 
 
 def load(path=EVIDENCE):
-    return json.load(open(path, encoding="utf-8")) if os.path.exists(path) else json.loads(json.dumps(EMPTY))
+    return {**json.loads(json.dumps(EMPTY)), **(json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {})}
 
 
 class Coverage:
@@ -111,6 +111,11 @@ class Coverage:
         return [(e, a) for k in ("scenarios", "requests") for e in self.ev[k] for a in e["audit"] if a["verdict"] in ("discard", "inconclusive")]
 
 
+    def excluded(self, request=None):
+        """Results kept on file that count for nothing, because the suite no longer asks what they answered; of one request, or all."""
+        return [x for x in self.ev.get("excluded", []) if request in (None, x["about"])]
+
+
 def problems(ev=None):
     """evidence.json names only things that exist, and nothing private."""
     import activation, catalog, contracts
@@ -122,7 +127,8 @@ def problems(ev=None):
                 if n[1] != sum(a["verdict"] == "broken" and a.get("contract") == c and bool(a["note"]) for a in e["audit"])]
         if e["runs"] and not e["guidance"]: out.append(f"evidence.json: {e['scenario']}, {e['campaign']} lists no skill file")
     out += [f"evidence.json: unknown request {e['request']}" for e in ev["requests"] if e["request"] not in activation.ALL]
-    out += [f"evidence.json: unknown campaign {e['campaign']}" for e in ev["scenarios"] + ev["requests"] + ev["reuse"] if e["campaign"] not in ev["campaigns"]]
+    out += [f"evidence.json: unknown campaign {e['campaign']}" for e in ev["scenarios"] + ev["requests"] + ev["reuse"] + ev.get("excluded", []) if e["campaign"] not in ev["campaigns"]]
+    out += [f"evidence.json: {e['run']} is excluded without a reason" for e in ev.get("excluded", []) if not e.get("reason")]
     out += [f"evidence.json: campaign {n} has no {k}" for n, v in ev["campaigns"].items() for k in ("date", "build", "model", "runtime") if not v.get(k)]
     out += [f"evidence.json: a reuse decision without a reason" for r in ev["reuse"] if not r.get("reason")]
     out += [f"evidence.json: {r} is recorded twice" for r, n in collections.Counter(recorded(ev)).items() if n > 1]
@@ -134,13 +140,27 @@ def problems(ev=None):
 def recorded(ev):
     """Every run the file already knows, counted or set aside, as BUILD/EXPERIMENT/RUN."""
     return [ev["campaigns"][e["campaign"]]["build"] + "/" + r for k in ("scenarios", "requests") for e in ev[k] if e["campaign"] in ev["campaigns"]
-            for r in e["runs"] + [a["run"] for a in e["audit"] if a["verdict"] in ("discard", "inconclusive")]]
+            for r in e["runs"] + [a["run"] for a in e["audit"] if a["verdict"] in ("discard", "inconclusive")]] \
+        + [ev["campaigns"][e["campaign"]]["build"] + "/" + e["run"] for e in ev.get("excluded", []) if e["campaign"] in ev["campaigns"]]
+
+
+def why_excluded(name, spec, asked):
+    """Why a stored run answers nothing the suite asks now: `spec` is what it was asked, `asked` the suite's requests by name."""
+    now = asked.get(name)
+    if spec is None: return "it stopped without a result"
+    if "expect" not in spec: return "the suite no longer has this scenario"
+    if now is None: return "the suite no longer has this request"
+    say = lambda s, k: json.dumps(s.get(k) or "none", ensure_ascii=False)
+    diff = [f"{what} was {say(spec, k)} and is now {say(now, k)}" for k, what in (("prompt", "its wording"), ("scenario", "its project"), ("setup", "its project's preparation"), ("before", "what comes before it"))
+            if (spec.get(k) or None) != (now.get(k) or None)]
+    return "the request changed since: " + "; ".join(diff)
 
 
 def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     """Add the audited results of stored runs as a new campaign. Earlier results are never changed, and a run is counted once. Every flag and
     unfinished run needs a verdict in `audit` first: {"EXP/RUN": {CONTRACT or "run": [verdict, "what the transcript shows"]}}, where the verdict
-    is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count."""
+    is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count.
+    A run that answers nothing the suite asks now is kept under `excluded` with its result and the reason, and named in the output: nothing is left out in silence."""
     import activation as A
     from paths import H
     yes, no = (lambda t: print(f"\n  {ui.good(ui.YES)} {t}")), (lambda t: print(f"\n  {ui.bad(ui.NO)} {t}"))
@@ -149,18 +169,25 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         no(f"Nothing recorded. {name!r} is already recorded, and recorded results are not replaced. Choose another name for new runs."); return 1
     rds = {f"{x}/{os.path.basename(os.path.dirname(m))}": os.path.dirname(m) for x in exps for m in sorted(glob.glob(os.path.join(H, "runs", x, skills, "*", "meta.json")))}
     meta = {t: json.load(open(os.path.join(rd, "meta.json"))) for t, rd in rds.items()}
+    stopped = {f"{x}/{os.path.basename(d.rstrip('/'))}": d for x in exps for d in sorted(glob.glob(os.path.join(H, "runs", x, skills, "*", ""))) if not os.path.exists(os.path.join(d, "meta.json"))}
     if set(audit) - set(rds):
         no("Nothing recorded. The audit file names runs that are not in these experiments: " + ", ".join(sorted(set(audit) - set(rds)))); return 1
     key = lambda s: (s["scenario"], s["prompt"], s.get("setup") or "", tuple(s.get("before", []))); known = {key(s): i for i, s in A.ALL.items()}
     probe = {t: "verdict" in (M["turns"] or [{}])[-1] for t, M in meta.items()}
     label = {t: known.get(key(meta[t]["spec"])) if probe[t] else run.label_of(rd) for t, rd in rds.items()}
-    old = [t for t in rds if f"{skills}/{t}" in known_runs]; rds = {t: rd for t, rd in rds.items() if t not in old and label[t] and (not only or label[t] in only)}
+    old = [t for t in rds if f"{skills}/{t}" in known_runs]; excluded = []; day_of = lambda p: datetime.date.fromtimestamp(os.path.getmtime(p)).isoformat()
+    unasked = {t: rd for t, rd in {**rds, **stopped}.items() if not label.get(t) and f"{skills}/{t}" not in known_runs}; skipped = [t for t in rds if t not in old and label[t] and only and label[t] not in only]
+    for t, rd in unasked.items():
+        about, M = re.sub(r"-\d+$", "", t.split("/", 1)[1]), meta.get(t); ok, saw = A.verdict(M) if M and probe[t] else (None, "")
+        excluded.append(dict(run=t, about=about, campaign=name, date=day_of(os.path.join(rd, "meta.json") if M else rd), result={True: "as expected", False: "not as expected", None: "no result"}[ok] + (f" ({saw})" if saw else ""),
+                             reason=why_excluded(about, M and M["spec"], A.ALL), **({"note": audit[t]["run"][1]} if audit.get(t, {}).get("run") else {})))
+    rds = {t: rd for t, rd in rds.items() if t not in old and label[t] and (not only or label[t] in only)}
     aside = lambda t: audit.get(t, {}).get("run", [""])[0] in ("discard", "inconclusive")  # never scored: the scorers may even refuse it
     with cf.ThreadPoolExecutor(6) as ex:  # scoring starts Git processes, so it is worth sharing out
         ready = dict(ex.map(lambda x: (x[0], None if probe[x[0]] or aside(x[0]) else (run.contracts_of(x[1], fresh=True), run.loaded_files(x[1], root))), rds.items()))
     found, asked, open_, dates = {}, {}, [], []
     for t, rd in rds.items():
-        M, l, say = meta[t], label[t], audit.get(t, {}); day = datetime.date.fromtimestamp(os.path.getmtime(os.path.join(rd, "meta.json"))).isoformat(); dates.append(day)
+        M, l, say = meta[t], label[t], audit.get(t, {}); day = day_of(os.path.join(rd, "meta.json")); dates.append(day)
         if probe[t]: e = asked.setdefault(l, dict(request=l, campaign=name, date=day, runs=[], as_expected=0, unexpected=0, descriptions=descriptions(root), audit=[]))
         else: e = found.setdefault(l, dict(scenario=l, campaign=name, date=day, runs=[], contracts={}, guidance={}, audit=[]))
         e["date"] = max(e["date"], day); whole_run = say.get("run", ["", ""])
@@ -187,21 +214,26 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         e["guidance"].update({f: fingerprint(root, f) for f in sorted(files)})
     if open_:
         no(f"Nothing recorded. {len(open_)} results need a verdict in the audit file first:"); print("\n".join("    " + x for x in open_)); return 1
-    if not found and not asked:
+    if not found and not asked and not excluded:
         no("Nothing recorded: " + ("every matching run is already recorded." if old else "no run matches.")); return 1
     for e in found.values(): e["guidance"] = dict(sorted(e["guidance"].items())) or {"descriptions": descriptions(root)}
     ev["scenarios"] = sorted(ev["scenarios"] + list(found.values()), key=lambda e: (e["scenario"], e["date"])); ev["requests"] = sorted(ev["requests"] + list(asked.values()), key=lambda e: (e["request"], e["date"]))
-    each = lambda f: ", ".join(sorted({f(meta[t]) for t in rds}))
+    ev["excluded"] = sorted(ev["excluded"] + excluded, key=lambda e: (e["about"], e["date"], e["run"])); dates += [e["date"] for e in excluded]
+    each = lambda f: ", ".join(sorted({f(meta[t]) for t in [*rds, *unasked] if t in meta})) or "unknown"
     ev["builds"].setdefault(skills, {"skills": whole(root), "commit": run.commit_of(root)})
     ev["campaigns"][name] = {"date": max(dates), "build": skills, "model": each(lambda M: M["model"]), "runtime": each(lambda M: M["cli"].split()[0]), **({"partial": True} if only else {})}
     ev["campaigns"] = dict(sorted(ev["campaigns"].items(), key=lambda b: (b[1]["date"], b[0]), reverse=True)); save(ev, path)
     yes(f"Recorded {sum(len(e['runs']) for e in found.values())} runs of {len(found)} scenarios and {sum(len(e['runs']) for e in asked.values())} requests on {skills}"
-          + (f"; {len(old)} runs were already recorded and stay as they are" if old else "") + "."); return 0
+          + (f"; {len(old)} runs were already recorded and stay as they are" if old else "") + ".")
+    if excluded:
+        print(f"\n  {ui.warn('!')} {ui.count(len(excluded), 'run')} kept on file, but not counted:"); print("\n".join(f"    {e['run']}: {e['result']}. Not counted because {e['reason']}." for e in excluded))
+    if skipped: print(f"\n  {ui.warn('!')} {ui.count(len(skipped), 'run')} not recorded, because --only leaves them out: " + ", ".join(skipped))
+    return 0
 
 
 def save(ev, path=EVIDENCE):
     """One result per line, so a change reads well in a diff."""
     row = lambda x: json.dumps(x, ensure_ascii=False)
     parts = [f' "{p}": {{\n' + ",\n".join(f"  {row(k)}: {row(v)}" for k, v in ev[p].items()) + "\n }" for p in ("builds", "campaigns")]
-    parts += [f' "{k}": [\n' + ",\n".join("  " + row(x) for x in ev[k]) + "\n ]" for k in ("reuse", "requests", "scenarios")]
+    parts += [f' "{k}": [\n' + ",\n".join("  " + row(x) for x in ev[k]) + "\n ]" for k in ("reuse", "requests", "scenarios", "excluded")]
     open(path, "w", encoding="utf-8").write("{\n" + ",\n".join(parts) + "\n}\n")

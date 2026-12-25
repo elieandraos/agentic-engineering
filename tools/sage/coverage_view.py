@@ -133,6 +133,7 @@ def overview(cv, verbose):
     if old: ui.item("-", f"{ui.count(len(old), 'scenario')} of {len(cv.scenarios)} have only older results. A guarantee counts its best scenario, so the situations these test may have no newer one.", indent=4)
     if any(v["model"] != MODEL for v in cv.ev["campaigns"].values()): ui.item(warn("!"), f"New experiments use {MODEL}. A result from another model says less about it.", indent=4)
     for x in LIMITS: ui.item("-", "Not covered: " + x, indent=4)
+    if cv.excluded(): ui.item("-", f"{ui.count(len(cv.excluded()), 'result')} kept on file but not counted, because the suite changed what it asks." + ("" if verbose else " --verbose names them, with the reasons."), indent=4)
     if verbose: history(cv, old, aside)
     else:
         ui.say(); ui.commands(("./sage coverage implement-it", "one skill"), ("./sage coverage implement-it --verbose", "every result behind it"), ("./sage coverage --verbose", "campaigns, audit notes and every skill"),
@@ -177,6 +178,9 @@ def history(cv, old, aside):
     if aside:
         ui.section("Runs that count for nothing", "Discarded, or ended without an answer."); ui.say()
         for _, a in aside: ui.item("-", f"{a['run']}, {a['verdict']}: {a['note']}")
+    if cv.excluded():
+        ui.section("Results kept but not counted", "The suite no longer asks what these runs answered."); ui.say()
+        for x in cv.excluded(): ui.item("-", f"{x['run']}: {x['result']}; {x['reason']}" + (f". {x['note']}" if x.get("note") else ""))
     if old: ui.section(f"Scenarios with only older results ({len(old)})"); ui.say(); ids(old, info, 4)
     ui.section("Campaigns"); ui.say()
     for n, v in cv.ev["campaigns"].items():
@@ -209,6 +213,7 @@ def details(cv, query, chosen, asked):
         for e in l:
             result(e["state"], e["unexpected"] and e["state"] != "older", f"{e['state']}, {e['as_expected']} of {len(e['runs'])} as expected, {e['campaign']}", bad(f"unexpected in {e['unexpected']}") if e["unexpected"] else "", indent=8)
             for x in notes(e, "broken"): ui.text(x, 12, dim)
+        for x in cv.excluded(i): ui.text(f"not counted: {x['run']}, {x['result']}; {x['reason']}", 8, dim)
     reuse = [r for r in cv.ev["reuse"] if any(l in r["scenarios"] for c in chosen for l in c[3])]
     if reuse:
         ui.section("Reusing earlier results"); ui.say()

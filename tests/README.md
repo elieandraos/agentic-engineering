@@ -191,6 +191,9 @@ It refuses while a flag or an unfinished run has no verdict. The audit file give
 | `discard`, under `run` | The test itself went wrong. The run isn't counted |
 | `inconclusive`, under `run` | The run ended before it could show anything. It isn't counted |
 
+A stored run can answer something the suite no longer asks, for example after a request's project was prepared differently. `record` names
+each one with the reason and keeps it under `excluded` with its result, good or bad, but never counts it. `./sage coverage --verbose` lists them.
+
 For an activation request, every verdict goes under `run`. All explanations are kept and become public: leave out paths, names
 and project details. Recorded results are never replaced, so new runs need a new name. To correct a mistake in the file, edit
 it by hand and explain the correction in the commit.
