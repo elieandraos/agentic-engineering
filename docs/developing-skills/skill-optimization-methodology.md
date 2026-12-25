@@ -1,10 +1,12 @@
 # Skill-Optimization Methodology
 
-How to make a skill cheaper to use without making it worse.
+**How do you make a skill work with less effort, without making it worse?**
 
 Every skill costs something: text the agent must read, commands it runs, questions it asks you, and time spent repairing
 mistakes. **Optimizing means getting the same correct result, or a better one, for less of that total cost.** It doesn't mean
 making a file shorter. A longer rule is the cheaper one when it prevents an hour of repair.
+
+In short: **preserve the guarantees, not necessarily the procedures.**
 
 **What this document owns.** It covers finding waste, deciding whether it really is waste, and choosing what to change.
 [Skill authoring](skill-authoring-methodology.md) covers where the changed rule belongs and how to write it.
@@ -45,17 +47,14 @@ decision is part of the work. The aim is to ask once, at the right moment, with 
 
 ## How strong is the evidence?
 
-Start from something that happened, not from a file that feels long.
+Start from something that happened, not from a file that feels long. Then keep three things apart:
 
-| Level | What you know |
-|---|---|
-| **Observed** | You saw it happen |
-| **Inferred** | You think you know the reason, but haven't confirmed it |
-| **Repeated** | It happened in several real sessions |
-| **Validated** | You changed something, and later use got better without getting worse elsewhere |
-| **Portable** | It also helps in other skills or projects |
+- **Observed:** you saw it happen.
+- **Inferred:** you think you know the reason, but haven't confirmed it.
+- **Validated:** you changed something, and later use got better without getting worse elsewhere.
 
-Ten sessions in one project make a strong case for that project. They don't show that the change helps everywhere.
+How far a finding reaches, from one project to every project, is explained in [skill
+authoring](skill-authoring-methodology.md#how-much-does-the-evidence-prove).
 
 Small slips that the agent notices and fixes in seconds are worth watching. They don't need a rule until they keep
 returning, cost something real, or get past the existing checks.
@@ -69,7 +68,7 @@ returning, cost something real, or get past the existing checks.
 The amount of context in use now isn't the total the session consumed. And a high cost next to a skill's name doesn't mean
 that the skill caused it. Look at what was loaded and what happened next.
 
-## From an observation to a better skill
+## How does an observation become a better skill?
 
 1. **Observe** a real session. `steward-it` helps: it looks back at where time, tokens and attention went.
 2. **Describe the cost**, with the evidence.
@@ -79,15 +78,15 @@ that the skill caused it. Look at what was loaded and what happened next.
 5. **Name what must not change**: which approvals, checks and promises must hold.
 6. **Make the smallest change** that could work.
 7. **Test it, then watch it in real use.** Compare cost only between runs that kept their promises.
-8. **Keep it, improve it, undo it or wait.** Until real use confirms it, it is still an idea being tried.
+8. ◆ **Keep it, improve it, undo it or wait.** The owner decides. Until real use confirms it, it is still an idea being tried.
 
-Steps 6 to 8 follow the [development methodology](development-methodology.md#from-a-question-to-an-accepted-change).
+Steps 6 to 8 follow the [development methodology](development-methodology.md#how-does-a-question-become-an-accepted-change).
 
 ### An example
 
 `implement-it` used to print which skills it had activated, and at which checkpoint.
 
-| Step | What we found |
+| Step | What was found |
 |---|---|
 | Observed | Every delivery loaded long instructions about this report, and printed it |
 | Cost | More to read for the agent, and more noise for the human |
@@ -98,6 +97,11 @@ Steps 6 to 8 follow the [development methodology](development-methodology.md#fro
 
 The file is shorter, but that isn't why it was a good change. It was good because the removed text did no work, and the
 tests showed that nothing depended on it.
+
+**Sometimes the answer is that nothing is saved.** In December 2026, `review-it`'s questions about databases, deployment and
+test tools moved to a file of their own, read only when a change touches those subjects. In a small comparison, agents opened
+it when they should and found the same defects as before. Time and cost stayed within normal variation. The split was kept
+because each part is now easier to maintain, and that is the reason given for it. Don't claim a saving you didn't measure.
 
 ## When should a file be split?
 
@@ -121,15 +125,15 @@ rule file for their situation, and keep `SKILL.md` about what to do and when.
 Don't remove a reason just because it takes space. First ask whether it prevents a known mistake or helps someone
 choose. If it does, it is doing work.
 
-## How to report a finding
+## How do you report a finding?
 
 Keep it short, and report only what could change a decision:
 
-> **Observed:** the agent ran the full suite after a request to push existing commits.
-> **Cost:** a wait nobody asked for, and nothing new was learned.
-> **Cause:** the rule against it was in a file the agent opened while starting the tests.
-> **Change:** move the rule to the main file, which is read first.
-> **How we'll know:** the same request, repeated, runs no tests.
+> **Observed:** with an approved plan, the agent still read two checklists for deciding the scope.
+> **Cost:** more to read before the first draft, and no decision changed.
+> **Cause:** the main file sent every request through them, planned or not.
+> **Change:** skip them when an approved plan settles the scope.
+> **How you'll know:** the same request, repeated, doesn't open them, and the issues are as good as before.
 > **Confidence:** observed, with a likely cause.
 
 Finding waste doesn't authorize changing a skill. `steward-it` and this method lead to a recommendation, and the owner decides.

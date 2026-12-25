@@ -1,52 +1,52 @@
 # Development Methodology
 
-How we change a skill, test the change and decide it is ready.
+**How do you improve a skill with confidence?** This guide covers the path from a question to an accepted change, and what counts as
+proof along the way.
 
-A skill is a set of written instructions for an agent. Instructions can read well and still be skipped,
-misunderstood or read too late. So we judge a change by what agents do with it, not by how good it sounds.
+A skill is a set of written instructions for an agent. Instructions can read well and still be skipped, misunderstood or read
+too late. So judge a change by what agents do with it, not by how good it sounds.
 
-**What this document owns.** It covers the path from a question to an accepted change, and what counts as proof.
-[Skill authoring](skill-authoring-methodology.md) covers where knowledge belongs and how to write a rule.
-[Skill optimization](skill-optimization-methodology.md) covers making a skill more efficient.
-[Testing architecture](testing-architecture.md) explains how the tests work inside, and the
-[test suite's README](../../tests/README.md) how to run and extend them.
+**What this document owns.** It covers investigating, validating and accepting a change. Where knowledge belongs and how to
+write a rule is in [skill authoring](skill-authoring-methodology.md). Making a skill cheaper to use is in [skill
+optimization](skill-optimization-methodology.md). [Sage's README](../../tools/sage/README.md) explains the commands and how
+to read their results, and the [testing architecture](testing-architecture.md) how the tests work inside.
 
-## How we got here
+You don't have to follow this by hand. Open an agent session in this repository, describe the problem in your own words, and
+the agent follows it with you. ◆ marks the decisions that stay yours.
 
-Agentic Engineering grew through use. We used the skills in real projects, logged what happened and improved the
-guidance, again and again. The 2.6 releases brought the skills and their workflows together. Version 3.0 turned to
-the quality of the work itself: do agents reliably do what the guidance says?
+## What should you test: the steps or the promise?
 
-Real sessions raise that question, but they rarely answer it, because the same session can't be run twice. So we added
-controlled experiments, inspired by test-driven development: say what should happen, watch what agents do, change the
-guidance, then watch again. Real use is still the final test. The [history](../history.md) tells the longer story.
+The promise. Each skill makes some, such as "nothing is committed before a human approves it". They are called **contracts**,
+and [`tests/contracts.py`](../../tests/contracts.py) lists them. A **scenario** is a situation that tests them, and a
+**fixture** is the small project it starts from. When a script finds something wrong in a run, it raises a **flag** for a
+person to look at.
 
-## Test the promise, not the steps
+How an agent keeps a promise is up to the agent. A test that checks every step fails when an agent finds a better way, and
+passes when the agent follows the steps but misses the result. The same goes for rewriting a skill: the words can change or
+disappear, as long as the promises hold.
 
-Each skill makes promises, such as "nothing is committed before a human approves it". We call these promises
-**contracts**. [`tests/contracts.py`](../../tests/contracts.py) lists them, with the rule behind each one and the
-scenarios that test it.
+## How does a question become an accepted change?
 
-How an agent keeps a promise is up to the agent. A test that checks every step fails when an agent finds a better way,
-and passes when the agent follows the steps but misses the result. The same goes for rewriting a skill: the words can
-change or disappear, as long as the promises hold.
+```text
+ INVESTIGATE ──▶ PROPOSE ──▶ ◆ ──▶ WRITE ──▶ PILOT ──▶ VALIDATE ──▶ RECORD ──▶ ◆ ──▶ accepted
+                                     ▲                     │
+                                     └── a promise broke ──┘
+```
 
-## From a question to an accepted change
-
-| Stage | What we do | When it is done |
+| Stage | What happens | When it is done |
 |---|---|---|
-| Investigate | Look at what the skills do today and what real use shows | We know what is still open and what is already decided |
-| Propose | Find the smallest change that solves the problem, and how to test it | The owner approves |
-| Write | Write the new guidance and remove what it replaces | The automatic checks pass |
+| Investigate | Look at what the skills do today and what real use shows | You know what is open and what is already decided |
+| Propose | Find the smallest change that solves the problem, and how to test it | ◆ The owner approves the change and the tests |
+| Write | Write the new guidance and remove what it replaces | `./sage check` passes |
 | Pilot | Run each new test once | The tests measure what they should |
-| Validate | Test the promises the change could affect | No promise is broken, and every warning is explained |
-| Accept | Weigh the evidence | The owner decides |
+| Validate | Test the promises the change could affect | Every flag is explained |
+| Record | Keep the audited results, failures included | `./sage coverage` shows them |
+| Accept | Weigh the evidence and what is still unknown | ◆ The owner decides |
 
-The pilot matters because a new test can be as wrong as the skill it tests. If validation fails, we go back to writing,
-then test again everything the fix could affect. Accepting a change, publishing it and using it in a project are three
-separate decisions.
+The pilot matters because a new test can be as wrong as the skill it tests. If validation shows a broken promise, go back to
+writing, then test again everything the correction could affect.
 
-## An example, from start to finish
+## What does that look like from start to finish?
 
 Suppose you come back after six months. In a real project, `lab-it` wrote a plan, you approved it, and `plan-it` then asked
 again about something the plan had already settled. You want to improve both skills. Nothing from earlier conversations is
@@ -56,7 +56,7 @@ needed: the repository holds the promises, the tests and their results.
 read, and what did it do? Write down the problem in one sentence: *"plan-it reopens a decision that an approved plan
 settled."*
 
-**2. See what we already promise and know.**
+**2. See what is already promised and known.**
 
 ```bash
 ./sage coverage plan-it              # each promise, and whether its results still apply
@@ -73,26 +73,36 @@ also shows whether agents kept the promise, and whether that result still applie
 |---|---|
 | The scenario fails too | You can reproduce the problem. Go on to the change |
 | The scenario passes, but your situation was different | Add a scenario for it. Here, perhaps a plan with two phases. Start from the fixture `plan-approved` uses |
-| No contract covers it | Decide with the owner what the skill should promise, then add the contract and its scenario |
+| No contract covers it | ◆ Decide with the owner what the skill should promise, then add the contract and its scenario |
 
-**4. See it fail first.** Run the scenario on the current skills. Agents don't act the same way every time, so a problem may
-appear in only some runs. One success doesn't mean that the scenario missed it: repeat the run, and compare the situation with
-the real session. If it still never fails, you can't yet show that a change fixes anything. Note how often it failed, because
-the changed version has to do clearly better than that.
+**4. See it fail first.** Run the scenario on the current skills:
 
-**5. Make the smallest change.** Decide which skill owns the problem. Perhaps `lab-it` doesn't mark its decisions as settled,
-or perhaps `plan-it` doesn't look. Change the one that owns it, and update what depends on it.
-[Skill authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `./sage check`.
+```bash
+./sage run plan-approved --preflight   # checks the test project, no AI
+```
 
-**6. Test the change, and what it could break.** Run the new scenario several times. Then run `./sage coverage` again:
-every result that read a file you changed is now marked `older`. That is your list of promises to think about. Run those
-scenarios again, or explain [why an earlier result still holds](#reusing-earlier-runs). If both skills changed, also test the
-handoff between them.
+```bash
+./sage run plan-approved               # a real Claude session, on your account
+```
+
+Agents don't act the same way every time, so a problem may appear in only some runs. If the first run succeeds, repeat it,
+and compare the situation with the real session. If it still never fails, you can't yet show that a change fixes anything.
+Note how often it failed, because the changed version has to do clearly better than that.
+
+**5. Make the smallest change.** ◆ First agree with the owner on what will change, and which tests will show that it works.
+Then decide which skill owns the problem. Perhaps `lab-it` doesn't mark its decisions as settled, or perhaps `plan-it`
+doesn't look. Change the one that owns it, and update what depends on it. [Skill
+authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `./sage check`.
+
+**6. Test the change, and what it could break.** Run the new scenario once, and check that it measures the right thing. This
+is the pilot. Then run it several times, and ask for `./sage coverage` again: every result that read a file you changed is
+now marked `older`. That is your list of promises to think about. Run those scenarios again, or explain [why an earlier
+result still holds](#when-can-you-reuse-an-earlier-run). If both skills changed, also test the handoff between them.
 
 **7. Read every flag, then record.** `./sage record` saves the results with your explanations, so the next person can see
 what was tested, on which version, and what went wrong.
 
-**8. The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
+**8. ◆ The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
 committed together with its tests and its recorded results.
 
 **9. Use it.** Publish it when you are ready, [update one real project](../using-skills/skill-consumption.md#how-do-you-update), and
@@ -100,51 +110,77 @@ watch. What you see there is the next step 1.
 
 Any skill can follow this path. A small wording fix goes through it quickly; a redesign goes through it several times.
 
-## Choosing a test
+## How much testing is enough?
 
-Use the cheapest test that can answer the question.
+Enough to answer the question the change raises. Start with the cheapest test that can answer it:
 
-| Test | Question it answers |
+| Your change | What to test |
 |---|---|
-| Automatic checks, without a model | Do the skills, the documents and the suite fit together? |
-| Agent runs | Does an everyday request load the right skill, and does the agent keep the promise? |
-| Comparing two versions | Did our change cause the difference? |
+| A typo, or a sentence that says the same more clearly | `./sage check`. Results that read the file become `older`; decide whether they can be reused |
+| A rule that changes a decision | Its scenario, several times, and the other promises that depend on the same file |
+| A skill's description | The activation requests, because agents choose skills by their descriptions |
+| A large redesign, or a failure whose cause is unclear | The old and the new version, side by side: the old one may have the same problem |
+| A major release | Every promise needs a result that still applies, and a real milestone in a real project |
 
-Compare versions for a large redesign, or when the cause of a failure is unclear: the old version may have the same
-problem. Run both several times, with the same model, tools, project and scripted answers.
+**Repeat what matters.** Agents don't act the same way twice. Something that goes wrong half the time can still go right five
+times in a row by luck, about once in thirty tries. So one success doesn't prove a correction. Note how often it failed
+before, then look for a clear difference.
 
-## Reading the results
+**Don't test everything again because one thing changed.** `./sage coverage` shows which results read the file you changed.
+Those are the ones to think about.
+
+### An example: a rule that no wording could save
+
+In December 2026, a scenario shortened the conversation just before the agent asked for approval, and the human then asked
+for a change. Agents made the change, but reported it as reviewed without a real review. Only 1 of 6 runs went well.
+
+| Attempt | Runs that went well | What it showed |
+|---|---|---|
+| Before | 1 of 6 | The problem was real and frequent |
+| State the rule in the skill's main file | 2 of 6 | No clear difference. The change was taken back |
+| Put the promise in the approval question itself | 8 of 8 | A clear difference |
+
+Reading the conversations explained it. In these test sessions no skill text was left after the shortening, so no wording in
+a skill file could help. (A normal session usually gets a skill's main file back, but not its rule files.) The agent's own
+last question was still there, and it now said that a requested change would be reviewed before asking again.
+
+Two lessons: a correction that sounds right can do nothing, and the conversation tells you why.
+
+## How do you read the results?
 
 - **Trust what happened.** Commits, commands and recorded test runs are evidence. What the agent says about its own work
   still has to be checked.
-- **Treat a warning as a question.** The skill may be wrong, but so may the test. Read the transcript before deciding,
-  and read some of the runs without warnings too, because a test can also miss a problem.
-- **Don't read too much into a few passes.** A rule that fails almost half the time can still pass five times in a row.
-  Report how many runs there were.
-- **Never average away a broken promise.** Nine good deliveries don't make up for one unauthorized push. Compare speed
-  and cost only between runs that kept their promises.
-- **Read unfinished runs too.** They can't tell us how the task would have ended, but a push nobody approved is still a
+- **Treat a flag as a question.** The skill may be wrong, but so may the test. Read the conversation before deciding, and
+  read some of the runs without flags too, because a test can also miss a problem.
+- **Report how many runs there were.** "Held in 1 of 1" and "held in 20 of 20" are very different statements.
+- **Never average away a broken promise.** Nine good deliveries don't make up for one unauthorized push.
+- **Read unfinished runs too.** They can't tell you how the task would have ended, but a push nobody approved is still a
   broken promise, and the reason the run stopped may be a problem in itself.
 
-## When an agent breaks a rule
+## What do you do when an agent breaks a rule?
 
-Before making the rule stronger, check whether the agent had read it.
+Before making the rule stronger, check whether the agent had it.
 
 > A critical decision constraint must be available before the agent can take the action it governs.
 
-In other words, the agent must see the rule before it can break it. An agent can open a file and, in the same step, do
-what that file forbids. Stronger words won't help. This happened with requests to push existing commits, which don't
-call for running the tests again: agents started the tests while opening the file that said not to. That rule now sits
-in `implement-it`'s main file, which is read first.
+In other words, the agent must see the rule before it can break it. An agent can open a file and, in the same step, do what
+that file forbids. Stronger words won't help. This happened with requests to push existing commits, which don't call for
+running the tests again: agents started the tests while opening the file that said not to. That rule now sits in
+`implement-it`'s main file, which is read first.
 
-- **The agent acted before reading the rule, or at the same time:** move the rule to where the decision is made. Don't
-  copy it, because two copies slowly drift apart.
-- **The agent had read the rule:** look for unclear wording, a conflict with another rule or a case the rule doesn't cover.
+| What the conversation shows | What to do |
+|---|---|
+| The agent acted before reading the rule, or at the same time | Move the rule to where the decision is made. Don't copy it: two copies slowly drift apart |
+| The agent had read it, but the conversation was shortened since | Put the promise in something that survives, such as the question the agent asks the human |
+| The agent had read the rule | Look for unclear wording, a conflict with another rule, or a case the rule doesn't cover |
+| There was no rule | ◆ Decide what the skill should promise. Then write the rule and its contract |
 
-## Reusing earlier runs
+**The last row is easy to miss.** Agents asked for a pull request often ran the full test suite again. That wasn't
+disobedience: no skill said whether they should, so [the owner had to decide](../history.md#the-christmas-campaign).
 
-Agent runs take time, so we reuse an earlier run when a new one would very likely go the same way. Checking that its files
-didn't change is not enough. Ask three questions:
+## When can you reuse an earlier run?
+
+When a new one would very likely go the same way. Checking that its files didn't change is not enough. Ask three questions:
 
 | Question | What can make the old run out of date |
 |---|---|
@@ -153,19 +189,25 @@ didn't change is not enough. Ask three questions:
 | Are the conditions similar enough? | A different model, tools or amount of context |
 
 `./sage coverage` answers only part of this: it finds the recorded results that read a file you changed. Decide the rest
-yourself and write down why. A result is reused only after the owner accepts that reason. When in doubt, add a few new runs
-to confirm it.
+yourself and write down why. ◆ A result is reused only after the owner accepts that reason. When in doubt, add a few new
+runs.
 
-Whether a result still applies and whether it was good are different questions. A recent run can show a broken promise, and an
-old one a promise that held.
+## When is a change ready to accept?
 
-## What the tests can't show
+◆ When its owner can see the problem, the change, the results and what is still unknown, and says yes. Two things make that
+harder than it sounds:
 
-The test projects are small and GitHub is simulated. Passing tests can't show how the skills behave over weeks of work in a
-large codebase. Before a major release, the skills should also complete a real milestone in a real project, with its
-owner's agreement. What we learn there becomes the next question and, where possible, a new test.
+- **Complete coverage isn't perfect behavior.** Even when every promise has a result that still applies, some of those
+  results show it broken now and then. They are recorded, with their counts. Accepting a version means knowing them, not
+  hiding them.
+- **A few failures may be acceptable, and that is a decision.** Agents are not fully predictable. How often, and how serious, is a
+  judgment for a person. A broken promise that could lose work or publish something isn't weighed like an extra question.
 
-## Engineering the agents that build software
+Accepting a change, publishing it and using it in a project are three separate decisions. The tests can't make any of them:
+[they have limits](testing-architecture.md#what-cant-these-tests-show), and real use is still the final test. What you see there
+becomes the next question and, where possible, a new test.
+
+## Why go to this trouble?
 
 Agentic Engineering began as a way to work better with AI. It became a way to engineer how AI works.
 

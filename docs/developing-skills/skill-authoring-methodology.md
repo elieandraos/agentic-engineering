@@ -1,6 +1,7 @@
 # Skill-Authoring Methodology
 
-How to decide what belongs in a skill, where it belongs, and how to write it so that an agent can use it.
+**How do you write a good skill?** This guide helps you decide what belongs in a skill, where it belongs, and how to say it
+so that an agent can use it.
 
 A skill is read by an agent that wasn't there when you learned the lesson. It has no memory of the project, the bug or
 the discussion. **A skill is well written when that reader can make the right decision using only the files it has.**
@@ -10,7 +11,7 @@ around it. [Development methodology](development-methodology.md) covers testing 
 [Skill optimization](skill-optimization-methodology.md) covers making a skill cheaper to run. What a particular skill
 does is decided by that skill's own files.
 
-If real work shows that a principle here is wrong, change it here. This document holds what we believe now; Git holds how we
+If real work shows that a principle here is wrong, change it here. This document holds what is believed now; Git holds how it
 got there.
 
 ## Where does this knowledge belong?
@@ -28,7 +29,22 @@ That is one sentence and four kinds of knowledge:
 | In this project, refunds always lock the order | Project rule | That project's instructions |
 | It happened to order 1042 | History | Git, or the issue |
 
-So **classify each idea, not each paragraph**, then split or rewrite the passage. These are all the kinds we use:
+So **classify each idea, not each paragraph**, then split or rewrite the passage. Four questions settle most cases:
+
+```text
+ Can an agent look it up when it needs it?  ── yes ──▶  write it nowhere
+        │ no
+ Does it only explain how you got here?     ── yes ──▶  Git, the issue, or a research record
+        │ no
+ Is it true only in this project?           ── yes ──▶  that project's instructions
+        │ no
+ Is it true only for this technology?       ── yes ──▶  a stack skill
+        │ no
+        ▼
+   a portable skill
+```
+
+These are all the kinds:
 
 | Kind of knowledge | Home |
 |---|---|
@@ -49,10 +65,10 @@ Three rules apply to all of them:
 
 A consuming project decides which of these homes it uses. This document only gives the criteria.
 
-### Keep track of what you remove
+### How do you avoid losing a lesson when you rewrite?
 
-When you rewrite a large passage, two things can go wrong: a useful lesson disappears with the example around it, or every
-removed example is saved somewhere "just in case". A small table prevents both. Write one row per idea:
+Two things can go wrong with a large passage: a useful lesson disappears with the example around it, or every removed example
+is saved somewhere "just in case". A small table prevents both. Write one row per idea:
 
 | What to note | Example |
 |---|---|
@@ -60,7 +76,7 @@ removed example is saved somewhere "just in case". A small table prevents both. 
 | Kind | Portable method |
 | What survives, and where | The rule, shorter, in the same file |
 | Status | Kept, generalized, rewritten, moved, postponed or dropped |
-| Why, and how sure we are | Seen in two projects; not yet tested |
+| Why, and how sure that is | Seen in two projects; not yet tested |
 
 This is a working note, kept with the change. It is not part of the skill.
 
@@ -85,9 +101,9 @@ Then choose the smallest change that the evidence supports:
 - Replace an outdated rule. Don't surround it with exceptions.
 - If the agent already has a safe way out, such as asking the human, a rare case may not need a rule.
 
-### How sure are we?
+### How much does the evidence prove?
 
-Say what the evidence shows, and no more:
+Say what it shows, and no more:
 
 | What you have | What you can say |
 |---|---|
@@ -98,11 +114,6 @@ Say what the evidence shows, and no more:
 | It was used in real authoring or engineering work | It is usable |
 
 The last two are different checks. A rule can be clear to read and still fail in use.
-
-Moving one of these principles into a shared tool that helps other people write skills needs more. It must have repeated
-evidence, work outside the place where it was found, change decisions and not only style, be about writing skills
-rather than one skill's behavior, have no other owner, and make sense without knowing our history. It must also pass
-both checks, and go in the smallest place that needs it.
 
 ## Who owns each rule?
 
@@ -116,9 +127,12 @@ A summary may say which file owns a decision. It must not decide it again.
 
 Many confusing rules come from getting this wrong, in either direction:
 
-- **Two decisions written as one.** "Approve the plan" may hide two questions: is the content right, and may we create it?
-  One answer then authorizes something nobody discussed. `plan-it` asks them separately.
-- **One decision written as two.** The human is asked to approve the same thing twice, and learns to stop reading.
+| | What happens | Example |
+|---|---|---|
+| **Two decisions written as one** | One answer authorizes something nobody discussed | "Approve the plan" hides two questions: is the content right, and may the agent create the issues? `plan-it` asks them separately |
+| **One decision written as two** | The human approves the same thing twice, and learns to stop reading | "Approve the implementation?" then "May I commit?" then "May I push?" `implement-it` asks once |
+
+◆ A good test: could the human reasonably answer yes to one part and no to the other? Then these are two decisions.
 
 Change the structure, not the wording. Three related cases:
 
@@ -143,8 +157,13 @@ Keep `SKILL.md` short, but complete enough to act safely. When you move details 
 
 - **Keep the trigger in `SKILL.md`.** The agent must know *when* to open the file without opening it.
 - **Keep a critical limit where the decision is made.** An agent can open a file and, in the same step, do what that file
-  forbids. The development methodology tells [how we learned this](development-methodology.md#when-an-agent-breaks-a-rule).
-- **Have a real reason to split.** A new file needs its own situation, not just its own topic.
+  forbids. The development methodology tells [how we learned
+  this](development-methodology.md#what-do-you-do-when-an-agent-breaks-a-rule).
+- **Have a real reason to split.** A new file needs its own situation, not just its own topic. [Skill
+  optimization](skill-optimization-methodology.md#when-should-a-file-be-split) helps you decide.
+- **Don't count on text the agent read long ago.** When a long conversation is shortened, an agent can lose what it read from
+  a skill. A limit that must hold until the end also belongs in something that stays, such as the question the agent asks the
+  human.
 
 Add a README when people need a map or the reasons. It shouldn't repeat `SKILL.md`, and `SKILL.md` shouldn't explain
 history. Read the two together after a change.
@@ -178,7 +197,7 @@ limit.
 **Say "optional" everywhere, or it isn't.** If the rule says a step is optional, but the diagram, the table or the
 example shows it as a normal step, agents will do it every time. Check every place that shows the rule.
 
-## What about examples and templates?
+## What do examples and templates teach?
 
 Agents copy what they see, so an example is an instruction too.
 
@@ -229,7 +248,7 @@ Follow the dependencies. You don't need to re-read the whole repository, but the
 it into each skill that uses it. A skill links only to its own copy. `shared/sync.sh --check` fails if a copy is missing or
 different.
 
-## Before you publish
+## What should you check before publishing?
 
 `./sage check` covers names, description length, links, rule references, shared copies and template syntax. It can't judge
 meaning, so check these yourself:
@@ -242,7 +261,7 @@ meaning, so check these yourself:
 - Each number says what it is. The size of one file, an estimate for a whole workflow and the tokens a real session used are
   three different things.
 
-## What this document doesn't decide
+## What does this document not decide?
 
 It doesn't say how to investigate, plan or deliver: `lab-it`, `plan-it`, `implement-it` and the other skills own that. It
 doesn't own the tools that package skills or measure them either, although such a tool can be used at any point while
