@@ -1,10 +1,10 @@
 # Skill Consumption
 
-How a project installs skills from a repository like this one, keeps them under control, and updates them safely.
+**How do you install skills in your project, keep them under control, and update them safely?**
 
 **What this document owns.** It covers what happens in the project that *uses* the skills. How a skill is written is in
-[skill authoring](../developing-skills/skill-authoring-methodology.md), how it is tested is in
-[development methodology](../developing-skills/development-methodology.md), and what it does is in the skill's own README and `SKILL.md`.
+[skill authoring](../developing-skills/skill-authoring-methodology.md), how it is tested is in [development
+methodology](../developing-skills/development-methodology.md), and what it does is in the skill's own README and `SKILL.md`.
 
 ## What happens when you install a skill?
 
@@ -39,6 +39,22 @@ The rest of this page is about the third way.
 
 ## How do you install?
 
+**A first example.** You want to plan and build with these skills in a project the whole team shares. These skills work with
+GitHub, so you need the GitHub CLI, signed in (`gh auth status`). In the project's folder:
+
+```bash
+npx skills add elieandraos/agentic-engineering --skill plan-it --skill implement-it --skill review-it --agent claude-code
+git status        # .agents/skills/, .claude/skills/ and skills-lock.json are new
+```
+
+Commit those files, open a new agent session, and ask for something small: *"Review my current changes."* If the agent loads
+`review-it`, the installation works.
+
+This is the smallest useful set. Add `document-it` if your issues also change documentation, and `lab-it` and `ship-it` to
+follow the whole [workflow guide](workflow-guide.md).
+
+The general form:
+
 ```bash
 npx skills add <owner>/<repo>                        # choose from all its skills
 npx skills add <owner>/<repo> --skill <skill-name>   # one skill
@@ -52,18 +68,20 @@ You don't need a release, an npm package or a plugin marketplace entry. Private 
 GitHub access.
 
 **Install only what the project needs.** A stack skill such as `laravel-inertia-stack` is useful only in a project on that
-stack. It isn't tied to the portable skills, so install it there and leave it out elsewhere.
+stack, so leave it out elsewhere. This one also needs the skills of Laravel Boost: if one is missing, the agent stops before
+editing and asks you whether to continue.
 
 ## What should you commit?
 
 | Commit | Why |
 |---|---|
 | The `skills` tool, as a development dependency | Everyone uses the same version of the installer |
-| `skills-lock.json` | It records the source, its commit, and a fingerprint of each skill |
+| `skills-lock.json` | It records the source and a fingerprint of each skill and, with a recent installer, the exact commit |
 | `.agents/skills/<name>/` | The real files. After a fresh clone, the skills work without a network |
 | `.claude/skills/<name>` | The link your agent needs. Add links only for agents the project uses |
 
-The links are relative, so they work wherever the project is cloned.
+The links are relative, so they work wherever the project is cloned. On Windows, Git creates them as links only if symbolic
+links are enabled (`git config core.symlinks`). Otherwise the agent finds a small text file instead of the skill.
 
 Keep the rest of `.claude/` out of Git: it holds personal settings and session files. This `.gitignore` allows only the
 skills you name:
@@ -92,14 +110,14 @@ Put the command in the project, so that nobody has to remember the options:
 
 `-p` limits the update to this project, and `-y` skips the questions. Naming the skills leaves others alone.
 
-If the project follows published versions, install a tag instead:
-`skills add <owner>/<repo>#<tag> -s <skill-a> <skill-b> -y`. Be careful if a script picks the newest tag by itself: Git's
-version sort puts `v3.0.0-beta` above `v2.6.6`, so a test version could be installed by surprise.
+If the project follows published versions, install a tag instead: `skills add <owner>/<repo>#<tag> -s <skill-a> <skill-b>
+-y`. Be careful if a script picks the newest tag by itself: Git's version sort puts `v3.0.0-beta` above `v2.6.6`, so a test
+version could be installed by surprise.
 
 Then:
 
 1. **Read the diff.** See which skills changed, and what changed in them.
-2. **Try only those.** Give the agent a small, real task that uses the changed part. Skills that didn't change don't
+2. ◆ **Try only those, and decide.** Give the agent a small, real task that uses the changed part. Skills that didn't change don't
    need to be checked again.
 3. **Commit** the update on its own, with a message that says what changed. Git history then shows when each version
    arrived and why. You don't need a separate log.
