@@ -23,8 +23,9 @@ Everything not stated here follows the ordinary rules.
   `git worktree add --detach <path> <commit>`. Record that commit as the worker's base. The runtime's own
   worktree isolation can start from another branch, so don't rely on it. Use the location and setup
   project knowledge gives for a fresh checkout; otherwise a Git-ignored directory inside the repository
-  (`git check-ignore <path>` confirms it). Dependencies must resolve inside the worktree: a linked
-  directory can silently load the main checkout's code.
+  (`git check-ignore <path>` confirms it). Under Claude Code, inside `.claude/` use only
+  `.claude/worktrees/issue-<N>`: it refuses a worker's file edits elsewhere in that folder. Dependencies
+  must resolve inside the worktree: a linked directory can silently load the main checkout's code.
 - **One background subagent per issue.** Its brief holds only the issue number, the worktree path, the base
   commit, facts the issue lacks, and the instruction to activate `implement-it` and follow this file's
   "Worker contract". Never restate or change the contract in the brief. Keep each worker's agent ID with its
