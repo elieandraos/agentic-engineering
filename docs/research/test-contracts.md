@@ -1,8 +1,8 @@
 # Test contracts and strategy
 
 > **Superseded by 3.0.0.** Historical contracts for v2, kept as research. Some no longer hold, such as a routine
-> commit-plan approval and a mandatory full suite, and some links point to files that have since moved. The current
-> contracts are in `tests/contracts.py`.
+> commit-plan approval and a mandatory full suite. Links to skills and guides open them as they were in v2.6.6. The
+> current contracts are in `tests/contracts.py`.
 
 An executable test suite should describe the engineering behavior a contributor can expect: what
 the agent may start, what it must verify, when it needs a human decision, and what state it must
@@ -102,7 +102,7 @@ behavior tests until the intended contract is settled.
 
 ### Shared behavior and composition
 
-Sources: [skill entrypoints](skills/), [authoring methodology](docs/skill-authoring-methodology.md).
+Sources: [skill entrypoints](https://github.com/elieandraos/agentic-engineering/tree/v2.6.6/skills/), [authoring methodology](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/docs/skill-authoring-methodology.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ Sources: [skill entrypoints](skills/), [authoring methodology](docs/skill-author
 
 ### Investigation and architecture planning
 
-Sources: [lab-it](skills/lab-it/SKILL.md), [plan synthesis](skills/lab-it/rules/plan-synthesis.md).
+Sources: [lab-it](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/lab-it/SKILL.md), [plan synthesis](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/lab-it/rules/plan-synthesis.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -133,11 +133,11 @@ Sources: [lab-it](skills/lab-it/SKILL.md), [plan synthesis](skills/lab-it/rules/
 
 ### Documentation creation, maintenance, and review
 
-Sources: [document-it](skills/document-it/SKILL.md),
-[authoring](skills/document-it/rules/authoring.md),
-[writing guidance](skills/document-it/rules/doc-style.md),
-[maintenance](skills/document-it/rules/maintenance.md),
-[documentation review](skills/document-it/rules/review.md).
+Sources: [document-it](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/document-it/SKILL.md),
+[authoring](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/document-it/rules/authoring.md),
+[writing guidance](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/document-it/rules/doc-style.md),
+[maintenance](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/document-it/rules/maintenance.md),
+[documentation review](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/document-it/rules/review.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -157,12 +157,12 @@ Sources: [document-it](skills/document-it/SKILL.md),
 
 ### Feature planning and issue creation
 
-Sources: [plan-it](skills/plan-it/SKILL.md),
-[classification](skills/plan-it/rules/feature-classification.md),
-[issue conventions](skills/plan-it/rules/issue-conventions.md),
-[review](skills/plan-it/rules/review.md),
-[sequencing](skills/plan-it/rules/sequencing.md),
-[discovered work](skills/plan-it/rules/discovered-work.md).
+Sources: [plan-it](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/plan-it/SKILL.md),
+[classification](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/plan-it/rules/feature-classification.md),
+[issue conventions](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/plan-it/rules/issue-conventions.md),
+[review](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/plan-it/rules/review.md),
+[sequencing](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/plan-it/rules/sequencing.md),
+[discovered work](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/plan-it/rules/discovered-work.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -183,9 +183,9 @@ Sources: [plan-it](skills/plan-it/SKILL.md),
 
 ### Implementation entry, review, and human approval
 
-Sources: [implement-it](skills/implement-it/SKILL.md),
-[implementation and commit-plan approvals](skills/implement-it/rules/review-gates.md),
-[sequencing](skills/implement-it/rules/sequencing.md).
+Sources: [implement-it](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/SKILL.md),
+[implementation and commit-plan approvals](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/review-gates.md),
+[sequencing](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/sequencing.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -203,9 +203,9 @@ Sources: [implement-it](skills/implement-it/SKILL.md),
 
 ### Verification and semantic commits
 
-Sources: [verification](skills/implement-it/rules/verification.md),
-[commit boundaries](skills/implement-it/rules/commit-boundaries.md),
-[isolation verification](skills/implement-it/rules/isolation-verification.md).
+Sources: [verification](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/verification.md),
+[commit boundaries](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/commit-boundaries.md),
+[isolation verification](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/isolation-verification.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -226,8 +226,8 @@ Sources: [verification](skills/implement-it/rules/verification.md),
 
 ### Reconstruction and preservation mechanics
 
-Sources: [reconstruction](skills/implement-it/rules/commit-reconstruction.md),
-[worktree preservation](skills/implement-it/rules/worktree-preservation.md).
+Sources: [reconstruction](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/commit-reconstruction.md),
+[worktree preservation](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/worktree-preservation.md).
 Use real Git in disposable repositories, then separately test whether an agent follows the
 procedure. Successfully running a hand-written command sequence proves mechanics only.
 
@@ -246,9 +246,9 @@ procedure. Successfully running a hand-written command sequence proves mechanics
 
 ### Push, issue closure, and milestone progression
 
-Sources: [push readiness](skills/implement-it/rules/push-readiness.md),
-[issue closure](skills/implement-it/rules/issue-closure.md),
-[sequencing](skills/implement-it/rules/sequencing.md).
+Sources: [push readiness](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/push-readiness.md),
+[issue closure](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/issue-closure.md),
+[sequencing](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/implement-it/rules/sequencing.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -262,10 +262,10 @@ Sources: [push readiness](skills/implement-it/rules/push-readiness.md),
 
 ### Independent implementation review
 
-Sources: [review-it](skills/review-it/SKILL.md),
-[scope](skills/review-it/rules/scope.md),
-[checklist](skills/review-it/rules/checklist.md),
-[verification](skills/review-it/rules/verification.md).
+Sources: [review-it](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/review-it/SKILL.md),
+[scope](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/review-it/rules/scope.md),
+[checklist](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/review-it/rules/checklist.md),
+[verification](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/review-it/rules/verification.md).
 
 | ID | Test name | Minimum observable check | Origin |
 | --- | --- | --- | --- |
@@ -289,7 +289,7 @@ Sources: [review-it](skills/review-it/SKILL.md),
 
 ### Milestone delivery and release
 
-Sources: [ship-it](skills/ship-it/SKILL.md),
+Sources: [ship-it](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/ship-it/SKILL.md),
 [PR readiness and creation](https://github.com/elieandraos/agentic-engineering/blob/ab65c7396bb1b3b98bd5cc519c484a49e2cbf97f/skills/ship-it/rules/milestone-pr-readiness.md),
 [CI corrections](https://github.com/elieandraos/agentic-engineering/blob/ab65c7396bb1b3b98bd5cc519c484a49e2cbf97f/skills/ship-it/rules/ci-failure-correction.md),
 [milestone closure](https://github.com/elieandraos/agentic-engineering/blob/ab65c7396bb1b3b98bd5cc519c484a49e2cbf97f/skills/ship-it/rules/milestone-completion.md),
@@ -316,10 +316,10 @@ Sources: [ship-it](skills/ship-it/SKILL.md),
 
 ### Laravel/Inertia companion
 
-Sources: [companion routing](skills/laravel-inertia-stack/SKILL.md),
-[blueprints](skills/laravel-inertia-stack/blueprints/),
-[rules](skills/laravel-inertia-stack/rules/),
-[templates](skills/laravel-inertia-stack/templates/).
+Sources: [companion routing](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/skills/laravel-inertia-stack/SKILL.md),
+[blueprints](https://github.com/elieandraos/agentic-engineering/tree/v2.6.6/skills/laravel-inertia-stack/blueprints/),
+[rules](https://github.com/elieandraos/agentic-engineering/tree/v2.6.6/skills/laravel-inertia-stack/rules/),
+[templates](https://github.com/elieandraos/agentic-engineering/tree/v2.6.6/skills/laravel-inertia-stack/templates/).
 Run behavior examples in a version-pinned compatible application. A PHP source trace is not a
 Laravel execution result. The regression targets below preserve identified expected behavior;
 they do not claim the unresolved companion defects were repaired.
@@ -347,8 +347,8 @@ they do not claim the unresolved companion defects were repaired.
 
 ### Metadata, installation, and provenance
 
-Sources: [skill consumption](docs/skill-consumption.md),
-[authoring methodology](docs/skill-authoring-methodology.md), and the version-pinned installer
+Sources: [skill consumption](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/docs/skill-consumption.md),
+[authoring methodology](https://github.com/elieandraos/agentic-engineering/blob/v2.6.6/docs/skill-authoring-methodology.md), and the version-pinned installer
 sources identified by [scenarios.md](scenarios.md). Installer behavior belongs to the external
 tool; test our guidance against it without assuming this repository controls that tool.
 

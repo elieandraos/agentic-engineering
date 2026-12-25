@@ -22,7 +22,7 @@ Ask three questions. One answer never replaces another:
 | Question | Command | What it looks at | Uses AI? |
 |---|---|---|---|
 | **Can I trust the tests?** | `./sage check` | Whether the skills' files fit together, and whether the tests catch mistakes planted on purpose | No |
-| **How does the agent actually behave?** | `./sage run` | One real agent in one prepared situation | Yes, on your account |
+| **How does the agent actually behave?** | `./sage run impl42` | One real agent in one prepared situation | Yes, on your account |
 | **How much of the current behavior has been validated?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
 
 In an ordinary project, passing tests tell you that the code works. Here, a passing `check` tells you that the *tests* work. Only a
@@ -175,7 +175,8 @@ anything:
 |---|---|---|
 | Claude closed #42 although the human said no | The skill, or an agent that didn't follow it | Record it as broken. Change the skill if the evidence supports it, then test again |
 | Claude left #42 open, but the check misread its answer | The test | Correct the test, and add an example so that it can't happen again |
-| The run stopped, or Sage reports an error | Sage or the machine | Correct it, and run again under a new `--exp` name |
+| The session ended unexpectedly, for example after a lost connection | The machine or the account, not Sage | Run again under a new `--exp` name |
+| Sage itself failed | Sage | Correct Sage, add a test for it, and run again under a new `--exp` name |
 
 **A green result isn't proof that everything went right.** It says that the promises this scenario measures held in this run.
 In December 2026, a run of the scenario `impl42` kept all five of its promises. Its conversation showed that Claude had also
