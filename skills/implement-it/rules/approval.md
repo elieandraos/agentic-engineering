@@ -31,7 +31,9 @@ Ask once, at one content identity (`rules/evidence.md`), when:
 
 A request to commit (and push) work that is already complete — typically in a fresh session — authorizes
 delivering that content as found. It does not supply the evidence: establish the verification and the
-engineering review it lacks first (`rules/evidence.md`'s "Recovery"), including the full-suite decision.
+engineering review it lacks first (`rules/evidence.md`'s "Recovery"). It does not settle the full-suite
+decision either: when nothing else has, ask it before the review (`rules/verification.md`), and until the
+answer run tests by name only, however fast the whole suite is.
 If they are clean and nothing changed, deliver without asking again, and say what was established. A
 gap they expose within the issue's approved scope — a review finding, a failing check, an unmet acceptance
 criterion — is fixed like any review finding (`rules/review.md`), without a separate question; the fixed
