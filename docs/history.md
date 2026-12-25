@@ -45,7 +45,7 @@ couldn't show how reliably agents followed it.
 ## Version 3: do agents really do this?
 
 Version 3.0 began in December with that question. We built small test projects, let agents work in them, and looked at what they
-did. [Testing architecture](testing-architecture.md) explains how.
+did. [Testing architecture](developing-skills/testing-architecture.md) explains how.
 
 The experiments changed the skills as much as they tested them:
 
@@ -75,5 +75,5 @@ every commit, and runs an experiment when a change needs one.
 
 ## Where to go from here
 
-The [roadmap](../roadmap.md) holds what comes next. The [development methodology](development-methodology.md) explains how a new
+The [roadmap](../roadmap.md) holds what comes next. The [development methodology](developing-skills/development-methodology.md) explains how a new
 idea becomes an accepted change. Older investigations are kept in [`docs/research/`](research/).

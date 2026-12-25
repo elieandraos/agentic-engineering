@@ -73,5 +73,5 @@ runs today, use [`audit-it`](../audit-it/).
 npx skills add elieandraos/agentic-engineering --skill review-it
 ```
 
-How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/using-skills/workflow-guide.md).
 The complete rules: [`SKILL.md`](SKILL.md).

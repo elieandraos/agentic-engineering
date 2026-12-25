@@ -96,5 +96,5 @@ One issue is one request: finishing it doesn't start the next. Pull requests, CI
 npx skills add elieandraos/agentic-engineering --skill implement-it
 ```
 
-How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/using-skills/workflow-guide.md).
 The complete rules: [`SKILL.md`](SKILL.md).

@@ -23,7 +23,7 @@
 - **The lifecycle is composable, not mandatory end-to-end.** Use the skills independently or combine them into the workflow your project needs.
 - **You decide; the agents do the work.** Nothing is committed, pushed, closed or published without your request or approval, and they never merge.
 
-The [workflow guide](docs/workflow-guide.md) follows a feature from idea to release, and shows where you decide.
+The [workflow guide](docs/using-skills/workflow-guide.md) follows a feature from idea to release, and shows where you decide.
 
 # Beyond the delivery lifecycle.
 
@@ -100,13 +100,13 @@ The install target selects which agent reads the installed skills, not a set of 
 
 | To | Read |
 |---|---|
-| Use the skills in your project | [Workflow guide](docs/workflow-guide.md) |
-| Install, commit and update them | [Skill consumption](docs/skill-consumption.md) |
-| Change a skill and prove it works | [Development methodology](docs/development-methodology.md) |
-| Write a rule and decide where it belongs | [Skill authoring](docs/skill-authoring-methodology.md) |
-| Make a skill cheaper to use | [Skill optimization](docs/skill-optimization-methodology.md) |
+| Use the skills in your project | [Workflow guide](docs/using-skills/workflow-guide.md) |
+| Install, commit and update them | [Skill consumption](docs/using-skills/skill-consumption.md) |
+| Change a skill and prove it works | [Development methodology](docs/developing-skills/development-methodology.md) |
+| Write a rule and decide where it belongs | [Skill authoring](docs/developing-skills/skill-authoring-methodology.md) |
+| Make a skill cheaper to use | [Skill optimization](docs/developing-skills/skill-optimization-methodology.md) |
 | Test the skills with Sage | [Sage](tools/sage/README.md) |
-| Understand how the skills are tested | [Testing architecture](docs/testing-architecture.md) · [Test suite](tests/README.md) |
+| Understand how the skills are tested | [Testing architecture](docs/developing-skills/testing-architecture.md) · [Test suite](tests/README.md) |
 | Know where it comes from, and where it is going | [History](docs/history.md) · [Roadmap](roadmap.md) |
 
 [License](LICENSE)

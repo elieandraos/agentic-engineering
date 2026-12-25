@@ -62,5 +62,5 @@ It changes how you work together, not what gets built or how it is delivered.
 npx skills add elieandraos/agentic-engineering --skill pair-it
 ```
 
-How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/using-skills/workflow-guide.md).
 The complete rules: [`SKILL.md`](SKILL.md).

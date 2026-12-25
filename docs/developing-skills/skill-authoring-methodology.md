@@ -211,7 +211,7 @@ perfectly when called by hand, while the path that should reach it skips the ver
 sequence, including two conditions at once and its failure path, because steps that work alone can fail together.
 
 **Fix the source, not the copy.** Projects use installed copies of a skill. If a problem appears in a project, fix it here
-first, then [refresh the copy](skill-consumption.md#how-do-you-update). A fix made only in the copy disappears with
+first, then [refresh the copy](../using-skills/skill-consumption.md#how-do-you-update). A fix made only in the copy disappears with
 the next update.
 
 ## What else does a change affect?
@@ -225,7 +225,7 @@ Follow the dependencies. You don't need to re-read the whole repository, but the
   on this repository's `docs/`. It can name another skill it hands work to, or a tool it says it needs.
 - **Does each decision still have one owner?** Files should agree in what they ask for. They don't need the same words.
 
-**Guidance that several skills need** lives in [`shared/`](../shared). Edit it there and run `shared/sync.sh`, which copies
+**Guidance that several skills need** lives in [`shared/`](../../shared). Edit it there and run `shared/sync.sh`, which copies
 it into each skill that uses it. A skill links only to its own copy. `shared/sync.sh --check` fails if a copy is missing or
 different.
 

@@ -3,8 +3,8 @@
 How a project installs skills from a repository like this one, keeps them under control, and updates them safely.
 
 **What this document owns.** It covers what happens in the project that *uses* the skills. How a skill is written is in
-[skill authoring](skill-authoring-methodology.md), how it is tested is in
-[development methodology](development-methodology.md), and what it does is in the skill's own README and `SKILL.md`.
+[skill authoring](../developing-skills/skill-authoring-methodology.md), how it is tested is in
+[development methodology](../developing-skills/development-methodology.md), and what it does is in the skill's own README and `SKILL.md`.
 
 ## What happens when you install a skill?
 

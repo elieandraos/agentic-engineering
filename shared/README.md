@@ -55,5 +55,5 @@ shared/sync.sh --check
 It names any copy that is missing or different, and any file it doesn't expect. The list of which skill receives which file is at the top
 of [`sync.sh`](sync.sh).
 
-A change here affects every skill that receives it. The [development methodology](../docs/development-methodology.md) explains how to
-test it, and [skill authoring](../docs/skill-authoring-methodology.md) when guidance should be shared.
+A change here affects every skill that receives it. The [development methodology](../docs/developing-skills/development-methodology.md) explains how to
+test it, and [skill authoring](../docs/developing-skills/skill-authoring-methodology.md) when guidance should be shared.

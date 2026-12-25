@@ -74,5 +74,5 @@ It doesn't cover deployment, backups or monitoring, or performance outside the d
 npx skills add elieandraos/agentic-engineering --skill audit-it
 ```
 
-How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/using-skills/workflow-guide.md).
 The complete rules: [`SKILL.md`](SKILL.md).

@@ -10,7 +10,7 @@ This roadmap records practical next steps and longer-term possibilities, not com
 
 ## Skill testing
 
-The regression suite lives in [`tests/`](tests/README.md): deterministic checks, targeted agent runs on disposable fixtures with a scripted human and a GitHub double, and comparative runs for redesigns. [`docs/development-methodology.md`](docs/development-methodology.md) describes when each is used. It replaces the earlier Promptfoo direction.
+The regression suite lives in [`tests/`](tests/README.md): deterministic checks, targeted agent runs on disposable fixtures with a scripted human and a GitHub double, and comparative runs for redesigns. [`docs/developing-skills/development-methodology.md`](docs/developing-skills/development-methodology.md) describes when each is used. It replaces the earlier Promptfoo direction.
 
 Still open: running the deterministic checks in CI; a fixture for a second stack; waves of more than three issues; and comparing models per kind of task against the same contracts.
 
@@ -40,7 +40,7 @@ The exact artifact, runtime integration, installation mechanism, persistence mod
 
 These are possibilities, not commitments or a prescribed order:
 
-- develop lightweight consumption and refresh tooling for projects that are not ready to adopt a repository-managed `npx skills` setup, building on the consumption modes documented in [`docs/skill-consumption.md`](docs/skill-consumption.md);
+- develop lightweight consumption and refresh tooling for projects that are not ready to adopt a repository-managed `npx skills` setup, building on the consumption modes documented in [`docs/using-skills/skill-consumption.md`](docs/using-skills/skill-consumption.md);
 - compare behavior across multiple consuming projects to refine the portable / stack / project knowledge boundary;
 - add stack or platform companions only when repeated real needs justify them; until another companion shows they hold there too, the engineering judgment and the portable parts of the testing guidance stay in `laravel-inertia-stack`, where their evidence comes from;
 - use Project B as another cross-stack proving ground when a concrete candidate appears;

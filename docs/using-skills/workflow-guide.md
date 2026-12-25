@@ -4,7 +4,7 @@ How to work with these skills in your own project: what to ask for, what the age
 
 **What this document owns.** It explains how the skills work together. What one skill does is in its own README.
 Installing and updating skills is in [skill consumption](skill-consumption.md). Changing a skill is in the
-[development methodology](development-methodology.md).
+[development methodology](../developing-skills/development-methodology.md).
 
 ## The idea in one minute
 

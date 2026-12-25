@@ -60,7 +60,7 @@ flowchart TB
 ```
 
 The investigation may also find that nothing can safely go. Run only the experiments needed to validate the change and
-protect existing behavior. The [development methodology](../docs/development-methodology.md) explains how to choose.
+protect existing behavior. The [development methodology](../docs/developing-skills/development-methodology.md) explains how to choose.
 
 ## Where do I start?
 
@@ -118,7 +118,7 @@ Details for when you need them.
 <summary>The steps, from the conversation to the first run</summary>
 
 First see whether an existing fixture and scorer
-[already cover it](../docs/testing-architecture.md#what-can-scenarios-reuse-and-does-a-new-one-need-new-scripts).
+[already cover it](../docs/developing-skills/testing-architecture.md#what-can-scenarios-reuse-and-does-a-new-one-need-new-scripts).
 
 1. Describe the conversation in the file of its skill in `scenarios/`, or in `cross_skill.py`, and name it in `names.py`. If no fixture fits, build one in a `fixtures/scen_*.py` file.
 2. Score it from what happened, not from what the agent says, and add its row to `contracts.py`.
@@ -168,7 +168,7 @@ the script has no answer for.
 <summary>The command, the audit file and its verdicts</summary>
 
 `./sage coverage` reads [`evidence.json`](evidence.json).
-[How a run becomes evidence](../docs/testing-architecture.md#how-does-a-local-run-become-lasting-evidence) explains what is
+[How a run becomes evidence](../docs/developing-skills/testing-architecture.md#how-does-a-local-run-become-lasting-evidence) explains what is
 kept. Add a campaign once its flags have been read:
 
 ```bash

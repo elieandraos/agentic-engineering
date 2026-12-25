@@ -9,7 +9,7 @@ misunderstood or read too late. So we judge a change by what agents do with it, 
 [Skill authoring](skill-authoring-methodology.md) covers where knowledge belongs and how to write a rule.
 [Skill optimization](skill-optimization-methodology.md) covers making a skill more efficient.
 [Testing architecture](testing-architecture.md) explains how the tests work inside, and the
-[test suite's README](../tests/README.md) how to run and extend them.
+[test suite's README](../../tests/README.md) how to run and extend them.
 
 ## How we got here
 
@@ -19,12 +19,12 @@ the quality of the work itself: do agents reliably do what the guidance says?
 
 Real sessions raise that question, but they rarely answer it, because the same session can't be run twice. So we added
 controlled experiments, inspired by test-driven development: say what should happen, watch what agents do, change the
-guidance, then watch again. Real use is still the final test. The [history](history.md) tells the longer story.
+guidance, then watch again. Real use is still the final test. The [history](../history.md) tells the longer story.
 
 ## Test the promise, not the steps
 
 Each skill makes promises, such as "nothing is committed before a human approves it". We call these promises
-**contracts**. [`tests/contracts.py`](../tests/contracts.py) lists them, with the rule behind each one and the
+**contracts**. [`tests/contracts.py`](../../tests/contracts.py) lists them, with the rule behind each one and the
 scenarios that test it.
 
 How an agent keeps a promise is up to the agent. A test that checks every step fails when an agent finds a better way,
@@ -95,7 +95,7 @@ what was tested, on which version, and what went wrong.
 **8. The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
 committed together with its tests and its recorded results.
 
-**9. Use it.** Publish it when you are ready, [update one real project](skill-consumption.md#how-do-you-update), and
+**9. Use it.** Publish it when you are ready, [update one real project](../using-skills/skill-consumption.md#how-do-you-update), and
 watch. What you see there is the next step 1.
 
 Any skill can follow this path. A small wording fix goes through it quickly; a redesign goes through it several times.

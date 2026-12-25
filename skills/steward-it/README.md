@@ -65,7 +65,7 @@ If your project keeps a file of such observations, it can propose a short entry,
 ## Where it stops
 
 One bad session is an observation, not yet a reason to change a rule. Changing a skill follows the
-[development methodology](https://github.com/elieandraos/agentic-engineering/blob/main/docs/development-methodology.md).
+[development methodology](https://github.com/elieandraos/agentic-engineering/blob/main/docs/developing-skills/development-methodology.md).
 
 ## Install
 
@@ -73,5 +73,5 @@ One bad session is an observation, not yet a reason to change a rule. Changing a
 npx skills add elieandraos/agentic-engineering --skill steward-it
 ```
 
-How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/workflow-guide.md).
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/using-skills/workflow-guide.md).
 The complete rules: [`SKILL.md`](SKILL.md).

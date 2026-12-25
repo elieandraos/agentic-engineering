@@ -91,7 +91,7 @@ An experiment goes back and forth between you, Sage's scripts and Claude:
    read anything suspicious, then add the audited results to the repository under a name you choose, one version of the
    skills at a time. Whether to accept the change to the skill is still your decision.
 
-[Testing architecture](../../docs/testing-architecture.md) explains each part in detail.
+[Testing architecture](../../docs/developing-skills/testing-architecture.md) explains each part in detail.
 
 ## Using Sage
 
@@ -268,5 +268,5 @@ a new model.
 That is a possibility, not a feature. Today, Sage serves Agentic Engineering and works with Claude Code. It doesn't orchestrate
 agents in everyday work, and projects that install the skills neither receive it nor need it.
 
-To go further, read [when to test and what a result proves](../../docs/development-methodology.md),
-[how the parts work inside](../../docs/testing-architecture.md) or [how to add a scenario](../../tests/README.md#adding-a-scenario).
+To go further, read [when to test and what a result proves](../../docs/developing-skills/development-methodology.md),
+[how the parts work inside](../../docs/developing-skills/testing-architecture.md) or [how to add a scenario](../../tests/README.md#adding-a-scenario).

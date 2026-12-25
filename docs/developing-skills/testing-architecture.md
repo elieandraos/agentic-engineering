@@ -8,7 +8,7 @@ from that split.
 
 **What this document owns.** It explains the parts and how they fit together. When to test, and what a result proves,
 is in the [development methodology](development-methodology.md). Commands and the steps for adding a test are in the
-[test suite's README](../tests/README.md).
+[test suite's README](../../tests/README.md).
 
 ## Two kinds of tests
 
@@ -199,7 +199,7 @@ Git brings back everything needed to keep developing. The runs themselves stay o
 | Running again on a test build that was never committed | No | ✓ |
 | `./sage affected`, and recording or continuing old experiments | No | ✓ |
 
-To restore a backup, put the folder back and point `AE_TEST_HOME` at it; [the README](../tests/README.md#restoring-a-backup) gives the
+To restore a backup, put the folder back and point `AE_TEST_HOME` at it; [the README](../../tests/README.md#restoring-a-backup) gives the
 limits. Agent runs also need the `claude` command and your
 account.
 
