@@ -136,15 +136,7 @@ These come from one planning session in one project. Whether they need a new rul
   answer. `steward-it` already treats the field with caution. To check again: load one skill, work without loading another,
   and read the label in the session log.
 
-## Where are the older documents?
+---
 
-They were retired in December 2026, once what remained useful had a home. These links open them as they were in version 2.6.6:
-
-| Document | Where its lasting value is now |
-|---|---|
-| [Test contracts](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/test-contracts.md) and [audit scenarios](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/scenarios.md) | The [test suite](../tests/README.md) and the guides on [testing architecture](developing-skills/testing-architecture.md) and [methodology](developing-skills/development-methodology.md) |
-| [Parallel implementation](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/parallel-final-reconciliation.md) | `implement-it`'s [parallel rules](../skills/implement-it/rules/parallel.md), redesigned in version 3 |
-| Laravel findings: [Phase 26](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/phase26-laravel-stack-findings.md), [backlog 407](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/backlog-407-laravel-stack-findings.md), [comments](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/php-comment-conventions-findings.md), [craftsmanship](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/implementation-craftsmanship-findings.md) | The [Laravel skill](../skills/laravel-inertia-stack/README.md), and the open points above |
-| Findings across skills: [policies rebuild](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/policies-engine-rebuild-findings.md), [exception handling](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/exception-handling-findings.md), [design documentation](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/design-documentation-findings.md), [investigations](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/empirical-investigation-findings.md) | The skills they changed, and the open points above |
-| [Policy lifecycle planning](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/research/policy-lifecycle-planning-findings.md) | “Planning and investigation”, above |
-| [Telemetry feedback](https://github.com/elieandraos/agentic-engineering/blob/e378decfed0ad225f269923b8e51975c355ba76e/docs/feedback/claude-code-sticky-attribution.md) | `steward-it`'s [telemetry rule](../skills/steward-it/rules/telemetry.md), and “The ecosystem”, above |
+*The complete historical research and feedback remain available in the [documentation as it was in
+version 2.6.6](https://github.com/elieandraos/agentic-engineering/tree/e378decfed0ad225f269923b8e51975c355ba76e/docs).*

@@ -10,6 +10,11 @@ person decides.
 **Sharper investigation.** Everything after `lab-it` builds on what it finds. Could it see sooner which architectural questions matter,
 and uncover the decisions nobody realized they were making?
 
+**The right skill, still there an hour later.** In version 3, everyday sentences already load the right skill, or none, and Sage tests
+it. What remains is harder: long sessions, where a skill is needed late or its text has been lost; requests that could mean two things;
+work that needs several skills together; and opening the right guidance inside a skill, not only the skill. The way forward is clearer
+descriptions and better evidence, not another layer that chooses for the agent.
+
 **Checking the product in a real browser.** Tests can pass while a page is confusing or broken. A possible skill, with the working
 name `click-it`, could:
 

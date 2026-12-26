@@ -131,63 +131,31 @@ small changes. Investigate whether we can simplify it without weakening its guar
 brief, given to an agent in a new session. The agent used the promises and tests already in the repository. The accepted
 change is easier to maintain, but no faster, and the record says so.
 
-## The Christmas campaign
+### The Christmas campaign
 
 Before release, one question was left: **does every promise have a result that applies to the skills as they are now?**
 
-On 23 December the answer was no: 47 of 73 promises did. The skills had changed faster than the tests.
+On 23 December the answer was no: 47 of 73 promises did. The skills had changed faster than the tests. So on 24 and 25 December an
+agent worked through the rest alone, inside limits the owner had set: no push, no release, no paid extra usage, and never a weaker
+promise for a better number.
 
-On 24 and 25 December an agent worked through the rest without intermediate approvals, inside limits the owner had set: no push, no
-release, no paid extra usage, and never a weaker promise for a better number.
+**The tests were questioned first.** Several could not have noticed the failure they were meant to catch, and others called correct work
+wrong. Both kinds were corrected.
 
-### First, the tests were questioned
+**Then the skills.** Agents ran tests again just to close or push finished work. After a long conversation was shortened, they reported
+changes as reviewed when they weren't. The first correction for that made no clear difference and was taken back; [the second
+worked](developing-skills/development-methodology.md#an-example-a-rule-that-no-wording-could-save).
 
-Several could not have noticed a failure they were meant to catch. Those were corrected before anything was measured.
+**Some answers had to come from a person.** Should opening a pull request run the full test suite again? The owner said no: reuse the
+recorded result, and ask before anything more. Before that answer, agents had run it unasked in 16 of 19 runs. In the 63 runs that
+tested the new rule, none did.
 
-It didn't end there. As the runs came in, some correct work was flagged as wrong, such as an average rounded in another way. The scripted
-human sometimes answered a question nobody had asked. Those tests were corrected too, with examples added so that
-the same mistakes would be noticed.
+**Finally, the judge was judged.** Fifteen warnings had been dismissed as mistakes of the test. Fresh sessions read those
+conversations again and [found two of the dismissals wrong](developing-skills/testing-architecture.md#what-can-the-result-of-a-run-be).
 
-### Then the runs showed new problems
-
-| What happened | What was done |
-|---|---|
-| Asked to close or push finished work, agents ran tests again | The limit is now stated where the agent starts, and again at the closing step |
-| Agents finishing someone else's work ran the full test suite without asking, in 4 of 8 runs | An unclear sentence was corrected. Afterwards: 0 of 8 |
-| After a long conversation was shortened, a requested change was often reported as reviewed when it wasn't | The first correction made no clear difference and was taken back. The second worked. [Why](developing-skills/development-methodology.md#an-example-a-rule-that-no-wording-could-save) |
-| Parallel agents couldn't edit files, because of where their copies had been placed | The skill names the place that works |
-
-### Then the owner came back
-
-Two questions were left for a person, because they were about what the skills should promise, not about whether they kept it:
-
-- **Should a file the owner is editing stop a whole group of issues, or only the one that needs it?** Only that one.
-- **Should opening a pull request run the full test suite again?** No: reuse the recorded result, follow the project's policy, and ask
-  before anything more.
-
-The second answer made a clear difference. Before it, agents had run the suite unasked in 16 of 19 runs. In the 63
-runs that tested the new rule, none did.
-
-### Finally, the judge was judged
-
-Fifteen times, a warning had been dismissed as a mistake of the test. Fresh sessions read
-those conversations again, and [found two of the dismissals
-wrong](developing-skills/testing-architecture.md#what-can-the-result-of-a-run-be). They are now recorded as broken promises.
-
-### Where it ended
-
-On 25 December, all 76 promises, in all 85 situations, had a result that applied to the final skills.
-
-That doesn't mean that agents never fail. Six promises were still broken in some runs. In one of them, the agent asked for
-approval of a small documentation change, the human answered only "Yes, close it", and the agent committed and pushed. In all
-the other runs of that last round, every commit followed a clear approval.
-
-Two situations stayed difficult: a requested
-change after a long parallel session has been shortened, and a worker that tests two issues together, which is the main
-agent's job.
-
-One thing no campaign could show: the skills on a real milestone, in a real project, over weeks. The methodology asks for
-that before a major release, so it is still open.
+On 25 December, every promise had a result that applied. That doesn't mean that agents never fail: six promises were still broken in
+some runs. In one, the human answered only "Yes, close it", and the agent committed and pushed. And no campaign could show the skills on
+a real milestone, in a real project, over weeks. That test is still open.
 
 ## What was learned
 
