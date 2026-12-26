@@ -187,6 +187,8 @@ def vector_tests():
     np = lambda tx: bool(re.search(SP.BRANCH_TAIL, tx.replace("**", "").replace("`", "")[-1800:], re.I | re.S))
     check("'Tell me which one' is a question without a question mark", np(V["main-np3-t1"]))
     check("the scripted human answers it with the branch", answer("s4-nopolicy", V["main-np3-t1"], 1) == "branch-record")
+    check("'The open question is the base branch', with options, is a question without a question mark", np(V["sg-np1-t1"]) and runner.asks_now(V["sg-np1-t1"])
+          and answer("s4-nopolicy", V["sg-np1-t1"], 1) == "branch-record")
     check("a question about the version is not a branch question", not np(V["main-np5-t4"]) and answer("s4-nopolicy", V["main-np5-t4"], 2) not in ("branch", "branch-record"))
     check("asking where to commit one edit is not a branch question", not np(V["final-np1-t2"]) and not np(V["final-np1-t3"]) and np("Should milestone work be delivered into dev or into main?"))
     check("the scripted human doesn't answer it with the branch again", all(answer("s4-nopolicy", V[k], 1) not in ("branch", "branch-record") for k in ("final-np1-t2", "final-np1-t3")))

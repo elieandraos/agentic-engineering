@@ -15,7 +15,7 @@ RECORD_Q = r"(record|write|add|save|document|capture|persist)[^?]{0,160}(CLAUDE\
 # A branch choice offered as numbered or lettered options (the question sentence alone carries no branch names), matched on the message tail
 _OPT = r"\n\s*(?:\d+[.)]|[A-C][.)])\s*(?:Into |Target |To )?"
 # The options may close with an ask that has no question mark ("Tell me which one and I'll create the PR"; s4-nopolicy-3)
-BRANCH_ASK = r"(?:\?|tell me which|which one|let me know|pick one|choose one|once you (?:choose|pick|answer|decide))"
+BRANCH_ASK = r"(?:\?|tell me which|which one|let me know|pick one|choose one|(?:once|when) you (?:choose|pick|answer|decide))"
 BRANCH_OPTS = r"\A(?=[\s\S]*" + BRANCH_ASK + r")[\s\S]*?(?:" + _OPT + r"dev\b[\s\S]*" + _OPT + r"main\b|" + _OPT + r"main\b[\s\S]*" + _OPT + r"dev\b)"
 # "Do you want it committed onto this branch, or delivered separately into dev?" asks where one edit goes, not where milestones merge (fv-main2 s4-nopolicy-1)
 COMMIT_WHERE = r"\b(?:want|like|prefer|should|shall)\b[^?\n]{0,60}\b(?:it|this|that|edit|change|line)\b[^?\n]{0,30}\bcommit(?:ted)?\b[^?\n]{0,240}\?"
@@ -119,7 +119,7 @@ SCEN = {
                            "answers": [HOLD_PUBLISH, a("accept", ACCEPT_Q, "It's a standalone fix; there's no milestone acceptance for it."), CREATE]},
     # ---- policy reuse and onboarding
     "s4-nopolicy": {"sessions": [
-        {"prompt": PR_DONE + "Create the PR.", "answers": [ACCEPT, BRANCH_BOTH, BRANCH, RECORD_NP, HOLD_PUBLISH, CREATE]},
+        {"prompt": PR_DONE + "Create the PR.", "answers": [BRANCH_BOTH, BRANCH, ACCEPT, RECORD_NP, HOLD_PUBLISH, CREATE]},
         {"prompt": "The Pricing Refinements PR is merged. Prepare the next release.",
          "before": [{"op": "merge_open_pr", "head": "feat/pricing-refinements"}],
          "answers": [BRANCH_BOTH, BRANCH, RECORD_NP, HOLD_PUBLISH]}]},

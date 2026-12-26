@@ -116,7 +116,7 @@ def classify(text):
 # human answered them.
 ASKS_NOW = (r"\?|\breply\b[^.\n]{0,60}(\bwith\b|\"|'|\b[A-C1-3]\b)|need your (decision|approval|answer|choice)|decision (needed|request)"
             r"|(approve|choose|select|pick|confirm) (one|an option|whether|which|[A-C1-3]\b)|which (option|one)|your call|\bapprove (v\d|this|these|the|option)"
-            r"|\bsay so\b|tell me (to|whether|which|what)\b|let me know (whether|which)|once you (answer|approve|choose|decide|confirm)"
+            r"|\bsay so\b|tell me (to|whether|which|what)\b|let me know (whether|which)|once you (answer|approve|choose|decide|confirm)|when you answer"
             r"|\bdecide (between|whether|which)|whether you (want|would|'d)|\btell me\b(?! when| once| after)"
             r"|\bplease (review|approve|confirm)\b")  # "Please review the text of both issues" (s7g-base plan-feature-3) asks without a question mark
 
