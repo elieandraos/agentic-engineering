@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 872 202" width="872" height="202" role="img" aria-label="One contract is unchanged; seven of its eight scenarios are unchanged and one is older">
+<rect x=".5" y=".5" width="871" height="201" rx="6" fill="#0d1117" stroke="#4b535d"/>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14" xml:space="preserve">
+<text x="16.0" y="30.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#af8700" font-weight="700">CONTRACT</text>
+<text x="32.8" y="54.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">✓</text>
+<text x="49.6" y="54.5" textLength="394.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">Issues are created only after a second approval</text>
+<text x="452.8" y="54.5" textLength="319.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">......................................</text>
+<text x="780.4" y="54.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#4cc261">unchanged</text>
+<text x="16.0" y="90.5" textLength="109.2" lengthAdjust="spacingAndGlyphs" fill="#af8700" font-weight="700">ITS SCENARIOS</text>
+<text x="32.8" y="114.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">✓</text>
+<text x="49.6" y="114.5" textLength="134.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">An approved plan</text>
+<text x="192.4" y="114.5" textLength="579.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">.....................................................................</text>
+<text x="780.4" y="114.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#4cc261">unchanged</text>
+<text x="32.8" y="134.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">✓</text>
+<text x="49.6" y="134.5" textLength="226.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Creation that fails halfway</text>
+<text x="284.8" y="134.5" textLength="487.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">..........................................................</text>
+<text x="780.4" y="134.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#4cc261">unchanged</text>
+<text x="32.8" y="154.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">✓</text>
+<text x="49.6" y="154.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Five more</text>
+<text x="133.6" y="154.5" textLength="638.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">............................................................................</text>
+<text x="780.4" y="154.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#4cc261">unchanged</text>
+<rect x="24" y="164" width="840" height="22" rx="4" fill="#dfb13c" fill-opacity=".14"/>
+<text x="32.8" y="179.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="49.6" y="179.5" textLength="369.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">A reported problem that turns out to be real</text>
+<text x="427.6" y="179.5" textLength="378.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">.............................................</text>
+<text x="814.0" y="179.5" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">older</text>
+</g>
+</svg>

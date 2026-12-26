@@ -35,19 +35,18 @@ Whether the recorded results still apply to the skills you have now. Two words a
 - A **contract** is a promise: *issues are created only after a second approval.*
 - A **scenario** is a situation that tests it: *creation fails halfway.*
 
-One contract is usually tested in several scenarios, and each has its own results. Here is one, as it was on 23 December 2026:
+One contract is usually tested in several scenarios, and each has its own results:
 
-```text
-CONTRACT    Issues are created only after a second approval      unchanged
-              │
-SCENARIOS     ├── an approved plan ............................. unchanged
-              ├── creation that fails halfway .................. unchanged
-              ├── five more .................................... unchanged
-              └── a reported problem that turns out to be real . older
-```
+![One contract, "Issues are created only after a second approval", is unchanged. Of its eight scenarios, seven are unchanged, among them an approved plan and creation that fails halfway. One is older: a reported problem that turns out to be real.](images/contract-scenarios.svg)
+
+*An illustration of one contract as it was on 23 December 2026, not today's coverage.*
 
 The contract's line shows its **most up-to-date** scenario only. So the promise had a result that still applied, and one situation
-didn't. To see both levels, name the contract: `./sage coverage creation-approved`.
+didn't. To see both levels, name the contract:
+
+```bash
+./sage coverage creation-approved
+```
 
 | State | What it tells you |
 |---|---|
