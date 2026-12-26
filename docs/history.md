@@ -41,15 +41,39 @@ It sounds obvious now. At the time, much of the work was finding the sentences t
 In version 1, `ship-it` did everything from writing the code to publishing the release. Version 2.0 split that work.
 `implement-it` builds, `review-it` checks and `ship-it` delivers.
 
-The skills that followed each came from a different need: looking back at a session, auditing a system, building together. The
-later 2.x versions mostly refined what was there, from observations in real projects.
+### What was missing around the lifecycle?
 
-Two of those refinements shaped what came next:
+Building and delivering is only part of engineering. Four skills grew around it, each from a question the lifecycle couldn't answer:
 
-- **Several agents, one human.** Version 2.2 let several issues be built at the same time. Each agent had its own branch, and the human still
-  approved the work. How to share the responsibilities between the agents took another redesign to settle.
-- **Load only what the task needs.** Version 2.6 gave every Laravel convention one home, so that writing a small test no longer
-  brought in guidance about pages. A skill had become something with an architecture of its own.
+- **What happens to what we understood?** `lab-it` had been writing architecture guides next to its investigations. But a plan has done
+  its job once the work is built, while a guide has to stay true. That became `document-it`, which later learned to write about
+  operations, costs and product rules too.
+- **Why did that session go so badly?** An agent could take far too long, or ignore a skill, and nobody could say why. `steward-it`
+  goes back through what really happened and looks for the cause. It recommends, and never changes a skill by itself.
+- **Is what we already have sound?** `review-it` looks at a change. Nobody was looking at the code that wasn't changing: who can reach
+  whose data, or what happens when a background job runs twice. `audit-it` does.
+- **What if I want to build it too?** Delegating is efficient, but you can end up owning code you don't understand. With `pair-it`, the
+  work advances in steps you discuss and approve. A step is there for understanding, so it isn't a commit.
+
+None of the four became a stage. You call them when you have the question.
+
+### What became of the Laravel companion?
+
+It wasn't new. It had been there since 1.0, as a collection of conventions, and version 2 changed what it was.
+
+First, it had to be present: agents could start coding without loading it, so `implement-it` was told to look for the skills a project
+needs before writing anything. Then it had to know its place. Version 2.0 had admitted that nobody had decided who wins when it
+disagrees with Laravel Boost. The answer came in stages: it extends Boost, specializes it, or overrides it on purpose, and the
+project's own conventions come before both.
+
+By then it knew a lot, and a small test could bring in guidance it had no use for. Version 2.6 gave each convention one home and let the
+task decide which ones are read. A skill had become something with an architecture of its own.
+
+### Can several agents work for one human?
+
+Version 2.2 let several issues be built at the same time. Each agent had its own branch, and the human still approved the work. How to share the responsibilities between the agents took another redesign to settle.
+
+### Where did that leave version 2?
 
 By version 2.6 the workflow was complete, but a single issue could still pass through several approvals. And although each
 rule had a reason, nobody could show how reliably agents followed it.
