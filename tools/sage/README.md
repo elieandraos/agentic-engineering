@@ -25,8 +25,9 @@ Ask three questions. One answer never replaces another:
 | **How does the agent actually behave?** | `./sage run impl42` | One real agent in one prepared situation | Yes, on your account |
 | **How much current evidence is there?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
 
-In an ordinary project, passing tests tell you that the code works. Here, a passing `check` tells you that the *tests* work. Only a
-run can show whether an agent keeps its promises, and only coverage tells you whether earlier runs still count.
+In an ordinary project, passing tests show that the code does what is expected in the cases somebody tested. They can't speak for the
+rest. A passing `check` says the same about the *tests*: they catch the mistakes planted for them. It says nothing yet about an
+agent. Only a run can show whether an agent keeps its promises, and only coverage tells you whether earlier runs still count.
 
 ## What does coverage tell me?
 
@@ -41,8 +42,11 @@ One contract is usually tested in several scenarios, and each has its own result
 
 *An illustration of one contract as it was on 23 December 2026, not today's coverage.*
 
-The contract's line shows its **most up-to-date** scenario only. So the promise had a result that still applied, and one situation
-didn't. To see both levels, name the contract:
+The contract's line shows its **best applicable** result: the one closest to the skills you have now, among all its scenarios. That isn't
+always the most recent one, because a newer run may have used other versions of the files. And *best* is about how well the result
+applies, not about whether the promise held.
+
+So here the promise had a result that still applied, and one situation didn't. To see both levels, name the contract:
 
 ```bash
 ./sage coverage creation-approved

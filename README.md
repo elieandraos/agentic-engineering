@@ -114,9 +114,13 @@ to its own purpose:
 | Release notes | What shipped, and why it matters to the people who use it | Shared |
 | Technical document | How the system works now, or a design you approved | `document-it`'s own |
 
-“Shared” means one file, carried by both `implement-it` and `ship-it`. Issues and documents have different readers and a longer life, so
-the skills that write them keep their own rules, in the same spirit. [Shared guidance](shared/README.md) shows which skill
-carries which file.
+Behind this are two shared files, and each skill carries only what it uses:
+
+- **How to find your project's decisions**: `plan-it`, `implement-it` and `ship-it`.
+- **How to write what a delivery leaves behind**: `implement-it` and `ship-it`.
+
+`plan-it` and `document-it` don't use the shared writing file. Issues and documents have different readers and a longer life, so each
+keeps its own editorial rules, in the same spirit. More in [shared guidance](shared/README.md).
 
 ### Laravel engineering, with a point of view
 
