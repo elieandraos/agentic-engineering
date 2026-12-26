@@ -153,7 +153,7 @@ Change the structure, not the wording. Three related cases:
 | `rules/*.md` | The details of one situation | When that situation comes up |
 | Templates and examples | Something to copy or learn from | When a rule sends the agent there |
 | `README.md` | For people: what the skill is for and why it works this way | Usually never |
-| `docs/research/` | The evidence behind a change | Never at run time |
+| `docs/research.md` | Ideas and open questions, not accepted guidance | Never at run time |
 
 Keep `SKILL.md` short, but complete enough to act safely. When you move details to a rule file:
 

@@ -31,7 +31,7 @@ A cheaper model isn't cheaper if someone has to redo its work. So the measure is
 and rework did it take, how long, and at what cost?
 
 No skill would get a fixed model, because one skill can hold both routine work and hard judgment. And nothing shows yet that this
-needs a separate orchestrator. It starts from the [first research](docs/research/model-routing.md).
+needs a separate orchestrator. It starts from the [first research](docs/research.md#model-routing).
 
 ## 3. Sage, beyond today's experiments
 
@@ -57,9 +57,9 @@ It would never promote a finding, merge, publish or refresh by itself. It also h
 | Choosing models, or coordinating agents | Who should do this work, and how? |
 | **This agent** | Does what we learned here belong to everyone? |
 
-The next step is to find its smallest useful version, starting from the [research so far](docs/research/consumer-agent.md).
+The next step is to find its smallest useful version, starting from the [research so far](docs/research.md#consumer-side-agent).
 
 ## Where is the rest?
 
-Smaller unresolved points are kept in [open questions](docs/research/open-questions.md). What has already been built is in the
+Smaller unresolved points are kept with the [research](docs/research.md#unresolved-findings). What has already been built is in the
 [history](docs/history.md).

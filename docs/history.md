@@ -217,5 +217,5 @@ skill should promise, what is good enough and when to publish were answered by a
 ## Where to go from here
 
 The [roadmap](../roadmap.md) holds what comes next. The [development
-methodology](developing-skills/development-methodology.md) explains how a new idea becomes an accepted change. Older
-investigations are kept in [`docs/research/`](research/).
+methodology](developing-skills/development-methodology.md) explains how a new idea becomes an accepted change. Open
+questions, and links to the older investigations, are in [research](research.md).
