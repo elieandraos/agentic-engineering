@@ -52,8 +52,15 @@ It writes Markdown, in `docs/` or where you say.
 
 ## Where it stops
 
-It doesn't decide open questions, and it doesn't generate API specifications. It has no part in committing: when a change includes
-documents, [`implement-it`](../implement-it/) uses this skill to review them.
+It doesn't decide open questions, and it doesn't generate API specifications. It doesn't commit either.
+
+**Who reviews the documents in a code change?** Always one review, never two:
+
+| The document was | Its review is |
+|---|---|
+| Written or updated with this skill, and not touched since | The one this skill did before finishing. It names the files and the exact content |
+| Changed without this skill, or edited afterwards | This skill's review of that change, when the change contains only documents |
+| Changed together with code, and not reviewed yet | [`review-it`](../review-it/), which applies this skill's review to the documents |
 
 ## Install
 

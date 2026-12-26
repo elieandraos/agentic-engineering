@@ -49,7 +49,8 @@ When you want to take part in the work and understand the code while it is writt
 
 A step is a piece small enough to discuss. A commit is a piece of finished work that makes sense in the history. They sometimes match.
 
-So approving a step approves only that step. When the last one is done, the normal review, approval and delivery still
+One clear answer can close a step and approve the next, once the agent has explained it. Even so, approving a step approves only that
+step. When the last one is done, the normal review, approval and delivery still
 follow. With `implement-it`, that is its usual lifecycle.
 
 ## Where it stops

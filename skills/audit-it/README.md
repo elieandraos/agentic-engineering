@@ -37,7 +37,7 @@ It works at any time, on any code. To check a change, use [`review-it`](../revie
  report:  risk  ·  proof  ·  the smallest fix  ·  the test that would prove it
 ```
 
-Every audit also compares the places that apply the same business rule.
+When business rules are involved, it also compares the places that apply the same rule.
 
 ## Reading the result
 

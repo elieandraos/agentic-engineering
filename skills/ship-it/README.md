@@ -48,7 +48,8 @@ This is a common order. Your project's rules decide which steps exist and in wha
 
 | The agent | You |
 |---|---|
-| Says whether the work is ready | Ask for the pull request |
+| Says whether the work is ready | Confirm that you tried the finished milestone yourself |
+| Creates the pull request, unless one is already open | Ask for it |
 | Writes the description | Ask to see it first, if you want to |
 | Finds the cause of a CI failure | Authorize the fix |
 | – | Review and merge |
@@ -57,13 +58,20 @@ This is a common order. Your project's rules decide which steps exist and in wha
 
 **A question changes nothing.** "Is it ready?" gets a report. "Create the PR" is a decision, so it isn't asked again.
 
+**A pull request is no reason to run the tests again.** The agent looks for proof that already exists, in this order:
+
+1. A result recorded for this content, such as an issue's closing comment or a CI run. It names it, and reuses it.
+2. What your project's rules require at this step. It does that without asking, and leaves to CI what they leave to CI.
+3. If neither gives an answer, it says what is missing and ◆ asks before running the full test suite.
+
 **A release needs its own approval.** Asking to publish doesn't approve notes you haven't seen. If the version, the commit or the
 text changes, you are asked again.
 
 ## Where it stops
 
 It never merges and never deploys. It writes no code: [`implement-it`](../implement-it/) does, and it also closes the issues, before
-the pull request is merged.
+the pull request is merged. Not every project needs every step: a small fix can go through a pull request without a milestone, and a
+milestone can close without a release.
 
 ## Install
 

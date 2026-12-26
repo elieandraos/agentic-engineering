@@ -61,8 +61,8 @@ The experiments changed the skills as much as they tested them:
 | Agents could ask for both planning approvals in one question | They are now asked separately |
 | A document was reported as reviewed, but not in its final form | A review now names the exact content it inspected |
 
-Parallel work was redesigned too. In version 2.2 each agent took its issue almost to the end. Now the agents only build, and one
-session combines, reviews and delivers.
+Parallel work was redesigned too. In version 2.2 each agent took its issue almost to the end. Now each agent builds and tests its own
+issue, and one session combines, tests, reviews and delivers.
 
 Not every idea survived. Four ways to make `plan-it` lighter were tried on 21 December. One was dropped. Another, skipping
 the discovery questions when a plan is approved, first made the agent ask odd questions when there was no plan. It was redone

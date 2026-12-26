@@ -136,6 +136,9 @@ Nothing exists on GitHub before the second approval. Each issue makes sense on i
 These are the only planned stops. The agent also stops when it meets a decision that isn't its own, such as a product rule the issue
 doesn't mention.
 
+**Approving and closing are two decisions.** The first covers the content, the commits and the push. The second only closes the issue.
+Approving never closes it.
+
 **Two things may surprise you:**
 
 - **The issue closes before the pull request is merged.** Closing it says that its work is done and pushed. The pull request
@@ -145,17 +148,42 @@ doesn't mention.
 
 ### 4. Deliver it
 
-> *"Create the milestone PR."*
+Delivery is four separate jobs. Ask for the one you need; none starts the next by itself:
 
-`ship-it` checks that every issue is closed. ◆ It asks whether you have tried the finished work yourself, unless you already
+| Job | What to ask | It needs | It doesn't need |
+|---|---|---|---|
+| **Pull request** | *"Create the milestone PR."* | Finished, reviewed work | A milestone, when it is a small fix |
+| **CI** | *"Why is CI failing on this PR?"* | A pull request or a branch with CI | An earlier session |
+| **Milestone** | *"Close the milestone."* | No open issues, and its work merged | A release |
+| **Release** | *"Prepare the release."* | Merged work worth announcing | A closed milestone |
+
+#### The pull request
+
+For a milestone, `ship-it` checks that every issue is closed. ◆ It asks whether you have tried the finished work yourself, unless you already
 said so. Then it writes the description and opens the pull request. It doesn't run the tests again to do so: it names the
 result already recorded for that code, does what your project's rules require, and leaves the rest to CI. If something was
 never verified, it says so and asks before running the full test suite.
 
 Ask it to watch CI, or to explain a failure: it finds the cause and proposes a fix. ◆ Once you agree, `implement-it` makes that fix.
 
-◆ You merge. Then you can ask to close the milestone and to prepare the release. ◆ Publishing waits until you have approved
-the exact version, commit and notes.
+◆ You merge.
+
+#### The release, if there is one
+
+Not every merge becomes a release. After it, your project may take any of these paths:
+
+```text
+                    ┌──▶  stop here: nothing to release yet
+                    │
+ ◆ YOU merge ───────┼──▶  prepare the notes now, publish later,
+                    │     perhaps after several milestones
+                    │
+                    └──▶  dev and main: a second pull request brings dev
+                          into main, ◆ YOU merge it, then publish
+```
+
+Preparing the notes publishes nothing. ◆ Publishing waits until you have approved the exact version, commit and notes. If one of
+them changes, you are asked again.
 
 ## How do you build several issues at once?
 
@@ -170,11 +198,18 @@ the exact version, commit and notes.
  Git worktree                             each issue
 ```
 
-The other agents only write and test code. The main session does everything else, so you still talk to one agent and
-the history looks as if the issues had been done one after another. An issue waiting for your answer doesn't hold up the others.
+| Each issue's agent | The main session | You |
+|---|---|---|
+| Writes the code for one issue | Decides with you which issues can run together | Ask for the parallel work |
+| Tests its issue, and what depends on it | Combines the issues, and tests the combination | ◆ Decide on the full test suite, if nothing has settled it |
+| Hands over its work, or a question | Gets each issue reviewed, and brings you the questions | ◆ Answer them |
+| Corrects its own issue | Sends corrections back to the right agent | ◆ Approve, change or reject each issue |
+| Never commits, pushes or touches GitHub | Builds the commits, pushes, and closes what you decide | ◆ Decide which issues to close |
 
-As with one issue, you may first be asked about the full test suite, once for the whole group. After the push, ◆ you decide which
-issues to close.
+So you still talk to one agent, and the history looks as if the issues had been done one after another. An issue waiting for your
+answer doesn't hold up the others.
+
+The full test suite is one question for the whole group, not one per issue.
 
 **You can try the result before approving it.** The combined work sits uncommitted in your checkout, so you can open the
 application and use it.

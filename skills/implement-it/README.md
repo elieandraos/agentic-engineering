@@ -59,8 +59,18 @@ Take an approved GitHub issue from code to pushed commits and a closed issue.
 
 Work that was already in your checkout stays untouched, and is never committed with the issue.
 
-An approval covers the content you saw. If you ask for one more change while approving, the agent makes it, checks it and delivers. If
-the content changes for another reason, it asks again.
+**An approval covers the content you saw.** What happens next depends on what you say:
+
+| You say | The agent |
+|---|---|
+| "Approved." | Commits and pushes that exact content. It doesn't close the issue: that is the next question |
+| "Approved, but rename that button first." | Makes the change, tests and reviews it, then delivers |
+| "Rename that button first." | Makes the change, tests and reviews it, then asks again |
+
+If the content changes for any other reason, it asks again.
+
+**The review names what it inspected.** A test result or a review counts only for the exact files it was obtained on. While they stay the
+same, neither is repeated. The report also says whether the review ran in the same session or in a fresh one.
 
 ## Several issues in parallel
 
@@ -70,9 +80,15 @@ the content changes for another reason, it asks again.
  agent for #44 ──┘                                                            one push
 ```
 
-Each agent writes and tests one issue in its own Git worktree. It doesn't commit, push or ask you anything. The main session does the
-rest. You approve once, and can accept, change or reject each issue on its own. A blocked issue doesn't hold up the others, and
-its worktree is kept.
+| Each issue's agent | The main session |
+|---|---|
+| Works on one issue, in its own Git worktree | Creates the worktrees and gives out the issues |
+| Tests that issue, and the code that depends on it | Combines the finished issues, and tests that they work together |
+| Hands over its work, or the question that blocks it | Gets each issue reviewed, and talks to you |
+| Makes the corrections to its issue | Commits, pushes and asks about closing |
+
+You approve once, and can accept, change or reject each issue on its own. A change you ask for goes back to that issue's agent, and is
+reviewed before you are asked again. A blocked issue doesn't hold up the others, and its worktree is kept.
 
 ## Starting in the middle
 
@@ -80,7 +96,7 @@ It reads the state of Git and GitHub, and never assumes that existing work was t
 
 | You ask | It first checks | Then |
 |---|---|---|
-| Commit and push | Tests and review, where there is no proof | Delivers. Asks for approval if the content had to change |
+| Commit and push | Tests and review, where there is no proof. It may ask about the full test suite | Delivers. Asks for approval if the content had to change |
 | Push | The commits that aren't on the remote yet | Pushes without running tests, and says what was never verified |
 | Close | That the commits are on the remote | Closes. Your request is the decision |
 | What's next | The milestone on GitHub | Reports only |

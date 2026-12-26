@@ -29,13 +29,23 @@ change, change it in its source repository, then update.
 
 ## Which way of installing fits you?
 
+First decide **who should have it**:
+
 | You want | Install it | Who gets it |
 |---|---|---|
-| A skill for yourself, in all your projects | In your home folder | Only you |
-| To try a skill once | In a project, without committing it. The tool can also turn a skill into a prompt, with nothing installed | Only you, for now |
+| A skill for yourself, in all your projects | In your home folder, with `-g` | Only you |
+| To try a skill once | In a project, without committing it. `npx skills use` can also turn a skill into a prompt, with nothing installed | Only you, for now |
 | The whole team to use the same skills | In the project, and commit it | Everyone who clones the project |
 
-The rest of this page is about the third way.
+Then decide **which version it follows**:
+
+| You install | You get | Good when |
+|---|---|---|
+| `<owner>/<repo>` | What is on the default branch at that moment | You want improvements early, and you read each update |
+| `<owner>/<repo>#<tag>` | That published version | You want to choose when to move to the next one |
+
+In both cases the files stay as they are until you update them. The rest of this page is about a team that shares the skills in
+its project.
 
 ## How do you install?
 
@@ -116,14 +126,34 @@ version could be installed by surprise.
 
 Then:
 
-1. **Read the diff.** See which skills changed, and what changed in them.
-2. ◆ **Try only those, and decide.** Give the agent a small, real task that uses the changed part. Skills that didn't change don't
-   need to be checked again.
+1. **Read the diff.** See which skills changed, and what changed in them. To look before you change anything, `npx skills check`
+   lists the available updates.
+2. ◆ **Try what changed, and decide.** Give the agent a small, real task that uses the changed part, and [the work around
+   it](#which-other-skills-can-an-update-affect).
 3. **Commit** the update on its own, with a message that says what changed. Git history then shows when each version
    arrived and why. You don't need a separate log.
 
 The source repository tests its skills before a release, but mostly in small test projects. Your project has its own code, rules and
 habits, so this last check is yours.
+
+### Which other skills can an update affect?
+
+The skills are independent, but they pass work to each other. So an update to one can change a workflow you use, even if the
+others are the same:
+
+| If this changed | Also try | Because |
+|---|---|---|
+| `lab-it` | An approved plan turned into issues | `plan-it` relies on what the plan settled |
+| `plan-it` | One of the new issues, implemented | `implement-it` builds what the issue says |
+| `review-it` or `document-it` | A small issue, up to the approval question | `implement-it` asks them to review the change |
+| `implement-it` | A pull request for the finished work | `ship-it` reuses the test results `implement-it` wrote down |
+| `ship-it` | A failing CI job, when you have one | It finds the cause, and `implement-it` makes the fix |
+| `laravel-inertia-stack` | A small change to PHP code or a test | The skill doing the work loads it |
+
+**Update the skills you use together at the same time.** They are tested together, not in every mixture of versions. This also keeps
+the guidance some of them [share](../../shared/README.md) the same in each copy.
+
+If only the wording of one skill changed, a single task with that skill is usually enough.
 
 ## What does the lock file prove?
 

@@ -28,7 +28,7 @@ Check a change before you rely on it. It reports what it finds, and fixes nothin
         ├── code, tests, configuration ──▶  the checklist
         │                                     └─ stored data, public interfaces or test tools?
         │                                        deeper checks for those
-        └── documents ───────────────────▶  document-it's review
+        └── documents ───────────────────▶  document-it's review, unless it was already done
         │
  prove each finding in the code, or drop it
         │
@@ -48,8 +48,10 @@ After a fix, it reviews only the fix and what it can affect, not everything agai
 | **Findings remain** | Each problem is listed, the most serious first, with its proof |
 | **Inconclusive** | Something prevented a real answer, and the report says what |
 
-The report also says whether the review was **fresh** or ran in the **same session** that wrote the code. For an independent opinion,
-open a new session.
+The report also says:
+
+- **What was inspected**: the files, and the exact content they had. If that content changes, the review no longer covers the change.
+- **Who was looking**: a **fresh** session, or the **same session** that wrote the code. For an independent opinion, open a new session.
 
 A problem that was already there before the change is mentioned briefly. It isn't counted against the change.
 
