@@ -46,6 +46,7 @@ def engine():
     t = lambda name: (lambda: selftest(SAGE_TESTS, name))
     return {"": [
         Check("GitHub simulation", t("gh"), "The simulated GitHub answers like the parts of GitHub we use, and a session runs from start to end."),
+        Check("Usage limits", t("usage"), "Nothing starts on an unknown, simulated, stale or excessive usage reading."),
         Check("Skill activation detection", t("probe"), "Loading a skill is told apart from reading about it, loading it late or never."),
         Check("Transcript reading", t("reads"), "Reading a skill's rule files is recognised, however the agent opened them."),
         Check("Archive portability", t("restore"), "A run restored to another folder scores the same, or is refused."),

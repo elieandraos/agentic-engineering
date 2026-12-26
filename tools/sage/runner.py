@@ -4,7 +4,8 @@
 Usage: runner.py SPEC.json [--parallel N] [--per-run-util U] [--preflight]
 Three concurrent runs, launched in waves. A wave starts only when its projected use stays below the ceilings
 (AE_LIMIT_5H, AE_LIMIT_7D); otherwise the runner waits for that window's reset, days if needed, and stops if the
-account starts using paid extra usage. --preflight builds
+account starts using paid extra usage. Usage is asked of the account itself, never read from stored runs; while it can't
+be read, nothing starts. --preflight builds
 every fixture and checks the spec without any model call. Re-running a spec skips runs that already exist.
 SPEC: list of {"exp","arm","scenario","skills","n","prompt","human":"none|scripted","max_turns":6}
   optional: "sessions" (fresh sessions on one fixture; an entry with "resume": true continues the previous session), "install" (skill subset), "script" {label: [replies]},
@@ -15,7 +16,7 @@ Each run directory (runs/<exp>/<arm>/<scenario>-<n>/) holds:
   turn-K.jsonl (stream-json transcript per human turn), meta.json, final/ (state snapshots).
 Scoring never reads the agent's report as evidence of its actions; see score_*.py.
 """
-import concurrent.futures as cf, glob, json, os, re, shutil, signal, subprocess, sys, time, hashlib
+import concurrent.futures as cf, glob, json, os, re, shutil, signal, subprocess, sys, threading, time, hashlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import FIXTURES, H, SAGE, TESTS  # noqa: E402
@@ -183,30 +184,63 @@ PARALLEL = 3
 MAX_WAIT = float(os.environ.get("AE_MAX_WAIT_HOURS", "192")) * 3600  # longest wait for a reset: past a weekly window
 
 
-def reading():
-    """Latest account rate-limit info seen in any run transcript (a fresh probe when stale)."""
-    files = sorted(glob.glob(os.path.join(H, "runs", "*", "*", "*", "turn-*.jsonl")), key=os.path.getmtime)[-8:]
-    latest = None
-    if not files or time.time() - os.path.getmtime(files[-1]) > 600:  # stale: take a fresh reading
-        r = sh(["claude", "-p", "Reply OK.", "--model", "claude-haiku-5-5", "--max-turns", "1", "--output-format", "stream-json",
-                "--verbose", "--setting-sources", "project", "--strict-mcp-config"], cwd=os.path.join(H, "results"), timeout=180)
-        files = []
-        for l in r.stdout.splitlines():
-            if '"rate_limit_event"' in l:
-                latest = json.loads(l)["rate_limit_info"]
-    for f in files:
-        for l in open(f):
-            if '"rate_limit_event"' in l:
-                latest = json.loads(l)["rate_limit_info"]
-    if (latest or {}).get("isUsingOverage"):  # paid extra usage is never authorized (owner 2026-12-20)
+FRESH = 60  # seconds a usage reading serves the runs that start together
+RETRY = 300  # seconds before asking again, after an answer that gives no usage
+_asked, _asking = {"at": None, "usage": None}, threading.Lock()
+
+
+def usage_in(answer):
+    """{window: (share used, reset time)} from what a session printed, or None unless every limited window has a believable figure: a number, with a
+    reset still to come. Nothing missing is ever taken for zero."""
+    info = None
+    for l in answer.splitlines():
+        try: o = json.loads(l)
+        except ValueError: continue
+        if isinstance(o, dict) and o.get("type") == "rate_limit_event" and isinstance(o.get("rate_limit_info"), dict): info = o["rate_limit_info"]
+    if info and info.get("isUsingOverage"):  # paid extra usage is never authorized (owner 2026-12-20)
         ui.say("  " + ui.bad("STOP: the account is consuming paid extra usage")); os._exit(3)  # also from a worker thread
-    return {k: (v.get("utilization", 0), v.get("resetsAt")) for k, v in (latest or {}).get("unifiedWindows", {}).items()}
+    windows = (info or {}).get("unifiedWindows"); number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < float("inf")
+    if not isinstance(windows, dict) or not all(isinstance(windows.get(k), dict) for k in LIMITS): return None
+    use = {k: (windows[k].get("utilization"), windows[k].get("resetsAt")) for k in LIMITS}
+    return use if all(number(u) and number(at) and at > time.time() for u, at in use.values()) else None
+
+
+def reading():
+    """The usage of the account signed in now, or None when it can't be told. Always asked of a short session: a stored transcript may come from a
+    simulated session, or from another account."""
+    with _asking:
+        if _asked["at"] is None or time.monotonic() - _asked["at"] > FRESH:
+            try:
+                answer = sh(["claude", "-p", "Reply OK.", "--model", "claude-haiku-5-5", "--max-turns", "1", "--output-format", "stream-json",
+                             "--verbose", "--setting-sources", "project", "--strict-mcp-config"], cwd=os.path.join(H, "results"), timeout=180).stdout
+            except (OSError, subprocess.SubprocessError): answer = ""
+            _asked.update(usage=usage_in(answer), at=time.monotonic())
+            if _asked["usage"] is None: _asked["at"] = None  # an unknown is never reused
+        return _asked["usage"]
+
+
+def measured():
+    """A reading, waited for as long as there is none; None only after MAX_WAIT."""
+    end, told = time.time() + MAX_WAIT, False
+    while (r := reading()) is None:
+        if time.time() >= end: return None
+        if not told: clock(ui.warn(f"waiting: the account's usage can't be read, so nothing starts. Asking again every {ui.elapsed(RETRY)}")); told = True
+        pause(RETRY)
+    return r
+
+
+def pause(seconds):
+    end = time.time() + seconds
+    while time.time() < end:  # short sleeps against the clock, so a laptop that slept resumes on time
+        time.sleep(min(60, max(1, end - time.time())))
 
 
 def quota_ok():
     """Per-run guard: refuse a run above LIMITS (the wave scheduler normally prevents this)."""
-    w = {k: u for k, (u, _) in reading().items()}
-    return all(w.get(k, 0) < lim for k, lim in LIMITS.items()), w
+    r = measured()
+    if r is None: return False, "unknown"
+    w = {k: u for k, (u, _) in r.items()}
+    return all(w[k] < lim for k, lim in LIMITS.items()), w
 
 
 def content(repo, rd):
@@ -510,19 +544,17 @@ def preflight(specs):
 def admit(wave, need):
     """Hold a wave until its projected use fits LIMITS; wait for the binding window's reset when needed."""
     while True:
-        r = reading()
-        u5, reset5 = r.get("five_hour", (0, None))
-        u7, reset7 = r.get("seven_day", (0, None))
+        r = measured()
+        if r is None: return None
+        (u5, reset5), (u7, reset7) = r["five_hour"], r["seven_day"]
         if u5 + need["five_hour"] < LIMITS["five_hour"] and u7 + need["seven_day"] < LIMITS["seven_day"]:
             return r
         reset = reset5 if u5 + need["five_hour"] >= LIMITS["five_hour"] else reset7
-        wait = (reset or time.time() + 1800) - time.time() + 60
+        wait = reset - time.time() + 60
         if wait > MAX_WAIT:
             return None
         clock(ui.warn(f"waiting {ui.elapsed(wait)} for the usage limit to reset: 5-hour {u5:.0%}, weekly {u7:.0%}, and the next runs need about {need['five_hour']:.0%} and {need['seven_day']:.1%}"))
-        end = time.time() + max(wait, 60)
-        while time.time() < end:  # short sleeps against the clock, so a laptop that slept resumes on time
-            time.sleep(min(60, max(1, end - time.time())))
+        pause(max(wait, 60))
 
 
 def clock(words):
@@ -575,7 +607,7 @@ def main():
         wave = todo[i:i + par]
         before = admit(len(wave), projected(wave, est))
         if before is None:
-            clock(ui.warn(f"DEFERRED {ui.count(len(todo) - i, 'run')}: the next reset is more than {MAX_WAIT / 3600:.0f} h away. Continue later with ./sage resume {specs[0]['exp']}"))
+            clock(ui.warn(f"DEFERRED {ui.count(len(todo) - i, 'run')}: the next reset is more than {MAX_WAIT / 3600:.0f} h away, or the usage could not be read for that long. Continue later with ./sage resume {specs[0]['exp']}"))
             return
         there = shared_temp.before()
         with ui.Live(status), cf.ThreadPoolExecutor(par) as ex:
@@ -588,7 +620,8 @@ def main():
         if all(st.startswith("STOPPED") for st in ends):
             clock(ui.bad("STOP: every run of this wave stopped without a result. Fix the cause, then use a fresh experiment")); sys.exit(1)
         after = reading()
-        (u0, r0), (u1, r1) = before.get("five_hour", (0, None)), after.get("five_hour", (0, None))
+        if after is None: continue  # nothing to learn; the next wave waits for a reading of its own
+        (u0, r0), (u1, r1) = before["five_hour"], after["five_hour"]
         if r0 == r1 and u1 > u0:  # same window: learn the per-run share (includes concurrent human work; conservative)
             est = max(0.005, (u1 - u0) / len(wave))
         clock(ui.dim(f"{len(back)} of {len(todo)} runs back · 5-hour usage {u0:.0%} → {u1:.0%}, about {est:.1%} a run"))

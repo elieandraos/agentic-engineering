@@ -352,7 +352,7 @@ def experiment(fails):
         return runner.folder(sp), "exists"
     json.dump([dict(spec, exp="_fails", n=n) for n in (1, 2, 3, 4)], open(os.path.join(T, "fails.json"), "w"))
     was = {k: getattr(runner, k) for k in ("run_one", "admit", "reading", "stay_awake", "clock")}; argv = sys.argv
-    runner.run_one, runner.admit, runner.reading, runner.stay_awake, runner.clock = one, lambda *a: {}, dict, lambda: None, said.append
+    runner.run_one, runner.admit, runner.reading, runner.stay_awake, runner.clock = one, lambda *a: {}, lambda: None, lambda: None, said.append
     sys.argv = ["runner.py", os.path.join(T, "fails.json"), "--parallel", "2"]
     try: runner.main(); rc = 0
     except SystemExit as e: rc = e.code

@@ -145,7 +145,7 @@ halfway.
 <summary>Usage limits, where runs go, and more commands</summary>
 
 [Sage's guide](../tools/sage/README.md#what-happens-when-i-run-an-experiment) follows one experiment from start to end. `AE_LIMIT_5H` and
-`AE_LIMIT_7D` change its usage limits. If Sage sees that the account is using paid extra usage, it stops instead of waiting. On macOS, the runner keeps the computer awake until it ends; keep the lid open and the power connected. Runs, skill snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
+`AE_LIMIT_7D` change its usage limits. Sage asks the account itself for its usage, and starts nothing while it can't read it. If it sees that the account is using paid extra usage, it stops instead of waiting. On macOS, the runner keeps the computer awake until it ends; keep the lid open and the power connected. Runs, skill snapshots and logs go to `AE_TEST_HOME` (default `~/.agentic-engineering-tests`), outside the repository.
 
 | Command | Purpose | Uses AI? |
 |---|---|---|

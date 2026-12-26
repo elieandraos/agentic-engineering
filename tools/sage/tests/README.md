@@ -11,6 +11,7 @@ They say nothing about the skills. The tests for those are in the [regression su
 |---|---|
 | `selftest_cli.py` | What the commands print, and that help never starts anything |
 | `selftest_gh.py` | The simulated GitHub, and a session from start to end |
+| `selftest_usage.py` | That nothing starts unless the account's own usage is known and within the limits |
 | `selftest_probe.py` | Whether loading a skill is recognized |
 | `selftest_reads.py` | Whether reading a rule file is recognized |
 | `selftest_coverage.py` | What coverage claims, and that recording never replaces a result |
