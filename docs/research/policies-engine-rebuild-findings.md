@@ -120,8 +120,9 @@ over-application. A cold read of each changed file came first.
 
 ## Boundary
 
-This release refines existing guidance only. These stay separate initiatives, recorded in the
-[roadmap](../../roadmap.md) without investigation here:
+This release refines existing guidance only. These stay separate initiatives, not investigated here.
+They were first recorded in the roadmap; what is still unresolved is now in [open
+questions](open-questions.md):
 
 - skill discovery, activation and routing;
 - automated skill testing and its expansion beyond the `review-it` spike;
