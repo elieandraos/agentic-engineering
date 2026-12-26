@@ -58,6 +58,33 @@ also needs to know what you approved. If nothing shows that, it asks you again.
 
 It makes sense on its own. Someone who never saw the plan or the conversation can read it, build it and know when it is done.
 
+| Part | What it tells the reader | For *“Billing: add invoice export”* |
+|---|---|---|
+| **Context** | The problem, the result wanted, what is in scope and what isn't, and what it depends on | Accountants retype invoices by hand. CSV only; PDF is out of scope |
+| **Tasks** | The work to deliver, as checkboxes | Add the export, add it to the invoice page, tests |
+| **Acceptance criteria** | What must be true at the end, whatever the code looks like | An accountant never receives another company's invoices |
+| **Tests** | The behavior that needs proof, when the rest doesn't make it obvious | One case inside the company, one across companies |
+
+The last two are optional: a small issue often doesn't need them.
+
+**It says what must be true, not how to code it.** An issue may name an existing part of the system when that makes the scope clear. It
+doesn't list the classes to write or explain the test code. Those choices belong to whoever builds it, with the real code in
+front of them.
+
+**It explains decisions instead of pointing at them.** “Implements decision 7” helps nobody who hasn't read the plan, so the issue gives
+the reason itself. A title says what changes, in words you can scan in a long list. An issue asks only for proof that can exist when
+it is closed, so it never waits for the CI run of a later pull request.
+
+These writing rules are `plan-it`'s own, in [`issue-conventions.md`](rules/issue-conventions.md).
+
+## What does it take from your project?
+
+- **The delivery policy**, before it places an issue in a milestone, in a backlog or in neither. That choice decides which branch the
+  work lands on, and how it ships.
+- **Your conventions** for milestones, labels and assignees. It reuses what exists, and never presents a habit it noticed as your rule.
+
+Where your project says nothing, it proposes and you decide.
+
 ## Where it stops
 
 It writes no code. [`implement-it`](../implement-it/) builds the issues. It works with GitHub milestones, labels and issues, and with

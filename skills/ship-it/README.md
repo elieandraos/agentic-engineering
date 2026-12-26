@@ -67,6 +67,28 @@ This is a common order. Your project's rules decide which steps exist and in wha
 **A release needs its own approval.** Asking to publish doesn't approve notes you haven't seen. If the version, the commit or the
 text changes, you are asked again.
 
+## What does it take from your project?
+
+Your project's instructions shape the whole delivery:
+
+- where a pull request goes, and what must pass before it;
+- whether there is a `dev` branch to promote, or only `main`;
+- how versions are numbered, and how a release is published;
+- when a milestone closes, compared with its release.
+
+If a decision that matters is missing, it asks once and offers to write your answer down.
+
+## What does it write?
+
+| Text | What it tells the reader |
+|---|---|
+| Pull request | What merges as a whole, and the tests, review and acceptance behind it |
+| Release notes | What shipped and why it matters, for the people who use or run the system |
+
+They follow the same [writing rules](shared/writing.md) as `implement-it`'s commits and closing comments. Each text summarizes the one
+below it and never copies it: release notes aren't a list of commits, and technical detail appears only when someone must act on
+it.
+
 ## Where it stops
 
 It never merges and never deploys. It writes no code: [`implement-it`](../implement-it/) does, and it also closes the issues, before

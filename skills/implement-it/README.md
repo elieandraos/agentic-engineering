@@ -72,6 +72,29 @@ If the content changes for any other reason, it asks again.
 **The review names what it inspected.** A test result or a review counts only for the exact files it was obtained on. While they stay the
 same, neither is repeated. The report also says whether the review ran in the same session or in a fresh one.
 
+## What does it take from your project?
+
+It reads your project's instructions, such as `CLAUDE.md`, before the decisions they govern:
+
+- which branch the work belongs on;
+- whether commits carry attribution lines, such as `Co-Authored-By`;
+- when the full test suite must run;
+- what comes after the last issue of a milestone.
+
+If something that matters is missing, it asks once and offers to write your answer down. Your project can add steps, but it can't remove
+your approval, the tests or the review.
+
+## What does it write?
+
+| Text | What it tells the reader |
+|---|---|
+| Commit | Why this change was made: one decision, stated as its result |
+| Closing comment | What was delivered, how it was verified, and what wasn't |
+| Note on another issue | Only what that issue needs to know |
+
+They follow [writing rules](shared/writing.md) shared with `ship-it`: verified results first, no list of files, and nothing that another
+text already says.
+
 ## Several issues in parallel
 
 ```text

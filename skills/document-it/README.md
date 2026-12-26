@@ -17,7 +17,39 @@ Not for typos, debugging or reviewing code. An approved `plan.md` stays with [`l
 "Update the architecture guide to match the code."
 "Is the authentication guide still accurate?"
 "Write a deployment and recovery handbook."
+"Write down the refund rules we agreed on."
 ```
+
+## What can it document?
+
+Much more than code. What changes from one subject to the next is what the reader must be able to do afterwards:
+
+| Subject | For example | The reader can |
+|---|---|---|
+| Software architecture | How billing works, and why | Understand it and change it safely |
+| An approved design | The export feature you agreed on, not built yet | Know what was decided, and that it doesn't exist yet |
+| Infrastructure and its costs | Where the system runs, and what it costs | Judge a change or an expense |
+| Operations | Deployment, backup and recovery | Carry out the procedure safely |
+| Product and business rules | Who may refund an order, and until when | Apply the exact rule, limits included |
+| Business intelligence | What “active customer” means in a report | Trust a number, and know where it comes from |
+| Integrations | How payments reach the provider and come back | Connect to it, or find the fault |
+
+These are examples, not types to choose from. One document can serve several needs.
+
+## How does it write?
+
+- **In simple English.** The idea comes before its technical name. Verified facts are stated plainly, and what is uncertain is called
+  uncertain.
+- **At the depth the reader needs.** There is no template and no fixed list of sections. A recovery procedure and an architecture guide
+  don't look alike.
+- **With visuals that earn their place.** A diagram shows movement or relationships, and a table compares. Neither repeats the
+  paragraph beside it.
+- **With practical examples**: a real command, a real case, a rule applied to a date.
+- **One explanation, one home.** Each idea is explained in one document, and the others link to it.
+- **As the system is now.** The story of how it got there stays in commits and pull requests. The reasons that still matter are kept.
+
+These rules are the skill's own, in [`doc-style.md`](rules/doc-style.md). Your project's documentation conventions decide where
+documents live, and its accepted documents set the tone.
 
 ## How it works
 
