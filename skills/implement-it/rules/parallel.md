@@ -31,8 +31,9 @@ Everything not stated here follows the ordinary rules.
   must resolve inside the worktree: a linked directory can silently load the main checkout's code.
 - **One background subagent per issue.** Its brief holds only the issue number, the worktree path, the base
   commit, facts the issue lacks, and the instruction to activate `implement-it` and follow this file's
-  "Worker contract". Never restate or change the contract in the brief. Keep each worker's agent ID with its
-  issue, worktree and base: it is how you resume that worker, also after a compaction.
+  "Worker contract". Never restate or change the contract in the brief or a later message. Keep each
+  worker's agent ID with its issue, worktree and base: it is how you resume that worker, also after a
+  compaction.
 
 Act on each handoff as it arrives; don't poll, and don't wait for the slowest worker to integrate and
 review the others.
@@ -50,8 +51,8 @@ lifecycle does.
   verification and the code-quality checks.
 - **Never:** commit, stage (`git add -N` included), switch or create a branch, push, or change GitHub; use
   the stash, which every worktree shares; touch the main checkout, another worktree, or shared services and
-  data; ask the full-suite question, request the engineering review or ask for approval. Those belong to the
-  parent.
+  data; test a combination with another issue's work, even in a temporary copy; ask the
+  full-suite question, request the engineering review or ask for approval. Those belong to the parent.
 - **A decision only the human can make:** stop, leave the work in place, and hand it over as the open
   question with the options and your recommendation.
 
@@ -99,8 +100,10 @@ the human can inspect it.
 change to both issues; the resolved tree is the candidate. When keeping both needs a decision, ask.
 
 **A finding, a failed combination or a requested change** goes to the issue's worker: resume it with the
-evidence. When it can't be resumed, start a new worker in the same worktree. Then recompute the candidate
-with the new identity and renew verification and review for the delta only.
+evidence. When it can't be resumed, start a new worker in the same worktree. It proves its correction in its
+own worktree, with a test that reproduces the other issue's behavior when that matters; verifying the
+combination again is yours. Then recompute the candidate with the new identity and renew verification and
+review for the delta only.
 
 **Side effects.** This session alone runs what the combination needs in the shared environment. Run what
 project instructions already authorize; ask before anything that changes local data or is hard to undo.
@@ -118,7 +121,10 @@ candidate without it.
   issue its own outcome, verification and review, and the question names the issues, so each can be approved,
   changed or rejected on its own. An unqualified approval covers the issues the question names. A change the
   human asks for instead goes to the issue's worker, and `review-it` reviews its delta before you ask again,
-  however small it is and also after a compaction; checking it yourself is not that review.
+  however small it is and also after a compaction; checking it yourself is not that review. End the question
+  with that promise, because after a compaction it can be all that is left of this file: "If you ask for a
+  change instead, however small, I'll send it to that issue's worker and run `review-it` on it before asking
+  again."
 - **Closure:** asked once the commits are on the remote, naming each issue; each is decided separately.
 
 ## Delivering

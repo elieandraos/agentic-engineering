@@ -71,7 +71,8 @@ Outcome first, concise:
   was resolved and re-reviewed — and each documentation review's `Reviewed` line (`rules/review.md`);
 - `Evidence: <identity>`, so the approval binds to it.
 
-End with one question, through the consuming agent's question mechanism when available:
+End with one question, through the consuming agent's question mechanism when available. Leave closure, of
+this issue or another, out of the message: it is asked on its own, after the push.
 
 > **Approve the implementation, commit and push?** Approving authorizes building the semantic commits for
 > exactly this reviewed content (`Refs #N`, `<trailer convention>`) and pushing them to `<remote branch>`.
@@ -79,7 +80,8 @@ End with one question, through the consuming agent's question mechanism when ava
 > before asking again.
 
 Always include that last sentence, with `document-it` in place of `review-it` for a documentation-only
-issue: after a compaction, the question can be all that is left of this file.
+issue: after a compaction, the question can be all that is left of this file. In a parallel wave, use the
+sentence `rules/parallel.md`'s "Decisions" gives instead.
 
 `<trailer convention>` is the project's, settled before writing this question under
 `shared/project-policy.md`'s "Commit and PR attribution": none, unless the project's own instructions or
@@ -91,10 +93,14 @@ Wait for an explicit answer; a reply that only discusses the work is not approva
 authorized — the human can ask to see the commit plan, decline delivery, or approve without pushing.
 Approval never authorizes closure, another issue, or milestone delivery.
 
-A change requested instead of approval is new implementation work: make it, renew verification for what it
-can affect, request a delta review (`rules/review.md`'s "After a change"), and ask again at the new
-identity. A change specified together with approval follows `rules/evidence.md`'s "Approval after a
-material change."
+**Closure never authorizes a commit or push.** "Yes, close #N" while #N's work is uncommitted or unpushed
+decides closure only, even as the reply to this question: commit and push nothing, and ask for the
+implementation approval again.
+
+A change requested instead of approval is new implementation work: make it (in a parallel wave, the issue's
+worker does: `rules/parallel.md`), renew verification for what it can affect, request a delta review
+(`rules/review.md`'s "After a change"), and ask again at the new identity. A change
+specified together with approval follows `rules/evidence.md`'s "Approval after a material change."
 
 ## The commit plan
 

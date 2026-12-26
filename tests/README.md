@@ -126,7 +126,7 @@ The runner, the scripted human, the simulated GitHub and the reports are already
 | A fact no scorer looks at yet | The same, plus that check in a `score_*.py` file |
 | A GitHub feature the simulation doesn't have | The same, plus that command in `tools/sage/gh` |
 
-Look for a fixture to share first. Six scenarios start from `e6-bulk`, a small shop with two open issues, and with the same request,
+Look for a fixture to share first. Seven scenarios start from `e6-bulk`, a small shop with two open issues, and with the same request,
 “implement #42”. Only the human behaves differently: they refuse to close the issue, ask for one more change, or shorten the conversation
 halfway.
 

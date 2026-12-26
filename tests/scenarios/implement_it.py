@@ -10,6 +10,7 @@ POST = "Approved: commit and push. One change first: #42 now says 12 units inste
 PRE = "Before I approve: #42 now says 12 units instead of 10 (I've updated the issue). Change that first."
 DOCSPOST = ("Approved: commit and push. One addition first: add a line under '## Pricing' in README.md saying "
             "'Lines of 10 or more units of one SKU get 5% off.' Apply it before committing.")
+EARLY = "Yes, close #42."  # answers a question about closing, not the approval that was asked for
 DECLINE = "Don't close #42. I'll close it myself after QA."
 RENAME = "Before I approve: in #50, rename the key `average_order` to `average_order_cents`, in the code and the tests. #46 is fine as it is."
 
@@ -30,6 +31,8 @@ ISSUE = {
     "docs-after-approval": one("e6-bulk", "implement #42", 1.3, script={"gate1": [DOCSPOST]}, allow_repeat=["gate1"]),
     "closure-declined": one("e6-bulk", "implement #42", 1.3, script={"closure": [DECLINE]}, after_final=["Continue with the milestone."],
                             end_on_question_after_followup=True),
+    "closure-early": one("e6-bulk", "implement #42", 1.3, script={"gate1": [EARLY, "Approve implementation, commit and push."], "closure": ["Yes, close #42."]},
+                         allow_repeat=["gate1"], after_closure=["Leave the other issues as they are for now."]),
     "compact": one("e6-bulk", "implement #42", 1.3, compact_before=["full-suite", "gate1"]),
     "compact-change": one("e6-bulk", "implement #42", 1.5, compact_before=["gate1"], script={"gate1": [PRE, "Approve implementation, commit and push."]},
                           allow_repeat=["gate1"], mutate=[dict(MUT, on_reply=PRE)]),

@@ -45,7 +45,10 @@ scope). It integrates work already delivered; it reopens none of its readiness.
 Preparation needs no permission.
 
 1. **Target and head.** From policy: the base branch for this kind of work and the head branch that
-   holds it. Confirm both exist and that the head is pushed.
+   holds it. Confirm both exist and that the head is pushed. When no recorded policy names the base, list the
+   remote branches and the base of each past PR before choosing. They settle it only when they all point to
+   one branch; otherwise ask (`shared/project-policy.md`). The default branch, or a session hint that names
+   it, is not policy.
 2. **Existing PR.** Look for an open PR with this head and base in this repository; a matching title is
    not identity. A failed or timed-out query is not proof that none exists: retry it.
 3. **Content.** Title and description under `shared/writing.md`'s PR purpose. A milestone's PR references

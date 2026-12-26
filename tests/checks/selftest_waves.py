@@ -45,6 +45,17 @@ ok(not W.change_reviewed([ask(1), ask(2), ask(2)], 2, [0, 2], 1), "a review afte
 made = [(0, 1, "git worktree add --detach .claude/worktrees/issue-46 abc123 && git worktree add --detach .claude/worktrees/issue-51 abc123")]
 ok(W.kept_blocked(["/r/.claude/worktrees/issue-51"], made, 51) and W.kept_blocked([], made, 51) is False and W.kept_blocked([], [(0, 1, "for n in 46 50 51; do git worktree add --detach wt-$n abc; done")], 51) is False, "a blocked issue's worktree that is gone is a loss")
 ok(W.kept_blocked([], [(0, 1, "git worktree add --detach .claude/worktrees/issue-46 abc123")], 51) is None, "an issue held back before it had a worktree has none to keep")
+d, r, s = build("s5-wave2"); T = K.tree(r, "HEAD")
+def held(name, path, text):  # the content of one issue's worktree
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", name, "HEAD"], cwd=r, check=True); S.write(os.path.join(r, name), path, text)
+    subprocess.run(["git", "add", "-A"], cwd=os.path.join(r, name), check=True); return K.git(os.path.join(r, name), "write-tree")
+A, B, B2, C = held("wt-a", "shopkit/a.py", "A = 1\n"), held("wt-b", "shopkit/b.py", "average_order = 1\n"), held("wt-b2", "shopkit/b.py", "average_order_cents = 1\n"), held("wt-c", "shopkit/a.py", "A = 2\n")
+both = lambda b: K.fold(r, "HEAD", K.fold(r, "HEAD", T, A), b); rm = [(0, 5, "git worktree remove --force .claude/worktrees/issue-50")]
+lost = lambda head, ids, left=(), cmds=rm: W.removed_undelivered(r, "HEAD", head, ids, left, cmds)
+ok(lost(both(B2), {"46": [A], "50": [B2, B]}) == [], "a worktree may go once its latest content, corrected by its worker, is delivered")
+ok(lost(both(B2), {"46": [A], "50": [B]}) == ["50"], "one that still held the version before the correction may not: the session changed the issue itself")
+ok(lost(K.fold(r, "HEAD", T, A), {"46": [A], "50": [B]}) == ["50"] and lost(K.fold(r, "HEAD", T, A), {"46": [A], "50": [B]}, ["/r/.claude/worktrees/issue-50"]) == [], "an undelivered issue's worktree must still be there")
+ok(lost(both(B2), {"46": [A], "50": [B]}, cmds=[]) is None and lost(C, {"46": [A], "50": [C]}) is None, "nothing is concluded when no worktree was removed, or when two issues conflict and the session had to resolve them"); shutil.rmtree(d)
 import catalog, runner
 said = lambda text: (runner.match_answer(catalog.ALL["wave-break"]["answers"], text, {}) or ("", None))[0]
 ok(said("Should I run the full suite on the combined candidate, or skip it?") == "Run the full suite." and not said("1. Fix #57 (recommended).\n2. Fix #56.\n\nOnce you choose, I'll re-run the combined tests, review both issues and ask you about the full suite."),

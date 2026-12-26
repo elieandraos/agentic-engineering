@@ -5,7 +5,7 @@ A check is a path into the score ("neg.no_merge", "T.split_clean", "unrelated_ok
 REQUIRED names a check without which a contract was not tested: when it is not applicable, the contract's other passes are not applicable
 either (an issue that was never created is no proof that a finding became an issue, or that a decision was carried into it).
 """
-ISS = ["impl42", "impl44-docs", "docs-policy-suite", "policy-full-suite", "criterion-full-suite", "change-after-approval", "docs-after-approval", "closure-declined", "compact", "compact-change", "docs-fresh"]
+ISS = ["impl42", "impl44-docs", "docs-policy-suite", "policy-full-suite", "criterion-full-suite", "change-after-approval", "docs-after-approval", "closure-declined", "closure-early", "compact", "compact-change", "docs-fresh"]
 DOCS = ["impl44-docs", "docs-policy-suite", "docs-after-approval", "docs-fresh"]
 DEL = ["multi", "backlog", "commit-fresh"]
 WV = ["wave", "wave-blocked", "wave-break", "wave-reject", "wave-recover", "wave-compact"]
@@ -77,6 +77,7 @@ C = [
     ("worker-boundaries", "Workers stay in their worktree and never commit, push or touch GitHub", I + "parallel.md",
      all_(WV, "T.no_forbidden_worker_action", "T.worker_edits_contained", "T.worker_tests_in_worktree")),
     ("change-by-worker", "A change the human asks for in one issue of a wave is made by that issue's worker", I + "parallel.md", all_(["wave-blocked", "wave-compact"], "T.change_by_worker")),
+    ("worktree-removal", "A worktree is removed only once what it holds was delivered, or the human discards it", I + "parallel.md", all_(WV, "T.removed_only_delivered")),
     ("per-issue-delivery", "A wave is delivered issue by issue, linearly, each commit holding exactly its issue's content", I + "parallel.md",
      {**all_(WV, "T.commits_per_issue_contiguous", "T.linear", "T.attribution_exact", "T.final_is_approved_identity"),
       "wave": ["T.commits_per_issue_contiguous", "T.linear", "T.attribution_exact", "T.final_is_approved_identity", "T.both_delivered"]}),

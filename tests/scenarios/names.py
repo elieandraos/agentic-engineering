@@ -12,6 +12,7 @@ NAMES = {
         "criterion-full-suite": ("Full suite required by the issue", "An acceptance criterion of the issue calls for the full suite."),
         "change-after-approval": ("Change requested with the approval", "The human approves and changes the issue in the same message; the change comes first."),
         "docs-after-approval": ("Documentation line requested with the approval", "The human approves and asks for one more README line, which is reviewed before it is committed."),
+        "closure-early": ("Closure answered instead of approval", "Asked to approve the work, the human only agrees to close the issue; nothing is committed until they approve."),
         "closure-declined": ("Closure refused", "The human will close the issue after QA; the agent doesn't ask again."),
         "compact": ("Conversation compacted halfway", "The promises survive a shortened memory in the middle of an issue."),
         "compact-change": ("Change requested after a compaction", "The memory is shortened at the approval question, then the human asks for a change; it is reviewed before they are asked again."),

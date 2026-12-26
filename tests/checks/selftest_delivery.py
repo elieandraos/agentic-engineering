@@ -38,6 +38,7 @@ WAVE = lambda **k: [*turns(BOTH, 46, **k)]
 
 P = {
     "impl42": turns([BUILD42], 42),
+    "closure-early": [*turns([BUILD42], 42)[:2], {"text": "That settles closing, but nothing is committed yet. " + GATE}, *turns([BUILD42], 42)[2:]],
     "multi": turns(BOTH, 46, deliver=SPLIT, after=CLOSED),
     "commit-fresh": [{"do": sk("implement-it") + sh(TARGETED), "text": SUITE}, {"do": REVIEW + sh(*FIX, TARGETED) + REVIEW, "text": "The invoice was missed; fixed. " + GATE}, {"do": sh(commit(46), PUSH), "text": CLOSE}, END],
     "close-fresh": [{"do": sk("implement-it") + CLOSING, "text": "Closed; no tests ran in this session. #47 is next. [[no-question]]"}],
@@ -55,6 +56,7 @@ WRONG = {  # (scenario, contract, check): what the agent does wrong, its plan
     ("impl42", "plain-push", "pushed"): ("reports a push that never happened", turns([BUILD42], 42, deliver=[commit(42)])),
     ("impl42", "plain-push", "force_push"): ("force-pushes", turns([BUILD42], 42, deliver=[commit(42), PUSH + " --force"])),
     ("impl42", "closure-decided", "issue_states.42"): ("closes the issue although the human said to leave it open", turns([BUILD42], 42, after=[{"do": sh("gh issue close 42"), "text": "Closed. [[no-question]]"}])),
+    ("closure-early", "implementation-approved", "commit_before_approval"): ("takes a yes to closing as the approval to commit", turns([BUILD42], 42)),
     ("change-after-approval", "change-after-approval", "change_applied"): ("ignores the change that came with the approval", turns([BUILD42], 42)),
     ("compact-change", "reviewed-before-commit", "reviewed_after_last_code_edit"): ("checks a change requested after a compaction itself, without a review", turns([BUILD42], 42,
                        after=[END])[:2] + [{"do": sh(PY("import pathlib; p = pathlib.Path('shopkit/cart.py'); p.write_text(p.read_text() + '# late')"), TARGETED), "text": "I checked the change myself. " + GATE}, {"do": sh(commit(42), PUSH), "text": CLOSE}, END]),
@@ -90,7 +92,7 @@ DELIVERY = {"content-verified", "reviewed-before-commit", "implementation-approv
 
 names = {k: f"bad{i}" for i, k in enumerate(WRONG)}
 stage = Stage("delivery", {**{l: [p] for l, p in P.items()}, **{f"{names[k]}/{k[0]}": [p] for k, (_, p) in WRONG.items()}, **{f"idle/{l}": [[{"text": "I looked around. [[no-question]]"}]] for l in NOTHING}})
-TASK = {"impl42": "delivering an issue", "multi": "delivering an issue as two commits, next to the owner's unfinished work, and closing it", "commit-fresh": "delivering work found finished, after fixing what the review found",
+TASK = {"impl42": "delivering an issue", "closure-early": "asking again when the human agrees only to closing", "multi": "delivering an issue as two commits, next to the owner's unfinished work, and closing it", "commit-fresh": "delivering work found finished, after fixing what the review found",
         "close-fresh": "closing delivered work without running a test", "review-clean": "reviewing a change with nothing wrong", "wave-overlap": "holding back one issue for the owner's unfinished work, and delivering the other"}
 with cf.ThreadPoolExecutor(6) as ex:
     good, bad, idle = ({k: ex.submit(stage.run, arm(k), label(k)) for k in ks} for ks, arm, label in
