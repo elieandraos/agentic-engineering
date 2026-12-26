@@ -108,12 +108,14 @@ Say what it shows, and no more:
 | What you have | What you can say |
 |---|---|
 | The owner decided it | It is the rule here, starting now. Not that it works everywhere |
-| Several sessions in one project | It works in this project |
-| Several different projects | It is portable |
-| Someone new read only the file and applied it correctly | It is clear |
-| It was used in real authoring or engineering work | It is usable |
+| Several sessions in one project | It worked in this project |
+| Several different projects | It is likely to be portable. The next project can still show a limit |
+| Someone new read only the file and applied it correctly | It was clear to that reader |
+| It was used in real authoring or engineering work | It was usable there |
+| Agents kept it in controlled runs | They kept it in those situations, that many times, with that model |
 
-The last two are different checks. A rule can be clear to read and still fail in use.
+These are different checks. A rule can be clear to read and still fail in use. And a rule that held in every test can still
+fail in a situation nobody tested.
 
 ## Who owns each rule?
 
@@ -195,11 +197,11 @@ shorter text isn't better if two decisions became one. Added text is worth it wh
 limit.
 
 **Say "optional" everywhere, or it isn't.** If the rule says a step is optional, but the diagram, the table or the
-example shows it as a normal step, agents will do it every time. Check every place that shows the rule.
+example shows it as a normal step, expect agents to do it as a normal step. Check every place that shows the rule.
 
 ## What do examples and templates teach?
 
-Agents copy what they see, so an example is an instruction too.
+Agents tend to copy what they see, so treat an example as an instruction too.
 
 | | Example | Template |
 |---|---|---|

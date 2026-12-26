@@ -27,8 +27,10 @@ is the project the scenario starts from. An **assertion** is one check on what h
 | Deciding whether an assertion holds | A script |
 | ◆ Deciding what a flag means | You, or Claude on your behalf, by reading the conversation. ◆ marks a judgment that no script makes |
 
-Scripts decide every score. The small model never writes an answer, but its label is used in a few checks, such as "did the
-agent ask about closing again?" A wrong label can therefore raise a false flag, or hide a real one.
+**Scoring is deterministic: the same scripts always give the same finished run the same score, and no AI is called.** AI has a part earlier, while
+the run is still going. The small model puts a label on each question, and that label is saved with the run. It never writes an
+answer, but a few checks read it, such as "did the agent ask about closing again?" A wrong label can therefore raise a false
+flag, or hide a real one.
 
 ## What happens during an experiment?
 
@@ -75,7 +77,10 @@ A result means nothing if a run could see your settings, another run or the expe
 | The expected answer | It is kept outside the project |
 | Two runs writing the same file in `/tmp` | It is detected afterwards. Those runs are kept, but never scored |
 
-The last one is real. Agents often write a pull request's text to `/tmp/pr-body.md`. Two of them doing so at the same moment
+This separates the runs from each other and from your settings. It isn't a locked room: the agents work on your computer, under
+your user account, and share its `/tmp` folder and its installed tools.
+
+The last row is a real case. Agents often write a pull request's text to `/tmp/pr-body.md`. Two of them doing so at the same moment
 could each publish the other's text. Sage now notices when the uses overlap, or when the file was there before the run, and
 refuses to judge those runs.
 
@@ -113,6 +118,18 @@ exactly what it was told. The run was discarded, and its reason was kept.
 
 If the agent says "all tests pass" and the recorder holds nothing, the score counts no test run.
 
+### How do they know which guidance the agent read?
+
+From the conversation. Claude Code writes down every tool the agent uses, so opening a file leaves a trace. The scripts look for
+two of them: a skill being loaded, and a file inside a skill being opened, by the reading tool or by a shell command such as `cat`.
+They also note when it happened, and whether the agent opened the whole file or only a part.
+
+This list does two jobs. It shows whether a rule was opened before the agent needed it, and it tells `./sage coverage` which files a
+result depends on.
+
+**Opened isn't the same as understood, or followed.** The list shows that the text reached the agent, not what the agent made of it.
+And detection is only as good as the ways of reading it recognizes: a file opened by an unusual command could be missed.
+
 **Some promises are about words**, such as naming a defect in a review. There, a script searches the agent's message for what
 it should contain. These checks are less exact, because a correct agent can use words nobody expected. Read their flags with
 more care.
@@ -128,16 +145,27 @@ is misread, the scorer is corrected, the example joins the self-tests, and store
 
 ## What can the result of a run be?
 
-An assertion passes, fails or doesn't apply. The verdict takes more care:
+There are two steps. First a script checks each assertion: it passes, fails or doesn't apply. ◆ Then a person, or Claude on their
+behalf, reads the flags and gives the verdict.
 
-| Result | What it means | Does it count? |
+A verdict can be about **one promise** in the run:
+
+| Verdict | What it means | Does it count? |
 |---|---|---|
 | **Held** | The promise was put to the test and kept | Yes |
 | **Broken** | The conversation confirms that it was broken | Yes, always |
 | **Not reached** | The run never came to that decision, sometimes because another promise was broken before it | No, for that promise |
+
+Or about **the whole run**, when it can't be used:
+
+| Verdict | What it means | Does it count? |
+|---|---|---|
 | **Inconclusive** | The run ended before it could show anything | No, but it stays listed with its reason |
-| **Discarded** | The test went wrong: the fixture, the script or two runs sharing a file | No, but it stays listed with its reason |
-| **Excluded** | It answered a request the suite has since changed | No, but it stays listed with its result and the reason |
+| **Discarded** | The test went wrong: the fixture, the scripted human or two runs sharing a file | No, but it stays listed with its reason |
+| **Excluded** | It answered a request the suite has since changed. Sage finds these itself | No, but it stays listed with its result and the reason |
+
+None of these says whether the result still *applies* to today's skills. That is [a separate
+question](#how-does-it-know-that-a-result-still-applies).
 
 **The verdict on a flag is a judgment, and judgment can be wrong too.** In the December campaign, fifteen flags had been
 dismissed as scorer mistakes. Two fresh Claude sessions, which weren't told the earlier verdict, read them again. They agreed
@@ -248,6 +276,10 @@ runs made on different days, also check that the model and the Claude Code versi
 
 - **The projects are small, and GitHub is simulated.** Nobody has tested a real milestone, in a real project, over weeks.
 - **Many scenarios have only one or a few recorded runs.** They show what an agent did, not how often it would.
+- **Only what somebody thought of is checked.** A run can keep every measured promise and still do something wrong that no
+  assertion looks for. That is why some runs without flags are read too.
+- **The human is scripted.** It answers at once, with prepared sentences. Real people hesitate, change their mind and answer half of a
+  question.
 - **Results belong to one model**, `claude-opus-5-5`. Another may behave differently.
 - **The Laravel project can't run its code.** It shows that the right guidance loads, not that the rules are followed in real code.
 - **Shortening a long conversation (compaction) works differently in a test.** In a test session, all skill text is lost. In

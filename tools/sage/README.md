@@ -23,10 +23,68 @@ Ask three questions. One answer never replaces another:
 |---|---|---|---|
 | **Can I trust the tests?** | `./sage check` | Whether the skills' files fit together, and whether the tests catch mistakes planted on purpose | No |
 | **How does the agent actually behave?** | `./sage run impl42` | One real agent in one prepared situation | Yes, on your account |
-| **How much of the current behavior has been validated?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
+| **How much current evidence is there?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
 
 In an ordinary project, passing tests tell you that the code works. Here, a passing `check` tells you that the *tests* work. Only a
-run can show whether an agent keeps its promises.
+run can show whether an agent keeps its promises, and only coverage tells you whether earlier runs still count.
+
+## What does coverage tell me?
+
+Whether the recorded results still apply to the skills you have now. Two words are enough to read it:
+
+- A **contract** is a promise: *issues are created only after a second approval.*
+- A **scenario** is a situation that tests it: *creation fails halfway.*
+
+One contract is usually tested in several scenarios, and each has its own results. Here is one, as it was on 23 December 2026:
+
+```text
+CONTRACT    Issues are created only after a second approval      unchanged
+              │
+SCENARIOS     ├── an approved plan ............................. unchanged
+              ├── creation that fails halfway .................. unchanged
+              ├── five more .................................... unchanged
+              └── a reported problem that turns out to be real . older
+```
+
+The contract's line shows its **most up-to-date** scenario only. So the promise had a result that still applied, and one situation
+didn't. To see both levels, name the contract: `./sage coverage creation-approved`.
+
+| State | What it tells you |
+|---|---|
+| `exact` | The skills are the same as in those runs |
+| `unchanged` | The skills changed, but not the files those runs read |
+| `reused` | Those files changed, and the owner accepted a reason why the result still applies |
+| `older` | Those files changed, and nobody has accepted that the result still applies |
+| `untested` | No result has been recorded |
+
+### Does “still applies” mean that it passed?
+
+No. The state only says whether a result is current. Broken promises are counted separately, as *Broken*. An `exact` result can show
+a broken promise.
+
+### What happens when evidence becomes older?
+
+Nothing is deleted, and becoming older isn't a failure: what the runs showed may simply no longer be true. Run the scenario
+again, ask the owner to accept [a reason to reuse the result](../../tests/README.md#reusing-a-result), or leave it `older`
+and know that it is.
+
+**One small edit can make many results older.** The promise about closing issues is tested in fourteen scenarios, because agents
+reach that moment in many ways: after an ordinary issue, after a refusal, during a whole milestone. In all of them they read the same
+file. Change that file, and one good run shows that the new wording can work in one situation. The other thirteen need a run
+too, or a reason why their results hold.
+
+### Where does it stand today?
+
+On 25 December 2026, all 76 contracts, 85 scenarios and 45 activation requests had a result that still applied. Six contracts
+and three requests had also been broken in at least one of those runs. `./sage coverage` gives today's numbers and names each
+one.
+
+**Activation requests** are everyday sentences that should load the right skill, or none. “Push it and open the PR” loads `ship-it`;
+“fix the typo in the README” loads nothing. Agents choose between skills by their descriptions, so changing any description makes
+all these results older.
+
+None of this is a score for the skills. It counts the promises somebody wrote down, in the situations somebody built, not every
+instruction or every way a conversation can go.
 
 ## How does Sage work?
 
@@ -80,8 +138,7 @@ experiments** then use it on a real agent.
 Type `./sage` at the root of the repository to list every command. `./sage help COMMAND` explains one, and never starts anything.
 There is nothing to install, but experiments need the `claude` command.
 
-**Default output for discovery. Verbose output for investigation.** `check`, `list` and `coverage` show the essentials first;
-add `--verbose` when you need the detail.
+`check`, `list` and `coverage` show the essentials; add `--verbose` for the detail.
 
 ### How do the commands fit together?
 
@@ -90,14 +147,8 @@ check ──▶ run ──▶ report ──▶ ◆ audit ──▶ record ──
           results on your machine        results in tests/evidence.json
 ```
 
-| Step | The question it answers |
-|---|---|
-| `check` | Can the testing machinery be trusted? |
-| `run` | What did the agent actually do? |
-| `report` | Did it keep the promises this scenario measures? |
-| ◆ Audit | Is the result right, and did anything escape the checks? This isn't a command but a judgment: yours, or Claude's on your behalf |
-| `record` | How is the audited result kept, good or bad? |
-| `coverage` | How much of what was recorded still applies today? |
+`report` shows whether the agent kept the promises this scenario measures. The ◆ audit asks whether that result is right, and
+whether anything escaped the checks. It isn't a command but a judgment: yours, or Claude's on your behalf.
 
 **Running an experiment does not update coverage. Recording its audited results does.**
 
@@ -105,14 +156,31 @@ The steps below follow one change: you have reworded how the `implement-it` skil
 
 ### What can I test?
 
-Any promise that has a scenario. The one about closing issues is called `closure-decided`:
+Any promise that has a scenario. The one about closing issues is called `closure-decided`, and this lists the situations that
+test it:
 
 ```bash
 ./sage list closure-decided
 ```
 
-This lists its scenarios. `closure-declined` is the one from the diagram. If you don't know a promise's name, list the whole skill
-with `./sage list implement-it`.
+`closure-declined` is the one from the diagram. `list`, `run` and `coverage` accept the same names, so you can go from one
+situation to everything:
+
+| To select | Name | For example |
+|---|---|---|
+| One situation | The scenario | `closure-declined` |
+| One promise, in all its situations | The contract | `closure-decided` |
+| Everything one skill promises | The skill | `implement-it` |
+| Related situations (`list` and `run` only) | The group | `waves` |
+
+You can combine names. This lists the whole behavioral suite, and `run` accepts the same words:
+
+```bash
+./sage list issue attribution waves review ship milestone milestone-dev roles
+```
+
+Start small: a skill or the whole suite means many real sessions on your account. Activation requests are separate;
+`./sage activation` runs them all.
 
 ### Can I check it without AI?
 
@@ -200,9 +268,7 @@ conversation. The [test suite's README](../../tests/README.md#recording-a-result
 The counts and explanations are added to `tests/evidence.json`. **A recorded failure stays recorded**: later successes are
 added beside it. Sage doesn't commit or push; that stays your decision.
 
-## What does coverage tell me?
-
-Whether the recorded results still apply to the skills you have now. Ask about everything, or about one promise:
+Then ask for coverage again:
 
 ```bash
 ./sage coverage closure-decided
@@ -211,56 +277,7 @@ Whether the recorded results still apply to the skills you have now. Ask about e
 ![Coverage of closure-decided, under implement-it. The contract is marked older, and so are its four scenarios: multi, closure-declined, milestone and milestone-dev.](images/coverage.svg)
 
 This is real output from before the December campaign, when four scenarios tested this promise. Every recorded run behind
-these lines kept the promise, but the instructions Claude read had changed since.
-
-| State | What it tells you |
-|---|---|
-| `exact` | The skills are the same as in those runs |
-| `unchanged` | The skills changed, but not the files those runs read |
-| `reused` | Those files changed, and the owner accepted a reason why the result still applies |
-| `older` | Those files changed, and nobody has accepted that the result still applies |
-| `untested` | No result has been recorded |
-
-### Does “still applies” mean that it passed?
-
-No. The state only says whether a result is current. Broken promises are counted separately, as *Broken*. An `exact` result can show
-a broken promise.
-
-### Is every situation tested?
-
-Not necessarily. A contract's line shows its **most up-to-date** scenario only. Here is one contract, as it was on 23 December 2026:
-
-```text
-CONTRACT    Issues are created only after a second approval      unchanged
-              │
-SCENARIOS     ├── an approved plan ............................. unchanged
-              ├── creation that fails halfway .................. unchanged
-              ├── five more .................................... unchanged
-              └── a reported problem that turns out to be real . older
-```
-
-At **contract level**, the promise had a result that still applied. At **scenario level**, one situation didn't. Name a
-contract to see both.
-
-Coverage also counts **activation requests**: everyday sentences that should load the right skill, or none. “Push it and open
-the PR” loads `ship-it`; “fix the typo in the README” loads nothing. `./sage activation` tests them.
-
-### What happens when evidence becomes older?
-
-Nothing is deleted, and becoming older isn't a failure: what the runs showed may simply no longer be true. Run the scenario
-again, ask the owner to accept [a reason to reuse the result](../../tests/README.md#reusing-a-result), or leave it `older`
-and know that it is.
-
-Changing any skill's description makes all activation results older, because agents choose between skills by their descriptions.
-
-### Where does it stand today?
-
-On 25 December 2026, all 76 contracts, 85 scenarios and 45 activation requests had a result that still applied. Six contracts
-and three requests had also been broken in at least one of those runs. `./sage coverage` gives today's numbers and names each
-one.
-
-It isn't a score for the skills. It counts the promises somebody wrote down, in the situations somebody built, not every
-instruction or every way a conversation can go.
+these lines kept it, but the instructions Claude read had changed since.
 
 ## Which commands use AI?
 

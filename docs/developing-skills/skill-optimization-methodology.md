@@ -51,7 +51,7 @@ Start from something that happened, not from a file that feels long. Then keep t
 
 - **Observed:** you saw it happen.
 - **Inferred:** you think you know the reason, but haven't confirmed it.
-- **Validated:** you changed something, and later use got better without getting worse elsewhere.
+- **Validated:** you changed something, and comparable runs or later use got better, without getting worse in what you checked.
 
 How far a finding reaches, from one project to every project, is explained in [skill
 authoring](skill-authoring-methodology.md#how-much-does-the-evidence-prove).
@@ -93,10 +93,11 @@ Steps 6 to 8 follow the [development methodology](development-methodology.md#how
 | Cause | The report described a duty. It didn't enforce it |
 | Must not change | Every skill the work needs is still activated before the first edit, and work stops if one can't be |
 | Change | Remove the report and keep the duty: that rule file shrank to about a third |
-| Test | Everyday requests still loaded the right skills, and complete deliveries kept their promises |
+| Test | In the runs made for it, everyday requests still loaded the right skills, and complete deliveries kept their promises |
 
-The file is shorter, but that isn't why it was a good change. It was good because the removed text did no work, and the
-tests showed that nothing depended on it.
+The file is shorter, but that isn't why it was a good change. It was good because the removed text did no work that anyone could
+find, and no test showed that something depended on it. Those tests used small projects and short sessions, so long sessions were
+still an open question.
 
 **Sometimes the answer is that nothing is saved.** In December 2026, `review-it`'s questions about databases, deployment and
 test tools moved to a file of their own, read only when a change touches those subjects. In a small comparison, agents opened
@@ -143,7 +144,7 @@ Finding waste doesn't authorize changing a skill. `steward-it` and this method l
 Compare similar work before and after, and ask:
 
 - Is the result at least as correct, and are decisions at least as reliable?
-- Did the total cost go down, including your attention and repairs?
+- Did the total cost go down, including your attention and repairs, by more than runs normally differ from each other?
 - Are all approvals and safety limits still there?
 
 If you can't answer yet, keep the change as an experiment and collect more evidence.

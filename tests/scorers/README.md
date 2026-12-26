@@ -1,6 +1,7 @@
 # Scorers
 
-**What did the agent actually do?** Scorers are scripts that read a finished run and turn it into facts. No AI is involved.
+**What did the agent actually do?** Scorers are scripts that read a finished run and turn it into facts. They call no AI. A few facts
+use a label that a small model gave to the agent's questions during the run, so a wrong label can cause a wrong flag, or hide a problem.
 [`contracts.py`](../contracts.py) then says which facts each promise needs.
 
 ## What belongs here?

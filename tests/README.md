@@ -164,7 +164,7 @@ halfway.
 
 Results are listed per contract, as a count. Every flag names the run and the check: read that run's `turn-*.jsonl` before
 calling it a defect, because the scorer, the fixture and the scripted human can be wrong too. "Not applicable" means the
-run never reached that decision. An unfinished run has no
+check had nothing to judge in that run, usually because it never reached that decision. An unfinished run has no
 outcome, but read it too: it may contain a violation or show why it stopped. The report also names runs that ended on a question
 the script has no answer for.
 

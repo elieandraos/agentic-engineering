@@ -27,24 +27,75 @@ disappear, as long as the promises hold.
 
 ## How does a question become an accepted change?
 
-```text
- INVESTIGATE ──▶ PROPOSE ──▶ ◆ ──▶ WRITE ──▶ PILOT ──▶ VALIDATE ──▶ RECORD ──▶ ◆ ──▶ accepted
-                                     ▲                     │
-                                     └── a promise broke ──┘
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 200, "nodeSpacing": 22, "rankSpacing": 32}}}%%
+flowchart TB
+    subgraph ONE["1 · DECIDE WHAT TO CHANGE"]
+        direction LR
+        I["<b>INVESTIGATE</b><br/>What happens today, and why?"]
+        P["<b>PROPOSE</b><br/>The smallest change, and the <b>matrix</b> of runs that would test it"]
+        I --> P
+    end
+    D1{{"<b>◆ APPROVE</b><br/>the change and its tests"}}
+    subgraph TWO["2 · CHANGE AND TEST"]
+        direction LR
+        W["<b>WRITE</b><br/>The new guidance, without what it replaces"]
+        F["<b>PREFLIGHT</b><br/>Do the test projects build? No AI"]
+        L["<b>PILOT</b><br/>One run of each: does the test measure the right thing?"]
+        C["<b>CAMPAIGN</b><br/>The rest of the matrix"]
+        W --> F --> L --> C
+    end
+    subgraph THREE["3 · JUDGE"]
+        direction LR
+        A["<b>◆ AUDIT</b><br/>What does each flag really mean?"]
+        R["<b>RECORD</b><br/>Every result, failures included"]
+        A --> R
+    end
+    D2{{"<b>◆ ACCEPT</b><br/>or go back to step 2"}}
+
+    ONE --> D1 --> TWO --> THREE --> D2
+
+    classDef human fill:#e6dcf3,stroke:#7d62a8,color:#2a1d3d
+    classDef agent fill:#dbe7f5,stroke:#5b7fa8,color:#1b2a3a
+    classDef scripts fill:#e6e6ea,stroke:#7d7d8a,color:#26262e
+    classDef tested fill:#f7e6c8,stroke:#b5853a,color:#3a2a10
+    classDef kept fill:#d9ecdd,stroke:#5c9169,color:#17301f
+    classDef phase fill:none,stroke:#8b949e,stroke-dasharray:4 4
+    class D1,D2,A human
+    class I,P,W agent
+    class F scripts
+    class L,C tested
+    class R kept
+    class ONE,TWO,THREE phase
 ```
 
-| Stage | What happens | When it is done |
-|---|---|---|
-| Investigate | Look at what the skills do today and what real use shows | You know what is open and what is already decided |
-| Propose | Find the smallest change that solves the problem, and how to test it | ◆ The owner approves the change and the tests |
-| Write | Write the new guidance and remove what it replaces | `./sage check` passes |
-| Pilot | Run each new test once | The tests measure what they should |
-| Validate | Test the promises the change could affect | Every flag is explained |
-| Record | Keep the audited results, failures included | `./sage coverage` shows them |
-| Accept | Weigh the evidence and what is still unknown | ◆ The owner decides |
+Violet is a human judgment, blue is work your agent does with you, grey is scripts, amber is real agents being tested, and green is
+what is kept.
 
-The pilot matters because a new test can be as wrong as the skill it tests. If validation shows a broken promise, go back to
-writing, then test again everything the correction could affect.
+| Stage | It is done when |
+|---|---|
+| Investigate | You know what is open and what is already decided |
+| Propose | ◆ The owner has approved the change and the matrix |
+| Write | `./sage check` passes |
+| Preflight | Every test project builds, and its own tests give the expected result |
+| Pilot | You have read the runs, and the tests measure what they should |
+| Campaign | Every planned run has finished, or its reason for stopping is known |
+| Audit | ◆ Every flag and unfinished run is explained |
+| Record | `./sage coverage` shows the results |
+| Accept | ◆ The owner has weighed the evidence and what is still unknown |
+
+**The matrix is the plan of what to run.** Suppose you change how `plan-it` treats an approved plan:
+
+| Scenario | Why it is in the matrix | Runs on the old version | Runs on the new version |
+|---|---|---|---|
+| `plan-approved` | The behavior you want to change | 5 | 5 |
+| `plan-conflict` | A request that contradicts the plan must still raise a question | – | 3 |
+| `plan-feature` | Without a plan, the scope questions must still be asked | – | 3 |
+
+That is sixteen runs. The pilot is one run of each row on the new version. The campaign adds the rest.
+
+**The pilot matters** because a new test can be as wrong as the skill it tests. If a promise breaks, go back to writing, then test
+again everything the correction could affect.
 
 ## What does that look like from start to finish?
 
@@ -95,12 +146,12 @@ doesn't look. Change the one that owns it, and update what depends on it. [Skill
 authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `./sage check`.
 
 **6. Test the change, and what it could break.** Run the new scenario once, and check that it measures the right thing. This
-is the pilot. Then run it several times, and ask for `./sage coverage` again: every result that read a file you changed is
+is the pilot. Then run the campaign, and ask for `./sage coverage` again: every result that read a file you changed is
 now marked `older`. That is your list of promises to think about. Run those scenarios again, or explain [why an earlier
 result still holds](#when-can-you-reuse-an-earlier-run). If both skills changed, also test the handoff between them.
 
-**7. Read every flag, then record.** `./sage record` saves the results with your explanations, so the next person can see
-what was tested, on which version, and what went wrong.
+**7. ◆ Audit, then record.** Read every flag in its conversation, and some of the runs without one. `./sage record` then saves the
+results with your explanations, so the next person can see what was tested, on which version, and what went wrong.
 
 **8. ◆ The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
 committed together with its tests and its recorded results.
