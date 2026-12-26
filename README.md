@@ -40,20 +40,11 @@ flowchart TB
 - **[Engineering how AI works](#engineering-how-ai-works)** is how those skills are made. Their promises are tested on real agents,
   and the failures are kept.
 
-## Boring prompts. Serious engineering.
-
-Say what you want, not how to do it. The method is already in the skills.
-
-| You say | What happens | ◆ You decide |
-|---|---|---|
-| *“Plan how invoice exports should fit into the system.”* | The agent reads the real code, then asks only what the code can't answer | What the system should become |
-| *“Turn the approved plan into GitHub issues.”* | It drafts issues that make sense on their own | Their content, then their creation |
-| *“Implement issue #42.”* | It writes the code and its tests, checks what depends on them, and gets the change reviewed | Whether to commit and push, then whether to close the issue |
-| *“Create the milestone PR.”* | It checks that the work is ready, and writes the pull request | Whether to merge |
-
-The [workflow guide](docs/using-skills/workflow-guide.md) follows this feature from idea to release.
-
 ## Engineering software with AI
+
+This is the part you install: ten skills that take work from a first question to a published release.
+
+### From idea to release
 
 **Lab → Plan → Implement → Review → Ship**
 
@@ -80,6 +71,19 @@ The lifecycle isn't a mandatory path. Ask for a review of a branch somebody else
 Each skill reads the current state of your project, so none needs another to have run first. Together they form a complete
 workflow, and none depends on how another works inside.
 
+### Boring prompts. Serious engineering.
+
+Say what you want, not how to do it. The method is already in the skills.
+
+| You say | What happens | ◆ You decide |
+|---|---|---|
+| *“Plan how invoice exports should fit into the system.”* | The agent reads the real code, then asks only what the code can't answer | What the system should become |
+| *“Turn the approved plan into GitHub issues.”* | It drafts issues that make sense on their own | Their content, then their creation |
+| *“Implement issue #42.”* | It writes the code and its tests, checks what depends on them, and gets the change reviewed | Whether to commit and push, then whether to close the issue |
+| *“Create the milestone PR.”* | It checks that the work is ready, and writes the pull request | Whether to merge |
+
+The [workflow guide](docs/using-skills/workflow-guide.md) follows this feature from idea to release.
+
 ### What stays the same in every skill
 
 - **Evidence before assumptions.** The agent reads the real system before proposing a change.
@@ -89,6 +93,30 @@ workflow, and none depends on how another works inside.
 - **Parallel work, one conversation.** Several agents can build separate issues at once. The main session combines their work,
   tests and reviews it, and brings it to you.
 - **Your project's rules win.** The method is portable; branches, test commands and conventions come from your project.
+
+### Shared guidance across the skills
+
+Two things should feel the same whichever skill is working: how it respects your project, and how it writes.
+
+**Your project's decisions are found once, then followed.** Branches, attribution lines in commits, when the full test suite runs, how a
+release is made: the skills that plan and deliver look for these in your project's own instructions, such as `CLAUDE.md`. If a decision
+that matters is missing, the agent asks once and offers to write the answer down for next time.
+
+**Everything the skills write follows the same idea.** Start with what the reader needs, claim only what was verified, and keep each text
+to its own purpose:
+
+| Text | What it is for | Its writing rules |
+|---|---|---|
+| Issue | The problem, the scope and what must be true at the end | `plan-it`'s own |
+| Commit | Why this change was made | Shared |
+| Closing comment | What was delivered, and how it was verified | Shared |
+| Pull request | What merges as a whole, and why it is ready | Shared |
+| Release notes | What shipped, and why it matters to the people who use it | Shared |
+| Technical document | How the system works now, or a design you approved | `document-it`'s own |
+
+“Shared” means one file, carried by both `implement-it` and `ship-it`. Issues and documents have different readers and a longer life, so
+the skills that write them keep their own rules, in the same spirit. [Shared guidance](shared/README.md) shows which skill
+carries which file.
 
 ### Laravel engineering, with a point of view
 
@@ -104,6 +132,8 @@ The nine others assume no language or framework.
 An instruction can be clear, reviewed and correct, and an agent may still skip it. So the skills are treated like software: what
 they promise is written down, tested and protected when something changes.
 
+### Three questions, three kinds of proof
+
 **[Sage](tools/sage/README.md)** is the tool that does it. It gives a real agent a small project and a request, plays the human's
 part, and lets scripts check what the agent actually did.
 
@@ -113,15 +143,21 @@ part, and lets scripts check what the agent actually did.
 | How does the agent actually behave? | `./sage run impl42` | Yes |
 | How much current evidence is there? | `./sage coverage` | No |
 
-One example. Asked only to push finished commits, agents started the tests while still opening the file that
+### What an experiment can teach
+
+Asked only to push finished commits, agents started the tests while still opening the file that
 told them not to. Stronger words in that file couldn't help, because the agent hadn't read it yet. The rule moved to the file
 they read first.
 
-**What this proves, and what it doesn't.** The experiments use small projects, a simulated GitHub and one model. They show what
+### What this proves, and what it doesn't
+
+The experiments use small projects, a simulated GitHub and one model. They show what
 agents did in the situations somebody built, and some promises were still broken in some runs. Those failures stay in the record, next to
 the successes. Real projects remain the final test.
 
-Improving a skill starts with an ordinary request too. Open an agent session in this repository and say what bothers you:
+### Improving a skill
+
+It starts with an ordinary request too. Open an agent session in this repository and say what bothers you:
 
 > *“Commit delivery in implement-it feels heavier than necessary for small changes. Investigate whether we can simplify it without
 > weakening its guarantees.”*
