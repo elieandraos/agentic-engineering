@@ -76,7 +76,8 @@ Your project's instructions shape the whole delivery:
 - how versions are numbered, and how a release is published;
 - when a milestone closes, compared with its release.
 
-If a decision that matters is missing, it asks once and offers to write your answer down.
+If a decision that matters is missing, it asks once and offers to write your answer down. For example, when nothing says where a pull
+request goes, it looks at the branches and at earlier pull requests. If they don't all point to one branch, it asks you.
 
 ## What does it write?
 

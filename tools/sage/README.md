@@ -78,7 +78,7 @@ too, or a reason why their results hold.
 
 ### Where does it stand today?
 
-On 25 December 2026, all 76 contracts, 85 scenarios and 45 activation requests had a result that still applied. Six contracts
+On 26 December 2026, all 77 contracts, 86 scenarios and 45 activation requests had a result that still applied. Two contracts
 and three requests had also been broken in at least one of those runs. `./sage coverage` gives today's numbers and names each
 one.
 
@@ -216,7 +216,7 @@ Claude works through the scenario once, on your Claude account:
 GitHub. When it asks something, a script answers for the human. Then scripts score the run from facts, such as commits and
 the state of issue #42. Claude saying that it did something isn't proof.
 
-Before each batch of runs, Sage checks your account usage and waits if its limits would be exceeded. `./sage help run` shows them.
+Before each batch of runs, Sage asks your account for its usage. It waits if its limits would be exceeded, or if it gets no reliable answer. `./sage help run` shows them.
 
 One success shows that an agent can keep the promise, not that it always will. To repeat a scenario (`./sage run` with `--n 1
 5`) or compare two versions of the skills (`./sage compare`), plan three things:

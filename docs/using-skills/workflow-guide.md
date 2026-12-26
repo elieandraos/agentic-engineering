@@ -137,7 +137,7 @@ These are the only planned stops. The agent also stops when it meets a decision 
 doesn't mention.
 
 **Approving and closing are two decisions.** The first covers the content, the commits and the push. The second only closes the issue.
-Approving never closes it.
+Approving never closes it, and agreeing to close it never commits or pushes anything.
 
 **Two things may surprise you:**
 
@@ -201,7 +201,7 @@ them changes, you are asked again.
 | Each issue's agent | The main session | You |
 |---|---|---|
 | Writes the code for one issue | Decides with you which issues can run together | Ask for the parallel work |
-| Tests its issue, and what depends on it | Combines the issues, and tests the combination | ◆ Decide on the full test suite, if nothing has settled it |
+| Tests its issue, and what depends on it, but never a combination | Combines the issues, and tests the combination | ◆ Decide on the full test suite, if nothing has settled it |
 | Hands over its work, or a question | Gets each issue reviewed, and brings you the questions | ◆ Answer them |
 | Corrects its own issue | Sends corrections back to the right agent | ◆ Approve, change or reject each issue |
 | Never commits, pushes or touches GitHub | Builds the commits, pushes, and closes what you decide | ◆ Decide which issues to close |

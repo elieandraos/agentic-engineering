@@ -66,6 +66,7 @@ Work that was already in your checkout stays untouched, and is never committed w
 | "Approved." | Commits and pushes that exact content. It doesn't close the issue: that is the next question |
 | "Approved, but rename that button first." | Makes the change, tests and reviews it, then delivers |
 | "Rename that button first." | Makes the change, tests and reviews it, then asks again |
+| "Yes, close it." | Commits and pushes nothing, and asks for the approval again. Closing is a separate decision |
 
 If the content changes for any other reason, it asks again.
 
@@ -106,7 +107,7 @@ text already says.
 | Each issue's agent | The main session |
 |---|---|
 | Works on one issue, in its own Git worktree | Creates the worktrees and gives out the issues |
-| Tests that issue, and the code that depends on it | Combines the finished issues, and tests that they work together |
+| Tests that issue, and the code that depends on it | Combines the finished issues. Only it tests that they work together |
 | Hands over its work, or the question that blocks it | Gets each issue reviewed, and talks to you |
 | Makes the corrections to its issue | Commits, pushes and asks about closing |
 

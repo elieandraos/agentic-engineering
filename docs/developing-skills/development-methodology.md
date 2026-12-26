@@ -195,7 +195,11 @@ Reading the conversations explained it. In these test sessions no skill text was
 a skill file could help. (A normal session usually gets a skill's main file back, but not its rule files.) The agent's own
 last question was still there, and it now said that a requested change would be reviewed before asking again.
 
-Two lessons: a correction that sounds right can do nothing, and the conversation tells you why.
+**The result didn't last.** Repeated on 26 December, the same promise in the question was followed by a real review in only 6 of 15
+runs. The skills from before that day's corrections failed as well. Something outside the skills may have changed, but the cause
+[isn't known](../research.md#delivery).
+
+Three lessons: a correction that sounds right can do nothing, the conversation tells you why, and a good result can stop being true.
 
 ## How do you read the results?
 

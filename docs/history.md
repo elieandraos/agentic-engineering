@@ -139,23 +139,63 @@ On 23 December the answer was no: 47 of 73 promises did. The skills had changed 
 agent worked through the rest alone, inside limits the owner had set: no push, no release, no paid extra usage, and never a weaker
 promise for a better number.
 
-**The tests were questioned first.** Several could not have noticed the failure they were meant to catch, and others called correct work
-wrong. Both kinds were corrected.
+**The tests were questioned first.** Several could not have noticed the failure they were meant to catch. Others called correct work
+wrong.
 
-**Then the skills.** Agents ran tests again just to close or push finished work. After a long conversation was shortened, they reported
-changes as reviewed when they weren't. The first correction for that made no clear difference and was taken back; [the second
-worked](developing-skills/development-methodology.md#an-example-a-rule-that-no-wording-could-save).
+**Then the skills.** After a long conversation was shortened, agents reported changes as reviewed when they weren't. The first correction
+made no clear difference and was taken back. [The second](developing-skills/development-methodology.md#an-example-a-rule-that-no-wording-could-save)
+worked in every run that Christmas.
 
-**Some answers had to come from a person.** Should opening a pull request run the full test suite again? The owner said no: reuse the
-recorded result, and ask before anything more. Before that answer, agents had run it unasked in 16 of 19 runs. In the 63 runs that
-tested the new rule, none did.
+**Two answers had to come from a person.** Should a file the owner is editing stop a whole group of issues? No, only the issue that needs
+it. Should opening a pull request run the full test suite again? No: reuse the recorded result, and ask before anything more. Before that
+answer, agents had run it unasked in 16 of 19 runs. In the 63 runs that tested the new rule, none did.
 
 **Finally, the judge was judged.** Fifteen warnings had been dismissed as mistakes of the test. Fresh sessions read those
 conversations again and [found two of the dismissals wrong](developing-skills/testing-architecture.md#what-can-the-result-of-a-run-be).
 
-On 25 December, every promise had a result that applied. That doesn't mean that agents never fail: six promises were still broken in
-some runs. In one, the human answered only "Yes, close it", and the agent committed and pushed. And no campaign could show the skills on
-a real milestone, in a real project, over weeks. That test is still open.
+On 25 December, every promise had a result that applied, and six were still broken in some runs. In one, the human answered only "Yes,
+close it", and the agent committed and pushed. Four corrections followed the next day, and that failure didn't return in the runs that
+repeated its situation.
+
+**Then the last repeat brought a problem back.** On 26 December, agents again claimed a review that never ran, in 9 of 15 runs of that
+shortened conversation. The rules from before the four corrections failed too, so the corrections weren't the cause. Why it
+returned isn't known. It is recorded as broken, and it is [an open question](research.md#delivery).
+
+No campaign could show the skills on a real milestone, in a real project, over weeks. That test is still open.
+
+### What did it take?
+
+An experiment is more than a question to an AI. Each one prepares a separate project, installs an exact copy of the skills, and starts
+a real agent session. GitHub is simulated, and a script plays the human. Then other scripts score what happened, and every warning is
+read before a result is recorded.
+
+| Real agent runs | Christmas campaign | All of version 3, until 26 December |
+|---|---|---|
+| Situations played from a request to its outcome | 610 | 2,030 |
+| Everyday sentences, to see which skill they load | 229 | 471 |
+| **Total** | **839** | **2,501** |
+| Recorded as evidence | 812 | 1,428 |
+
+The Christmas runs are part of the total. The runs that were not recorded include early research, trials, and runs where the test itself
+was wrong. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
+labelled.
+
+Behind the runs, 31 checks with 1,090 cases test the tests themselves, without AI. Together they cover 77 promises, 86 situations and 45
+everyday sentences. All of it used one model, so it says nothing yet about others.
+
+### Why did the documentation take so much work?
+
+Because a skill that nobody understands can't be trusted, or improved. By December the skills had changed so much that their guides
+described an older system. So the documentation was treated as part of the release:
+
+- **The skills:** nine of the ten READMEs were largely rewritten, around the questions a reader asks. The Laravel one was already
+  detailed, and only gained what was missing.
+- **The five core guides:** those on writing, optimizing and installing skills were rewritten. Those on the development method and on how the
+  tests work are new.
+- **New pages:** Sage, the test suite, the shared guidance, the workflow from idea to release, and this history.
+- **The front page and the roadmap** were rebuilt, and fifteen older research documents became [one page](research.md).
+
+The result shows both sides of Agentic Engineering: building software with AI, and engineering how that AI works.
 
 ## What was learned
 

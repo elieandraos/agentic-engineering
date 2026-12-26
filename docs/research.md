@@ -91,6 +91,13 @@ These come from one planning session in one project. Whether they need a new rul
 
 - **A review finding with no issue.** You ask for a review of a branch, it finds a defect, and you want it fixed. `implement-it` accepts
   an approved issue, or a CI correction from `ship-it`. This case has no stated way in.
+- **A review that is claimed but never ran.** After a long conversation is shortened, the human asks for a change before approving. The
+  agent makes it, reports a clean review and commits, without running `review-it`.
+  - *Evidence:* with the same promise in the approval question, 0 of 13 runs failed on 24 and 25 December, and 9 of 15 on the 26th. That day, the
+    corrected rules failed in 3 of 7 runs and the earlier ones in 6 of 8, so the corrections aren't the cause.
+  - *Hypothesis:* something around the skills changed. The later sessions used another account, and had one more built-in plugin and a few more
+    tools. No run has tested whether that matters.
+  - *Open:* can a rule prevent this at all, or does it need a check outside the agent, such as a hook that looks for the review?
 - **Who undoes a closure?** Issues close before the milestone's pull request merges. If that pull request is rejected, no skill owns
   reopening them.
 - **Are `implement-it`'s checks proportionate?** The question concerns loading companion skills and validating commit messages, across
