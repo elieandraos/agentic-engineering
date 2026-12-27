@@ -2,9 +2,23 @@
 
 **A framework for engineering reliable software and the agents that build it.**
 
-From the first architectural question to the published release, Agentic Engineering gives AI agents a disciplined way to work, and
-leaves the decisions that matter to you. It is a set of skills your coding agent loads when the work needs them, and a way to
-test whether agents really follow them.
+Agentic Engineering turns human intent into well-defined engineering work, and gives coding agents a disciplined way to carry it
+out, from the first architectural question to the published release. Agents can work in parallel, each within clear boundaries.
+Verification and review gates stand between their work and its delivery, and the decisions that matter stay with you.
+
+It is a set of skills your coding agent loads when the work needs them, and an evaluation harness that tests whether real agents
+follow them. That harness is [Sage](tools/sage/README.md), a command-line tool. What it shows is used to improve the skills.
+
+**The v3.0.0 validation baseline**
+
+| 2,553 | 1,518 | 1,118 | 77 / 77 | 86 / 86 |
+|:---:|:---:|:---:|:---:|:---:|
+| real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
+
+**Evidence isn't the same as success.** The last two figures mean that every contract (a promise the agent must respect) and every scenario
+(a situation that tests it) has a recorded result that still applies to the skills as they are now. They don't mean that every run went
+well: two contracts have a known failure in that evidence, and it stays in the count. [How to read
+them](tools/sage/README.md#what-does-coverage-tell-me) · [What the executions were](docs/history.md#what-did-it-take)
 
 ## Two dimensions, one discipline
 
@@ -41,8 +55,6 @@ flowchart TB
   and the failures are kept.
 
 ## Engineering software with AI
-
-This is the part you install: ten skills that take work from a first question to a published release.
 
 ### From idea to release
 
@@ -90,8 +102,8 @@ The [workflow guide](docs/using-skills/workflow-guide.md) follows this feature f
 - **You decide, the agent does the work.** A question isn't permission, and neither is a clean review. The agent never merges.
 - **Checks belong to exact content.** A test result or a review counts for the files it was obtained on. If they haven't changed, it
   isn't repeated. If they have, the affected part is checked again.
-- **Parallel work, one conversation.** Several agents can build separate issues at once. The main session combines their work,
-  tests and reviews it, and brings it to you.
+- **Parallel work, one conversation.** Several agents can build separate issues at once, each in its own worktree. They leave commits,
+  pushes and GitHub to the main session, which combines their work, tests and reviews it, and brings it to you.
 - **Your project's rules win.** The method is portable; branches, test commands and conventions come from your project.
 
 ### Shared guidance across the skills
@@ -131,21 +143,40 @@ project uses this stack.
 
 The nine others assume no language or framework.
 
+### Used in real projects, across stacks
+
+Agentic Engineering has been used in its author's own product, built with Laravel, Inertia and Vue, and professionally, in team
+environments working with React and Nuxt. The method isn't tied to one stack, or to one person.
+
+This is experience with the method, not validation of the final v3.0.0 skills. They still have to carry a complete milestone in a real
+project before release.
+
 ## Engineering how AI works
 
 An instruction can be clear, reviewed and correct, and an agent may still skip it. So the skills are treated like software: what
 they promise is written down, tested and protected when something changes.
 
+### From a real problem to a better workflow
+
+**Real work → Observed problem → Controlled evaluation → Evidence-backed refinement → Regression validation → Better workflow**
+
+A real session can't be replayed, so the problem becomes a small situation that can. A refinement is kept when the evidence supports it,
+and the situations it could affect are checked again. Then the improved skills return to real work.
+
 ### Three questions, three kinds of proof
 
-**[Sage](tools/sage/README.md)** is the tool that does it. It gives a real agent a small project and a request, plays the human's
-part, and lets scripts check what the agent actually did.
+**[Sage](tools/sage/README.md)** is the command-line evaluation harness (CLI) behind this loop. It gives a real coding agent a small
+project and a request, plays the human's part, and lets scripts check both the result and how the agent got there.
 
 | Question | Command | Uses AI? |
 |---|---|---|
 | Can I trust the tests? | `./sage check` | No |
 | How does the agent actually behave? | `./sage run impl42` | Yes |
 | How much current evidence is there? | `./sage coverage` | No |
+
+It also compares two versions of the skills (`./sage compare`), shows which promises held (`./sage report`) and records the audited
+results (`./sage record`). It works with
+Claude Code, for this repository.
 
 ### What an experiment can teach
 
@@ -155,9 +186,14 @@ they read first.
 
 ### What this proves, and what it doesn't
 
-The experiments use small projects, a simulated GitHub and one model. They show what
-agents did in the situations somebody built, and some promises were still broken in some runs. Those failures stay in the record, next to
-the successes. Real projects remain the final test.
+| | What it tells you | What it doesn't |
+|---|---|---|
+| **Capabilities** | What the skills and Sage are built to do | That an agent always does it |
+| **Empirical evidence** | What real agents did in small projects, with a simulated GitHub and one model | How the skills hold up in a real project, over weeks |
+| **Real-world adoption** | That the method has been used on several stacks, alone and in teams | That the final v3.0.0 skills are validated |
+
+Some promises were still broken in some runs. Those failures stay in the record, next to the successes. Real projects remain the final
+test.
 
 ### Improving a skill
 

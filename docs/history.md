@@ -81,8 +81,8 @@ rule had a reason, nobody could show how reliably agents followed it.
 ## Version 3: do agents really do this?
 
 Version 3.0 began in December with that question. Reading the instructions again couldn't answer it, and a real session can't
-be played twice. So small test projects were built, agents worked in them, and scripts looked at what they had done. The
-[testing architecture](developing-skills/testing-architecture.md) explains how.
+be played twice. So evaluation scenarios were built: small prepared projects where real agents worked, and scripts looked at what they had
+done. The [testing architecture](developing-skills/testing-architecture.md) explains how.
 
 ### What did the redesign discover?
 
@@ -122,9 +122,9 @@ before it was kept.
 ### When did the experiments become a tool?
 
 At first they were research, kept outside the repository and made for one question at a time. On 20 December they became a
-permanent part of the repository, with a list of the promises and a record of every accepted result. Two days later the tool
-got its own name and place. That is [Sage](../tools/sage/README.md). Its check is now run before every commit, and its
-experiments when a change needs one.
+permanent part of the repository, with a list of the promises, now called behavioral contracts, and a record of every accepted result. Two
+days later the tool got its own name and place. That is [Sage](../tools/sage/README.md), a command-line evaluation harness. Its check is
+now run before every commit, and its evaluations of real agents when a change needs one.
 
 An early example of its use began with a simple concern: *"Commit delivery in implement-it feels heavier than necessary for
 small changes. Investigate whether we can simplify it without weakening its guarantees."* That sentence opened a longer
@@ -135,40 +135,24 @@ change is easier to maintain, but no faster, and the record says so.
 
 Before release, one question was left: **does every promise have a result that applies to the skills as they are now?**
 
-On 23 December the answer was no: 47 of 73 promises did. The skills had changed faster than the tests. So on 24 and 25 December an
-agent worked through the rest alone, inside limits the owner had set: no push, no release, no paid extra usage, and never a weaker
-promise for a better number.
+On 23 December the answer was no: 47 of 73 promises did. On 24 and 25 December an agent worked through the rest alone, inside limits the
+owner had set.
 
-**The tests were questioned first.** Several could not have noticed the failure they were meant to catch. Others called correct work
-wrong.
+- **The tests were questioned first.** Several could not have noticed the failure they were meant to catch.
+- **Then the skills.** After a long conversation was shortened, agents [reported reviews that never
+  ran](developing-skills/development-methodology.md#an-example-a-rule-that-no-wording-could-save).
+- **Two policies needed a person.** A file the owner is editing holds back only the issue that needs it. Opening a pull request reuses the
+  recorded test result, and the agent asks before running more.
 
-**Then the skills.** After a long conversation was shortened, agents reported changes as reviewed when they weren't. The first correction
-made no clear difference and was taken back. [The second](developing-skills/development-methodology.md#an-example-a-rule-that-no-wording-could-save)
-worked in every run that Christmas.
+By 25 December every promise had applicable evidence, and six were still broken in some runs.
 
-**Two answers had to come from a person.** Should a file the owner is editing stop a whole group of issues? No, only the issue that needs
-it. Should opening a pull request run the full test suite again? No: reuse the recorded result, and ask before anything more. Before that
-answer, agents had run it unasked in 16 of 19 runs. In the 63 runs that tested the new rule, none did.
+### The validation after Christmas
 
-**Finally, the judge was judged.** Fifteen warnings had been dismissed as mistakes of the test. Fresh sessions read those
-conversations again and [found two of the dismissals wrong](developing-skills/testing-architecture.md#what-can-the-result-of-a-run-be).
+Corrections followed until 27 December, with regression evaluations of scenarios they could affect. The false review claim [came back, and
+the cause isn't known](research.md#delivery), so agents now look for a real review just before committing.
 
-On 25 December, every promise had a result that applied, and six were still broken in some runs. In one, the human answered only "Yes,
-close it", and the agent committed and pushed. Four corrections followed the next day, and that failure didn't return in the runs that
-repeated its situation.
-
-**Then the last repeat brought a problem back.** On 26 December, agents again claimed a review that never ran, in 9 of 15 runs of that
-shortened conversation. The rules from before the four corrections failed too, so the corrections weren't the cause. Why it
-returned [isn't known](research.md#delivery). So the next safeguard didn't repeat the promise. Just before committing, the agent now looks for
-the result of a real review of that exact content. In eight new runs, three agents made the false claim again. All three then found
-that no review had run, said so, reviewed the work and asked again. The 28 other situations that use the same rules then ran once more.
-In every one that committed new work, a real review covered it. Three other promises were each broken once.
-
-**One of the three was a single line.** An agent signed a commit with a `Co-Authored-By` line that the project never asked for. Its tool had
-suggested it, and a shortened read had cut off the rule against it. The rule now comes before the question it protects. Six new runs got the
-line right, but none repeated the shortened read, so they can't prove that the failure is gone.
-
-No campaign could show the skills on a real milestone, in a real project, over weeks. That test is still open.
+At the final baseline, all 77 contracts and 86 scenarios have applicable evidence. Two contracts have a failure [the owner accepted as a
+known limitation](../tools/sage/README.md#what-is-an-accepted-limitation). A real milestone, in a real project, over weeks, is still untested.
 
 ### What did it take?
 
@@ -178,18 +162,18 @@ read before a result is recorded.
 
 | Real agent runs | Christmas campaign | All of version 3, until 27 December |
 |---|---|---|
-| Situations played from a request to its outcome | 610 | 2,082 |
-| Everyday sentences, to see which skill they load | 229 | 471 |
+| Evaluation scenarios, played from a request to its outcome | 610 | 2,082 |
+| Activation requests: everyday sentences, to see which skill they load | 229 | 471 |
 | **Total** | **839** | **2,553** |
 | Recorded as evidence | 812 | 1,518 |
 
-The Christmas runs are part of the total. They ran from the morning of 24 December to the morning of 25 December. The trials for the
-four corrections, which began that evening, count only in the total. The runs that were not recorded include early research, trials, and runs where the test itself
+The Christmas runs are part of the total. They ran from the morning of 24 December to the morning of 25 December. The
+validation after Christmas, which began that evening, counts only in the total. The runs that were not recorded include early research, trials, and runs where the test itself
 was wrong or the wrong version of the skills was installed. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
 labelled.
 
-Behind the runs, 31 checks with 1,090 cases test the tests themselves, without AI. Together they cover 77 promises, 86 situations and 45
-everyday sentences. All of it used one model, so it says nothing yet about others.
+Behind the runs, 31 checks with 1,118 cases test the tests themselves, without AI. The suite covers 77 contracts, 86 scenarios and 45
+activation requests. All of it used one model, so it says nothing yet about others.
 
 ### Why did the documentation take so much work?
 
