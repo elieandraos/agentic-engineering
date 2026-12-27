@@ -107,6 +107,16 @@ These come from one planning session in one project. Whether they need a new rul
 - **A reviewer that touches the human's files in Git.** In 2 recorded runs of parallel work, on 26 and 27 December, a reviewer marked an
   untracked file as about to be added while gathering the changes. Each time it undid that at once and said so, and nothing was
   committed. Sage didn't notice either one; they were found by reading the runs.
+- **A commit line that nobody asked for.** Claude Code asks agents to sign commits with `Co-Authored-By`. On 27 December, one agent proposed
+  that line and committed it after the approval, although nothing in the project called for it.
+  - *Evidence:* it had read `approval.md` through a command that stopped before the rule. In 355 stored runs where the agent had read the rule
+    before asking, no commit carried an unwanted line.
+  - *Now:* the rule comes before the approval question, which says “no trailer” itself. Approving the work doesn't approve a line proposed
+    without a basis.
+  - *Open:* six new runs held, and in all of them the agent had read the whole rule. The shortened read didn't happen again, and no agent proposed
+    an unsupported line, so neither case has been tested.
+  - *Also open:* the results of `compact-change` were kept from before this change. That is the least certain of the reused results, because the
+    scenario depends most on how the approval question is worded.
 - **Who undoes a closure?** Issues close before the milestone's pull request merges. If that pull request is rejected, no skill owns
   reopening them.
 - **Are `implement-it`'s checks proportionate?** The question concerns loading companion skills and validating commit messages, across
@@ -134,6 +144,14 @@ These come from one planning session in one project. Whether they need a new rul
   many rows.
 - Compare what doesn't depend on the machine first: plans, pages read, number of queries.
 - To know which locks a write takes, run it in an open transaction and read the database's lock tables.
+
+### Sage
+
+- **An experiment on the wrong skills.** On 27 December, six runs meant to test a new rule used an old snapshot, chosen by the date of its folder.
+  Every run passed, because nothing in the output says that a snapshot named with `--skills` differs from the working tree. The mistake
+  showed only when the recorded results counted as `older`. The runs were left out of the evidence and repeated on the right snapshot.
+  Possible maintenance: say whether the snapshot matches the working tree, and warn when it doesn't. Until then, leave out `--skills` to test the
+  working tree.
 
 ### Documentation
 

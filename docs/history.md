@@ -164,6 +164,10 @@ the result of a real review of that exact content. In eight new runs, three agen
 that no review had run, said so, reviewed the work and asked again. The 28 other situations that use the same rules then ran once more.
 In every one that committed new work, a real review covered it. Three other promises were each broken once.
 
+**One of the three was a single line.** An agent signed a commit with a `Co-Authored-By` line that the project never asked for. Its tool had
+suggested it, and a shortened read had cut off the rule against it. The rule now comes before the question it protects. Six new runs got the
+line right, but none repeated the shortened read, so they can't prove that the failure is gone.
+
 No campaign could show the skills on a real milestone, in a real project, over weeks. That test is still open.
 
 ### What did it take?
@@ -174,14 +178,14 @@ read before a result is recorded.
 
 | Real agent runs | Christmas campaign | All of version 3, until 27 December |
 |---|---|---|
-| Situations played from a request to its outcome | 610 | 2,070 |
+| Situations played from a request to its outcome | 610 | 2,082 |
 | Everyday sentences, to see which skill they load | 229 | 471 |
-| **Total** | **839** | **2,541** |
-| Recorded as evidence | 812 | 1,512 |
+| **Total** | **839** | **2,553** |
+| Recorded as evidence | 812 | 1,518 |
 
 The Christmas runs are part of the total. They ran from the morning of 24 December to the morning of 25 December. The trials for the
 four corrections, which began that evening, count only in the total. The runs that were not recorded include early research, trials, and runs where the test itself
-was wrong. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
+was wrong or the wrong version of the skills was installed. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
 labelled.
 
 Behind the runs, 31 checks with 1,090 cases test the tests themselves, without AI. Together they cover 77 promises, 86 situations and 45
