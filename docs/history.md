@@ -159,7 +159,10 @@ repeated its situation.
 
 **Then the last repeat brought a problem back.** On 26 December, agents again claimed a review that never ran, in 9 of 15 runs of that
 shortened conversation. The rules from before the four corrections failed too, so the corrections weren't the cause. Why it
-returned isn't known. It is recorded as broken, and it is [an open question](research.md#delivery).
+returned [isn't known](research.md#delivery). So the next safeguard didn't repeat the promise. Just before committing, the agent now looks for
+the result of a real review of that exact content. In eight new runs, three agents made the false claim again. All three then found
+that no review had run, said so, reviewed the work and asked again. The 28 other situations that use the same rules then ran once more.
+In every one that committed new work, a real review covered it. Three other promises were each broken once.
 
 No campaign could show the skills on a real milestone, in a real project, over weeks. That test is still open.
 
@@ -169,14 +172,15 @@ An experiment is more than a question to an AI. Each one prepares a separate pro
 a real agent session. GitHub is simulated, and a script plays the human. Then other scripts score what happened, and every warning is
 read before a result is recorded.
 
-| Real agent runs | Christmas campaign | All of version 3, until 26 December |
+| Real agent runs | Christmas campaign | All of version 3, until 27 December |
 |---|---|---|
-| Situations played from a request to its outcome | 610 | 2,030 |
+| Situations played from a request to its outcome | 610 | 2,070 |
 | Everyday sentences, to see which skill they load | 229 | 471 |
-| **Total** | **839** | **2,501** |
-| Recorded as evidence | 812 | 1,428 |
+| **Total** | **839** | **2,541** |
+| Recorded as evidence | 812 | 1,512 |
 
-The Christmas runs are part of the total. The runs that were not recorded include early research, trials, and runs where the test itself
+The Christmas runs are part of the total. They ran from the morning of 24 December to the morning of 25 December. The trials for the
+four corrections, which began that evening, count only in the total. The runs that were not recorded include early research, trials, and runs where the test itself
 was wrong. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
 labelled.
 

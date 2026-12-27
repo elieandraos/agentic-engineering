@@ -199,6 +199,10 @@ last question was still there, and it now said that a requested change would be 
 runs. The skills from before that day's corrections failed as well. Something outside the skills may have changed, but the cause
 [isn't known](../research.md#delivery).
 
+**The next correction moved the check instead.** After the approval, agents usually read the rules for committing, so the check now
+sits there: find the result of a real review of this exact content, or stop. In eight runs, three agents still made the false
+claim, and all three were stopped before the commit.
+
 Three lessons: a correction that sounds right can do nothing, the conversation tells you why, and a good result can stop being true.
 
 ## How do you read the results?

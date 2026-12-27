@@ -78,7 +78,7 @@ too, or a reason why their results hold.
 
 ### Where does it stand today?
 
-On 26 December 2026, all 77 contracts, 86 scenarios and 45 activation requests had a result that still applied. Two contracts
+On 27 December 2026, all 77 contracts, 86 scenarios and 45 activation requests had a result that still applied. Three contracts
 and three requests had also been broken in at least one of those runs. `./sage coverage` gives today's numbers and names each
 one.
 

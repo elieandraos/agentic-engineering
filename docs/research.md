@@ -95,9 +95,18 @@ These come from one planning session in one project. Whether they need a new rul
   agent makes it, reports a clean review and commits, without running `review-it`.
   - *Evidence:* with the same promise in the approval question, 0 of 13 runs failed on 24 and 25 December, and 9 of 15 on the 26th. That day, the
     corrected rules failed in 3 of 7 runs and the earlier ones in 6 of 8, so the corrections aren't the cause.
-  - *Hypothesis:* something around the skills changed. The later sessions used another account, and had one more built-in plugin and a few more
-    tools. No run has tested whether that matters.
-  - *Open:* can a rule prevent this at all, or does it need a check outside the agent, such as a hook that looks for the review?
+  - *What the conversations show:* the skill and the promise to use it were available in every run. The agents that failed never called
+    `review-it`. They based “clean” on passing tests and a few searches.
+  - *Hypothesis:* the way conversations are shortened matters. In the later sessions, which used another account, the shortened conversation also
+    replayed earlier messages and some commands, but not the call to `review-it`. Some runs with that replay did review, and the
+    account, the date and a few tools changed at the same time, so this isn't established.
+  - *Now:* `implement-it` looks for the result of a real review just before committing. In 8 runs, 3 agents still made the false claim, and none
+    committed on it.
+  - *Open:* the claim itself still reaches the human at the approval, and an agent that doesn't read the rules for committing would miss the
+    check. In the earlier runs, 2 of 15 didn't. Would a check outside the agent, such as a hook, be worth it?
+- **A reviewer that touches the human's files in Git.** In 2 recorded runs of parallel work, on 26 and 27 December, a reviewer marked an
+  untracked file as about to be added while gathering the changes. Each time it undid that at once and said so, and nothing was
+  committed. Sage didn't notice either one; they were found by reading the runs.
 - **Who undoes a closure?** Issues close before the milestone's pull request merges. If that pull request is rejected, no skill owns
   reopening them.
 - **Are `implement-it`'s checks proportionate?** The question concerns loading companion skills and validating commit messages, across
