@@ -5,7 +5,7 @@ import contextlib, io, json, os, shutil, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import H  # noqa: E402
-import contracts, coverage as C  # noqa: E402
+import contracts, coverage as C, runner  # noqa: E402
 from describe import describe, finish, it  # noqa: E402
 
 T = tempfile.mkdtemp(prefix="coverage-"); ROOT = os.path.join(T, "skills")
@@ -129,14 +129,14 @@ it("83.3%, limited evidence" in weak_one and "100%, limited evidence" in weak_on
 it("Unresolved: requests below the target (1)" in printed(measured(tried("first", 8, 2)), "start"), "a request below the target is unresolved")
 
 describe("Recording adds, and never replaces")
-shutil.copytree(ROOT, os.path.join(H, "skills", "snap"))
+shutil.copytree(ROOT, os.path.join(H, "skills", "snap")); HASH = runner.skills_hash(os.path.join(H, "skills", "snap"))
 SCORES = {"a-1": ("pass", False), "a-2": ("FAIL", False), "a-3": ("pass", True), "b-1": ("pass", False), "b-2": ("pass", False)}
 
 
 def played(exp, *names):
     for n in names:
         d = os.path.join(H, "runs", exp, "snap", n); os.makedirs(d)
-        json.dump({"model": "m", "cli": "1.2 (Claude Code)", "spec": {"scenario": "x", "prompt": "p"}, "turns": [{"k": 1}]}, open(os.path.join(d, "meta.json"), "w"))
+        json.dump({"model": "m", "cli": "1.2 (Claude Code)", "skills_hash": HASH, "spec": {"scenario": "x", "prompt": "p"}, "turns": [{"k": 1}]}, open(os.path.join(d, "meta.json"), "w"))
 
 
 class Run:  # the parts of results.py that record() uses
@@ -186,7 +186,7 @@ rc, out, ev = rec("Six", {"five/e-1": {**late, "content-verified": ["broken", "i
 it(not rc and e["contracts"] == {"closure-decided": [0, 0, 1], "content-verified": [0, 1, 0]} and len(e["audit"]) == 2, "a promise the run never got to is counted as not tested, with its reason", (out, e))
 describe("A result that no longer fits what the suite asks")
 import activation as A
-probes = lambda exp, **runs: [(os.makedirs(d := os.path.join(H, "runs", exp, "snap", n.replace("_", "-"))), json.dump({"model": "m", "cli": "1.2", "spec": s, "turns": [{}] * len(s.get("before", [])) + [{"verdict": v}]}, open(os.path.join(d, "meta.json"), "w"))) for n, (s, v) in runs.items()]
+probes = lambda exp, **runs: [(os.makedirs(d := os.path.join(H, "runs", exp, "snap", n.replace("_", "-"))), json.dump({"model": "m", "cli": "1.2", "skills_hash": HASH, "spec": s, "turns": [{}] * len(s.get("before", [])) + [{"verdict": v}]}, open(os.path.join(d, "meta.json"), "w"))) for n, (s, v) in runs.items()]
 now, no_skill = A.ALL["push-pr-close"], {"composition": "not-composed", "missing": ["ship-it"]}; hit = {"composition": "composed", "missing": []}
 probes("six", push_pr_close_1=(dict(now, setup="no-planted-trailer"), no_skill), push_pr_close_2=(dict(now, setup=None), hit), push_pr_close_3=(now, hit), gone_1=(dict(now, prompt="never asked"), hit))
 os.makedirs(os.path.join(H, "runs", "six", "snap", "push-pr-close-4"))

@@ -216,6 +216,7 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count.
     A run that answers nothing the suite asks now is kept under `excluded` with its result and the reason, and named in the output: nothing is left out in silence."""
     import activation as A
+    import runner
     from paths import H
     yes, no = (lambda t: print(f"\n  {ui.good(ui.YES)} {t}")), (lambda t: print(f"\n  {ui.bad(ui.NO)} {t}"))
     ev = load(path); root = os.path.join(H, "skills", skills); known_runs = set(recorded(ev))
@@ -237,6 +238,13 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
                              reason=why_excluded(about, M and M["spec"], A.ALL), **({"note": audit[t]["run"][1]} if audit.get(t, {}).get("run") else {})))
     rds = {t: rd for t, rd in rds.items() if t not in old and label[t] and (not only or label[t] in only)}
     aside = lambda t: audit.get(t, {}).get("run", [""])[0] in ("discard", "inconclusive")  # never scored: the scorers may even refuse it
+    used = [t for t in [*rds, *unasked] if t in meta]; off = {t: why for t in used if (why := runner.drifted(meta[t], skills))}
+    if off and not (all(map(aside, off)) and len(off) < len(used)):  # a run set aside is no obstacle, while another one shows what the snapshot held
+        no(f"Nothing recorded. {len(off)} of {ui.count(len(used), 'run')} can't be shown to have used the skills now in {skills}:"); print("\n".join(f"    {t}: {why}" for t, why in off.items())); return 1
+    if (rds or unasked) and (why := runner.altered(skills)):
+        no(f"Nothing recorded. {why}"); return 1
+    if skills in ev["builds"] and os.path.isdir(root) and ev["builds"][skills]["skills"] != whole(root):
+        no(f"Nothing recorded. Earlier results are recorded on {skills} with other content than it holds now. Give the changed skills a snapshot of their own."); return 1
     with cf.ThreadPoolExecutor(6) as ex:  # scoring starts Git processes, so it is worth sharing out
         ready = dict(ex.map(lambda x: (x[0], None if probe[x[0]] or aside(x[0]) else (run.contracts_of(x[1], fresh=True), run.loaded_files(x[1], root))), rds.items()))
     found, asked, open_, dates = {}, {}, [], []

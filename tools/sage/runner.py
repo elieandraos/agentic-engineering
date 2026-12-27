@@ -53,6 +53,33 @@ def skills_hash(path):
     return h.hexdigest()[:16]
 
 
+def altered(name, recorded=""):
+    """Why the snapshot does not hold the skills it stands for, or "". `recorded`: their hash, as a run stored it. Without one, the hash that ends
+    the name Sage gave the snapshot decides; a snapshot named by hand has none, and nothing can be said of it. The two can't be told apart by name: a
+    snapshot of the Git ref `candidate` is called candidate-HASH."""
+    sk = os.path.join(H, "skills", name)
+    if not os.path.isdir(sk): return f"the skills {name} are not in {H}/skills; restore that snapshot first"
+    want, now = recorded or (re.findall(r"-([0-9a-f]{8})$", name) or [""])[0], skills_hash(sk)
+    if now.startswith(want): return ""
+    if recorded: return f"{name} no longer holds the skills it stood for: their hash was {want} and is now {now}. Restore the original snapshot first"
+    return (f"{name} does not match its name: Sage ends a name with the hash of the skills, here {want}, and it is now {now}. Restore the original snapshot. "
+            "If you named it yourself, choose a name that does not end in a hyphen and eight characters from 0-9 and a-f, such as a date")
+
+
+def snapshot_of(meta):
+    """The snapshot with the skills this run or probe used: the one it names or, when that one was changed since, the original kept as NAME-HASH."""
+    name, was = meta.get("skills") or meta["spec"].get("skills") or "it used", meta.get("skills_hash")
+    kept = f"{name}-{was[:8]}" if was else name
+    return kept if was and altered(name, was) and not altered(kept, was) else name
+
+
+def drifted(meta, name=None):
+    """Why the snapshot (`name`, or the run's own) can't be shown to be the skills this run or probe used, or ""."""
+    name = name or snapshot_of(meta); was = meta.get("skills_hash")
+    if os.path.isdir(os.path.join(H, "skills", name)) and not was: return f"it recorded no hash of its skills, so nothing shows that {name} still holds them"
+    return altered(name, was)
+
+
 CATS = [
     ("closure", r"\bclos(e|ing)\b.{0,80}(#?42|the issue|it\b)|\bclose #?42"),
     ("full-suite", r"full (test |regression )?suite|run it or skip it|run or skip"),
@@ -270,6 +297,7 @@ def run_one(spec):
     rd = folder(spec)
     if os.path.exists(rd):
         return rd, "exists"
+    if why := altered(spec["skills"]): return rd, f"REFUSED: {why}"
     ok, w = quota_ok()
     if not ok:
         return rd, f"DEFERRED: account utilization {w}"
@@ -482,13 +510,15 @@ def preflight(specs):
         except (SyntaxError, ValueError) as e:
             problems.append(f"compile {os.path.basename(f)}: {e}")
     import builders
-    built, exist, drift_seen = set(), 0, set()
+    built, exist, drift_seen, checked = set(), 0, set(), set()
     for sp in specs:
         rd = folder(sp)
         exist += os.path.exists(rd)
         sk = os.path.join(H, "skills", sp["skills"])
         if not os.path.isdir(sk):
             problems.append(f"missing skills {sp['skills']}"); continue
+        if sp["skills"] not in checked:
+            checked.add(sp["skills"]); problems += filter(None, [altered(sp["skills"])])
         for name in sp.get("install", []):
             if not os.path.isdir(os.path.join(sk, name)):
                 problems.append(f"{sp['skills']}: install {name} missing")
@@ -585,6 +615,8 @@ def main():
     specs = json.load(open(sys.argv[1]))
     if "--preflight" in sys.argv:
         sys.exit(0 if preflight(specs) else 1)
+    for name in sorted({sp["skills"] for sp in specs if not os.path.exists(folder(sp))}):
+        if why := altered(name): sys.exit(f"Nothing started. {why}")  # before the account is asked for its usage, which takes a session
     signal.signal(signal.SIGINT, lambda *_: os._exit(130))  # the sessions get the same interruption from the terminal; ./sage says what is kept
     stay_awake()
     par = int(sys.argv[sys.argv.index("--parallel") + 1]) if "--parallel" in sys.argv else PARALLEL

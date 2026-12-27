@@ -15,6 +15,7 @@ They say nothing about the skills. The tests for those are in the [regression su
 | `selftest_probe.py` | Whether loading a skill is recognized |
 | `selftest_reads.py` | Whether reading a rule file is recognized |
 | `selftest_coverage.py` | What coverage claims, and that recording never replaces a result |
+| `selftest_snapshots.py` | That nothing starts, is scored or is recorded on a snapshot of the skills that changed |
 | `selftest_restore.py` | Runs restored from a backup |
 | `stub_claude` | The script that plays Claude in sessions, also for the suite's checks |
 

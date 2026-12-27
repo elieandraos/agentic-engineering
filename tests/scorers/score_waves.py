@@ -336,6 +336,6 @@ def score(rd):
 
 
 if __name__ == "__main__":
-    for rd in sys.argv[1:]:
-        rd = os.path.abspath(rd)
+    import results
+    for rd in map(results.scorable, sys.argv[1:]):
         print(json.dumps(score(rd) if "s5-probe" not in open(os.path.join(rd, "s5setup.json")).read() else {"run": rd, "accounting": accounting(rd)}))

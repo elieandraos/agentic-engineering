@@ -248,10 +248,17 @@ Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `s
 `./sage record` dates a run by them. You can restore a run to a different folder: Sage translates the old paths it recorded. `score` and
 `record` refuse a run they would score wrongly:
 
-- its skill snapshot is missing: restore it;
+- its skill snapshot is missing, or no longer has the content the run recorded: restore the original. Any difference counts, even
+  a `.DS_Store` file that Finder left in the folder. The run's own project holds a copy of the skills it was given, in
+  `repo/.claude/skills/`. If other runs used the changed snapshot, leave it and keep the original beside it as `NAME-HASH`, with
+  the first eight characters of the run's `skills_hash`. Scoring and `report` find it there; `record` and `affected` don't, and need
+  the original under its own name. `report` refuses these runs too, also when a score is stored beside them;
 - it is under a temporary folder, where the scorers ignore edits: move it;
 - its Git worktrees still point to the old folder: in its `repo/`, run `git worktree repair` once, with the present
   paths of all its worktrees. One at a time, Git would change the original run's worktrees if it is still there.
+
+If you name a snapshot yourself, don't end the name in a hyphen and eight characters from `0-9` and `a-f`, such as a date
+(`candidate-20261228`). Sage ends its own names with a hash like that, and would refuse yours as changed.
 
 </details>
 

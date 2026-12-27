@@ -17,6 +17,7 @@ def take(args, flag, n=1, default=None):
 def snapshot(name):
     """A stored copy of skills/: an existing snapshot, a Git ref, or (None) the working tree, named by its content."""
     if name and os.path.isdir(os.path.join(H, "skills", name)):
+        if why := runner.altered(name): raise SystemExit(why)
         return name
     tmp = tempfile.mkdtemp(prefix="skills-")
     try:
@@ -27,10 +28,11 @@ def snapshot(name):
             subprocess.run(["tar", "-x", "-C", tmp], input=p.stdout, check=True)
         else:
             shutil.copytree(os.path.join(REPO, "skills"), os.path.join(tmp, "skills"))
-        out = (re.sub(r"[^\w.-]", "-", name) + "-" if name else "wt-") + runner.skills_hash(os.path.join(tmp, "skills"))[:8]
+        made = runner.skills_hash(os.path.join(tmp, "skills")); out = (re.sub(r"[^\w.-]", "-", name) + "-" if name else "wt-") + made[:8]
         dst = os.path.join(H, "skills", out)
         if not os.path.isdir(dst):
             shutil.move(os.path.join(tmp, "skills"), dst)
+        if why := runner.altered(out, made): raise SystemExit(why)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return out
@@ -140,7 +142,8 @@ def activation(a):
         got = []
         for n in range(lo, hi + 1):
             m = os.path.join(H, "runs", exp, arm, f"{i}-{n}", "meta.json")
-            got.append(A.verdict(json.load(open(m))) if os.path.exists(m) else (None, "not run"))
+            meta = json.load(open(m)) if os.path.exists(m) else None; why = "not run" if meta is None else runner.drifted(meta, arm)
+            got.append((None, why) if why else A.verdict(meta))
         odd = [f"{i}-{n}: {seen}" for n, (ok, seen) in enumerate(got, lo) if not ok]; flags += len(odd); yes = sum(ok is True for ok, _ in got)
         sign, paint = (ui.NO, ui.bad) if any(ok is False for ok, _ in got) else (ui.OLD, ui.warn) if odd else (ui.YES, ui.good)
         ui.item(paint(sign), f"\"{A.ALL[i]['prompt']}\"", paint(f"{yes} of {len(got)}"), "; ".join(odd) or i, paint=str if sign == ui.OLD else paint)

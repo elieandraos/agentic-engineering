@@ -14,11 +14,10 @@ class Unscorable(Exception):
 
 def unscorable(rd):
     """Why a run cannot be scored where it is, or "". Paths recorded in another folder are translated (transcripts.recorded_in); these are not."""
-    meta = json.load(open(os.path.join(rd, "meta.json"))); skills = meta["spec"].get("skills")
+    meta = json.load(open(os.path.join(rd, "meta.json")))
     if meta.get("shared_temp"):
         return f"{meta['shared_temp']}, so it may have read files it did not write; run it again in a fresh experiment"
-    if skills and not os.path.isdir(os.path.join(H, "skills", skills)):
-        return f"the skills it used, {skills}, are not in {H}/skills; restore that snapshot first"
+    if why := runner.drifted(meta): return why
     was = recorded_in(rd)
     if not was:
         return ""
@@ -30,12 +29,18 @@ def unscorable(rd):
     return ""
 
 
+def scorable(rd):
+    """The run folder, for a scorer started directly; it stops where `./sage score` would refuse the run."""
+    if why := unscorable(rd): raise SystemExit(f"{os.path.basename(os.path.abspath(rd))}: {why}")
+    return os.path.abspath(rd)
+
+
 def scored(rd, fresh=False):
-    """The run's score, stored beside it."""
-    p = os.path.join(rd, "score.suite.json")
-    if fresh or not os.path.exists(p):
-        why = unscorable(rd)
-        if why: raise Unscorable(f"{os.path.basename(rd)}: {why}")
+    """The run's score, stored beside it. A stored one counts too only while the skills it was scored with can be checked."""
+    p = os.path.join(rd, "score.suite.json"); new = fresh or not os.path.exists(p)
+    why = unscorable(rd) if new else runner.drifted(json.load(open(os.path.join(rd, "meta.json"))))
+    if why: raise Unscorable(f"{os.path.basename(rd)}: {why}")
+    if new:
         json.dump(score.score_run(rd), open(p, "w"), indent=1)
     return json.load(open(p))
 
@@ -134,8 +139,8 @@ def affected(old, ref):
     ui.title(f"affected {old}", "recorded", about="Stored runs that read a skill file you changed since. No AI model is called.")
     ui.say(); ui.facts(("From", old), ("To", new), ("Changed", ui.count(len(changed), "file") + " a run can load")); ui.say()
     for m in sorted(glob.glob(os.path.join(H, "runs", "*", old, "*", "meta.json"))):
-        rd = os.path.dirname(m); hit = sorted(loaded_files(rd, A) & changed)
-        ui.item(ui.warn("review") if hit else ui.good("keep  "), os.path.relpath(rd, os.path.join(H, "runs")), note=", ".join(hit), indent=2)
+        rd = os.path.dirname(m); why = runner.drifted(json.load(open(m)), old); hit = [] if why else sorted(loaded_files(rd, A) & changed)
+        ui.item(ui.warn("review") if hit or why else ui.good("keep  "), os.path.relpath(rd, os.path.join(H, "runs")), note=why or ", ".join(hit), indent=2)
     ui.say(); ui.text("review: decide per changed passage whether it governs a decision the run reached, and record why.")
     ui.text("keep: no loaded file changed. Still check what this list cannot see: descriptions and references that change what gets loaded, project instructions, model, runtime and context.")
     ui.say()

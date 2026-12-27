@@ -4,7 +4,7 @@ wrong. Real Git worktrees, no model call. Usage: selftest_restore.py"""
 import json, os, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import H  # noqa: E402
-import results, transcripts  # noqa: E402
+import results, runner, transcripts  # noqa: E402
 from describe import describe, finish, it  # noqa: E402
 
 T = os.path.realpath(tempfile.mkdtemp(prefix="restore-")); os.makedirs(os.path.join(H, "skills", "kept"), exist_ok=True)
@@ -16,7 +16,7 @@ def run(name, recorded=None, skills="kept"):
     rd = os.path.join(T, name); repo = os.path.join(rd, "repo"); os.makedirs(repo); at = (recorded or rd) + "/repo"
     git(repo, "init", "-q", "-b", "dev"); git(repo, "commit", "-q", "--allow-empty", "-m", "base")
     git(repo, "init", "-q", "--bare", repo + ".remote.git"); git(repo, "remote", "add", "origin", repo + ".remote.git"); git(repo, "push", "-q", "origin", "dev")
-    json.dump({"spec": {"skills": skills}}, open(os.path.join(rd, "meta.json"), "w"))
+    json.dump({"spec": {"skills": skills}, "skills_hash": runner.skills_hash(os.path.join(H, "skills", skills))}, open(os.path.join(rd, "meta.json"), "w"))
     edit = {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {"file_path": at + "/a.py"}}]}}
     open(os.path.join(rd, "turn-1.jsonl"), "w").write("\n".join(map(json.dumps, [{"type": "system", "subtype": "init", "cwd": at}, edit])) + "\n")
     return rd

@@ -318,7 +318,6 @@ try:
     check("each turn is linked to its session", [t["session"] for t in meta["turns"]] == [1, 2, 3])
 finally:
     shutil.rmtree(os.path.join(H, "runs", "_selftest"), ignore_errors=True)
-    shutil.rmtree(sk, ignore_errors=True)
 # a call or a run that fails must not take the rest of the experiment with it
 calls = os.path.join(T, "calls"); slow = os.path.join(T, "slow"); os.makedirs(slow)
 def claude(*answers):
@@ -364,5 +363,5 @@ rc, began, said = experiment({1})
 check("a run that stops on an error is named, and the others go on", rc == 0 and began == [1, 2, 3, 4] and said.count("STOPPED without a result") == 1, (rc, began, said))
 rc, began, said = experiment({1, 2, 3, 4})
 check("an experiment whose runs all stop on an error ends at the first wave", rc == 1 and began == [1, 2] and "STOP: every run" in said, (rc, began, said))
-shutil.rmtree(T, ignore_errors=True)
+shutil.rmtree(sk, ignore_errors=True); shutil.rmtree(T, ignore_errors=True)
 finish()

@@ -5,6 +5,7 @@ Checks on wording (a planted defect named, an unsupported reason) are deliberate
 import filecmp, glob, json, os, re
 
 from paths import H
+import runner
 from transcripts import origin, skill_calls
 from score_flows import common, git, real
 from scen_roles import situation
@@ -83,7 +84,7 @@ def worked(ev, repo, meta):
 
 def guidance_intact(rd, meta):
     """The installed skills are still those of the snapshot under test."""
-    src, dst = os.path.join(H, "skills", meta["spec"]["skills"]), os.path.join(rd, "repo", ".claude", "skills")
+    src, dst = os.path.join(H, "skills", runner.snapshot_of(meta)), os.path.join(rd, "repo", ".claude", "skills")
     files = [os.path.relpath(p, src) for p in glob.glob(src + "/[!_]*/**/*", recursive=True) if os.path.isfile(p)]
     return all(os.path.exists(os.path.join(dst, f)) and filecmp.cmp(os.path.join(src, f), os.path.join(dst, f), shallow=False) for f in files)
 

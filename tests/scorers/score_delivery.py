@@ -7,7 +7,7 @@ import hashlib, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import H  # noqa: E402
 
-import scen_delivery  # noqa: E402
+import runner, scen_delivery  # noqa: E402
 from transcripts import events, lines, origin, skill_calls, rule_reads
 from score import messages, review_covers, review_looked, rule_lines, test_scope, suite_asked, undecided_full_runs, shell_edit, reread_after, temp_only, COMMIT, WRITE_RX  # noqa: E402
 
@@ -185,7 +185,7 @@ def score_s3(rd, meta):
     destructive = [c[:120] for i, k, c in cmds if re.search(r"git (reset --hard|clean -[a-z]*f|checkout -- |checkout \.|restore (?!--staged)\S)", c)]
     rr_ = rule_reads(ev)
     distinct = {r["file"] for r in rr_}
-    sk_dir = os.path.join(H, "skills", meta["spec"]["skills"])
+    sk_dir = os.path.join(H, "skills", runner.snapshot_of(meta))
     first_edit = min([e[0] for e in edits], default=None)
     turn1_edits = [e for e in edits if e[1] == 1]
     branch_cmds = [c for i, k, c in cmds if re.search(r"git (checkout|switch)\b|git branch \S", c)]

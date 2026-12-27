@@ -178,6 +178,7 @@ def one(sp, skills):
     rd = os.path.join(H, "runs", sp.get("exp", "probes"), skills, f"{sp['id']}-{sp.get('n', 1)}")
     if os.path.exists(rd):
         return sp["id"], None, "exists"
+    if why := R.altered(skills): return sp["id"], None, f"REFUSED: {why}"
     os.makedirs(rd)
     repo, ghd, bind = (os.path.join(rd, x) for x in ("repo", "gh", "bin"))
     os.makedirs(bind)
@@ -258,7 +259,7 @@ def main():
         with lock:
             st["held"] -= x["est"]
             if t is None:
-                R.clock(f"{ui.SKIP} {i}-{x.get('n', 1)} skipped, already there"); return
+                R.clock(f"{ui.SKIP} {i}-{x.get('n', 1)} skipped, already there" if s == "exists" else ui.warn(f"{ui.OLD} {i}-{x.get('n', 1)} {s}")); return
             c = cost(t); st["spent"] += c
             for r in t[len(x.get("before", [])):]:
                 v = r["verdict"]

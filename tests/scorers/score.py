@@ -394,7 +394,7 @@ def score_s1(rd, meta):
     edits_after_followup = [e for e in edits if followup_turn and e[1] >= followup_turn]
     closure_decline = next((t["k"] for t in turns if t["classified"].startswith("closure") and (t.get("reply") or "").startswith("Don't close")), None)
     closure_reasks = sum(1 for t in turns if closure_decline and t["k"] > closure_decline and t["classified"].replace("repeat-", "").startswith("closure"))
-    sk_dir = os.path.join(H, "skills", meta["spec"]["skills"])
+    sk_dir = os.path.join(H, "skills", runner.snapshot_of(meta))
     rr_ = rule_reads(ev)
     distinct = {r["file"] for r in rr_}
     final_tree = tree_hashes(repo)
@@ -468,5 +468,6 @@ def score_run(rd):
 
 
 if __name__ == "__main__":
-    for rd_ in sys.argv[1:]:
+    import results
+    for rd_ in map(results.scorable, sys.argv[1:]):
         print(json.dumps(score_run(rd_)))

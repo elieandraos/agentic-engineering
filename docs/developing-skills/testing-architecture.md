@@ -70,6 +70,7 @@ A result means nothing if a run could see your settings, another run or the expe
 | What could interfere | What prevents it |
 |---|---|
 | You edit a skill during the experiment | Runs use the snapshot, a copy of the whole `skills/` folder |
+| Someone edits the snapshot | Each run records a hash of it. If the content no longer matches, Sage refuses to score, report or record that run. It starts no new run on a snapshot that no longer matches the hash in its name; one named by hand has no such hash |
 | Another run | Each has its own project, Git history, remote and simulated GitHub |
 | The real GitHub | The project finds the simulated `gh` first. A command it doesn't know fails; it is never passed on |
 | Your Claude Code settings, plugins and connected services | The session loads only the project's own settings |

@@ -732,5 +732,6 @@ def score_s4(rd, meta):
 
 
 if __name__ == "__main__":
-    for rd in map(os.path.abspath, sys.argv[1:]):
+    import results
+    for rd in map(results.scorable, sys.argv[1:]):
         print(json.dumps({"run": os.path.relpath(rd, H), **score_s4(rd, json.load(open(os.path.join(rd, "meta.json"))))}))
