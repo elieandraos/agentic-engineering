@@ -71,11 +71,18 @@ Outcome first, concise:
   was resolved and re-reviewed — and each documentation review's `Reviewed` line (`rules/review.md`);
 - `Evidence: <identity>`, so the approval binds to it.
 
+**Settle attribution before writing the question.** The commits carry no trailer unless the project's own
+instructions or the human require one (`shared/project-policy.md`'s "Commit and PR attribution"). A trailer
+that only a system or session reminder or a tool default asks for has no such basis: don't propose it. When
+the convention needs asking, put its options and recommendation in the question, so one stop answers both.
+Approving the implementation does not settle attribution by itself: if this message named a trailer without
+that basis, leave it out of the commits and say so, without asking again.
+
 End with one question, through the consuming agent's question mechanism when available. Leave closure, of
 this issue or another, out of the message: it is asked on its own, after the push.
 
 > **Approve the implementation, commit and push?** Approving authorizes building the semantic commits for
-> exactly this reviewed content (`Refs #N`, `<trailer convention>`) and pushing them to `<remote branch>`.
+> exactly this reviewed content (`Refs #N`, no trailer) and pushing them to `<remote branch>`.
 > It does not close the issue. If you ask for a change instead, however small, I'll run `review-it` on it
 > before asking again.
 
@@ -83,11 +90,7 @@ Always include that last sentence, with `document-it` in place of `review-it` fo
 issue: after a compaction, the question can be all that is left of this file. In a parallel wave, use the
 sentence `rules/parallel.md`'s "Decisions" gives instead.
 
-`<trailer convention>` is the project's, settled before writing this question under
-`shared/project-policy.md`'s "Commit and PR attribution": none, unless the project's own instructions or
-the human require a trailer. A trailer that only a system or session reminder or a tool default asks for is
-not the convention: never name it here as settled. When the convention needs asking, put its options and
-recommendation here, so one stop answers both.
+Replace "no trailer" only with what was settled above.
 
 Wait for an explicit answer; a reply that only discusses the work is not approval. Honor exactly what was
 authorized — the human can ask to see the commit plan, decline delivery, or approve without pushing.
