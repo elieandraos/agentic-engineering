@@ -147,7 +147,7 @@ authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes h
 
 **6. Test the change, and what it could break.** Run the new scenario once, and check that it measures the right thing. This
 is the pilot. Then run the campaign, and ask for `./sage coverage` again: every result that read a file you changed is
-now marked `older`. That is your list of promises to think about. Run those scenarios again, or explain [why an earlier
+now marked outdated. That is your list of promises to think about. Run those scenarios again, or explain [why an earlier
 result still holds](#when-can-you-reuse-an-earlier-run). If both skills changed, also test the handoff between them.
 
 **7. ◆ Audit, then record.** Read every flag in its conversation, and some of the runs without one. `./sage record` then saves the
@@ -167,7 +167,7 @@ Enough to answer the question the change raises. Start with the cheapest test th
 
 | Your change | What to test |
 |---|---|
-| A typo, or a sentence that says the same more clearly | `./sage check`. Results that read the file become `older`; decide whether they can be reused |
+| A typo, or a sentence that says the same more clearly | `./sage check`. Results that read the file become outdated; decide whether they can be reused |
 | A rule that changes a decision | Its scenario, several times, and the other promises that depend on the same file |
 | A skill's description | The activation requests, because agents choose skills by their descriptions |
 | A large redesign, or a failure whose cause is unclear | The old and the new version, side by side: the old one may have the same problem |

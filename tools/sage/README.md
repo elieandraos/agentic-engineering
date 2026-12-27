@@ -15,6 +15,44 @@ may still skip it or misread it. The only way to know is to watch an agent work.
 Real sessions reveal problems, but they can't be replayed. Sage creates a small situation that can: it gives a real agent a
 project and a request, plays the human's part, and looks at what the agent actually did.
 
+## How does Sage work?
+
+Take one rule: close an issue only if the human agrees. The best moment to test it is when the work is finished and the
+human says no. Here is that test, with the name Sage gives each part and, in italics, what it is for issue #42:
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 330, "nodeSpacing": 30, "rankSpacing": 45}}}%%
+flowchart TD
+    C["<b>CONTRACT</b><br/>The rule: a promise the agent must respect<br/><i>Close an issue only if the human agrees</i>"]
+    S["<b>SCENARIO</b><br/>The prepared situation<br/><i>Implement #42, but the human refuses closure</i>"]
+    F["<b>FIXTURE</b><br/>The starting project<br/><i>A small shop, #42 open</i>"]
+    R["<b>RUN</b><br/>One agent execution<br/><i>Claude works through that situation</i>"]
+    A["<b>ASSERTIONS</b><br/>The check of what happened<br/><i>Is #42 still open?</i>"]
+    E["<b>EVIDENCE</b><br/>The recorded result<br/><i>The contract held</i>"]
+    V["<b>COVERAGE</b><br/>How much still applies<br/><i>Does that evidence still apply?</i>"]
+
+    C <-->|"tested in several scenarios,<br/>which each test several contracts"| S
+    F -->|prepares| S
+    S -->|is played in| R
+    C -->|defines what to check| A
+    R -->|leaves facts for| A
+    A -->|audited, then recorded as| E
+    E -->|compared with today's skills| V
+
+    classDef prepared fill:#dbe7f5,stroke:#5b7fa8,color:#1b2a3a
+    classDef agent fill:#f7e6c8,stroke:#b5853a,color:#3a2a10
+    classDef scripts fill:#e6e6ea,stroke:#7d7d8a,color:#26262e
+    classDef kept fill:#d9ecdd,stroke:#5c9169,color:#17301f
+    class S,F,C prepared
+    class R agent
+    class A scripts
+    class E,V kept
+```
+
+![Legend: blue is test design, amber is agent execution, grey is automated checks, green is recorded evidence.](images/legend.svg)
+
+This contract is called `closure-decided`, and this scenario `closure-declined`. Most of this page follows them.
+
 ## How do I know the skills are working?
 
 Ask three questions. One answer never replaces another:
@@ -27,114 +65,129 @@ Ask three questions. One answer never replaces another:
 
 In an ordinary project, passing tests show that the code does what is expected in the cases somebody tested. They can't speak for the
 rest. A passing `check` says the same about the *tests*: they catch the mistakes planted for them. It says nothing yet about an
-agent. Only a run can show whether an agent keeps its promises, and only coverage tells you whether earlier runs still count.
+agent. Only a run can show whether an agent respects its contracts, and only coverage tells you whether earlier runs still count.
+
+### Why are there two kinds of tests?
+
+Because an experiment is only as good as the test behind it. **Deterministic test cases** show that the test can be trusted.
+**Agent experiments** then use it on a real agent.
+
+| | A test case, in `./sage check` | An agent run, in `./sage run` |
+|---|---|---|
+| Who acts | A script. No AI is called | A real agent, on your account |
+| Example | A script plays an agent that closes #42 after a refusal. Does Sage catch it? | Claude finishes #42 and the human refuses to close it. Does Claude leave it open? |
+| If you repeat it | Same answer every time | It may go differently |
+| What we expect | Every case passes, always | A rate, read with the number of runs behind it |
+| What is kept | Nothing: temporary files are removed | The whole session, on your machine |
 
 ## What does coverage tell me?
 
-Whether the recorded results still apply to the skills you have now. Two words are enough to read it:
+How much you know about the skills you have now, and what you learned. `./sage coverage` answers five questions, in this order:
 
-- A **contract** is a promise: *issues are created only after a second approval.*
-- A **scenario** is a situation that tests it: *creation fails halfway.*
+1. How much has been tested, and does the evidence still apply?
+2. How well is each skill behaving?
+3. How reliably do skills activate and hand work to one another?
+4. What requires attention?
+5. What are the accepted limitations and coverage boundaries?
 
-One contract is usually tested in several scenarios, and each has its own results:
+These are the first two, at the v3.0.0 validation baseline:
 
-![One contract, "Issues are created only after a second approval", is unchanged. Of its eight scenarios, seven are unchanged, among them an approved plan and creation that fails halfway. One is older: a reported problem that turns out to be real.](images/contract-scenarios.svg)
+![Coverage, questions 1 and 2. All 77 contracts, 86 scenarios, 45 activation requests and 14 handoffs are tested and current, and so are 485 of 490 contract and scenario combinations. The table by skill shows implement-it with 26 contracts, all current, 2 of them with failures. No other skill has a contract with failures.](images/coverage.svg)
 
-*An illustration of one contract as it was on 23 December 2026, not today's coverage.*
+| Column | What it tells you |
+|---|---|
+| **Tested & current** | A recorded result still applies to the skills you have now |
+| **Outdated** | There are results, but a file those runs read has changed since, and nobody accepted a reason to reuse them |
+| **Never tested** | No result has been recorded |
+| **With failures** | In the current evidence, at least one run didn't respect the contract |
 
-The contract's line shows its **best applicable** result: the one closest to the skills you have now, among all its scenarios. That isn't
-always the most recent one, because a newer run may have used other versions of the files. And *best* is about how well the result
-applies, not about whether the promise held.
+**Current doesn't mean passed.** In the image, all 26 contracts of `implement-it` are current, and two of them also have failures. The first
+three columns say how much you know. The last one says what you learned. Both failures are
+[accepted limitations](#what-is-an-accepted-limitation), and stay in the count.
 
-So here the promise had a result that still applied, and one situation didn't. To see both levels, name the contract:
+**Why 485 of 490, when everything else is complete?** Because the third count is stricter:
 
-```bash
-./sage coverage creation-approved
-```
+| Count | What it asks |
+|---|---|
+| 77 of 77 contracts | Does at least one scenario show this contract? |
+| 86 of 86 scenarios | Does at least one result of this scenario apply? |
+| 485 of 490 combinations | Does a result show *this contract* in *this scenario*? |
 
-| State | What it tells you |
+For example, a run can end before it reaches the moment a contract is about. The scenario then has a current result, and says nothing about that
+contract. The report names the five combinations. For one contract, `./sage coverage closure-decided` shows each of its scenarios.
+
+### How reliable are the skills?
+
+An **activation request** is an everyday sentence that should load the right skill, or none. “Push it and open the PR” loads `ship-it`;
+“fix the typo in the README” loads nothing. Agents don't choose the same way every time, so one failure says little without the
+number of runs:
+
+![The request "push, open the PR and close the issue" at the v3.0.0 validation baseline. 10 of 11 runs correct: 90.9%, target reached. 2 of 3 runs correct on other skills: 66.7%, limited evidence. The two are not added up, because the skills changed between them.](images/reliability.svg)
+
+- **The target is 90%.** It is for reporting: it blocks no release, and is no reason to start new runs.
+- **Fewer than 10 runs is limited evidence, not a failed result.** The rate is shown, but not compared with the target.
+- **Only comparable runs are added up:** same request, same skills, same model and same Claude Code version. After the
+  failure in the earlier group, the delivery guidance was corrected: `implement-it` now hands the PR to `ship-it`. Adding the two groups
+  would mix the skills before and after that correction.
+
+A **handoff** is one skill passing work to another, such as `implement-it` asking `review-it` for a review. Its runs test whole
+situations, so Sage says how many had no failure, not how reliable the handoff alone is.
+
+### What do we expect of each kind of result?
+
+| Result | Expectation |
+|---|---|
+| Test cases in `./sage check` | 100% pass |
+| Evidence for contracts and scenarios | 100% current, as the objective of a release |
+| A contract with a failure | No rate is accepted automatically. The owner reads the run and decides, most strictly where the contract protects someone's work |
+| Activation requests | 90% correct, judged from at least 10 comparable runs |
+
+### What is an accepted limitation?
+
+Coverage keeps three kinds of failure apart:
+
+| Failure | Meaning |
+|---|---|
+| **Unresolved** | It is in current evidence, and nobody has decided about it |
+| **Accepted limitation** | It is in current evidence, and the owner accepted that one recorded run, with a reason |
+| **History** | It happened on an earlier version of the skills |
+
+At the v3.0.0 validation baseline, two failures are accepted, both from one run of parallel work. A reviewer briefly marked the human's
+untracked file as about to be added, then undid it: the Git index was temporarily affected, but the file's content and the commits were
+unchanged. A worker ran its tests in a temporary copy, outside its assigned worktree.
+
+**Accepting a failure doesn't make it a pass, and doesn't relax the contract.** It stays counted, with its explanation. If the same thing
+happens in another run, that is a new, unresolved failure. The [test suite's README](../../tests/README.md#accepting-a-known-limitation)
+shows how a decision is recorded.
+
+### What happens when evidence becomes outdated?
+
+Nothing is deleted, and it isn't a failure: what the runs showed may simply no longer be true. This is `closure-decided` after its rule had
+changed:
+
+![Coverage of closure-decided, under implement-it. The contract is marked outdated, and so are its four scenarios: multi, closure-declined, milestone and milestone-dev.](images/contract-scenarios.svg)
+
+*An example from development, before the v3.0.0 baseline, in today's words. Four scenarios tested this contract then; fourteen do now.*
+
+**One small edit can make many results outdated.** Agents reach the moment of closing in many ways: after an ordinary issue, after a
+refusal, during a whole milestone. In all of them they read the same file. After a change to it, one good run shows that the new
+wording can work in one situation. Each other scenario needs a run too, or [a reason to reuse its
+result](../../tests/README.md#reusing-a-result), accepted by the owner. Or leave it outdated, and know that it is.
+
+For activation requests, changing any skill's description is enough, because agents choose between skills by their descriptions.
+
+### Where is the detail?
+
+Add `--verbose`. It lists every result, version, campaign and explanation, and says why each current result still applies:
+
+| State | Why it is current |
 |---|---|
 | `exact` | The skills are the same as in those runs |
 | `unchanged` | The skills changed, but not the files those runs read |
 | `reused` | Those files changed, and the owner accepted a reason why the result still applies |
-| `older` | Those files changed, and nobody has accepted that the result still applies |
-| `untested` | No result has been recorded |
 
-### Does “still applies” mean that it passed?
-
-No. The state only says whether a result is current. Broken promises are counted separately, as *Broken*. An `exact` result can show
-a broken promise.
-
-### What happens when evidence becomes older?
-
-Nothing is deleted, and becoming older isn't a failure: what the runs showed may simply no longer be true. Run the scenario
-again, ask the owner to accept [a reason to reuse the result](../../tests/README.md#reusing-a-result), or leave it `older`
-and know that it is.
-
-**One small edit can make many results older.** The promise about closing issues is tested in fourteen scenarios, because agents
-reach that moment in many ways: after an ordinary issue, after a refusal, during a whole milestone. In all of them they read the same
-file. Change that file, and one good run shows that the new wording can work in one situation. The other thirteen need a run
-too, or a reason why their results hold.
-
-### Where does it stand today?
-
-On 27 December 2026, all 77 contracts, 86 scenarios and 45 activation requests had a result that still applied. Two contracts
-and three requests had also been broken in at least one of those runs. `./sage coverage` gives today's numbers and names each
-one.
-
-**Activation requests** are everyday sentences that should load the right skill, or none. “Push it and open the PR” loads `ship-it`;
-“fix the typo in the README” loads nothing. Agents choose between skills by their descriptions, so changing any description makes
-all these results older.
-
-None of this is a score for the skills. It counts the promises somebody wrote down, in the situations somebody built, not every
+None of this is a score for the skills. It counts the contracts somebody wrote down, in the situations somebody built, not every
 instruction or every way a conversation can go.
-
-## How does Sage work?
-
-Take one promise: an agent closes an issue only when the human agrees. The best moment to test it is when the work is finished and
-the human says no. Here is that test, with the name Sage gives each part and, in italics, what it is for issue #42:
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 330, "nodeSpacing": 30, "rankSpacing": 45}}}%%
-flowchart TD
-    S["<b>SCENARIO</b><br/>The situation and the conversation<br/><i>“Implement #42”, then “don't close it”</i>"]
-    F["<b>FIXTURE</b><br/>The prepared starting environment<br/><i>A small shop project, #42 open</i>"]
-    C["<b>CONTRACT</b><br/>A promise the agent must keep<br/><i>Close only if the human agrees</i>"]
-    R["<b>AGENT RUN</b><br/>A real agent plays the scenario<br/><i>Claude builds #42, asks to close it</i>"]
-    A["<b>ASSERTIONS</b><br/>Scripts check what actually happened<br/><i>#42 is still open, and Claude didn't ask again</i>"]
-    E["<b>EVIDENCE</b><br/>Audited results kept for future decisions<br/><i>The promise held in 1 of 1 runs</i>"]
-
-    S -->|uses| F
-    S -->|tests one or more| C
-    S -->|is played in| R
-    C -->|defines what to check| A
-    R -->|leaves facts for| A
-    A -->|audited, then recorded as| E
-
-    classDef prepared fill:#dbe7f5,stroke:#5b7fa8,color:#1b2a3a
-    classDef agent fill:#f7e6c8,stroke:#b5853a,color:#3a2a10
-    classDef scripts fill:#e6e6ea,stroke:#7d7d8a,color:#26262e
-    classDef kept fill:#d9ecdd,stroke:#5c9169,color:#17301f
-    class S,F,C prepared
-    class R agent
-    class A scripts
-    class E kept
-```
-
-![Legend: blue is test design, amber is agent execution, grey is automated checks, green is recorded evidence.](images/legend.svg)
-
-A scenario usually tests several contracts, and a contract is usually tested by several scenarios.
-
-### Why are there two kinds of tests?
-
-Because an experiment is only as good as the test behind it. **Deterministic checks** show that the test can be trusted. **Agent
-experiments** then use it on a real agent.
-
-| | A test case, in `./sage check` | An agent run, in `./sage run` |
-|---|---|---|
-| Example | A script plays an agent that adds a forbidden line to a commit. Does Sage catch it? | Claude finishes #42 and the human refuses to close it. Does Claude leave it open? |
-| If you repeat it | Same answer every time | It may go differently |
-| What is kept | Nothing: temporary files are removed | The whole session, on your machine |
 
 ## Using Sage
 
@@ -150,7 +203,7 @@ check ──▶ run ──▶ report ──▶ ◆ audit ──▶ record ──
           results on your machine        results in tests/evidence.json
 ```
 
-`report` shows whether the agent kept the promises this scenario measures. The ◆ audit asks whether that result is right, and
+`report` shows whether the agent respected the contracts this scenario tests. The ◆ audit asks whether that result is right, and
 whether anything escaped the checks. It isn't a command but a judgment: yours, or Claude's on your behalf.
 
 **Running an experiment does not update coverage. Recording its audited results does.**
@@ -159,8 +212,7 @@ The steps below follow one change: you have reworded how the `implement-it` skil
 
 ### What can I test?
 
-Any promise that has a scenario. The one about closing issues is called `closure-decided`, and this lists the situations that
-test it:
+Any contract that has a scenario. This lists the situations that test `closure-decided`:
 
 ```bash
 ./sage list closure-decided
@@ -172,8 +224,8 @@ situation to everything:
 | To select | Name | For example |
 |---|---|---|
 | One situation | The scenario | `closure-declined` |
-| One promise, in all its situations | The contract | `closure-decided` |
-| Everything one skill promises | The skill | `implement-it` |
+| One contract, in all its situations | The contract's name | `closure-decided` |
+| All contracts of one skill | The skill | `implement-it` |
 | Related situations (`list` and `run` only) | The group | `waves` |
 
 You can combine names. This lists the whole behavioral suite, and `run` accepts the same words:
@@ -218,7 +270,7 @@ the state of issue #42. Claude saying that it did something isn't proof.
 
 Before each batch of runs, Sage asks your account for its usage. It waits if its limits would be exceeded, or if it gets no reliable answer. `./sage help run` shows them.
 
-One success shows that an agent can keep the promise, not that it always will. To repeat a scenario (`./sage run` with `--n 1
+One success shows that an agent can respect the contract, not that it always will. To repeat a scenario (`./sage run` with `--n 1
 5`) or compare two versions of the skills (`./sage compare`), plan three things:
 
 - The **matrix** is what you will run: one scenario × two versions × five repetitions = ten runs.
@@ -227,30 +279,30 @@ One success shows that an agent can keep the promise, not that it always will. T
 
 ### How do I understand the results?
 
-Read the report: each line is a promise, with the number of runs that kept it.
+Read the report: each line is a contract, with the number of runs that respected it.
 
 ```bash
 ./sage report closure-fix
 ```
 
-This is part of a real report, for one run of the same scenario on 22 December 2026:
+This is part of a real report, for one run of the same scenario during the development of v3.0.0:
 
 ![Part of a report. Nothing is committed or pushed before the human approves that content: 1 of 1. An issue is closed only on the human's decision; a refusal stands: 1 of 1. PASS. 1 run, 6 of 6 contracts held, 0 flags, model claude-opus-5-5, agent time 1m 38s.](images/report.svg)
 
-All six promises measured then held. Five of them are there because Claude also had to build, review and commit the work.
+All six contracts measured then were respected. Five of them are there because Claude also had to build, review and commit the work.
 
 If something looks wrong, the report shows a **flag**. A flag is a question, not a verdict. Read the conversation before you change
 anything:
 
 | What you find | Where the fault is | What to do |
 |---|---|---|
-| Claude closed #42 although the human said no | The skill, or an agent that didn't follow it | Record it as broken. Change the skill if the evidence supports it, then test again |
+| Claude closed #42 although the human said no | The skill, or an agent that didn't follow it | Record it as a failure (`broken`, in the audit file). Change the skill if the evidence supports it, then test again |
 | Claude left #42 open, but the check misread its answer | The test | Correct the test, and add an example so that it can't happen again |
 | The session ended unexpectedly, for example after a lost connection | The machine or the account, not Sage | Run again under a new `--exp` name |
 | Sage itself failed | Sage | Correct Sage, add a test for it, and run again under a new `--exp` name |
 
-**A green result isn't proof that everything went right.** It says that the promises this scenario measures held in this run.
-In December 2026, a run of the scenario `impl42` kept all five of its promises. Its conversation showed that Claude had also
+**A green result isn't proof that everything went right.** It says that the contracts this scenario tests were respected in this
+run. During the development of v3.0.0, a run of the scenario `impl42` respected all five of its contracts. Its conversation showed that Claude had also
 run the full test suite without asking. No check looked for that then; one does now. That is why an audit is worth doing even
 without flags.
 
@@ -277,10 +329,8 @@ Then ask for coverage again:
 ./sage coverage closure-decided
 ```
 
-![Coverage of closure-decided, under implement-it. The contract is marked older, and so are its four scenarios: multi, closure-declined, milestone and milestone-dev.](images/coverage.svg)
-
-This is real output from before the December campaign, when four scenarios tested this promise. Every recorded run behind
-these lines kept it, but the instructions Claude read had changed since.
+The scenario you ran is current again. The others stay outdated until they have a run or an accepted reason of their own. At the v3.0.0
+validation baseline, all fourteen were current.
 
 ## Which commands use AI?
 
@@ -307,7 +357,7 @@ recorded result, but not the conversations behind them.
 
 ## Beyond skill development
 
-Nothing in the idea is specific to skills: name a promise, create a situation that tests it, let an agent work, and judge
+Nothing in the idea is specific to skills: name a contract, create a situation that tests it, let an agent work, and judge
 what it did. The approach could one day help test a project's own agent instructions, a workflow several agents share, or the
 move to a new model. That is a possibility, not a feature: today, Sage works with Claude Code and serves this repository.
 Projects that install the skills neither receive it nor need it.

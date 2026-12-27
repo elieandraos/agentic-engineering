@@ -149,7 +149,7 @@ These come from one planning session in one project. Whether they need a new rul
 
 - **An experiment on the wrong skills.** On 27 December, six runs meant to test a new rule used an old snapshot, chosen by the date of its folder.
   Every run passed, because nothing in the output says that a snapshot named with `--skills` differs from the working tree. The mistake
-  showed only when the recorded results counted as `older`. The runs were left out of the evidence and repeated on the right snapshot.
+  showed only when the recorded results counted as outdated. The runs were left out of the evidence and repeated on the right snapshot.
   Possible maintenance: say whether the snapshot matches the working tree, and warn when it doesn't. Until then, leave out `--skills` to test the
   working tree.
 

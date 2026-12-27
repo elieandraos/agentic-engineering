@@ -15,7 +15,7 @@ import ui
 
 EVIDENCE = os.path.join(TESTS, "evidence.json")
 STATES = ["exact", "unchanged", "reused", "older", "untested"]
-EMPTY = {"builds": {}, "campaigns": {}, "reuse": [], "requests": [], "scenarios": [], "excluded": []}
+EMPTY = {"builds": {}, "campaigns": {}, "reuse": [], "accepted": [], "requests": [], "scenarios": [], "excluded": []}
 # from, to, when, the scenarios or requests that show it, and what they leave out
 HANDOFFS = [
     ("lab-it", "plan-it", "an approved plan.md becomes issues", ["plan-approved"], ""),
@@ -39,6 +39,12 @@ LIMITS = [
     "Which skills load late in a long session.",
     "A real milestone, in a real project, over weeks.",
 ]
+TARGET, ENOUGH = .9, 10  # how often a request should go as expected, and the fewest runs that can tell. For reporting: nothing is blocked or started by it
+
+
+def rating(right, runs):
+    """A success rate against the target, or `limited` while there are too few runs to tell."""
+    return "limited" if runs < ENOUGH else "reached" if right / runs >= TARGET else "below"
 
 
 def digest(text):
@@ -99,6 +105,39 @@ class Coverage:
         seen = [STATES.index(e["state"]) for _, e, n in rows if n[0] + n[1]]
         return STATES[min(seen)] if seen else "untested", rows
 
+    def trials(self, request):
+        """[(build, right, runs)] of a request's current results, newest first, and what differed between them. Its results record the skills'
+        descriptions, not the rule files its runs read, so only runs on identical skills, with the same model and Claude Code, are added up.
+        Each run counts once; discarded and inconclusive ones never do."""
+        groups = {}
+        for e in sorted(self.requests.get(request, []), key=lambda e: self.ev["campaigns"][e["campaign"]]["date"], reverse=True):
+            if e["state"] == "older" or not e["runs"]: continue
+            c = self.ev["campaigns"][e["campaign"]]; b = c["build"]; key = (self.ev["builds"][b]["skills"] or b, c["model"], c["runtime"])
+            _, runs, wrong = groups.setdefault(key, (b, set(), set()))
+            runs.update(f"{b}/{r}" for r in e["runs"]); wrong.update(f"{b}/{a['run']}" for a in e["audit"] if a["verdict"] == "broken")
+        differs = [what for what, values in zip(("skills", "model", "Claude Code version"), zip(*groups)) if len(set(values)) > 1]
+        return [(b, len(runs - wrong), len(runs)) for b, runs, wrong in groups.values()], differs
+
+    def reliability(self, request):
+        """A request against the target. Every group of runs that is large enough must reach it; the smaller ones are never added to help."""
+        seen = {rating(right, runs) for _, right, runs in self.trials(request)[0]}
+        return next((r for r in ("below", "reached", "limited") if r in seen), None)
+
+    def handed(self, where):
+        """(runs without a failure, runs) in the current results behind a handoff. Those runs may test more than the handoff itself."""
+        runs, wrong = set(), set()
+        for l in where:
+            for e in self.requests.get(l, []) + self.runs.get(l, []):
+                if e["state"] == "older": continue
+                b = self.ev["campaigns"][e["campaign"]]["build"]
+                runs.update(f"{b}/{r}" for r in e["runs"]); wrong.update(f"{b}/{a['run']}" for a in e["audit"] if a["verdict"] == "broken")
+        return runs - wrong, runs
+
+    def within(self, c):
+        """{scenario: state} of one contract: the best result in which a run of that scenario reached it."""
+        rows = self.contract(c)[1]
+        return {l: STATES[min([STATES.index(e["state"]) for m, e, n in rows if m == l and n[0] + n[1]] or [4])] for l in c[3]}
+
     def owner(self, c):
         o = c[2].split("/")[0]
         return {"shared": "shared project rules", "all": "a whole milestone"}.get(o, o)
@@ -106,6 +145,15 @@ class Coverage:
     def broken(self, older=False):
         """Every broken promise in a result that still applies, whatever other campaigns found; with `older`, those in results that no longer do."""
         return [(c[0], l, n, e) for c in self.contracts for l, e, n in self.contract(c)[1] if n[1] and (e["state"] == "older") == older]
+
+    def accepted(self, contract, e):
+        """The owner's decisions on failed runs of this very result. One names a run, so it says nothing about any other failure; the counts keep it."""
+        failed = {a["run"] for a in e["audit"] if a["verdict"] == "broken" and a.get("contract") == contract}
+        return [x for x in self.ev.get("accepted", []) if x["accepted"] and (x["campaign"], x["scenario"], x["contract"]) == (e["campaign"], e["scenario"], contract) and x["run"] in failed]
+
+    def unresolved(self, contract, e):
+        """How many failed runs of this result nobody has accepted."""
+        return e["contracts"][contract][1] - len({x["run"] for x in self.accepted(contract, e)})
 
     def set_aside(self):
         return [(e, a) for k in ("scenarios", "requests") for e in self.ev[k] for a in e["audit"] if a["verdict"] in ("discard", "inconclusive")]
@@ -127,10 +175,16 @@ def problems(ev=None):
                 if n[1] != sum(a["verdict"] == "broken" and a.get("contract") == c and bool(a["note"]) for a in e["audit"])]
         if e["runs"] and not e["guidance"]: out.append(f"evidence.json: {e['scenario']}, {e['campaign']} lists no skill file")
     out += [f"evidence.json: unknown request {e['request']}" for e in ev["requests"] if e["request"] not in activation.ALL]
+    out += [f"evidence.json: request {e['request']}, {e['campaign']}: {e['unexpected']} of its runs went wrong, and not each has a note" for e in ev["requests"]
+            if e["unexpected"] != len({a["run"] for a in e["audit"] if a["verdict"] == "broken" and a["note"]})]
     out += [f"evidence.json: unknown campaign {e['campaign']}" for e in ev["scenarios"] + ev["requests"] + ev["reuse"] + ev.get("excluded", []) if e["campaign"] not in ev["campaigns"]]
     out += [f"evidence.json: {e['run']} is excluded without a reason" for e in ev.get("excluded", []) if not e.get("reason")]
     out += [f"evidence.json: campaign {n} has no {k}" for n, v in ev["campaigns"].items() for k in ("date", "build", "model", "runtime") if not v.get(k)]
     out += [f"evidence.json: a reuse decision without a reason" for r in ev["reuse"] if not r.get("reason")]
+    failures = {(e["campaign"], e["scenario"], a["contract"], a["run"]) for e in ev["scenarios"] for a in e["audit"] if a["verdict"] == "broken" and a.get("contract")}
+    for x in ev.get("accepted", []):
+        if (x["campaign"], x["scenario"], x["contract"], x["run"]) not in failures: out.append(f"evidence.json: an accepted limitation names no recorded failure: {x['contract']} in {x['run']}")
+        if not x.get("reason"): out.append(f"evidence.json: {x['contract']} in {x['run']} is accepted without a reason")
     out += [f"evidence.json: {r} is recorded twice" for r, n in collections.Counter(recorded(ev)).items() if n > 1]
     out += [f"coverage.py: handoff {a} → {b} names the unknown scenario {l}" for a, b, _, where, _ in HANDOFFS for l in where if l not in catalog.ALL and l not in activation.ALL]
     if re.search(r"/Users/|/home/|@[\w-]+\.\w", json.dumps(ev)): out.append("evidence.json: holds a local path or an address")
@@ -235,5 +289,5 @@ def save(ev, path=EVIDENCE):
     """One result per line, so a change reads well in a diff."""
     row = lambda x: json.dumps(x, ensure_ascii=False)
     parts = [f' "{p}": {{\n' + ",\n".join(f"  {row(k)}: {row(v)}" for k, v in ev[p].items()) + "\n }" for p in ("builds", "campaigns")]
-    parts += [f' "{k}": [\n' + ",\n".join("  " + row(x) for x in ev[k]) + "\n ]" for k in ("reuse", "requests", "scenarios", "excluded")]
+    parts += [f' "{k}": [\n' + ",\n".join("  " + row(x) for x in ev[k]) + "\n ]" for k in ("reuse", "accepted", "requests", "scenarios", "excluded")]
     open(path, "w", encoding="utf-8").write("{\n" + ",\n".join(parts) + "\n}\n")

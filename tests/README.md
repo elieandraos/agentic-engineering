@@ -211,11 +211,31 @@ it by hand and explain the correction in the commit.
 ### Reusing a result
 
 <details>
-<summary>When a change makes a result <code>older</code></summary>
+<summary>When a change makes a result outdated</summary>
 
-When a later change makes a result `older`, run the scenario again, or propose reusing it: add an entry under `reuse` that names
+When a later change makes a result outdated, run the scenario again, or propose reusing it: add an entry under `reuse` that names
 the campaign, the scenarios, the changed files with their old and new fingerprints, and the reason. Leave `accepted` empty. ◆ Only the owner fills it in, by accepting the reason. `./sage coverage` shows what is waiting. The old fingerprint is in the result itself; the new one is
 the first 12 characters of `shasum -a 256 skills/FILE`.
+
+</details>
+
+### Accepting a known limitation
+
+<details>
+<summary>When the owner decides to live with a recorded failure</summary>
+
+Add an entry under `accepted` in [`evidence.json`](evidence.json). It names one contract in one recorded run:
+
+```json
+{"campaign": "Plan handoff, second build", "scenario": "compact", "contract": "issue-referenced", "run": "EXP/compact-2",
+ "reason": "The reference was readable, and GitHub linked it.", "accepted": ""}
+```
+
+◆ Only the owner fills in `accepted`, for example with *the owner, for the v3.0.0 baseline*. Until then the failure stays unresolved.
+
+The `broken` verdict, its note and the counts don't change. `./sage coverage` moves the failure from what requires attention to the
+accepted limitations. The decision covers that run only: the same failure in another run is unresolved. `./sage check` refuses an entry
+that has no reason or matches no recorded failure.
 
 </details>
 

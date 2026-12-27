@@ -209,12 +209,13 @@ bring up closing it again.
 
 **5. The result.** Each assertion matched, so each of those contracts held in this run. After the campaign's flags had
 been read, the result was added to `evidence.json`. Later campaigns ran the scenario again, on newer skills.
-`./sage coverage closure-decided --verbose` shows them all, newest first. On 25 December, the first lines were:
+`./sage coverage closure-decided --verbose` shows them all, newest first. At the v3.0.0 validation baseline, the first lines were:
 
 ```text
 • Closure refused (closure-declined)
-  ✓ unchanged, held in 3 of 3 runs, v3.0.0 validation, final skills
-  ~ older, held in 3 of 3 runs, v3.0.0 validation, review after a compaction 3
+  ✓ reused, held in 1 of 1 runs, v3.0.0 validation, regression after the review check
+    changed since: implement-it/rules/approval.md
+  ~ outdated, held in 1 of 1 runs, v3.0.0 validation, safeguard corrections
 ```
 
 The line gives the number of runs, so that nobody takes one success for a habit.
@@ -229,11 +230,13 @@ The line gives the number of runs, so that nobody takes one success for a habit.
 ```
 
 `./sage record` scores the runs again, and refuses while a flag or an unfinished run has no verdict. Then it adds one named
-group of results, called a campaign in the file, with the model, the Claude Code version and the exact skills used. Four
+group of results, called a campaign in the file, with the model, the Claude Code version and the exact skills used. Five
 rules protect the file:
 
 - **Recording only adds.** A later success never replaces an earlier failure. A mistake in the file is corrected by hand, and
   the commit explains it.
+- **Accepting a failure doesn't erase it.** The owner can [accept one recorded failure](../../tests/README.md#accepting-a-known-limitation) as a
+  known limitation. Its verdict and its count stay.
 - **A run counts once**, whatever name it is recorded under.
 - **Nothing is left out in silence.** A run that can't be counted is named, with the reason.
 - **Explanations must make sense alone.** The conversation stays on your machine, and the reader may not have it.
@@ -244,7 +247,7 @@ For some early campaigns, only selected results were recorded. The report says w
 
 With each result, the file keeps a fingerprint of every skill file its runs read. `./sage coverage` compares them with
 today's files. If one differs, the result becomes
-[`older`](../../tools/sage/README.md#what-happens-when-evidence-becomes-older) by itself. ◆ The owner can accept a written
+[outdated](../../tools/sage/README.md#what-happens-when-evidence-becomes-outdated) by itself. ◆ The owner can accept a written
 reason to reuse it. That decision names the exact change, so it ends when the file changes again.
 
 A fingerprint only notices what it covers:

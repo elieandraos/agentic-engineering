@@ -75,12 +75,58 @@ it(any("unknown scenario" in p for p in C.problems(evidence(result("no-such"))))
 it(any("recorded twice" in p for p in C.problems(evidence(result(), result()))), "the same run can't count twice")
 it(any("has no runtime" in p for p in C.problems(dict(evidence(result()), campaigns={"first": dict(META, build="b1", runtime="")}))), "a campaign says which model and which Claude Code version it used")
 
+describe("Accepting a failure covers one recorded run, and changes no count")
+twice = lambda **k: dict(evidence(result(held=(8, 2, 0), audit=[note(0), note(1)])), **k)
+ok = lambda i, **k: dict(dict(campaign="first", scenario="closure-declined", contract="closure-decided", run=f"first/closure-declined-{i}", reason="harmless here", accepted="the owner"), **k)
+left = lambda ev: (lambda cv: [(n, cv.unresolved(c, e)) for c, _, n, e in cv.broken()])(C.Coverage(ev, ROOT))
+it(left(twice()) == [([8, 2, 0], 2)], "without a decision every failure is unresolved")
+it(left(twice(accepted=[ok(0)])) == [([8, 2, 0], 1)], "one accepted run leaves the other unresolved, and both stay counted", left(twice(accepted=[ok(0)])))
+it(left(twice(accepted=[ok(0), ok(0), ok(1)])) == [([8, 2, 0], 0)], "a decision counts once")
+it(left(twice(accepted=[ok(0, accepted="")])) == [([8, 2, 0], 2)], "a proposal nobody accepted changes nothing")
+new = twice(accepted=[ok(0), ok(1)]); new["scenarios"].append(result(campaign="second", held=(0, 1, 0), audit=[dict(note(0), run="second/closure-declined-0")], date="2026-01-02"))
+it(sorted(x[1] for x in left(new)) == [0, 1], "the same failure in a later run is unresolved again", left(new))
+it(not [p for p in C.problems(twice(accepted=[ok(0)])) if "accept" in p] and any("names no recorded failure" in p for p in C.problems(twice(accepted=[ok(7)]))) and any("without a reason" in p for p in C.problems(twice(accepted=[ok(0, reason="")]))), "a decision names a recorded failure and gives a reason")
+kept = os.path.join(T, "accepted.json"); C.save(dict(C.load(os.path.join(T, "none.json")), **new), kept); it(C.load(kept)["accepted"] == new["accepted"], "saving the file keeps the decisions")
+
 describe("Requests depend on every skill's description")
 ask = lambda ev: C.Coverage(ev, ROOT).scenario("start")
 skill("ship-it"); req = dict(request="start", campaign="elsewhere", date="2026-01-01", runs=["x/start-1"], as_expected=1, unexpected=0, descriptions=C.descriptions(ROOT), audit=[])
 it(ask(evidence(requests=[req])) == "unchanged", "a result still applies while no description changes")
 skill("ship-it", "other"); it(ask(evidence(requests=[req])) == "older", "a change to any skill's description makes it older")
 skill("ship-it")
+
+describe("How often a request goes as expected is measured, not judged")
+D = C.descriptions(ROOT); META2 = dict(META, date="2026-01-02")
+def tried(campaign, right, wrong=0, aside=0, first=1, state=D):
+    names = [f"{campaign}/start-{i}" for i in range(first, first + right + wrong + aside)]
+    return dict(request="start", campaign=campaign, date="2026-01-01", runs=names[:right + wrong], as_expected=right, unexpected=wrong, descriptions=state,
+                audit=[dict(run=n, verdict="broken", note="no skill loaded") for n in names[right:right + wrong]] + [dict(run=n, verdict="inconclusive", note="the network failed") for n in names[right + wrong:]])
+def measured(*requests, **campaigns):
+    ev = evidence(requests=requests); ev["campaigns"].update(campaigns); return C.Coverage(ev, ROOT)
+rate = lambda *r, **c: (lambda cv: (cv.trials("start")[0], cv.reliability("start")))(measured(*r, **c))
+it(rate(tried("first", 10, 1)) == ([("b1", 10, 11)], "reached"), "10 of 11 reaches the target, and the failure stays in the count", rate(tried("first", 10, 1)))
+it([C.rating(*x) for x in ((9, 10), (8, 10), (18, 20), (17, 20), (9, 9), (0, 3), (0, 10))] == ["reached", "below", "reached", "below", "limited", "limited", "below"], "exactly 90% is enough, and fewer than 10 runs are never classified")
+it(rate(tried("first", 9, aside=3)) == ([("b1", 9, 9)], "limited"), "a run without an answer doesn't help to reach 10")
+it(rate(tried("first", 6), tried("second", 5, 1)) == ([("b1", 11, 12)], "reached"), "two campaigns on identical skills are added up")
+same = dict(tried("second", 5), runs=tried("first", 5)["runs"]); it(rate(tried("first", 6), same)[0] == [("b1", 6, 6)], "a run found in two campaigns counts once", rate(tried("first", 6), same))
+two = measured(tried("first", 6), tried("elsewhere", 5, 1), elsewhere=dict(META2, build="b2"))
+it(two.trials("start") == ([("b2", 5, 6), ("b1", 6, 6)], ["skills"]) and two.reliability("start") == "limited", "different skills are never added up, and the newest comes first", two.trials("start"))
+it(measured(tried("first", 6), tried("second", 6), second=dict(META, build="b1", model="m2")).trials("start")[1] == ["model"], "nor are different models")
+it(rate(tried("first", 10), tried("elsewhere", 5, 5))[1] == "below", "one large group below the target isn't hidden by another that reaches it")
+it(rate(tried("elsewhere", 10, state="old")) == ([], None), "an outdated result says nothing about the rate now")
+it(any("not each has a note" in p for p in C.problems(measured(dict(tried("first", 2, 1), audit=[])).ev)), "every failure of a request needs its own explanation")
+behind = C.Coverage(evidence(result(held=(2, 1, 0), audit=[note(0)])), ROOT).handed(["closure-declined"])
+it([len(x) for x in behind] == [2, 3], "a run behind a handoff that failed any contract is not counted as clean", behind)
+import coverage_view as V
+def printed(cv, *asked):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out): V.reliable(cv, "start", list(asked)); V.attention(cv, "start", [], list(asked))
+    return " ".join(out.getvalue().split())
+good_one, weak_one = printed(measured(tried("first", 10, 1)), "start"), printed(two, "start")
+it("90.9%, target reached" in good_one and "Unresolved" not in good_one and "Also failed in some runs, but reached the target: start" in good_one, "a request at the target is not listed as unresolved, and its failure is still named", good_one)
+it("83.3%, limited evidence" in weak_one and "100%, limited evidence" in weak_one and "not added up: the skills changed between these groups" in weak_one and "Limited evidence, with recorded misses (1)" in weak_one and "Unresolved" not in weak_one, "too few runs are not called a failed result, and groups that can't be added up are shown apart, with the reason", weak_one)
+
+it("Unresolved: requests below the target (1)" in printed(measured(tried("first", 8, 2)), "start"), "a request below the target is unresolved")
 
 describe("Recording adds, and never replaces")
 shutil.copytree(ROOT, os.path.join(H, "skills", "snap"))
@@ -153,7 +199,6 @@ it(json.dumps([[e for e in ev[k] if e["campaign"] != "Seven"] for k in ("scenari
 rc, out, ev = rec("Eight", {}, "six"); it(rc and len(ev["excluded"]) == 4, "they are kept once", out)
 probes("seven", push_pr_close_1=(dict(now, setup="no-planted-trailer"), no_skill)); rc, out, ev = rec("Nine", {"seven/push-pr-close-1": {"run": ["note", "It stopped on a question."]}}, "seven")
 it(not rc and len(ev["excluded"]) == 5 and "not counted" in out, "an experiment with no other result still records them", out)
-import coverage_view as V
 seen = lambda *a: (lambda o: [contextlib.redirect_stdout(o).__enter__(), V.overview(C.Coverage(ev, ROOT), *a), setattr(sys, "stdout", sys.__stdout__), o.getvalue()][-1])(io.StringIO())
 it("5 results kept on file but not counted" in " ".join(seen(False).split()) and "seven/push-pr-close-1" in seen(True), "the coverage report says so, and names them in full")
 it([x.get("note") for x in ev["excluded"] if x["run"].startswith("seven/")] == ["It stopped on a question."] and "It stopped on a question." in " ".join(seen(True).split()), "what the auditor wrote about one is kept and shown")

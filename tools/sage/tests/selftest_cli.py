@@ -5,7 +5,7 @@ import fcntl, glob, os, pty, re, select, shutil, signal, struct, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import H, REPO, SAGE  # noqa: E402
-import campaign, catalog, contracts, coverage, helptext, ui  # noqa: E402
+import campaign, catalog, contracts, coverage, coverage_view, helptext, ui  # noqa: E402
 from describe import describe, finish, it  # noqa: E402
 
 T = tempfile.mkdtemp(prefix="cli-"); SAGE_CMD = os.path.join(REPO, "sage"); LOG = os.path.join(T, "calls"); PIDS = os.path.join(T, "pids")
@@ -99,10 +99,24 @@ short, one, full = views["coverage"][1], views["coverage implement-it"][1], sage
 flat = " ".join(full.split()); ev = coverage.load(); cv = coverage.Coverage(ev)
 it(not [n for n in ev["campaigns"] if n in short or n in one], "the short views name no campaign")
 it(not [n for n in ev["campaigns"] if n not in flat], "the verbose view names every campaign", [n for n in ev["campaigns"] if n not in flat])
-it(not [a["note"] for e in ev["scenarios"] for a in e["audit"] if a["verdict"] == "broken" and " ".join(a["note"].split()) not in flat], "the verbose view keeps the explanation of every broken promise")
-it(all(c in short.split("Needs attention")[1] for c, *_ in cv.broken()), "a promise broken in a result that still applies is always in the short view")
-states = [cv.contract(c)[0] for c in cv.contracts]
-it(re.search(rf"^  total +{len(states)}" + "".join(rf" +{states.count(s)}" for s in coverage.STATES) + rf" +{len({c for c, *_ in cv.broken()})}$", short, re.M), "its totals are those of the evidence", short[:1500])
+it(not [a["note"] for e in ev["scenarios"] for a in e["audit"] if a["verdict"] == "broken" and " ".join(a["note"].split()) not in flat], "the verbose view keeps the explanation of every failure")
+needs, limits = short.split("4. What requires attention?")[1].split("5. What are"); limits = limits.split("Combinations without")[0]
+it(all(c in (needs if cv.unresolved(c, e) else limits) for c, _, _, e in cv.broken()), "a contract that failed in current evidence is always listed: as unresolved, or as an accepted limitation")
+it(all(x["reason"] in flat and f"for {x['run']} only" in flat for x in ev["accepted"]), "the verbose view names the run each acceptance covers")
+every = [s for c in cv.contracts for s in cv.within(c).values()]; now = sum(s in coverage_view.CURRENT for s in every)
+it(f"{now} of {len(every)} have current evidence" in short and all(l in limits or l in short for c in cv.contracts for l, s in cv.within(c).items() if s not in coverage_view.CURRENT), "contract and scenario combinations are counted apart, and those without current evidence are named")
+states = [cv.contract(c)[0] for c in cv.contracts]; now = sum(x in coverage_view.CURRENT for x in states); rest = [states.count("older"), states.count("untested")]
+line = lambda name, *n: re.search(rf"^  {name} +" + " +".join(map(str, n)) + "$", short, re.M)
+it(line("total", len(states), now, *rest, len({c for c, *_ in cv.broken()})) and line("Contracts", len(states), now, *rest), "its totals are those of the evidence", short[:2500])
+it(line("total", len(states), *(states.count(x) for x in coverage.STATES)) is None and re.search(r"^  Contracts +" + " +".join(map(str, [len(states), *(states.count(x) for x in coverage.STATES)])) + "$", full, re.M),
+   "exact, unchanged and reused are one number in the short view, and three in the verbose one", full[:200])
+asked_for = [short.find(f"{n}. {q}") for n, q in enumerate(coverage_view.QUESTIONS, 1)]
+it(-1 not in asked_for and asked_for == sorted(asked_for), "the five questions come in order", asked_for)
+it(all(re.search(rf"^  {k} +\d+ +\d+ +\d+ +\d+$", short, re.M) for k in ("Contracts", "Scenarios", "Activation requests", "Handoffs")), "contracts, scenarios, requests and handoffs are counted separately")
+own = " ".join((short + one).split())
+for x in ev["accepted"]: own = own.replace(x["reason"], "")  # quoted from the evidence, in the owner's words
+mixed = re.findall(r".{30}\b(?:guarantees?|exact|unchanged|reused|untested|broken|promises)\b", own, re.I); it(not mixed, "the short views use one word for one thing", mixed[:3])
+it(re.search("Contract ◀─+▶ Scenario ─+▶ Run", short) and "is #42 still" in short and "Contract ◀" not in one and max(map(len, sage("coverage", COLUMNS="60")[1].splitlines())) <= 70, "the overview explains its words, one skill's view doesn't, and both have a form for a narrow terminal")
 
 describe("Every coverage state, from made-up contracts and results")  # so new evidence, or a repaired contract, changes nothing here
 MADE_UP = f"""
@@ -127,16 +141,15 @@ def made_up(args, **env):
 brief, deep, everything = made_up("'implement-it'"), made_up("'implement-it', True"), made_up("None")
 row = lambda out, sign, title, state: re.search(re.escape(sign) + " " + re.escape(title) + r" \S*\.{2,}\S* " + re.escape(state), out)
 paint = lambda code, t: f"\033[{code}m{t}\033[0m"
-for state, sign, code in (("exact", "✓", 32), ("unchanged", "✓", 32), ("reused", "✓", 36), ("older", "~", 33), ("untested", "-", 33)):
-    it(all(row(o, paint(code, sign), f"The {state} promise", paint(code, state)) for o in (brief, deep)), f"{state}: its mark and state have their colour, and its title is neutral, so nothing looks passed or failed", brief[:3000])
-it(all(row(o, paint(31, "✗"), paint(31, "The broken promise"), paint(31, "broken, ") + paint(32, "exact")) for o in (brief, deep)), "broken: red cross and title, and still said to apply", brief[:3000])
-it(paint(31, "✗") + " " + paint(31, "exact, held in 1 of 2 runs, same") in deep and paint(33, "~") + " older, held in 1 of 2 runs, other" in deep, "a result that broke a promise has a red cross while it applies, and the older mark once it doesn't", deep[:4000])
-needs = plain(brief).split("Needs attention")[1]
-it(needs.index("Broken in a result that still applies") < needs.index("The broken promise") < needs.index("No agent has been tested on") < needs.index("The untested promise") < needs.index("Broken on earlier skills") < needs.index("The broken-older promise") < needs.index("older-id"),
-   "the short view lists what is broken, untested, broken earlier and older, each under its own heading", needs)
-it("why broken failed" in deep and "why broken-older failed" in deep, "the verbose view explains every broken promise", deep[:4000])
-it(re.search(r"^  total +7 +2 +1 +1 +2 +1 +1$", plain(everything), re.M), "the totals count each state once, and broken ones separately", plain(everything)[:2000])
-it("\033[1;4mGuarantees\033[0m" in brief and AMBER + "implement-it\033[0m" in brief and AMBER + "Only older results" in brief and CYAN + "exact-id\033[0m" in brief and CYAN + "[Recorded · a-model]" in brief,
+for state, sign, code, short_word, full_word in (("exact", "✓", 32, "current", "exact"), ("unchanged", "✓", 32, "current", "unchanged"), ("reused", "✓", 36, "current", "reused"), ("older", "~", 33, "outdated", "outdated"), ("untested", "-", 33, "never tested", "never tested")):
+    it(row(brief, paint(code, sign), f"The {state} promise", paint(32 if short_word == "current" else 33, short_word)) and row(deep, paint(code, sign), f"The {state} promise", paint(code, full_word)), f"{state}: its mark and state have their colour, and its title is neutral, so nothing looks passed or failed", brief[:3000])
+it(all(row(o, paint(31, "✗"), paint(31, "The broken promise"), paint(32, w) + paint(31, ", with failures")) for o, w in ((brief, "current"), (deep, "exact"))), "a failure: red cross and title, and still said to be current", brief[:3000])
+it(paint(31, "✗") + " " + paint(31, "exact, held in 1 of 2 runs, same") in deep and paint(33, "~") + " outdated, held in 1 of 2 runs, other" in deep, "a result with a failure has a red cross while it applies, and the outdated mark once it doesn't", deep[:4000])
+needs = plain(brief).split("What requires attention?")[1]; order = ["Unresolved: contracts with failures (1)", "The broken promise", "Contracts never tested (1)", "The untested promise", "Failed on earlier skills", "The broken-older promise", "Contracts with only outdated results (2)", "History: 1 result"]
+it(all(x in needs for x in order) and [needs.index(x) for x in order] == sorted(needs.index(x) for x in order), "the short view keeps unresolved failures, gaps and earlier failures apart, each under its own heading", needs)
+it("why broken failed" in deep and "why broken-older failed" in deep, "the verbose view explains every failure", deep[:4000])
+it(re.search(r"^  total +7 +4 +2 +1 +1$", plain(everything), re.M) and "Not reached: 6 missing" in " ".join(plain(everything).split()), "the totals count each contract once, failures separately, and say what the release objective lacks", plain(everything)[:2000])
+it("\033[1;4mWhat requires attention?\033[0m" in brief and AMBER + "implement-it\033[0m" in brief and AMBER + "Contracts with only outdated results" in brief and CYAN + "exact-id\033[0m" in brief and CYAN + "[Recorded · a-model]" in brief,
    "a section, a skill or subsection, an identifier and the label each look different", brief[:1500])
 it("\033[" not in made_up("'implement-it'", NO_COLOR="1") and "✗ The broken promise" in made_up("'implement-it'", NO_COLOR="1"), "without colour, the marks and words still tell the states apart")
 

@@ -19,7 +19,7 @@ COMMANDS = {
     "coverage": ("what agents were tested on, and whether it still applies", "./sage coverage [SKILL|CONTRACT|SCENARIO|REQUEST] [--verbose]",
                  [("--verbose, -v", "every result, version, campaign and audit note")],
                  [("./sage coverage", "everything, in short"), ("./sage coverage implement-it", "one skill"), ("./sage coverage closure-decided", "one contract"), ("./sage coverage implement-it --verbose", "the evidence itself")],
-                 "It reads tests/evidence.json. Whether a promise held and whether the result still applies are two separate answers."),
+                 "It reads tests/evidence.json. Whether a result still applies and whether the agent respected the contract are two separate answers."),
     "run": ("put an agent in one or more scenarios", "./sage run QUERY... [options]",
             [QUERY, N, SKILLS, ("--exp NAME", "name of the experiment, and of its folder (default: targeted)"), ("--parallel N", "runs at the same time (default 3)"), DRY],
             [("./sage run trailer-convention", "a contract: all its scenarios"), ("./sage run closure-declined", "one scenario"), ("./sage run plan-it --n 1 3", "a skill, three times"), ("./sage run milestone --preflight", "no AI: only check the test projects")],
