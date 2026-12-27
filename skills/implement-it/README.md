@@ -68,7 +68,8 @@ Work that was already in your checkout stays untouched, and is never committed w
 | "Rename that button first." | Makes the change, tests and reviews it, then asks again |
 | "Yes, close it." | Commits and pushes nothing, and asks for the approval again. Closing is a separate decision |
 
-If the content changes for any other reason, it asks again.
+If the content changes for any other reason, it asks again. Before committing, it also confirms that a real review covers that content. If its
+report had claimed one that never ran, it says so, runs it and asks again.
 
 **The review names what it inspected.** A test result or a review counts only for the exact files it was obtained on. While they stay the
 same, neither is repeated. The report also says whether the review ran in the same session or in a fresh one.

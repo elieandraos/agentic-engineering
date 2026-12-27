@@ -3,6 +3,23 @@
 > Issues describe outcomes. Commits describe coherent, verified implementation decisions, built from the
 > approved content without changing it.
 
+## Before the first commit: the review result
+
+Confirm that a completed review covers the approved content. Your approval report is not the proof: it is your own
+account, and one written after a compaction can name a review that never ran.
+
+1. **Find the result:** the `Reviewed` line that `review-it` or `document-it` returned when it ran, invoked
+   through the skill mechanism. A summary or handover that records the result with its identity stands for
+   it. A claim you made without that run does not, even with an identity.
+2. **Compare:** every path of the approved content must be unchanged since the result that covers it
+   (`rules/review.md`'s "After a change"; in a parallel wave, each issue against its own review). Then go on:
+   nothing is reviewed or asked again.
+3. **Anything uncovered** is unreviewed. Commit nothing yet, and request the review it lacks
+   (`rules/review.md`). If the approval report had presented that review as done, the approval rested on it:
+   say plainly that it had not run, give the real result, and ask for the implementation approval again,
+   even when the content did not change. Otherwise `rules/evidence.md`'s "Approval after a material change"
+   decides whether to ask.
+
 ## The commit plan
 
 Derive the plan after the implementation approval and before the first commit (`rules/approval.md`
