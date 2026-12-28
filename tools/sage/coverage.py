@@ -212,8 +212,8 @@ class Coverage:
         return e["contracts"][contract][1] - len({x["run"] for x in self.accepted(contract, e)})
 
     def set_aside(self):
+        """(result, audit note) of every run, or new grade of a run, that counts for nothing. A result with `again` is only a new grade: the run's earlier result stays."""
         return [(e, a) for k in ("scenarios", "requests") for e in self.ev[k] for a in e["audit"] if a["verdict"] in ("discard", "inconclusive")]
-
 
     def excluded(self, request=None):
         """Results kept on file that count for nothing, because the suite no longer asks what they answered; of one request, or all."""

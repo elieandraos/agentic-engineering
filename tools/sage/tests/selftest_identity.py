@@ -293,6 +293,11 @@ with wording(", ever"): cv = C.Coverage(C.load(many), NOW); it(fails(cv, True) =
 os.remove(many); grade("One", {("1", X): "FAIL"})
 with wording(", always"):
     rc, out, _ = rec("e", "Aside", {f"e/{ONE}-{n}": {"run": ["discard", "x"]} for n in "12"}, path=many); it(rc == 0 and f"e/{ONE}-1 was not graded again" in out and "changed: ." not in out, "a run set aside is not announced as graded again", out)
+    ev_ = C.load(many); ev_["scenarios"].append({**copy.deepcopy(ev_["scenarios"][0]), "runs": [], "contracts": {}, "again": 0, "audit": [{"run": "e/lost-1", "verdict": "inconclusive", "note": "y"}]}); cv = C.Coverage(ev_, NOW)
+    out = " ".join(said(V.history, cv, cv.set_aside())[1].split()); nothing, regraded = out.split("Runs that count for nothing")[1].split("New grades that count for nothing"); regraded = regraded.split("Campaigns")[0]
+    it("e/lost-1, inconclusive: y" in nothing and "discard" not in nothing and all(f"e/{ONE}-{n}, discard: x" in regraded for n in "12") and "lost-1" not in regraded and "earlier results stay" in regraded,
+       "when only a new grade was set aside, the report says so, apart from the runs that count for nothing", out)
+    it([e["runs"] for e in ev_["scenarios"] if e["scenario"] == ONE and e["runs"]] == [[f"e/{ONE}-1", f"e/{ONE}-2"]] and sum(e["runs"] != [] for e in cv.runs[ONE]) == 1, "and the earlier result is still counted", [(e["campaign"], e["runs"]) for e in cv.runs[ONE]])
     grade("Two", {("2", X): "FAIL"}, gone="1")
 with wording(", ever"):
     cv = C.Coverage(C.load(many), NOW); total = [sum(x) for x in zip(*(n for c, l, n, e in cv.broken(older=True) if c == X))]

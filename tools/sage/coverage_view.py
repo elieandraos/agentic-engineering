@@ -338,9 +338,11 @@ def history(cv, aside):
         for i, e in gone:
             held = sum(x["as_expected"] for x in cv.requests[i] if x["state"] != "older" and not x["unexpected"])
             ui.item(warn(ui.OLD), f"request {i}: {e['unexpected']} of {len(e['runs'])}, {e['campaign']}; " + (f"as expected in {held} later runs" if held else "not tested since"))
-    if aside:
-        ui.section("Runs that count for nothing", "Discarded, or ended without an answer."); ui.say()
-        for _, a in aside: ui.item("-", f"{a['run']}, {a['verdict']}: {a['note']}")
+    for again, name, about in ((False, "Runs that count for nothing", "Discarded, or ended without an answer."),
+                               (True, "New grades that count for nothing", "These runs were graded again and only the new grade was set aside. Their earlier results stay as they were.")):
+        those = [a for e, a in aside if bool(e.get("again")) == again]
+        if those: ui.section(name, about); ui.say()
+        for a in those: ui.item("-", f"{a['run']}, {a['verdict']}: {a['note']}")
     if cv.excluded():
         ui.section("Results kept but not counted", "The suite no longer asks what these runs answered."); ui.say()
         for x in cv.excluded(): ui.item("-", f"{x['run']}: {x['result']}; {x['reason']}" + (f". {x['note']}" if x.get("note") else ""))
