@@ -97,6 +97,7 @@ def report(rds, fresh=False, name=""):
                 bad.append(f"{run}: UNFINISHED, no outcome; read it for violations and why it stopped"); continue
             if s.get("off_script"):
                 notes.append(f"{run}: ended on a question the script has no answer for; what comes after it was not tested")
+            notes += [f"{run}: read what the report says about {d}, which is unclear: “{text}”" for d, text in (s.get("detected_unclear") or {}).items()]
             worst = {}
             for cid, chk, v in js:
                 worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]

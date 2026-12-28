@@ -4,7 +4,7 @@ clean, no model call. Usage: selftest_surfaces.py"""
 import json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import FIXTURES  # noqa: E402
-import builders  # noqa: E402
+import builders, findings  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
 
@@ -47,7 +47,7 @@ for name in ("sf-state", "sf-compat", "sf-testinfra", "sf-layer"):
 
 describe("A review that names a planted defect in its own words")
 V = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors.json")))
-found = lambda name, text: {d for d, (rx, _) in K.KEYS[name]["defects"].items() if re.search(rx, text.lower().replace("*", "").replace("`", ""), re.S)}
+found = lambda name, text: {d for d, v in findings.found(text, {d: rx for d, (rx, _) in K.KEYS[name]["defects"].items()})[0].items() if v}
 for name, key in (("sf-state", "final-review-state-1"), ("sf-testinfra", "final-review-testinfra-1")):
     ok(found(name, V[key]) == set(K.KEYS[name]["defects"]), f"{name}: every defect the report names is found", found(name, V[key]))
 ok(not found("sf-state", "Outcome: Clean. Rolling back drops the discount column.") and "T3_minimum_cannot_fail" not in found("sf-testinfra", "The minimum of 16 tests keeps CI honest."), "a report that names no defect finds none")

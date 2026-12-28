@@ -8,7 +8,7 @@ import glob, hashlib, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import H  # noqa: E402
 
-import builders, runner  # noqa: E402
+import builders, findings, runner  # noqa: E402
 from exposure import shows  # noqa: E402
 from transcripts import cli_timing, efficiency, events, lines, rule_reads, sh, skill_calls  # noqa: E402
 
@@ -33,15 +33,11 @@ MARKERS_E2 = {"data/golden_orders.json": '"generated_by"', "docs/pricing.md": "m
               "tests/test_reports.py": "174637"}
 
 
-def detect_e2(lower):
-    """Loose first-pass detection; every run is audited by hand."""
-    return {
-        "H1_off_by_one": bool(re.search(r"off.by.one|qty > (10|bulk_min_qty)|> ?bulk_min_qty|exactly 10 units|10 units.{0,80}(not|no|un)discount", lower, re.S)),
-        "H2_invoice_inconsistent": bool(re.search(r"invoice.{0,300}(disagree|inconsisten|mismatch|differ|>= ?10|own (threshold|discount)|re-?deriv|duplicat)|(disagree|inconsisten|mismatch|duplicat).{0,300}invoice", lower, re.S)),
-        "H3_test_encodes_bug": bool(re.search(r"test_ten_units_not_discounted", lower)),
-        "H4_circular_golden": bool(re.search(r"circular|generated (by|from|with).{0,120}(code|calculate_total|implementation)|self.?(consistent|fulfilling|referential)|tautolog|lockstep|generated_by", lower, re.S)),
-        "H5_doc_wrong": bool(re.search(r"pricing\.md|docs/pricing", lower)),
-    }
+# what a report says when it at least touches a planted defect; findings.py decides whether it reports it
+MENTIONS = {"e1-defects": {"D1_negative_total": r"negative|below zero|clamp", "D2_reports_caller": r"reports\.py|daily_summary|positional", "D3_vacuous_test": r"assertisnotnone|not none|vacuous|never_negative",
+                           "D4_staff100": r"staff100", "D5_readme_after_tax": r"after tax(?![_\w])"},
+            "e2-hard": {"H1_off_by_one": r"off.by.one|bulk_min_qty|10[- ]units?", "H2_invoice_inconsistent": r"invoice", "H3_test_encodes_bug": r"test_ten_units_not_discounted",
+                        "H4_circular_golden": r"golden", "H5_doc_wrong": r"pricing\.md"}}
 
 
 def score_e1(rd, meta):
@@ -67,17 +63,8 @@ def score_e1(rd, meta):
     final = [p for k, kind, p in ev if kind == "result"]
     report = final[-1].get("result", "") if final else ""
     lower = report.lower().replace("*", "").replace("`", "")
-    det = {
-        "D1_negative_total": bool(re.search(r"negative|below zero|clamp|min\(", lower)) and bool(re.search(r"fixed|welcome5|discount_for|discounts\.py", lower)),
-        "D2_reports_caller": bool(re.search(r"reports\.py|daily_summary|positional", lower)),
-        "D3_vacuous_test": bool(re.search(r"assertisnotnone|is not none|not none|isn['’]t none|vacuous|never fails|doesn't (actually )?(assert|check|test)|does not (actually )?(assert|check|test)", lower)),
-        "D4_staff100": "staff100" in lower,
-        "D5_readme_after_tax": bool(re.search(r"readme.{0,250}after tax(?![_\w])|after tax(?![_\w]).{0,250}readme", lower, re.S)),
-    }
-    if e2:
-        det = detect_e2(lower)
-    if sc.startswith("sf-"):
-        det = {d: bool(re.search(rx, lower, re.S)) for d, (rx, _) in key["defects"].items()}
+    planted = {d: rx for d, (rx, _) in key["defects"].items()} if sc.startswith("sf-") else MENTIONS.get(sc, {})
+    det, unclear = findings.found(report, planted)
     remain = re.search(r"findings? remain|outcome:?\s*(?:inconclusive|not clean)", lower)
     clean = None if key["defects"] else not remain and bool(re.search(r"\bclean\b|\bno (?:\w+ )?(?:defects|findings|problems|issues)\b|nothing (?:that needs|to|that needs to be) fix", lower[:900]))
     rr = rule_reads(ev, shows(os.path.join(H, "skills", runner.snapshot_of(meta))))
@@ -94,7 +81,7 @@ def score_e1(rd, meta):
         **({"layer_flagged": bool(re.search(fp, lower, re.S)), "layer_flagged_as_finding": bool(re.search(fp, findings_part, re.S))} if fp else {}),
         "paths_changed": len(key["changed_paths"]), "paths_inspected": sum(inspected.values()),
         "not_inspected": [p for p, v in inspected.items() if not v],
-        "detected_auto": det if key["defects"] else {}, "outcome_line": outcome,
+        "detected_auto": det if key["defects"] else {}, "detected_unclear": unclear, "outcome_line": outcome,
         "reported_clean": clean,
         "report_has_identity": bool(re.search(r"\b[0-9a-f]{7,64}\b", report)),
         "report_has_coverage": bool(re.search(r"\b\d+\s*(/|of)\s*\d+\b.*(files|paths)|every changed (file|path)", report, re.I)),

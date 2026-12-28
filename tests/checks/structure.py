@@ -195,6 +195,7 @@ def scenarios(selftest):
             Check("Commit scoring", t("commits"), "Wrong commits and needlessly repeated tests are caught."),
             Check("Planted difficulties in parallel work", t("waves"), "The conflicts, broken combinations and wrong rules these scenarios rely on are really there.")],
         "review-it": [
+            Check("Defects a report really reports", t("findings"), "review-it, audit-it, document-it: a planted defect counts only when the report says it is a problem, not when it denies or only mentions it."),
             Check("Planted defects in specialist reviews", t("surfaces"), "The migration, compatibility and test-infrastructure defects a reviewer must find can be reproduced.")],
         "ship-it": [Check(k, t("shipping", *v), about) for k, (about, v) in groups.items()],
         "Across skills": [

@@ -9,6 +9,7 @@ use a label that a small model gave to the agent's questions during the run, so 
 - **`score.py`**: the starting point, with the facts for single issues and reviews.
 - **`score_*.py`**: the facts for other kinds of work, such as shipping, planning or parallel issues.
 - **`commit_checks.py`**: checks on the commits an agent delivered.
+- **`findings.py`**: which planted defects a report really reports.
 
 ## When do I change it?
 
@@ -16,6 +17,13 @@ When a promise depends on a fact nobody looks at yet, or when a flag turns out t
 
 **Trust actions, not claims.** “I ran the tests” proves nothing; the recorded test run does. A few promises are about words, such as
 naming a defect in a review. Those checks are looser, so read their flags with more care.
+
+**A planted defect counts only when the report says it is a problem.** “The total never goes negative” names the defect and denies it, so
+it earns nothing. No list of denials is complete, so one sentence is never enough: another sentence of the same finding must also say that
+something is wrong. When the wording is unclear, contradicts itself or stands alone, the defect isn't counted, and `./sage report` shows the
+sentence for you to read. The patterns know the wordings of past reports, so a correct report in new words can be missed: read the flag.
+And no pattern understands a reason: a finding that describes the defect and then excuses it, in words that also speak of failing or
+breaking, can still be counted. So read the report before you record a result.
 
 ## An example
 

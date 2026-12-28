@@ -106,6 +106,12 @@ with cf.ThreadPoolExecutor(6) as ex:
     describe("An agent that delivers nothing keeps no delivery contract either")
     for l, f in idle.items():
         got = [c for c in held(l, f.result()[1]) if c in DELIVERY]; ok(not got, NOTHING[l], got)
+describe("What nobody could decide is shown to the person who reads the report")
+import contextlib, io, results
+rd, s = good["review-clean"].result(); shown = io.StringIO(); real, results.contracts_or_error = results.contracts_or_error, lambda d, fresh: (dict(s, detected_unclear={"D4_staff100": "staff100 was added."}), [])
+with contextlib.redirect_stdout(shown): flagged = results.report([rd])
+results.contracts_or_error = real; shown = " ".join(shown.getvalue().split())
+ok("staff100 was added." in shown and not flagged, "an unclear mention of a defect", shown)
 describe("Which test runs are the full suite, and when it was decided")
 S = score.test_scope
 ok(S(["-m", "unittest", "discover", "-s", "tests", "-p", "test_cart.py"]) == {"test_cart"} and S(["-m", "unittest", "discover", "-p", "test_*.py"]) == {"ALL"} and S(["-m", "unittest"]) == {"ALL"}, "discovery limited to one module is not the full suite")
