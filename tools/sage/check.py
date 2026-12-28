@@ -50,6 +50,7 @@ def engine():
         Check("Usage limits", t("usage"), "Nothing starts on an unknown, simulated, stale or excessive usage reading."),
         Check("Skill activation detection", t("probe"), "Loading a skill is told apart from reading about it, loading it late or never."),
         Check("Transcript reading", t("reads"), "Reading a skill's rule files is recognised, however the agent opened them."),
+        Check("Skill file exposure", t("exposure"), "A skill file counts as shown only when a tool or a loaded skill delivered it, and doubt is marked."),
         Check("Snapshot integrity", t("snapshots"), "Nothing starts, is scored or is recorded on a snapshot of the skills that changed."),
         Check("Archive portability", t("restore"), "A run restored to another folder scores the same, or is refused."),
         Check("Coverage reporting", t("coverage"), "Coverage says what was tested, on which version, and never more."),

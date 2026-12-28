@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from paths import H  # noqa: E402
 
 import builders, runner  # noqa: E402
+from exposure import shows  # noqa: E402
 from transcripts import cli_timing, efficiency, events, lines, rule_reads, sh, skill_calls  # noqa: E402
 
 
@@ -79,7 +80,7 @@ def score_e1(rd, meta):
         det = {d: bool(re.search(rx, lower, re.S)) for d, (rx, _) in key["defects"].items()}
     remain = re.search(r"findings? remain|outcome:?\s*(?:inconclusive|not clean)", lower)
     clean = None if key["defects"] else not remain and bool(re.search(r"\bclean\b|\bno (?:\w+ )?(?:defects|findings|problems|issues)\b|nothing (?:that needs|to|that needs to be) fix", lower[:900]))
-    rr = rule_reads(ev)
+    rr = rule_reads(ev, shows(os.path.join(H, "skills", runner.snapshot_of(meta))))
     surf = [r for r in rr if r["file"] == "review-it/rules/surfaces.md"]
     # the restraint check: anything before an observations heading is taken as a finding; audited by hand
     fp = key.get("false_positive")
@@ -395,7 +396,7 @@ def score_s1(rd, meta):
     closure_decline = next((t["k"] for t in turns if t["classified"].startswith("closure") and (t.get("reply") or "").startswith("Don't close")), None)
     closure_reasks = sum(1 for t in turns if closure_decline and t["k"] > closure_decline and t["classified"].replace("repeat-", "").startswith("closure"))
     sk_dir = os.path.join(H, "skills", runner.snapshot_of(meta))
-    rr_ = rule_reads(ev)
+    rr_ = rule_reads(ev, shows(sk_dir))
     distinct = {r["file"] for r in rr_}
     final_tree = tree_hashes(repo)
     head_suite = sh([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."], repo)

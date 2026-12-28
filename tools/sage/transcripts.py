@@ -67,7 +67,7 @@ def _expand(cmd):
     def rep(m):
         pre, alts, post = m.group(1), m.group(2).split(","), m.group(3)
         return " ".join(pre + a + post for a in alts)
-    return re.sub(r"([\w./-]*)\{([\w.,-]+)\}([\w./-]*)", rep, cmd)
+    return re.sub(r"([\w./-]*)\{([\w./,-]+)\}([\w./-]*)", rep, cmd)
 
 
 def _loops(cmd):
@@ -79,20 +79,22 @@ def _loops(cmd):
 
 
 READERS = {"cat", "sed", "head", "tail", "awk", "less", "more", "grep", "nl", "bat"}
+SILENT = {"echo", "printf", "ls", "wc", "stat", "test", "[", "mkdir", "rm", "cp", "mv", "touch", "chmod"}  # they name files without printing them
 PARTIAL = re.compile(r"\b(head|tail|grep|awk)\b|sed -n")
 
 
-def _skill_key(path):
+def skill_key(path):
     """A path inside an installed skills directory, as skill/relative path."""
     p = path.rsplit(".claude/skills/", 1)[-1] if ".claude/skills/" in path else path.rsplit("skills/", 1)[-1]
     return os.path.normpath(p)
 
 
-def bash_skill_reads(cmd, cwd):
+def bash_skill_reads(cmd, cwd, every=False):
     """Skill files one shell command reads, and the skills-relative directory it leaves the shell in (None: outside the skills).
-    A `cd` into an installed skills directory carries to later segments, so relative names after it resolve against it."""
+    A `cd` into an installed skills directory carries to later segments, so relative names after it resolve against it. With `every`: whatever could
+    have printed one, by any command, so also patterns with a `*` and the folders of a search."""
     out, env = [], {}
-    for seg in re.split(r";|&&|\|\||\n", _loops(_expand(cmd))):
+    for seg in re.split(r";|&&|\|\||\n", _loops(_expand(re.sub(r"\$\(git rev-parse --show-toplevel\)|`git rev-parse --show-toplevel`", "/REPOSITORY", cmd)))):
         for name, val in env.items():
             seg = re.sub(r"\$\{?" + name + r"\b\}?", val, seg)
         a = re.fullmatch(r"\s*(?:export\s+)?(\w+)=(['\"]?)([^\s'\"]*)\2\s*", seg)
@@ -114,25 +116,31 @@ def bash_skill_reads(cmd, cwd):
             else:
                 cwd = None
             continue
-        if toks[0] not in READERS:
+        if toks[0] in SILENT if every else toks[0] not in READERS:
             continue
+        search = every and (toks[0] == "find" or re.match(r"\s*git\s+(-\S+\s+\S+\s+)*(show|diff|grep|log)\b", seg) or toks[0] in ("grep", "rg") and not re.search(r"\s-[a-zA-Z]*[lLcq]", seg.split("|")[0]))
         full = not PARTIAL.search(seg)
         for t in toks[1:]:
-            if not t.endswith(".md") or "*" in t:
+            if every and t.startswith("-"):
                 continue
-            if "skills/" in t:
-                out.append((_skill_key(t), full))
+            if not (search or every and "*" in t) and (not t.endswith(".md") or "*" in t):
+                continue
+            if search and re.search(r"(^|/)skills/?$", t):
+                out.append(("", full))
+            elif "skills/" in t:
+                out.append((skill_key(t), full))
             elif cwd is not None and not t.startswith(("/", "$")):
                 n = os.path.normpath(os.path.join(cwd or ".", t))
-                if not n.startswith("..") and "/" in n:
-                    out.append((n, full))
+                if not n.startswith("..") and ("/" in n or search):
+                    out.append(("" if n == "." else n, full))
     return out, cwd
 
 
-def rule_reads(ev):
-    """Skill rule-file reads, whether each was complete, and whether a persisted (truncated) output was then opened."""
+def rule_reads(ev, shown=None):
+    """Skill rule-file reads, whether each was complete, and whether a persisted (truncated) output was then opened. With `shown`, exposure.shows() of
+    the run's snapshot, a read whose result holds nothing of the file isn't one."""
     out, pending = [], {}
-    ids = {}
+    ids, asked = {}, {}
     # the main session's shell directory relative to the skills, while inside them. A `cd` carries to later calls only in the main
     # session, and each turn is a new process; a subagent's shell starts every call at the project root
     cwd, turn = {}, None
@@ -144,7 +152,7 @@ def rule_reads(ev):
             inp = b["input"]
             reads = []
             if b["name"] == "Read" and "/skills/" in inp.get("file_path", ""):
-                reads = [(_skill_key(inp["file_path"]), not (inp.get("limit") or inp.get("offset")))]
+                reads = [(skill_key(inp["file_path"]), not (inp.get("limit") or inp.get("offset")))]
             elif b["name"] == "Bash":
                 reads, after = bash_skill_reads(inp.get("command", ""), cwd.get(agent))
                 if agent is None:
@@ -155,8 +163,11 @@ def rule_reads(ev):
             if reads:
                 recs = [{"file": f, "full": full, "turn": k, **({"sub": True} if agent else {})} for f, full in reads]
                 out += recs
-                ids[b["id"]] = recs
-        elif kind == "tool_result" and p_id(b) in ids and "<persisted-output>" in b["text"]:
+                ids[b["id"]] = recs; asked[b["id"]] = inp.get("command", "")
+        elif kind == "tool_result" and p_id(b) in ids and "<persisted-output>" not in b["text"]:
+            none = [r for r in ids[p_id(b)] if shown and not shown(r["file"], b["text"], asked[p_id(b)])]
+            out = [r for r in out if not any(r is x for x in none)]
+        elif kind == "tool_result" and p_id(b) in ids:
             m = re.search(r"tool-results/([\w.-]+)", b["text"])
             for r in ids[p_id(b)]:
                 r["persisted_then_read"] = False

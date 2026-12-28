@@ -174,6 +174,7 @@ def problems(ev=None):
         out += [f"evidence.json: {e['scenario']}, {e['campaign']}: {c} was broken in {n[1]} runs, and not each has a note" for c, n in e["contracts"].items()
                 if n[1] != sum(a["verdict"] == "broken" and a.get("contract") == c and bool(a["note"]) for a in e["audit"])]
         if e["runs"] and not e["guidance"]: out.append(f"evidence.json: {e['scenario']}, {e['campaign']} lists no skill file")
+        if set(e.get("uncertain", [])) - set(e["guidance"]): out.append(f"evidence.json: {e['scenario']}, {e['campaign']} calls a file uncertain that it doesn't list")
     out += [f"evidence.json: unknown request {e['request']}" for e in ev["requests"] if e["request"] not in activation.ALL]
     out += [f"evidence.json: request {e['request']}, {e['campaign']}: {e['unexpected']} of its runs went wrong, and not each has a note" for e in ev["requests"]
             if e["unexpected"] != len({a["run"] for a in e["audit"] if a["verdict"] == "broken" and a["note"]})]
@@ -248,7 +249,7 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         no(f"Nothing recorded. Earlier results are recorded on {skills} with other content than it holds now. Give the changed skills a snapshot of their own."); return 1
     with cf.ThreadPoolExecutor(6) as ex:  # scoring starts Git processes, so it is worth sharing out
         ready = dict(ex.map(lambda x: (x[0], None if probe[x[0]] or aside(x[0]) else (run.contracts_of(x[1], fresh=True), run.loaded_files(x[1], root))), rds.items()))
-    found, asked, open_, dates = {}, {}, [], []
+    found, asked, open_, dates, sure = {}, {}, [], [], {}
     for t, rd in rds.items():
         M, l, say = meta[t], label[t], audit.get(t, {}); day = day_of(os.path.join(rd, "meta.json")); dates.append(day)
         if probe[t]: e = asked.setdefault(l, dict(request=l, campaign=name, date=day, runs=[], as_expected=0, unexpected=0, descriptions=descriptions(root), audit=[]))
@@ -274,12 +275,14 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
             if c in say:  # the auditor decides, also where the scorer saw nothing wrong
                 e["audit"].append(dict(run=t, contract=c, verdict=say[c][0], note=say[c][1])); v = {"passed": "pass", "broken": "FAIL", "unreached": "n/a"}[say[c][0]]
             e["contracts"].setdefault(c, [0, 0, 0])[{"pass": 0, "FAIL": 1, "n/a": 2}[v]] += 1
-        e["guidance"].update({f: fingerprint(root, f) for f in sorted(files)})
+        e["guidance"].update({f: fingerprint(root, f) for f in sorted(files)}); sure.setdefault(l, set()).update(f for f, x in files.items() if x["state"] != "ambiguous")
     if open_:
         no(f"Nothing recorded. {len(open_)} results need a verdict in the audit file first:"); print("\n".join("    " + x for x in open_)); return 1
     if not found and not asked and not excluded:
         no("Nothing recorded: " + ("every matching run is already recorded." if old else "no run matches.")); return 1
-    for e in found.values(): e["guidance"] = dict(sorted(e["guidance"].items())) or {"descriptions": descriptions(root)}
+    for l, e in found.items():
+        if doubt := sorted(set(e["guidance"]) - sure.get(l, set())): e["uncertain"] = doubt  # kept, so at worst the result is called outdated too early
+        e["guidance"] = dict(sorted(e["guidance"].items())) or {"descriptions": descriptions(root)}
     ev["scenarios"] = sorted(ev["scenarios"] + list(found.values()), key=lambda e: (e["scenario"], e["date"])); ev["requests"] = sorted(ev["requests"] + list(asked.values()), key=lambda e: (e["request"], e["date"]))
     ev["excluded"] = sorted(ev["excluded"] + excluded, key=lambda e: (e["about"], e["date"], e["run"])); dates += [e["date"] for e in excluded]
     each = lambda f: ", ".join(sorted({f(meta[t]) for t in [*rds, *unasked] if t in meta})) or "unknown"
@@ -291,6 +294,8 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     save(ev, path)
     yes(f"Recorded {sum(len(e['runs']) for e in found.values())} runs of {len(found)} scenarios and {sum(len(e['runs']) for e in asked.values())} requests on {skills}"
           + (f"; {len(old)} runs were already recorded and stay as they are" if old else "") + ".")
+    for l, e in found.items():
+        if e.get("uncertain"): print(f"\n  {ui.warn('!')} {l}: the transcripts don't settle whether its runs were shown {', '.join(e['uncertain'])}. Kept as files the result depends on, and marked uncertain.")
     if excluded:
         print(f"\n  {ui.warn('!')} {ui.count(len(excluded), 'run')} kept on file, but not counted:"); print("\n".join(f"    {e['run']}: {e['result']}. Not counted because {e['reason']}." for e in excluded))
     if skipped: print(f"\n  {ui.warn('!')} {ui.count(len(skipped), 'run')} not recorded, because --only leaves them out: " + ", ".join(skipped))

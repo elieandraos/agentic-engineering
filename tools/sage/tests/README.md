@@ -15,6 +15,7 @@ They say nothing about the skills. The tests for those are in the [regression su
 | `selftest_usage.py` | That nothing starts unless the account's own usage is known and within the limits |
 | `selftest_probe.py` | Whether loading a skill is recognized |
 | `selftest_reads.py` | Whether reading a rule file is recognized |
+| `selftest_exposure.py` | Which skill files a run was really shown, and how surely |
 | `selftest_coverage.py` | What coverage claims, and that recording never replaces a result |
 | `selftest_snapshots.py` | That nothing starts, is scored or is recorded on a snapshot of the skills that changed |
 | `selftest_restore.py` | Runs restored from a backup |

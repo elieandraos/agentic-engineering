@@ -208,6 +208,44 @@ it by hand and explain the correction in the commit.
 
 </details>
 
+### Which files does a result depend on?
+
+<details>
+<summary>What counts as shown, and what earlier results leave out</summary>
+
+`record` stores the skill files that each result's runs were shown, and `affected` compares the same list with your changes. A file is
+shown when a tool or a loaded skill delivered some of its text to the agent. A quotation isn't enough. A shortened preview shows only
+the text it holds.
+
+| What the transcript shows | Listed? |
+|---|---|
+| **Complete:** all of the file was delivered | Yes |
+| **Partial:** some of it was, even one line found by a search | Yes. `affected` says *partly shown* |
+| **Failed:** a read was attempted and delivered none of it | No |
+| **Ambiguous:** its text appeared, but nothing names the file or it was also reported missing. Or the read has no recorded result | Yes, and marked `uncertain`. At worst, the result becomes outdated too early |
+
+The comparison is line by line, so it has limits. Output that a command changed in every line isn't recognized, nor is a whole rule that
+a search through the project had in its own pattern, nor a piece of fewer than four words. And a skill file counts as shown when a command
+names it or searches its folder, shows nothing of it without saying so, and also prints a project's file that repeats its text.
+Last, a file can be left out when one command first reports it missing and then reads it through a path written another way, if that read shows only
+headings, code or parts of lines, or if the command also names an identical copy. None of these forms changes a result recorded so far.
+
+**Results recorded before 28 December 2026 used a less exact reading.** They are kept as they were recorded. Reading their runs again showed:
+
+- **48 of 568 results leave out a file.** In 30 of them it is `implement-it/shared/project-policy.md`, in these scenarios: `at-issue-none`, `at-issue-require`, `at-push-none`, `backlog`, `backlog-ship`, `change-after-approval`, `closure-declined`, `commit-fresh`, `docs-fresh`, `docs-policy-suite`, `impl42`, `impl44-docs`, `multi`, `pair-issue`, `push-fresh`, `s4-ci-bounded`, `wave`, `wave-break`, `wave-recover`, `wave-reject`.
+- **The others mostly miss single lines** that a search through the whole project turned up: `at-plain-none`, `doc-correct`, `doc-review`,
+  `finding-unfounded`, `s4-onboard`, `wave-blocked`, `wave-compact` and `wave-reject`. A few miss one file that was partly read:
+  `compact-change`, `finding-real`, `milestone`, `multi`, `s4-ci-bounded` and `wave-recover`.
+- **10 results list a file that wasn't shown:** eight of `laravel-without-boost`, one of `plan-feature` and one of `s4-ci-expand`.
+- **420 results also list identical copies** of a shared file that nothing shows the run read.
+- **8 results depend on a file nobody can be sure of,** because nothing shows which file a command printed, usually one of several identical copies: `compact` (twice), `backlog`,
+  `s4-close-release`, `s4-cumulative`, `s4-nopolicy`, `s4-promote` and `wave-compact`.
+
+One result that counts as current leaves out a file that has changed since: `doc-correct`, in the second validation campaign. A search
+showed its run one line of `implement-it/rules/parallel.md`, and that line is still the same.
+
+</details>
+
 ### Reusing a result
 
 <details>

@@ -125,11 +125,14 @@ From the conversation. Claude Code writes down every tool the agent uses, so ope
 two of them: a skill being loaded, and a file inside a skill being opened, by the reading tool or by a shell command such as `cat`.
 They also note when it happened, and whether the agent opened the whole file or only a part.
 
-This list does two jobs. It shows whether a rule was opened before the agent needed it, and it tells `./sage coverage` which files a
-result depends on.
+This shows whether a rule was opened before the agent needed it.
 
-**Opened isn't the same as understood, or followed.** The list shows that the text reached the agent, not what the agent made of it.
-And detection is only as good as the ways of reading it recognizes: a file opened by an unusual command could be missed.
+`./sage coverage` asks a stricter question: which files does a result depend on? Opening a file isn't enough, because the command can
+fail or show only a part. So Sage compares what the tools and loaded skills delivered with the text of the skill files. A rule that
+the human or the agent only quotes doesn't count. When the conversation can't settle it, the file stays on the list,
+[marked as uncertain](../../tests/README.md#which-files-does-a-result-depend-on).
+
+**Shown isn't the same as understood, or followed.** The list says that the text reached the agent, not what the agent made of it.
 
 **Some promises are about words**, such as naming a defect in a review. There, a script searches the agent's message for what
 it should contain. These checks are less exact, because a correct agent can use words nobody expected. Read their flags with

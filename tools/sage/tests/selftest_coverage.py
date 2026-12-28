@@ -130,6 +130,7 @@ it("Unresolved: requests below the target (1)" in printed(measured(tried("first"
 
 describe("Recording adds, and never replaces")
 shutil.copytree(ROOT, os.path.join(H, "skills", "snap")); HASH = runner.skills_hash(os.path.join(H, "skills", "snap"))
+SEEN = {}  # what a run was shown, when that is not simply the first file
 SCORES = {"a-1": ("pass", False), "a-2": ("FAIL", False), "a-3": ("pass", True), "b-1": ("pass", False), "b-2": ("pass", False)}
 
 
@@ -140,7 +141,7 @@ def played(exp, *names):
 
 
 class Run:  # the parts of results.py that record() uses
-    label_of = staticmethod(lambda rd: "closure-declined"); loaded_files = staticmethod(lambda rd, root: {F[0]}); commit_of = staticmethod(lambda root: "")
+    label_of = staticmethod(lambda rd: "closure-declined"); loaded_files = staticmethod(lambda rd, root: {f: {"state": s, "by": ["the main session"]} for f, s in SEEN.get(os.path.basename(rd), {F[0]: "complete"}).items()}); commit_of = staticmethod(lambda root: "")
 
     @staticmethod
     def contracts_of(rd, fresh=False):
@@ -184,6 +185,17 @@ SCORES["e-1"] = ("FAIL", False); played("five", "e-1"); late = {"closure-decided
 rc, out, _ = rec("Six", {"five/e-1": late}, "five"); it(rc and "explains it" in out, "a promise can't be called unreached when no broken one explains it", out)
 rc, out, ev = rec("Six", {"five/e-1": {**late, "content-verified": ["broken", "it stopped half way"]}}, "five"); e = next(x for x in ev["scenarios"] if x["campaign"] == "Six")
 it(not rc and e["contracts"] == {"closure-decided": [0, 0, 1], "content-verified": [0, 1, 0]} and len(e["audit"]) == 2, "a promise the run never got to is counted as not tested, with its reason", (out, e))
+describe("What a result depends on, when the transcript can't settle it")
+SEEN.update({"g-1": {F[0]: "ambiguous", F[1]: "partial"}, "g-2": {F[1]: "ambiguous"}, "h-1": {F[0]: "ambiguous"}, "h-2": {F[0]: "partial"}}); SCORES.update({n: ("pass", False) for n in SEEN})
+played("eight", "g-1", "g-2"); rc, out, ev = rec("Uncertain", {}, "eight", os.path.join(T, "doubt.json")); e = ev["scenarios"][0]
+it(not rc and set(e["guidance"]) == set(F[:2]) and e["uncertain"] == [F[0]], "an uncertain file is kept and marked, and one run that was surely shown a file settles it", e)
+it(F[0] in out and "uncertain" in out, "the recording says so", out)
+kept = open(os.path.join(ROOT, F[0])).read(); open(os.path.join(ROOT, F[0]), "a").write("changed\n"); now = C.Coverage(ev, ROOT).applies(e); open(os.path.join(ROOT, F[0]), "w").write(kept)
+it(now["state"] == "older" and now["changed"] == [F[0]], "a later change to an uncertain file still makes the result outdated", now)
+kept = open(os.path.join(ROOT, F[1])).read(); open(os.path.join(ROOT, F[1]), "a").write("changed\n"); now = C.Coverage(ev, ROOT).applies(e); open(os.path.join(ROOT, F[1]), "w").write(kept)
+it(now["state"] == "older" and now["changed"] == [F[1]], "and so does a change to a file that was only partly shown", now)
+played("nine", "h-1", "h-2"); rc, out, ev2 = rec("Settled", {}, "nine", os.path.join(T, "settled.json")); it(not rc and "uncertain" not in ev2["scenarios"][0] and "uncertain" not in out, "nothing is marked when nothing is uncertain", (out, ev2["scenarios"]))
+it(not C.problems(ev) and any("doesn't list" in p for p in C.problems(dict(ev, scenarios=[dict(e, uncertain=["x/y.md"])]))), "only a listed file can be uncertain", C.problems(ev))
 describe("A result that no longer fits what the suite asks")
 import activation as A
 probes = lambda exp, **runs: [(os.makedirs(d := os.path.join(H, "runs", exp, "snap", n.replace("_", "-"))), json.dump({"model": "m", "cli": "1.2", "skills_hash": HASH, "spec": s, "turns": [{}] * len(s.get("before", [])) + [{"verdict": v}]}, open(os.path.join(d, "meta.json"), "w"))) for n, (s, v) in runs.items()]

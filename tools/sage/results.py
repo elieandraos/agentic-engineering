@@ -3,6 +3,7 @@ import collections, concurrent.futures as cf, glob, json, os, re, subprocess
 
 from paths import H, REPO
 import catalog, contracts, runner, score, ui
+from exposure import SHOWN, exposure
 from transcripts import recorded_in
 
 TEMP = r"/tmp/|/private/|/var/"
@@ -133,14 +134,14 @@ def contracts_or_error(rd, fresh):
 
 
 def loaded_files(rd, skills):
-    """Skill files whose text appears in the run's transcripts, workers included."""
-    blob = "".join(open(f, errors="replace").read() for f in glob.glob(rd + "/turn-*.jsonl") + glob.glob(rd + "/workers/**/*.jsonl", recursive=True))
-    out = set()
-    for p in glob.glob(skills + "/*/**/*.md", recursive=True):
-        ls = [l.strip() for l in open(p) if len(l.strip()) > 45 and not re.search(r'["\\`]', l)]
-        if not p.endswith("README.md") and sum(l in blob for l in set(ls[1:8]) | set(ls[-4:])) >= 2:
-            out.add(os.path.relpath(p, skills))
-    return out
+    """{skill file: {"state", "by"}} for what the run was shown, workers included (exposure.py). `record` and `affected` both use this."""
+    return {f: x for f, x in exposure(rd, skills).items() if x["state"] in SHOWN}
+
+
+def reading(f, x):
+    """A file a run was shown, with what is less than certain about it."""
+    more = [s for s in ({"partial": "partly shown", "ambiguous": "uncertain"}.get(x["state"]), "to a subagent only" if x["by"] == ["a subagent"] else "") if s]
+    return f + (f" ({', '.join(more)})" if more else "")
 
 
 def affected(old, ref):
@@ -152,7 +153,7 @@ def affected(old, ref):
     ui.title(f"affected {old}", "recorded", about="Stored runs that read a skill file you changed since. No AI model is called.")
     ui.say(); ui.facts(("From", old), ("To", new), ("Changed", ui.count(len(changed), "file") + " a run can load")); ui.say()
     for m in sorted(glob.glob(os.path.join(H, "runs", "*", old, "*", "meta.json"))):
-        rd = os.path.dirname(m); why = runner.drifted(json.load(open(m)), old); hit = [] if why else sorted(loaded_files(rd, A) & changed)
+        rd = os.path.dirname(m); why = runner.drifted(json.load(open(m)), old); hit = [] if why else [reading(f, x) for f, x in sorted(loaded_files(rd, A).items()) if f in changed]
         ui.item(ui.warn("review") if hit or why else ui.good("keep  "), os.path.relpath(rd, os.path.join(H, "runs")), note=why or ", ".join(hit), indent=2)
     ui.say(); ui.text("review: decide per changed passage whether it governs a decision the run reached, and record why.")
     ui.text("keep: no loaded file changed. Still check what this list cannot see: descriptions and references that change what gets loaded, project instructions, model, runtime and context.")

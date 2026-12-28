@@ -163,7 +163,7 @@ EV = os.path.join(T, "ev.json"); there = lambda: read(EV) if os.path.exists(EV) 
 
 
 class Run:  # the parts of results.py that record() uses: every run keeps its contract
-    label_of = staticmethod(lambda rd: "closure-declined"); commit_of = staticmethod(lambda root: ""); loaded_files = staticmethod(lambda rd, root: {"plan-it/rules/one.md"})
+    label_of = staticmethod(lambda rd: "closure-declined"); commit_of = staticmethod(lambda root: ""); loaded_files = staticmethod(lambda rd, root: {"plan-it/rules/one.md": {"state": "complete", "by": ["the main session"]}})
     contracts_of = staticmethod(lambda rd, fresh=False: ({"unfinished": False}, [("closure-decided", "x", "pass")]))
 
 

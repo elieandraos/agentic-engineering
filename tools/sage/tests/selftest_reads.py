@@ -35,11 +35,14 @@ ok(files(bash(f"cd {REPO}/.claude/skills/implement-it; cat rules/commits.md rule
 ok(files(bash("cd .claude/skills && cat implement-it/rules/a.md implement-it/shared/b.md")) == ["implement-it/rules/a.md", "implement-it/shared/b.md"],
    "after cd into the skills directory itself, skill/ paths")
 ok(files(bash("cat .claude/skills/review-it/rules/{scope,checklist}.md")) == R3[:2], "a brace list names each file")
+ok(files(bash("cat .claude/skills/{review-it/rules/scope,implement-it/rules/a}.md")) == ["implement-it/rules/a.md", "review-it/rules/scope.md"], "also across skills")
 ok(files(bash('cd "$PWD"; for f in readiness evidence; do echo "=== $f"; cat .claude/skills/implement-it/rules/$f.md; done')) ==
    ["implement-it/rules/evidence.md", "implement-it/rules/readiness.md"], "a for loop over names reads each file")
 ok(files(bash(f"R={REPO}; cat $R/.claude/skills/implement-it/rules/evidence.md")) == ["implement-it/rules/evidence.md"], "a variable holding the repository")
 ok(files(bash(f"cd {REPO}; S=.claude/skills/review-it/rules; cat $S/scope.md $S/checklist.md $S/verification.md")) == R3,
    "a variable holding the rules directory")
+ok(files(bash('cd "$(git rev-parse --show-toplevel)/.claude/skills/review-it/rules" && cat scope.md'), bash("cat checklist.md verification.md")) == R3, "a cd that asks Git for the repository, and what is read after it")
+ok(files(bash("cd .claude/skills/review-it"), bash('cd "$(git rev-parse --show-toplevel)"; cat README.md rules/x.md'), bash("cat docs/a.md")) == [], "and the same cd to the repository itself leaves the skills")
 ok(files(read(f"{REPO}/.claude/skills/review-it/rules/surfaces.md")) == ["review-it/rules/surfaces.md"], "the Read tool")
 ok(files(bash("cd .claude/skills/implement-it && cat rules/x.md; cd ../review-it && cat rules/scope.md")) == ["implement-it/rules/x.md", "review-it/rules/scope.md"],
    "cd .. from one skill into another")

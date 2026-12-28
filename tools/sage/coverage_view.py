@@ -333,7 +333,7 @@ def details(cv, query, chosen, asked):
             mine = [(e, n) for m, e, n in rows if m == l]; ui.item("•" if mine else mark("untested"), f"{names.NAME[l][0]} ({l})", "" if mine else PAINT["untested"](word("untested")), indent=6, paint=ui.named)
             for e, n in mine:
                 held = f"held in {n[0]} of {n[0] + n[1]} runs" if n[0] + n[1] else "never reached"
-                result(e["state"], n[1] and e["state"] != "older", f"{word(e['state'])}, {held}, {e['campaign']}", bad(f"failed in {n[1]}") if n[1] else "", "changed since: " + ", ".join(e["changed"]) if e["changed"] else "", 8)
+                result(e["state"], n[1] and e["state"] != "older", f"{word(e['state'])}, {held}, {e['campaign']}", bad(f"failed in {n[1]}") if n[1] else "", "changed since: " + ", ".join(f + (" (uncertain that the runs were shown it)" if f in e.get("uncertain", []) else "") for f in e["changed"]) if e["changed"] else "", 8)
                 for x in (notes(e, "broken", c[0]) if n[1] else []) + notes(e, "passed", c[0]) + notes(e, "unreached", c[0]): ui.text(x, 12, dim)
                 for x in cv.accepted(c[0], e): ui.text(f"Accepted for {x['run']} only, by {x['accepted']}: {x['reason']}", 12, warn)
         shown = [(l, a["note"]) for l in c[3] for e in cv.runs.get(l, []) for a in e["audit"] if a["verdict"] == "note"]
