@@ -245,13 +245,17 @@ def problems(ev=None):
         if (x["campaign"], x["scenario"], x["contract"], x["run"]) not in failures: out.append(f"evidence.json: an accepted limitation names no recorded failure: {x['contract']} in {x['run']}")
         if not x.get("reason"): out.append(f"evidence.json: {x['contract']} in {x['run']} is accepted without a reason")
     out += [f"evidence.json: {r} is recorded twice" for r, n in collections.Counter(recorded(ev)).items() if n > 1]
-    known = set(recorded(ev)); began = collections.defaultdict(set); graded = collections.Counter()
+    known = set(recorded(ev)); mine = owned(ev); began = collections.defaultdict(set); graded = collections.Counter()
+    for r, ss in mine.items():
+        for s in ss: began[s].add(r)
+    out += [f"evidence.json: {r} is recorded with {len(ss)} different sessions" for r, ss in mine.items() if len(ss) > 1]
+    out += [f"evidence.json: a session is recorded for {r}, which has no result" for r in mine if r not in known]
     for e in ev["scenarios"] + ev["requests"] + ev.get("excluded", []):
         b = ev["campaigns"].get(e["campaign"], {}).get("build")
-        for r, s in e.get("sessions", {}).items(): began[s].add(f"{b}/{r}")
         graded.update((f"{b}/{r}", c, h) for r in e.get("runs", []) for c, h in e.get("tested", {}).get("contracts", {}).items())
         if e.get("again"): out += [f"evidence.json: {e['scenario']}, {e['campaign']}: {c} is graded again without its promise" for c in e["contracts"] if c not in e.get("tested", {}).get("contracts", {})]
         if e.get("again"): out += [f"evidence.json: {b}/{r} is graded again, and was never recorded" for r in e["runs"] if f"{b}/{r}" not in known]
+        if e.get("again"): out += [f"evidence.json: {b}/{r} is graded again without its session" for r in e["runs"] if r not in e.get("sessions", {})]
     out += [f"evidence.json: {r} is graded {n} times by the same promise and check of {c}" for (r, c, _), n in graded.items() if n > 1]
     out += [f"evidence.json: {' and '.join(sorted(rs))} are one session" for rs in began.values() if len(rs) > 1]
     out += [f"coverage.py: handoff {a} → {b} names the unknown scenario {l}" for a, b, _, where, _ in HANDOFFS for l in where if l not in catalog.ALL and l not in activation.ALL]
@@ -278,13 +282,22 @@ def why_excluded(name, spec, asked):
     return "the request changed since: " + "; ".join(diff)
 
 
+def owned(ev):
+    """{BUILD/EXPERIMENT/RUN: {its sessions}} as recorded, in every result that names one. A sound file has one for each run."""
+    out = collections.defaultdict(set)
+    for k in ("scenarios", "requests", "excluded"):
+        for e in ev.get(k, []):
+            for r, s in e.get("sessions", {}).items(): out[f"{ev['campaigns'].get(e['campaign'], {}).get('build')}/{r}"].add(s)
+    return out
+
+
 def sessions(ev, runs_folder):
     """{session: BUILD/EXPERIMENT/RUN} of every recorded run. A result from before sessions were recorded has them only while its runs are on this computer."""
-    kept = {f"{ev['campaigns'][e['campaign']]['build']}/{r}": s for k in ("scenarios", "requests", "excluded") for e in ev[k] for r, s in e.get("sessions", {}).items()}
+    kept = owned(ev)
     for r in set(recorded(ev)) - set(kept):
         build, exp, one = r.split("/", 2); p = os.path.join(runs_folder, exp, build, one, "meta.json")
-        if os.path.exists(p) and (s := identity.session(json.load(open(p)))): kept[r] = s
-    return {s: r for r, s in kept.items()}
+        if os.path.exists(p) and (s := identity.session(json.load(open(p)))): kept[r] = {s}
+    return {s: r for r, ss in kept.items() for s in ss}
 
 
 def lapsed(ev, build, run, label):
@@ -301,7 +314,7 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     A run that answers nothing the suite asks now is kept under `excluded` with its result and the reason, and named in the output: nothing is left out in silence.
     A recorded run is graded again, for the contracts whose promise or check changed since and for no other; its earlier result stays, and
     `again` numbers its later grades. `unreached` names the runs without a verdict on a contract. A session recorded
-    under another name is refused."""
+    under another name is refused, and so is another session under the name of a recorded run."""
     import activation as A
     import runner
     from paths import H
@@ -323,7 +336,13 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         about, M = re.sub(r"-\d+$", "", t.split("/", 1)[1]), meta.get(t); ok, saw = A.verdict(M) if M and probe[t] else (None, "")
         excluded.append(dict(run=t, about=about, campaign=name, date=day_of(os.path.join(rd, "meta.json") if M else rd), result={True: "as expected", False: "not as expected", None: "no result"}[ok] + (f" ({saw})" if saw else ""),
                              reason=why_excluded(about, M and M["spec"], A.ALL), **({"note": audit[t]["run"][1]} if audit.get(t, {}).get("run") else {})))
-    again = {t: cs for t in old if label[t] and not probe[t] and (not only or label[t] in only) and (cs := lapsed(ev, skills, t, label[t]))}; old = [t for t in old if t not in again]
+    mine = owned(ev); other = [t for t in old if (not only or label[t] in only) and f"{skills}/{t}" in mine and mine[f"{skills}/{t}"] != {identity.session(meta[t])}]
+    if other:
+        no(f"Nothing recorded. {ui.count(len(other), 'folder')} {'holds' if len(other) == 1 else 'hold'} another session than the run recorded under that name: {', '.join(other)}. Record new runs from an experiment of their own."); return 1
+    again = {t: cs for t in old if label[t] and not probe[t] and (not only or label[t] in only) and (cs := lapsed(ev, skills, t, label[t]))}
+    if lost := [t for t in again if f"{skills}/{t}" not in mine]:
+        no(f"Nothing recorded. No session is on file for {', '.join(lost)}, so nothing shows that this is the run to grade again."); return 1
+    old = [t for t in old if t not in again]
     rds = {t: rd for t, rd in rds.items() if t not in old and label[t] and (not only or label[t] in only)}
     began = {t: identity.session(meta[t]) for t in [*rds, *unasked] if t in meta}; seen, copies = sessions(ev, os.path.join(H, "runs")), []
     for t, s in began.items():

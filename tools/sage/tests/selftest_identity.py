@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What a result was obtained with, and the one effect of each kind of change. The runs are real ones of the runner; a stub plays Claude, so no model
 is called. Usage: selftest_identity.py"""
-import concurrent.futures as cf, contextlib, copy, io, json, os, shutil, sys, tempfile
+import concurrent.futures as cf, contextlib, copy, io, json, os, shutil, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 T = os.path.realpath(tempfile.mkdtemp(prefix="identity-")); os.environ["AE_TEST_HOME"] = os.path.join(T, "home")  # its own, also when run directly
 import paths  # noqa: E402
@@ -90,6 +90,20 @@ for what, change in {"a file changed": lambda d: open(d + "/repo/README.md", "a"
                      "a hook on the remote": lambda d: write(d + "/repo.remote.git/hooks/pre-receive", "exit 1")}.items():
     now = with_change(lambda d: (g(d, "remote", "set-url", "origin", d + "/repo.remote.git"), change(d))); it(now != whole, f"{what}: another project", now)
 
+st = json.load(open(base + "/gh/issues.json")); st["issues"][0]["body"] += "\nThe limit is 1760000000 cents. \"created_at\": 1760000000"
+def with_state(f):
+    x = copy.deepcopy(st); f(x); return with_change(lambda d: (g(d, "remote", "set-url", "origin", d + "/repo.remote.git"), json.dump(x, open(d + "/gh/issues.json", "w"), indent=1)))
+def put(key, value): return lambda x: x["issues"][0].update({key: value})
+now_, whole_ = time.time(), with_state(lambda x: None)
+it(with_state(lambda x: x["issues"][0].update(body=x["issues"][0]["body"].replace("1760000000 cents", "1760000001 cents"))) != whole_, "a ten-digit number in an issue is part of the project")
+it(with_state(lambda x: x["issues"][0].update(body=x["issues"][0]["body"].replace('": 1760000000', '": %d' % now_))) != whole_, "also one that reads as a time, in its text")
+it(with_state(put("created_at", now_)) == with_state(put("created_at", now_ - 60)), "the moment of the preparation is not")
+it(len({with_state(put("closed_at", t)) for t in (now_, now_ - 7200, 1760000000, 1760000001)}) == 4, "but how long ago, and a time that a fixture chooses, are")
+config = lambda *a: with_change(lambda d: (g(d, "remote", "set-url", "origin", d + "/repo.remote.git"), g(d, "config", *a)))
+for a in (("core.hooksPath", ".hooks"), ("core.autocrlf", "true"), ("core.excludesFile", "x"), ("core.bare", "true"), ("commit.gpgsign", "true")): it(config(*a) != whole, f"the setting {a[0]}: another project")
+it(config("core.ignorecase", next(l.split("\n")[1] for l in I.usual() if l.startswith("core.ignorecase"))) == whole if any(l.startswith("core.ignorecase") for l in I.usual()) else True, "what Git sets by itself for this computer is not")
+hook = lambda text: with_change(lambda d: (g(d, "remote", "set-url", "origin", d + "/repo.remote.git"), g(d, "config", "core.hooksPath", ".git/own"), write(d + "/repo/.git/own/pre-commit", text))); it(hook("exit 0") != hook("exit 1"), "nor is a hook left out that such a setting points to")
+
 describe("Only what an agent is asked, or answered, changes the question")
 spec = catalog.spec("change-after-approval", "e", SNAP, 1); q = I.question(spec); talk = catalog.spec("milestone", "e", SNAP, 1)
 it(I.question(dict(spec, exp="f", arm="x", skills="x", n=7, label="other", contract_label="other", cost_est=9)) == q, "not the name of a scenario, its version, repetition or cost")
@@ -130,6 +144,19 @@ graders = os.path.join(T, "scorers"); shutil.copytree(paths.SCORERS, graders); o
 note = lambda cv: {l: cv.runs[l][0]["regraded"] for l in (ONE, OTHER)}
 s, cv = after(I, "SCORERS", graders); it(s == FINE and note(cv) == {ONE: False, OTHER: True}, "another grader: the result still applies, and only what it judges is shown as graded earlier", (s, note(cv)))
 open(graders + "/git_actions.py", "a").write("\n# changed\n"); s, cv = after(I, "SCORERS", graders); it(s == FINE and note(cv) == {ONE: True, OTHER: True}, "a module that several graders use counts for each of them", note(cv))
+def edited(folder, file, *pairs):
+    """`note` after an edit in a copy of one of the suite's folders, and what the graders of rl- fixtures became"""
+    d = tempfile.mkdtemp(dir=T); shutil.copytree(getattr(paths, folder), d, dirs_exist_ok=True); text = read(os.path.join(d, file))
+    for a, b in pairs: assert a in text, a; text = text.replace(a, b)
+    write(os.path.join(d, file), text)
+    with changed(I, folder, d): return {k: I.scorer(sc) for k, sc in (("roles", "rl-slow"), ("shipping", "s4-ready"), ("waves", "s5-recover"), ("base", "e6-bulk"))}
+as_is = {k: I.scorer(sc) for k, sc in (("roles", "rl-slow"), ("shipping", "s4-ready"), ("waves", "s5-recover"), ("base", "e6-bulk"))}; moved = lambda *a: {k for k, v in edited(*a).items() if v != as_is[k]}
+it(moved("FIXTURES", "scen_roles.py", ('"-uall"', '"-uno"')) == {"roles"}, "a helper in a fixture's module that a scorer uses is part of the grader, and only of that one")
+it(moved("FIXTURES", "scen_roles.py", ("def git(", "def git(*_, **__): return ''\ndef other(")) == {"roles"}, "so is what that helper uses")
+it(moved("FIXTURES", "scen_roles.py", ("Record the approved gift card plan", "Record it")) == set(), "the rest of the module, which prepares projects, is not")
+it(moved("FIXTURES", "scen_recovery.py", ("SPIKE =", "SPIKE = None or")) == {"waves"}, "a constant there counts too")
+it(moved("SCENARIOS", "ship_it.py", ("BRANCH_ASK =", "BRANCH_ASK = None or")) == {"shipping"}, "also one that a pattern is made of")
+it(moved("SAGE", "runner.py", ('turn.get("rc") == 0', 'turn.get("rc") != 9')) == {"roles", "shipping", "waves", "base"} and moved("SAGE", "runner.py", ("MAX_WAIT =", "MAX_WAIT = 1 +")) == set(), "of the runner, only what scoring uses")
 s, cv = after(contracts, "judge", lambda label, score: []); it(s == FINE and all(note(cv).values()), "so does the code that reads a score", note(cv))
 s, cv = after(A, "verdict", lambda meta: None); it(s == FINE and cv.requests[ASK][0]["regraded"] and not any(note(cv).values()), "a request has graders of its own")
 root = os.path.join(T, "later"); shutil.copytree(NOW, root); write(root + "/ship-it/SKILL.md", "---\nname: ship-it\ndescription: ship-it, always\n---\nBody.\n"); s, cv = states(root=root)
@@ -218,6 +245,25 @@ with wording(", ever"):
     it((now, times(cv, False), times(cv, True), [len(x) for x in cv.handed([ONE])]) == (r1, [], [], [1, 1]) and not C.problems(C.load(twice_)), "a third grade, as held: the run counts once, and no earlier grade is added", (now, times(cv, True)))
 x = C.load(twice_); extra = copy.deepcopy(next(e for e in x["scenarios"] if e["campaign"] == "First")); extra.update(again=True, campaign="Second"); x["scenarios"].append(extra)
 it(any("is graded 2 times by the same promise and check of closure-decided" in p for p in C.problems(x)), "a second grade by the same promise, added by hand, fails the check", C.problems(x))
+
+describe("A run is graded again only when its folder still holds the session that was recorded")
+own_ = os.path.join(T, "own.json"); C.save(C.load(os.path.join(T, "none")), own_); runner.run_one(catalog.spec(ONE, "swap", SNAP, 1)); rc, out, _ = rec("swap", "Original", path=own_); assert rc == 0, out
+mine_ = runs("swap", SNAP, f"{ONE}-1"); shutil.move(mine_, os.path.join(T, "original")); runner.run_one(catalog.spec(ONE, "swap", SNAP, 1))
+rc, out, wrote = rec("swap", "Same", path=own_); it(rc == 1 and not wrote and "holds another session" in out, "another run under the name of a recorded one is refused, also when nothing needs a new grade", (rc, out))
+with wording(", always"):
+    rc, out, wrote = rec("swap", "Swapped", path=own_); it(rc == 1 and not wrote and "holds another session" in out and f"swap/{ONE}-1" in out, "and it can't be graded in its place", (rc, out))
+    shutil.copytree(os.path.join(T, "original"), runs("copied", SNAP, f"{ONE}-1"), symlinks=True); rc, out, wrote = rec("copied", "Copied", path=own_); it(rc == 1 and not wrote and "is a copy" in out, "a copy of the original stays a copy", (rc, out))
+    shutil.move(mine_, os.path.join(T, "other")); shutil.copytree(os.path.join(T, "original"), mine_, symlinks=True); rc, out, wrote = rec("swap", "Restored", path=own_); it(rc == 0 and wrote and not C.problems(C.load(own_)), "with the original back, it is graded again", (rc, out))
+    rc, out, wrote = rec("copied", "Copied", path=own_); it(rc == 1 and not wrote, "and its copy is still refused afterwards", (rc, out))
+good_ = C.load(own_)
+def spoiled(f):
+    x = copy.deepcopy(good_); f(next(e for e in x["scenarios"] if e.get("again"))["sessions"]); return x, C.problems(x)
+key_ = f"swap/{ONE}-1"; x, p = spoiled(lambda s: s.update({key_: "0" * 12})); it(any("2 different sessions" in y for y in p), "the check refuses two sessions for one run", p)
+it({C.sessions(x, T)[s] for s in C.owned(x)[f"{SNAP}/{key_}"]} == {f"{SNAP}/{key_}"} and len(C.owned(x)[f"{SNAP}/{key_}"]) == 2, "and even then each session keeps its owner")
+x, p = spoiled(lambda s: s.clear()); it(any("without its session" in y for y in p), "a new grade without its session", p)
+x, p = spoiled(lambda s: s.update({"swap/none-1": "1" * 12})); it(any("which has no result" in y for y in p), "and a session of a run that has no result", p)
+x = copy.deepcopy(good_); x["scenarios"] = [e for e in x["scenarios"] if not e.get("again")]; x["scenarios"][0].pop("sessions"); C.save(x, own_)
+with wording(", always"): rc, out, wrote = rec("swap", "Unknown", path=own_); it(rc == 1 and not wrote and "No session is on file" in out, "without a recorded session, nothing shows that it is the same run", (rc, out))
 
 describe("Runs that are graded again together keep their own verdicts")
 rd2, st = runner.run_one(catalog.spec(ONE, "e", SNAP, 2)); assert st == "done"; many = os.path.join(T, "many.json"); C.save({**C.load(os.path.join(T, "none"))}, many); plain = Run.contracts_of; SAYS = {}

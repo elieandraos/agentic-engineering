@@ -258,16 +258,17 @@ effect](../docs/developing-skills/testing-architecture.md#how-does-it-know-that-
 |---|---|---|
 | `question` | The prompts, the scripted human's answers, the planned changes, and settings such as the number of turns. For an activation request, also the skills it expects | When the run starts |
 | `project` | The files, the Git history and settings, the remote, and the simulated GitHub's issues | When the run starts |
-| `graders` | The scorer of that scenario with the modules it uses, and the expected answers | When it is recorded. Two parts are taken when the run starts: the answers saved beside its project and, for a request, what watches the session |
+| `graders` | The scorer of that scenario with the code it uses, also from the fixtures or Sage, and the expected answers | When it is recorded. Two parts are taken when the run starts: the answers saved beside its project and, for a request, what watches the session |
 | `descriptions` | The descriptions of the installed skills, which agents choose by. A request keeps this beside `tested` | From the snapshot |
 | `contracts` | For each contract, its promise and its check in that scenario | When it is recorded |
 
 **What doesn't count as a change:** the name of a scenario or its cost, and the dates, commit hashes and folders that differ each time a
-project is built.
+project is built. Only the times that the simulated GitHub notes by itself are left out, never a number in a text.
 
 **If a promise or its check changed,** run `./sage record` again on the same experiment, with a new `--name`. It grades only those contracts,
 and adds a new result for each run beside the earlier one. A run still counts once for a contract: by its grade under today's promise, or else by
 its latest one. `sessions` keeps a fingerprint of each run's session, so a copy under another name is refused.
+Another run under the name of a recorded one is refused too, when the recorded result names its session.
 One copy stops the whole recording: move its folder out of the experiment first. The new grade needs its own reuse decision, because a
 decision names one campaign.
 
@@ -278,7 +279,11 @@ ever tested it, so `./sage check` refuses it until the owner decides what to do 
 
 - **Results recorded before 29 December 2026 have none of these.** They keep their state, their accepted reuse and their accepted
   limitations, but a change to what they lack isn't noticed. A run made before that date and recorded later lacks its question, project and graders.
-- **A copy of an earlier run** is recognized only while the original run is on your computer.
+- **An earlier result doesn't name its session.** Sage reads it from the run's folder, so it relies on that folder being the original:
+  - If the folder is gone, a copy of the run under another name is recorded as a new run.
+  - If another run took the folder's place, Sage reports it as already recorded and doesn't notice the swap. A copy of the original is then
+    recorded as a new run too.
+  - So never reuse the name of a recorded run, and keep its folder where it is.
 - **The Laravel project** can be compared only where `LARAVEL_BOOST_SKILLS` is set. Elsewhere, the report says that it wasn't.
 - **Sage's own behavior isn't covered:** the simulated GitHub's commands, the tools a session may use, and how the runner recognizes a question.
 
