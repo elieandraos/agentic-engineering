@@ -99,13 +99,17 @@ Anthropic, and [evaluation best practices](https://developers.openai.com/api/doc
 
 ## How do I know the skills are working?
 
-Ask three questions:
+Ask four questions. The first two need no AI, the third puts a real agent to work, and the last says how much of what was recorded still counts:
 
 | Question | Command | What it looks at | Uses AI? |
 |---|---|---|---|
-| **Can I trust the tests?** | `./sage check` | Whether the skills' files fit together, and whether the tests catch mistakes planted on purpose | No |
+| **Does Sage itself work?** | `./sage check engine` | The tool: its simulated GitHub, how it reads runs and what it reports | No |
+| **Can I trust the tests?** | `./sage check suite` | Whether the skills' files fit together, and whether the tests catch mistakes planted on purpose | No |
 | **How does the agent actually behave?** | `./sage run impl42` | One real agent in one prepared situation | Yes, on your account |
 | **How much current evidence is there?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
+
+`./sage check` runs the first two together. While you work, run the part you are changing. Before an issue is delivered, the complete
+check must pass on its final content.
 
 One answer never replaces another. A passing `check` says nothing yet about an agent. Only a run can show whether an agent respects its
 contracts, and only coverage tells you whether earlier runs still count.
