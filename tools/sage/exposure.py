@@ -144,6 +144,7 @@ class Reading:
             else: pieces.append(raw)
         shared = []
         for l, n in seen.items():
+            if l in lib.prose and lib.where[l] & named: [maybe[f].add(l) for f in lib.where[l] & near - named]  # the search may have printed it
             files = lib.where[l] & named or (lib.where[l] & near if l in lib.prose else set())
             if files and (len(files) == 1 or n >= len(files) and words(l) > 2):  # as many copies as files: each was printed. Short lines recur in one file
                 for f in files: (sure if words(l) > 2 or c.alone else weak)[f].add(l)
@@ -153,10 +154,12 @@ class Reading:
             for f in files:
                 if f in sure: sure[f].add(l)
                 elif words(l) > 2 and not files & set(sure): maybe[f].add(l)
-        for f in set(sure) - named: sure[f] |= {l for l in seen if f in lib.where[l]}  # found in a folder by its prose, so its short lines are there too
+        for f in set(sure) - named: sure[f] |= {l for l in seen if f in lib.where[l] and not lib.where[l] & named}  # found in a folder by its prose, so its short lines are there too
         for raw in pieces:  # a line that a command cut
             l, files = lib.piece(raw, named, 4)
-            if not files: l, files = lib.piece(raw, near, 5); files = files if l and telling(l) else set()
+            m, also = lib.piece(raw, near - files, 5); also = also if m and telling(m) else set()
+            if not files: l, files = m, also
+            else: [maybe[f] for f in also]
             if len(files) == 1: (sure if c.alone or telling(l) else weak)[next(iter(files))]
             elif files and telling(l): [maybe[f] for f in files]
             elif not files and len(cut := raw.strip()) >= 45:
@@ -203,17 +206,21 @@ class Reading:
             by.update({a: "ambiguous" for a in [*self.unsettled[f], *(a for a, ls in self.noted[f].items() if ls - known)]})
             by.update({a: "complete" if ls >= self.lib.files[f] else "partial" for a, ls in self.got[f].items()})
             if not by: continue
-            best = min(by.values(), key=[*SHOWN, "failed"].index)
-            out[f] = {"state": best, "by": sorted({"the main session" if a is None else "a subagent" for a, s in by.items() if s == best})}
+            rank = [*SHOWN, "failed"].index; best = min(by.values(), key=rank); readers = {}
+            for a, s in sorted(by.items(), key=lambda x: -rank(x[1])):  # the most certain state of each kind of reader stays
+                if s in SHOWN or best == "failed": readers["the main session" if a is None else "a subagent"] = s
+            out[f] = {"state": best, "by": dict(sorted(readers.items()))}
         return out
 
 
 def shows(root):
-    """Whether a tool's output holds any of a skill file, for transcripts.rule_reads. A file the snapshot doesn't have can't be told, so it counts."""
+    """Whether a tool's output holds any of a skill file, for transcripts.rule_reads. Without the snapshot that can't be told, so a read counts. A file
+    that the snapshot lacks counts too, since a run can create one, unless its read failed."""
     lib = library(root)
-    def holds(f, text, asked=""):
-        if f not in lib.files: return True
+    def holds(f, text, asked="", err=False):
+        if not lib.files: return True
         is_f = lambda p: skill_key(p) == f if "skills/" in p else ("/" + f).endswith("/" + os.path.normpath(p))
+        if f not in lib.files: return not (any(map(is_f, missing(text, asked))) or err and (not asked or not os.path.exists(os.path.join(root, f))))
         if any(map(is_f, missing(text, asked))): return any(lib.where[l] == {f} for l in map(lib.line, text.splitlines()) if l in lib.prose)  # another try worked
         for raw in text.splitlines():
             if (l := lib.line(raw)) and f in lib.where[l] and (words(l) > 2 or l[0] == "#") or lib.piece(raw, {f}, 4)[1]: return True
@@ -223,7 +230,7 @@ def shows(root):
 
 
 def exposure(rd, root):
-    """{skill file: {"state": one of the four above, "by": who it was shown to}} for one run and the snapshot of the skills it used."""
+    """{skill file: {"state": one of the four above, "by": {who it was shown to: how surely}}} for one run and the snapshot of the skills it used."""
     r = Reading(root); at = None
     for agent, p, o in messages(rd):
         if p != at: r.cwd, at = None, p  # each turn is a new process, at the project root

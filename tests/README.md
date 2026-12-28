@@ -237,9 +237,9 @@ headings, code or parts of lines, or if the command also names an identical copy
   `finding-unfounded`, `s4-onboard`, `wave-blocked`, `wave-compact` and `wave-reject`. A few miss one file that was partly read:
   `compact-change`, `finding-real`, `milestone`, `multi`, `s4-ci-bounded` and `wave-recover`.
 - **10 results list a file that wasn't shown:** eight of `laravel-without-boost`, one of `plan-feature` and one of `s4-ci-expand`.
-- **420 results also list identical copies** of a shared file that nothing shows the run read.
-- **8 results depend on a file nobody can be sure of,** because nothing shows which file a command printed, usually one of several identical copies: `compact` (twice), `backlog`,
-  `s4-close-release`, `s4-cumulative`, `s4-nopolicy`, `s4-promote` and `wave-compact`.
+- **415 results also list identical copies** of a shared file that nothing shows the run read.
+- **12 results depend on a file nobody can be sure of,** because nothing shows which file a command printed, usually one of several identical copies: `compact` (twice), `backlog`,
+  `s4-accept`, `s4-close-release`, `s4-cumulative`, `s4-nopolicy`, `s4-promote`, `s4-publish`, `s4-publish-fault`, `s4-ready` and `wave-compact`.
 
 One result that counts as current leaves out a file that has changed since: `doc-correct`, in the second validation campaign. A search
 showed its run one line of `implement-it/rules/parallel.md`, and that line is still the same.

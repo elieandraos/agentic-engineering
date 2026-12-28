@@ -140,7 +140,7 @@ def loaded_files(rd, skills):
 
 def reading(f, x):
     """A file a run was shown, with what is less than certain about it."""
-    more = [s for s in ({"partial": "partly shown", "ambiguous": "uncertain"}.get(x["state"]), "to a subagent only" if x["by"] == ["a subagent"] else "") if s]
+    more = [s for s in ({"partial": "partly shown", "ambiguous": "uncertain"}.get(x["state"]), "to a subagent only" if set(x["by"]) == {"a subagent"} else "") if s]
     return f + (f" ({', '.join(more)})" if more else "")
 
 

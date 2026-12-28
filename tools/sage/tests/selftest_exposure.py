@@ -133,7 +133,7 @@ case({RULE: "ambiguous"}, "leaving the skills out of a list isn't searching them
 case({}, "listing a project without its skills shows none of them", bash("git ls-files | grep -v '^.claude/skills'; cat notes.txt", "README.md\nIt tells the agent what to do."))
 
 case({}, "a quotation stays one when the shell needed other marks around it", bash("echo \"" + MARKED.replace("`", "\\`") + "\" > a") + bash("cat a", MARKED))
-case({COPY: "partial"}, "a file it names comes before the folders it searched", bash(f"sed -n 4,6p {SK}/{COPY}; grep -rh trailer .claude/skills", lines(COPY, 3, 6)))
+case({COPY: "partial", POLICY: "ambiguous"}, "a file it names is certain, and a copy in the folders it searched is not ruled out", bash(f"sed -n 4,6p {SK}/{COPY}; grep -rh trailer .claude/skills", lines(COPY, 3, 6)))
 
 case({RULE: "complete", OTHER: "failed"}, "marks that recur in one file say nothing about another", bash(f"cat {SK}/{RULE} {SK}/{OTHER} | head -44", TEXT[RULE]))
 case({POLICY: "complete"}, "a second try in the same command counts, although the first failed", agent_says(TEXT[POLICY]) + bash(f"cat shared/policy.md || cat {SK}/{POLICY}", "cat: shared/policy.md: No such file or directory\n" + TEXT[POLICY]))
@@ -155,11 +155,31 @@ case({RULE: "ambiguous"}, "a search that leaves the skills out doesn't name them
 case({RULE: "ambiguous"}, "a long line cut short is recognized without a name", bash("cut -c1-60 $(cat list.txt)", lines(RULE, 5, 6)[:60]))
 case({RULE: "partial"}, "and in a searched folder", bash("grep -rh 'number 3' .claude/skills | cut -c5-70", lines(RULE, 5, 6)[4:70]))
 
+describe("A named file and a searched folder that hold the same text")
+search = f"cat {SK}/{POLICY}; find .claude/skills/plan-it -name policy.md | xargs cat"
+case({POLICY: "complete", COPY: "ambiguous"}, "the second file stays listed when its text was printed again", bash(search, TEXT[POLICY] + "\n" + TEXT[COPY]))
+case({POLICY: "partial", COPY: "ambiguous"}, "also when the first was printed only in part", bash(f"head -4 {SK}/{POLICY}; grep -rh 'number 8' .claude/skills/plan-it", lines(POLICY, 0, 4) + "\n" + lines(COPY, 10, 11)))
+case({POLICY: "complete", COPY: "partial"}, "and is certain when the output names it", bash(f"cat {SK}/{POLICY}; grep -rn 'number 8' .claude/skills/plan-it", TEXT[POLICY] + f"\n.claude/skills/{COPY}:11:" + lines(COPY, 10, 11)))
+case({POLICY: "complete", COPY: "ambiguous"}, "a part of a line printed again counts too", bash(f"cat {SK}/{POLICY}; grep -rhoE 'policy rule number 8.*on' .claude/skills/plan-it", TEXT[POLICY] + "\n" + lines(COPY, 10, 11)[4:-1]))
+found = "find .claude/skills/plan-it -name policy.md | xargs cat"
+for how in (f"cat {SK}/{POLICY} 2>/dev/null || {found}", f"cat {SK}/{POLICY} > /dev/null; {found}", f"grep -q x {SK}/{POLICY} && {found}", f"cat {SK}/{POLICY}; {found}"):
+    got = seen(bash(how, TEXT[COPY])); it(got == {POLICY: "complete", COPY: "ambiguous"}, f"printed once, the text can be the second file's: {how[-75:]}", got)
+case({POLICY: "partial", COPY: "ambiguous"}, "a part of a line fits both files as well", bash(f"head -1 {SK}/{POLICY}; grep -rhoE 'policy rule number 8.*on' .claude/skills/plan-it", "# Policy\n" + lines(COPY, 10, 11)[4:-1]))
+case({POLICY: "complete"}, "a folder that the search leaves out isn't one it searched", bash(f"cat {SK}/{POLICY}; git grep -n trailer -- . ':!.claude/skills'", TEXT[POLICY]))
+case({POLICY: "complete"}, "nor does a searched folder without that text count", bash(f"cat {SK}/{POLICY}; grep -rh zebra .claude/skills/implement-it/rules", TEXT[POLICY]))
+
 describe("Subagents")
 worker = [dict(o, isSidechain=True) for o in read(f"{SK}/{RULE}", numbered(TEXT[RULE]))]
 by = lambda *t, **k: {f: x["by"] for f, x in X.exposure(run(*t, **k), ROOT).items()}
-it(by([], workers=[worker]) == {RULE: ["a subagent"]} == by(read(f"{SK}/{RULE}", numbered(TEXT[RULE]), agent="A1")), "what a subagent was shown is included, and said to be a subagent's", by([], workers=[worker]))
-it(by(read(f"{SK}/{RULE}", numbered(TEXT[RULE])), workers=[worker]) == {RULE: ["a subagent", "the main session"]}, "both are named when both were shown it")
+it(by([], workers=[worker]) == {RULE: {"a subagent": "complete"}} == by(read(f"{SK}/{RULE}", numbered(TEXT[RULE]), agent="A1")), "what a subagent was shown is included, and said to be a subagent's", by([], workers=[worker]))
+it(by(read(f"{SK}/{RULE}", numbered(TEXT[RULE])), workers=[worker]) == {RULE: {"a subagent": "complete", "the main session": "complete"}}, "both are named when both were shown it")
+part = run(bash(f"head -5 {SK}/{RULE}", lines(RULE, 0, 5)), workers=[worker]); got = X.exposure(part, ROOT)[RULE]
+it(got == {"state": "complete", "by": {"a subagent": "complete", "the main session": "partial"}}, "each keeps its own state when only one was shown all of it", got)
+it("subagent" not in results.reading(RULE, got), "and the file isn't said to be shown to a subagent only", results.reading(RULE, got))
+first = [dict(o, isSidechain=True) for o in read(f"{SK}/{RULE}", numbered(lines(RULE, 0, 5)))]
+it(by([], workers=[first, worker]) == by([], workers=[worker, first]) == {RULE: {"a subagent": "complete"}}, "of several subagents, the one that was shown most counts")
+got = X.exposure(run(bash(f"cat {SK}/{RULE}", "cat: denied", err=True), workers=[worker]), ROOT)[RULE]
+it("(to a subagent only)" in results.reading(RULE, got), "unless the main session's own read failed", got)
 
 describe("Recording and `affected` use the same list")
 snap = os.path.join(H, "skills", "seen"); shutil.copytree(ROOT, snap)
@@ -186,7 +206,25 @@ it(reads(bash(f"cat shared/policy.md || cat {SK}/{POLICY}", "cat: shared/policy.
 it(reads(bash(f"grep -n number.3 {SK}/{RULE} {SK}/{OTHER}", f"{SK}/{RULE}:6:tells the agent")) == [RULE], "a search's result is a read of the file it names")
 it(reads(bash("cat rules/{delivery,x}.md || cat .claude/skills/implement-it/rules/{delivery,x}.md", none + TEXT[RULE]))[:1] == [RULE], "a second try written with braces too")
 it(reads(bash(f"head -c 400 {SK}/{RULE} | tail -c 45", TEXT[RULE][:400][-45:])) == [RULE], "a line cut short is a read too")
-it(reads(big) == [RULE, OTHER], "a shortened output keeps its own marking", reads(big))
+def opened(*t): return {r["file"]: r["persisted_then_read"] for r in transcripts.rule_reads(list(transcripts.events(run(*t))), X.shows(ROOT))}
+saved = "/x/tool-results/b1.txt"; both = numbered(TEXT[RULE] + TEXT[OTHER])
+it(opened(big) == {RULE: False}, "a shortened output counts only for the files it showed", opened(big))
+it(opened(big + read(saved, "File does not exist.", err=True)) == {RULE: False}, "trying to open the saved output and failing changes nothing")
+it(opened(big + read(saved, "File does not exist.", err=True) + read(saved, both)) == {RULE: True, OTHER: True}, "opening it later shows the rest")
+it(opened(big + read(saved, numbered(lines(RULE, 9)), {"limit": 20})) == {RULE: False}, "opening a part counts for the files in that part")
+it(opened(big + read(saved, preview("b2", lines(RULE, 0, 9)))) == {RULE: False}, "an opening that was shortened too isn't a full one")
+it(opened(big + read(saved, both) + read(saved, numbered(lines(RULE, 9)), {"limit": 20})) == {RULE: True, OTHER: True}, "opening a part after all of it takes nothing back")
+it(opened(big + bash(f"tail -9 {saved}", lines(OTHER, 20))) == {RULE: False, OTHER: False}, "also with a command")
+it(opened(big + bash(f"cat {saved}", preview("b2", lines(RULE, 0, 9))) + read("/x/tool-results/b2.txt", both)) == {RULE: True, OTHER: True}, "and when that was shortened again")
+without = [transcripts.rule_reads(list(transcripts.events(run(*t)))) for t in ([big], [big + read(saved, "File does not exist.", err=True)])]
+it([[r["persisted_then_read"] for r in x] for x in without] == [[False, False]] * 2, "without the snapshot both stay listed, and a failed opening is still no reading", without)
+NONE = "implement-it/rules/none.md"; lacks = f"cat: {SK}/{NONE}: No such file or directory"
+it(reads(read(f"{SK}/{NONE}", "File does not exist.", err=True)) == [] == reads(bash(f"cat {SK}/{NONE}", lacks, err=True)) == reads(bash(f"cat {SK}/{NONE}; true", lacks)), "a file that the skills don't have isn't read when the tool says so")
+it(reads(bash(f"cat {SK}/{NONE} {SK}/{RULE}", lacks + "\n" + TEXT[RULE], err=True)) == [RULE], "the file printed beside it is")
+GUIDE = "implement-it/README.md"; open(os.path.join(ROOT, GUIDE), "w").write("# Guide\n")
+it(reads(bash(f"cat {SK}/{GUIDE}; false", "# Guide", err=True)) == [GUIDE], "a file they do have is, although a later part of the command failed")
+it(reads(read(f"{SK}/{NONE}", "1\tA new rule.")) == [NONE], "and one that the run made itself is")
+it(reads(read(f"{SK}/{NONE}", "File does not exist.", err=True), shown=X.shows(os.path.join(T, "gone"))) == [NONE], "without the snapshot such a read is counted as before")
 it(reads(read(f"{SK}/{RULE}")) == [RULE] and reads(bad, shown=None) == [RULE, OTHER], "without a result, or without the snapshot, a read is counted as before")
 shutil.rmtree(T, ignore_errors=True)
 finish()
