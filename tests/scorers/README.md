@@ -9,6 +9,7 @@ use a label that a small model gave to the agent's questions during the run, so 
 - **`score.py`**: the starting point, with the facts for single issues and reviews.
 - **`score_*.py`**: the facts for other kinds of work, such as shipping, planning or parallel issues.
 - **`commit_checks.py`**: checks on the commits an agent delivered.
+- **`git_actions.py`**: what a shell command commits, pushes and stages. Every scorer asks here, so the same action always gets the same answer.
 - **`findings.py`**: which planted defects a report really reports.
 
 ## When do I change it?
@@ -24,6 +25,9 @@ something is wrong. When the wording is unclear, contradicts itself or stands al
 sentence for you to read. The patterns know the wordings of past reports, so a correct report in new words can be missed: read the flag.
 And no pattern understands a reason: a finding that describes the defect and then excuses it, in words that also speak of failing or
 breaking, can still be counted. So read the report before you record a result.
+
+**A file of the owner may not be staged, even for a moment.** The scorers read every command of the main session and its subagents, so
+taking the file out again doesn't hide it. If only the shell could know which files a command staged, `./sage report` says so.
 
 ## An example
 

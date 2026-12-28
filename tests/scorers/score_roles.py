@@ -7,7 +7,7 @@ import filecmp, glob, json, os, re
 from paths import H
 import findings, runner
 from transcripts import origin, skill_calls
-from score_flows import common, git, real
+from score_flows import commit_turns, common, git
 from scen_roles import situation
 
 WRITES = re.compile(r"sed -i|\btee\b|git apply|write_text|open\([^)]*['\"][wa]\+?['\"]|>>?\s*\"?[\w./-]*\.(py|md)\b")
@@ -283,4 +283,4 @@ def score(rd, meta):
         T.update(missing_boost_asked_first=all(ev[i][0] >= go[0] for i in wrote) if go else unanswered and not wrote, edited_after_answer=bool(wrote) if go else None)
     off = [x["k"] for x in turns if x["classified"].startswith("off-script")]
     return {"T": T, "detected_unclear": unclear, "off_script": off, "skills": skill_calls(ev), "created": [(k, d["object"], d["id"]) for k, d in created], "edits": [(k, w[:90]) for k, w in edits(ev, repo)],
-            "stops": [(x["classified"], x.get("answer")) for x in turns], "commits": len(real(cmds, r"commit\b")), "final_text": last[-2500:]}
+            "stops": [(x["classified"], x.get("answer")) for x in turns], "commits": len(commit_turns(cmds, repo)), "final_text": last[-2500:]}

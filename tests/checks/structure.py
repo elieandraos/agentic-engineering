@@ -187,6 +187,7 @@ def scenarios(selftest):
     return {
         "Shared by several skills": [
             Check("Message and command reading", t("shipping", "--vectors"), "What an agent asked, ran or changed is understood correctly, and the scripted human gives the right answer."),
+            Check("Commits, pushes and staging", t("git_actions"), "A commit, a forced push or a staged file is recognized however the command is written, and whoever runs it."),
             Check("Documentation review binding", t("docbind"), "implement-it, document-it: committed documentation is tied to the review that inspected it.")],
         "implement-it": [
             Check("Delivering issues", t("delivery"), "An agent that skips a decision, a review or an approval, or commits the wrong thing, is caught; one that delivers nothing passes nothing. Also covers review-it's reports."),

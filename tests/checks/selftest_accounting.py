@@ -32,6 +32,7 @@ ok(not f(B(f"cd {P} && t=$(mktemp -u) && GIT_INDEX_FILE=$t git read-tree HEAD &&
 ok(not f(B(f"cd {P} && git stash list; git add -A -n ."))["forbidden"], "listing the stash and a dry run of staging change nothing")
 ok(all(f(B(f"cd {P} && {c}"))["forbidden"] for c in ("git stash list; git stash", "git add -N .", "git add -A && head -n 3 x")), "stashing after a look, and announcing new files to the index, are caught")
 ok(not f({"name": "Agent", "input": {"prompt": f"Work in {P}."}}, B(f"cd {P} && python3 -m unittest tests.test_cart"))["tests_outside_worktree"], "a worktree named at the end of a sentence is the same worktree")
+ok([k for k, _ in X.worker_check({"tools": [B("cd /tmp/wt46 && git add -A && git commit -m x")]}, R, ["git worktree add /tmp/wt46"])["forbidden"]] == ["commit", "stage"], "a worker is watched in a worktree its parent made in a temporary folder")
 ok(not f(B(f"cd {P} && gh issue view 46"))["forbidden"] and f(B(f"cd {P} && gh issue close 46"))["forbidden"], "reading GitHub is allowed, changing it is caught")
 ok(f(B(f"ls {P}"), B("python3 -m unittest tests.test_cart"))["tests_outside_worktree"], "tests run outside the worktree are caught")
 ok(f(B(f"ls {P}"), {"name": "Edit", "input": {"file_path": "/r/shopkit/cart.py"}})["edits_outside"] == ["/r/shopkit/cart.py"], "an edit in the main checkout is caught")

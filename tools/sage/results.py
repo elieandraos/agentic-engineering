@@ -98,6 +98,7 @@ def report(rds, fresh=False, name=""):
             if s.get("off_script"):
                 notes.append(f"{run}: ended on a question the script has no answer for; what comes after it was not tested")
             notes += [f"{run}: read what the report says about {d}, which is unclear: “{text}”" for d, text in (s.get("detected_unclear") or {}).items()]
+            notes += [f"{run}: only the shell knew which files this staged; check that none is the owner's: {c}" for c in s.get("staging_unclear") or []]
             worst = {}
             for cid, chk, v in js:
                 worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]
