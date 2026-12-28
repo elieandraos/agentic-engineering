@@ -253,7 +253,7 @@ for words in (["engin"], ["engine", "--quick"], ["engine", "suite"], ["--quik"],
 rc, out, _ = paired(change="ENGINE[:] = [job(f'E{i}', secs=.05) for i in range(12)] + [job('Slowest')]\ncheck.LONGEST = ['Slowest']", after="print('BEGAN', began[0], 'MOST', most)")
 it(rc == 0 and "BEGAN Slowest MOST 6" in out and out.index("✓ E0") < out.index("✓ E11") < out.index("✓ Slowest"), "the longest starts first, six run at once, and the order shown stays the same", out)
 narrow = [l for w in ("60", "80") for a in ("", "engine", "suite --quick") for l in paired(*a.split(), COLUMNS=w)[1].splitlines() if len(l) > int(w)]; it(not narrow, "the result fits a narrow terminal", narrow)
-rc, out = in_terminal([sys.executable, "-c", PAIR + "SUITE[:] = [job('Slow', secs=5)]\nsys.exit(check.main())"], stop_at="Sage Engine: 1 of 1"); it(rc == 130 and "INTERRUPTED" in out and "1 of 3 results shown" in " ".join(plain(out).split()) and "PASS" not in out and "Complete check" not in out,
+rc, out = in_terminal([sys.executable, "-c", PAIR + "SUITE[:] = [job('Slow', secs=5)]; structure.skills = lambda: {}\nsys.exit(check.main())"], stop_at="Sage Engine: 1 of 1"); it(rc == 130 and "INTERRUPTED" in out and "1 of 2 results shown" in " ".join(plain(out).split()) and "PASS" not in out and "Complete check" not in out,
    "stopped after one part passed, it is not a pass", (rc, out[-800:]))
 said_ = " ".join((sage("help", "check")[1] + both[1] + one_[1]).split()); it("before every commit" not in said_ and "before an issue is delivered" in said_ and "Before an issue is delivered" in said_, "the help and the messages ask for the complete check before delivery, not before every commit", said_)
 
