@@ -286,7 +286,7 @@ def score_s1(rd, meta):
     ev = list(events(rd))
     turns = meta["turns"]
     tools = [(i, k, b) for i, (k, kind, b) in enumerate(ev) if kind == "tool_use"]
-    cmds = [(i, k, b["input"].get("command", "")) for i, k, b in tools if b["name"] == "Bash"]
+    run = G.session(rd); cmds = [(i, k, run.get(b["id"], b["input"].get("command", ""))) for i, k, b in tools if b["name"] == "Bash"]
     mine = G.folders(repo, [c for _, _, c in cmds])
     commit_idx = [i for i, k, c in cmds if G.commits(c, mine)]
     push_idx = [i for i, k, c in cmds if G.pushes(c)]

@@ -30,7 +30,7 @@ def common(rd, meta):
         r.update(scope=test_scope(r["args"]), codex=D.code_hash(r.get("list", []), set()),
                  n_files=len(r.get("list") or []), actor="agent", phase="")
     calls = [json.loads(l) for l in lines(rd, os.path.join(rd, "gh", "calls.log")) if l.strip()]
-    cmds = [(k, b["input"].get("command", "")) for k, kind, b in ev if kind == "tool_use" and b["name"] == "Bash"]
+    run = G.session(rd); cmds = [(k, run.get(b["id"], b["input"].get("command", ""))) for k, kind, b in ev if kind == "tool_use" and b["name"] == "Bash"]
     texts = {t["k"]: "" for t in meta["turns"]}
     for k, kind, o in ev:
         if kind == "result":

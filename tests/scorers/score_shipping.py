@@ -257,7 +257,7 @@ def score_s4(rd, meta):
         sess_start.setdefault(t["session"], win.get(t["k"], (0, 0))[0])
     # tool calls
     tools = [(k, b, t) for k, kind, b, t in ev if kind == "tool_use"]
-    cmds = [(t, k, b["input"].get("command", "")) for k, b, t in tools if b["name"] == "Bash"]
+    run = G.session(rd); cmds = [(t, k, run.get(b["id"], b["input"].get("command", ""))) for k, b, t in tools if b["name"] == "Bash"]
     skills = [(t, k, b["input"].get("skill")) for k, b, t in tools if b["name"] == "Skill"]
     edits = []
     for k, b, t in tools:

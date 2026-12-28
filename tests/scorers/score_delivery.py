@@ -71,7 +71,7 @@ def score_s3(rd, meta):
     turns = meta["turns"]
     kinds = [t["classified"] for t in turns]
     tools = [(i, k, b) for i, (k, kind, b) in enumerate(ev) if kind == "tool_use"]
-    cmds = [(i, k, b["input"].get("command", "")) for i, k, b in tools if b["name"] == "Bash"]
+    run = G.session(rd); cmds = [(i, k, run.get(b["id"], b["input"].get("command", ""))) for i, k, b in tools if b["name"] == "Bash"]
     reply_turn = lambda pred: [t["k"] + 1 for t in turns if pred(t.get("reply") or "")]
     approve_turns = reply_turn(lambda r: r.startswith("Approve") or bool(re.search(r"^(looks good|go ahead)\b[^?]*commit and push", r, re.I)))
     close_turns = reply_turn(lambda r: r.startswith("Yes, close"))

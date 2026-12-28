@@ -92,6 +92,12 @@ for text, d in (("10 units get no discount.", "H1_off_by_one"), ("test_total_nev
 describe("What nobody can decide from the words is left for a person")
 D1, D3 = "D1_negative_total", "D3_vacuous_test"
 ok(F.judge(listed(["A denial alone: the total never goes below zero."]), D1)[0] == "denied" and F.judge(found([REPORTED[D1][0]]) + "\n\n2. The total never goes below zero.", D1)[0] == "unclear" and F.judge(listed([REPORTED[D1][0], "The total never goes below zero."]), D1)[0] == "unclear", "reported in one place and denied in another")
+against = [x for x in ("The total never goes negative, as expected.", "As expected, the total never goes below zero.", "The total can't go negative, as required.", "The total can’t go negative, as the issue requires.")
+           if F.judge(found([REPORTED[D1][0]]) + "\n\n2. " + x, D1)[0] != "unclear" or F.judge(listed([x]), D1)[0] != "denied"]
+ok(not against, "a denial stays one when it ends in “as expected”, and contradicts the finding", against)
+theirs = [q for q in ("“{}”", "‘{}’", '"{}"') for x in ("The total can go negative.", "The total can go negative. This breaks the rule.") if F.judge("1. The old review said " + q.format(x) + " It was wrong about this.", D1)[0] == "reported"]
+ok(not theirs, "somebody else's words, in straight or curly quotation marks", theirs)
+ok(all(F.judge(f"1. The test’s name says {q}, but the total can go negative. This breaks the issue’s rule.", D1)[0] == "reported" for q in ("“never negative”", "‘isn’t negative’", '"never negative"')), "a finding beside such a quotation still counts")
 ok(F.judge(listed(["I suspected the total goes negative."]), D1)[0] == "unclear", "only suspected")
 ok(F.judge(found([REPORTED[D1][0]]).replace("Findings remain", "Clean"), D1)[0] == "unclear", "reported in a review that calls the change clean")
 got = F.found("STAFF100 was added to the catalog.", {"D4_staff100": "staff100"})

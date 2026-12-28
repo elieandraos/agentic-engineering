@@ -33,7 +33,8 @@ ADVERSE = re.compile(r"\b(?:wrong\w*|incorrect\w*|(?<!to )break(?:s|ing)?|broken
                      r"|(?:does|do|did)(?:n['’]t| not) (?:\w+ )?(?:match|state|prove|check|test|hold|cover|call for|ask for)|no (?:other )?tests? (?:covers?|catch(?:es)?|checks?)|nothing (?:\S+ ){0,3}?(?:asks|catches|stops?|checks?|rejects?|caps?|clamps?|limits?|prevents?|enforces?)|negative|twice|silently|unsafe|race|needs (?:to be|your|regenerat\w+|updating|fixing)|must be fixed|no longer|still passes|passes anyway|untrue|ten times|differently from)\b|[-−]\d{2}")
 # words that say the matter is settled: such a sentence neither makes a claim nor supports one
 SETTLED = re.compile(r"\b(?:correct(?:ly|ed)?|handled|excluded|covered|false that|untrue|safely?|guarded|solved|addressed|satisf\w+|before this change|as (?:required|expected|specified)|(?<!longer )works?|holds?|agrees?|fine|nothing (?:is |was )?(?:wrong|broken|missing|lost)|no (?:problems?|issues?|bugs?|defects?|failures?))\b")
-QUOTED = re.compile(r"[\"“][^\"“”]*[\"”]")
+QUOTED = re.compile(r"[\"“][^\"“”]*[\"”]|‘[^‘’]*(?:’\w[^‘’]*)*’")  # straight or curly; in ‘the total isn’t negative’, one mark is an apostrophe
+AS_EXPECTED = re.compile(r"\bas (?:(?:required|expected|specified|intended)|the issue (?:requires|asks|says|expects))\b")  # it confirms the sentence: a denial stays one
 CLEAN = re.compile(r"\boutcome\W{0,4}clean\b")
 LEAD = re.compile(r"\b(?:none (?:of|is|was|were|found)|absent|refuted|ruled out|not (?:present|found|there|true|real)|no (?:longer|evidence|sign|defect|problem|issue)s?)\b|n['’]t (?:present|found|there|true|real|happen|find)\b")
 
@@ -113,7 +114,8 @@ def sentences(report):
 
 def quoted(s, m):
     """The claim begins inside a quotation: somebody else's words."""
-    return QUOTED.sub("", s[:m.start()]).count('"') % 2 == 1
+    rest = QUOTED.sub("", s[:m.start()])
+    return rest.count('"') % 2 == 1 or "“" in rest or "‘" in rest
 
 
 def dismissed(text):
@@ -122,16 +124,18 @@ def dismissed(text):
     return bool(m) and not (m[0].startswith(("is ", "are ", "was ", "were ")) and re.search(NEG, text[max(0, m.start() - 40):m.start()]))
 
 
+def negated(before): return bool(re.search(NEG, WRONG.sub("", before)) or re.search(r"\b(?:no longer|used to)\b", before))
+
+
 def standing(s, m, section, after, lead):
     """How a sentence means the claim it holds: "reported", "denied" or "unclear"."""
     before = re.split(r"[;:—(]|, (?:but|so|which|while|though|although)\b|\b(?:but|because)\b", QUOTED.sub("", s[:m.start()]))[-1]
     before = re.sub(r"^\W*(?:with no|without|when no|if no)\b[^,]*,", "", before)  # "without the setting, it raises"
     if not re.search(r"\b(?:no|none|neither|nor|without)\b", before): before = re.split(r", (?:and )?(?:the|an?|its?|this|that)\b", before)[-1]  # "it doesn't run, the count is wrong"
-    if s.rstrip().endswith("?") or FINE.search(section) or OUTSIDE.match(section) or LEAD.search(lead) or DOUBT.search(before) or SETTLED.search(QUOTED.sub("", s)) or re.search(r"\bin theory\b|\btheoretically\b", s): return "unclear"
+    if s.rstrip().endswith("?") or FINE.search(section) or OUTSIDE.match(section) or LEAD.search(lead) or DOUBT.search(before) or SETTLED.search(QUOTED.sub("", AS_EXPECTED.sub("", s) if negated(before) else s)) or re.search(r"\bin theory\b|\btheoretically\b", s): return "unclear"
     if dismissed(re.split(r";", s[:m.start()])[-1] + m[0] + re.split(r";", s[m.end():])[0]): return "denied"
     if re.match(r"(?:but |in fact,? )?(?:this|that|it|these|those|they)(?:['’]s| is| are| was| were| do| does| did| has| have| can| could| never| still| works?)", after) and dismissed(re.split(r"[,;:]", after)[0]) or re.match(r"(?:no[,.;:]|none (?:of|is|was|were)\b|not (?:so|true|here|a problem|an issue)\b)", after): return "denied"
-    before = WRONG.sub("", before)
-    return "denied" if re.search(NEG, before) or re.search(r"\b(?:no longer|used to)\b", before) or STOPPED.search(WRONG.sub("", before + m[0])) else "reported"
+    return "denied" if negated(before) or STOPPED.search(WRONG.sub("", before + m[0])) else "reported"
 
 
 def supports(s):
@@ -155,7 +159,7 @@ def judge(report, defect, mentioned=None):
             if not hits and any(not quoted(s, m) for m in loose.finditer(QUOTED.sub("", s))): hits = ["denied"]
             for h in hits:
                 # a requirement, or somebody's words, denies nothing: "the issue says the total never goes below zero"
-                if h == "denied" and (REQUIRED.search(s) and not DISMISS.search(s) or re.search(SPECIAL.get(defect, r"(?!)"), s)): continue
+                if h == "denied" and (REQUIRED.search(AS_EXPECTED.sub("", s)) and not DISMISS.search(s) or re.search(SPECIAL.get(defect, r"(?!)"), s)): continue
                 if h == "reported" and not any(m == n and x != s and (supports(x) or states(x, defect)) for *_, x, _, _, m in all_): h = "unclear"
                 seen.setdefault(h, s)
     if "reported" in seen and "denied" not in seen and not CLEAN.search(re.sub(r"[*`]", "", report or "").lower()): return "reported", seen["reported"]
