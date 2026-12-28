@@ -365,6 +365,15 @@ The scenario you ran is current again. The others stay outdated until they have 
 | Study finished runs | `report`, `score`, `affected` | No; they may update local results |
 | Keep a result | `record` | No; it changes `tests/evidence.json` |
 
+## Why Python?
+
+Sage is mainly a command-line tool that starts agents, watches them and checks what they did. Python's standard library covers what that
+takes: running processes, working with files and structured data, doing several things at once, and analysing text. Sage needs no other
+Python package. That is why it stays in Python today.
+
+The language of the harness doesn't decide which languages or frameworks Agentic Engineering can support. Sage's own test projects are a
+separate matter: most are small Python projects, which exist to evaluate how agents behave, not to show that every stack is supported.
+
 ## Where does everything go?
 
 | Place | What it holds | In Git? |
