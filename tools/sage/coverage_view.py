@@ -7,7 +7,7 @@ import collections, json, textwrap
 import names, ui
 from coverage import ENOUGH, HANDOFFS, KEPT, LIMITS, STATES, TARGET, Coverage, rating
 from paths import SKILL_NAMES
-from ui import accent, bad, bold, dim, good, info, warn
+from ui import accent, bad, bold, dim, good, info, table, warn
 
 QUESTIONS = ["How much has been tested, and does the evidence still apply?", "How well is each skill behaving?", "How reliably do skills activate and hand work to one another?",
              "What requires attention?", "What are the accepted limitations and coverage boundaries?"]
@@ -58,21 +58,6 @@ def show(query=None, verbose=False, ev=None):
 
 
 # ---- the five questions, shared by every view
-def table(head, rows, last=False):
-    """Aligned columns under short headings, broken over two lines where the terminal is narrow; a list where even that doesn't fit."""
-    first = max(ui.size(r[0]) for r in rows) + 2
-    for tops in ([("", h) for h in head[1:]], [h.rsplit(" ", 1) if " " in h else ("", h) for h in head[1:]]):
-        wide = [max(len(x) for x in (*t, *(ui.ANSI.sub("", r[i + 1]) for r in rows))) + 3 for i, t in enumerate(tops)]
-        if 2 + first + sum(wide) <= ui.width(): break
-    else:
-        for r in rows: ui.item(" ", r[0], note=", ".join(f"{h.lower()} {ui.ANSI.sub('', v)}" for h, v in zip(head[1:], r[1:])), indent=2)
-        return
-    if any(t[0] for t in tops): ui.say(dim(("  " + " " * first + "".join(f"{t[0]:>{w}}" for t, w in zip(tops, wide))).rstrip()))
-    ui.say(dim(f"  {head[0]:{first}}" + "".join(f"{t[1]:>{w}}" for t, w in zip(tops, wide))))
-    for n, r in enumerate(rows):
-        line = f"  {r[0]:{first}}" + "".join(" " * (w - ui.size(v)) + v for v, w in zip(r[1:], wide)); ui.say(bold(line) if last and n == len(rows) - 1 else line)
-
-
 def number(n, paint): return paint(str(n)) if n else dim("0")
 def split(states): n = collections.Counter("current" if s in CURRENT else s for s in states); return [number(n["current"], good), number(n["older"], warn), number(n["untested"], warn)]
 def passes(query): return [h for h in HANDOFFS if not query or query in h[:2] or query in h[3]]

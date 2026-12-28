@@ -135,7 +135,7 @@ halfway.
    Match each scripted answer to the question it answers, and let an approval name what it approves. `strict` ends the session
    when no answer fits, instead of sending a usual reply, which may approve something.
 3. Add a correct run and a wrong one to a `checks/selftest_*.py` file: the wrong one must fail the check it targets.
-4. Run `./sage check`, then the scenario once before repeating it.
+4. Run `./sage check suite`, then the scenario once before repeating it.
 
 </details>
 

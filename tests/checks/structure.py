@@ -173,7 +173,7 @@ def skills():
 
 def registry():
     """Fast checks on what the suite claims: its contracts, its scenarios and the results it recorded."""
-    return {"Contracts and recorded evidence": [
+    return {"": [
         Check("Contract registry", contract_table, "Each contract names a real rule and a real scenario; every scenario is used and has a name."),
         Check("Recorded evidence", evidence, "evidence.json names real scenarios and contracts, explains every broken one and holds nothing private.")]}
 

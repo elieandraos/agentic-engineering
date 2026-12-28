@@ -1,7 +1,7 @@
 """How Sage looks: labels, colours, indentation, wrapping and the live status line. Every command prints through this module, and nothing here
 decides what is true or what runs.
 
-A major section is bold and underlined; a skill or a subsection is bold amber. What passed is green and what failed red, title included; yellow
+A major section is bold and underlined; a skill or a subsection is bold amber, and a part of a section that holds several of them is bold. What passed is green and what failed red, title included; yellow
 is an older result, a warning or AI usage. Anything not judged, such as a scenario in a list, has a neutral title, and so has a result in the
 coverage unless it is broken: there a green mark says that it still applies. Descriptions are muted, identifiers and commands cyan.
 Ordinary text keeps the terminal's own colour. Without a terminal, or with NO_COLOR, the same words are printed without colour, so no meaning
@@ -152,6 +152,21 @@ def facts(*rows, indent=2, key=bold, value=str):
         else: first, rest = v, []
         say(" " * indent + key(k.ljust(w)) + "  " + value(first))
         for l in rest: say(" " * (indent + w + 2) + value(l))
+
+
+def table(head, rows, last=False):
+    """Aligned columns under short headings, broken over two lines where the terminal is narrow; a list where even that doesn't fit."""
+    first = max(size(r[0]) for r in rows) + 2
+    for tops in ([("", h) for h in head[1:]], [h.rsplit(" ", 1) if " " in h else ("", h) for h in head[1:]]):
+        wide = [max(len(x) for x in (*t, *(ANSI.sub("", r[i + 1]) for r in rows))) + 3 for i, t in enumerate(tops)]
+        if 2 + first + sum(wide) <= width(): break
+    else:
+        for r in rows: item(" ", r[0], note=", ".join(f"{h.lower()} {ANSI.sub('', v)}" for h, v in zip(head[1:], r[1:])), indent=2)
+        return
+    if any(t[0] for t in tops): say(dim(("  " + " " * first + "".join(f"{t[0]:>{w}}" for t, w in zip(tops, wide))).rstrip()))
+    say(dim(f"  {head[0]:{first}}" + "".join(f"{t[1]:>{w}}" for t, w in zip(tops, wide))))
+    for n, r in enumerate(rows):
+        line = f"  {r[0]:{first}}" + "".join(" " * (w - size(v)) + v for v, w in zip(r[1:], wide)); say(bold(line) if last and n == len(rows) - 1 else line)
 
 
 def commands(*rows):

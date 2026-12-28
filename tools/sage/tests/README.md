@@ -1,7 +1,7 @@
 # Sage's self-tests
 
 **Does Sage itself work?** These tests cover the tool: its commands, its simulated GitHub, and how it reads and reports runs. They use no
-AI, and `./sage check` runs them.
+AI. `./sage check` runs them with the suite's checks, and `./sage check engine` runs them alone.
 
 They say nothing about the skills. The tests for those are in the [regression suite](../../../tests/README.md).
 

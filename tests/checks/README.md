@@ -1,7 +1,8 @@
 # Checks
 
 **Do the skills' files and the tests themselves hold up?** These checks answer that without AI, and give the
-same result every time. `./sage check` runs them, together with [Sage's own tests](../../tools/sage/tests/README.md).
+same result every time. `./sage check` runs them, together with [Sage's own tests](../../tools/sage/tests/README.md);
+`./sage check suite` runs them alone.
 
 They can't show how a real agent behaves. Only an experiment can.
 

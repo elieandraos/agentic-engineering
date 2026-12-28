@@ -19,7 +19,7 @@ def main(a):
     cmd = a.pop(0); verbose = "--verbose" in a or "-v" in a
     if cmd == "check":
         import check
-        return check.main(quick="--quick" in a, verbose=verbose)
+        return check.main(**check.asked(a))
     import campaign, catalog, results
     from campaign import select, snapshot, take
     from paths import H

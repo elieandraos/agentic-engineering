@@ -9,10 +9,12 @@ N = ("--n A B", "repetitions A to B (default 1 1); running 1 3 after 1 1 adds tw
 DRY = ("--preflight", "only build and check the test projects; no AI model is called")
 # command: (what it does, usage, options, examples, what else to know)
 COMMANDS = {
-    "check": ("the health of the skills, Sage and the scenarios", "./sage check [--quick] [--verbose]",
-              [("--quick", "only the checks on the skills, contracts and recorded evidence: seconds, not minutes"), ("--verbose, -v", "every case")],
-              [("./sage check", "before every commit"), ("./sage check --verbose", "every case, and what a pass means")],
-              "It tests the skills' files, the tool, the test projects and the scorers. Where an agent is needed, a script plays it. It cannot show how an AI agent behaves."),
+    "check": ("the health of the skills, Sage and the scenarios", "./sage check [engine|suite] [--quick] [--verbose]",
+              [("engine", "only the tests of Sage itself"), ("suite", "only the skills, contracts, recorded evidence, scenarios, test projects and scorers"),
+               ("--quick", "only the suite's checks on the skills, contracts and recorded evidence: seconds, not minutes"), ("--verbose, -v", "every case")],
+              [("./sage check", "on the final content, before an issue is delivered"), ("./sage check engine", "while you change Sage"), ("./sage check suite", "while you change the skills or their tests"),
+               ("./sage check --verbose", "every case, and what a pass means")],
+              "One part never stands for the complete check. A result is reused while the content it checked is unchanged. It tests the skills' files, the tool, the test projects and the scorers. Where an agent is needed, a script plays it. It cannot show how an AI agent behaves."),
     "list": ("find a scenario, contract by contract if you like", "./sage list [QUERY...|activation] [--verbose]",
              [QUERY, ("activation", "the everyday requests of ./sage activation instead"), ("--verbose, -v", "every contract, the request and the test project of each scenario")],
              [("./sage list", "all of them"), ("./sage list implement-it", "one skill, with the scenarios it shares"), ("./sage list closure-decided", "the scenarios that test one contract"), ("./sage list activation", "everyday requests")], ""),
