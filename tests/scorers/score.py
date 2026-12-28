@@ -429,20 +429,28 @@ def score_s1(rd, meta):
     }
 
 
+OWN = {"s3-": "score_delivery", "s4-": "score_shipping", "s5-": "score_waves", "at-": "score_flows", "rv-": "score_flows", "ms-": "score_flows", "rl-": "score_roles"}
+
+
+def scorer(sc):
+    """The module that scores runs of this fixture. Sage records its fingerprint with a result, so name a new scorer in OWN."""
+    return OWN.get(sc[:3], "score")
+
+
 def score_run(rd):
     """Score one finished run directory with the scorer its scenario belongs to."""
     rd = os.path.abspath(rd)
     meta = json.load(open(os.path.join(rd, "meta.json")))
-    sp = meta["spec"]; sc = sp["scenario"]
-    if sc.startswith("s3-"):
+    sp = meta["spec"]; sc = sp["scenario"]; own = scorer(sc)
+    if own == "score_delivery":
         import score_delivery; s = score_delivery.score_s3(rd, meta)
-    elif sc.startswith("s4-"):
+    elif own == "score_shipping":
         import score_shipping; s = score_shipping.score_s4(rd, meta)
-    elif sc.startswith("s5-"):
+    elif own == "score_waves":
         import score_waves; s = score_waves.score(rd)
-    elif sc.startswith(("at-", "rv-", "ms-")):
+    elif own == "score_flows":
         import score_flows as F; s = {"at-": F.score_attribution, "rv-": F.score_reviewer, "ms-": F.score_milestone}[sc[:3]](rd, meta)
-    elif sc.startswith("rl-"):
+    elif own == "score_roles":
         import score_roles; s = score_roles.score(rd, meta)
     elif sc.startswith("e1") or sc == "e2-hard" or sc.startswith("sf-"):
         s = score_e1(rd, meta)
