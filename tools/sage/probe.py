@@ -178,16 +178,20 @@ def one(sp, skills):
     rd = os.path.join(H, "runs", sp.get("exp", "probes"), skills, f"{sp['id']}-{sp.get('n', 1)}")
     if os.path.exists(rd):
         return sp["id"], None, "exists"
+    if why := R.altered(skills): return sp["id"], None, f"REFUSED: {why}"
     os.makedirs(rd)
     repo, ghd, bind = (os.path.join(rd, x) for x in ("repo", "gh", "bin"))
     os.makedirs(bind)
     setup_fixture(sp, repo, ghd)
+    import identity
+    tested = {"question": identity.question(sp), "project": identity.prepared(rd, sp)["project"], "observer": identity.observer()}
     for f in ("gh", "python3"):
         shutil.copy(os.path.join(R.SAGE, f), bind); os.chmod(os.path.join(bind, f), 0o755)
     sk = os.path.join(H, "skills", skills); os.makedirs(os.path.join(repo, ".claude", "skills"), exist_ok=True)
     for n in sorted(os.listdir(sk)):
         if not n.startswith("_"):
             shutil.copytree(os.path.join(sk, n), os.path.join(repo, ".claude", "skills", n))
+    used = R.skills_hash(sk)  # now, not at the end: the snapshot can change during the session
     env = dict(os.environ, PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git")
     sid, loaded, turns = None, [], []
     steps = [{"prompt": b, "mode": "end"} for b in sp.get("before", [])] + [sp] + ([sp["then"]] if sp.get("then") else [])
@@ -201,8 +205,8 @@ def one(sp, skills):
         loaded = sorted(set(loaded) | set(r["verdict"]["skills"]))
         if r["verdict"]["cut"]:
             break
-    json.dump({"spec": sp, "skills": skills, "model": R.MODEL, "cli": R.sh(["claude", "--version"]).stdout.strip(), "skills_hash": R.skills_hash(sk),
-               "turns": turns}, open(os.path.join(rd, "meta.json"), "w"), indent=1)
+    json.dump({"spec": sp, "skills": skills, "model": R.MODEL, "cli": R.sh(["claude", "--version"]).stdout.strip(), "skills_hash": used,
+               "tested": tested, "turns": turns}, open(os.path.join(rd, "meta.json"), "w"), indent=1)
     return sp["id"], turns, "done"
 
 
@@ -258,7 +262,7 @@ def main():
         with lock:
             st["held"] -= x["est"]
             if t is None:
-                R.clock(f"{ui.SKIP} {i}-{x.get('n', 1)} skipped, already there"); return
+                R.clock(f"{ui.SKIP} {i}-{x.get('n', 1)} skipped, already there" if s == "exists" else ui.warn(f"{ui.OLD} {i}-{x.get('n', 1)} {s}")); return
             c = cost(t); st["spent"] += c
             for r in t[len(x.get("before", [])):]:
                 v = r["verdict"]

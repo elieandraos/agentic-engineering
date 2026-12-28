@@ -20,6 +20,9 @@ follow them. That harness is [Sage](tools/sage/README.md), a command-line tool. 
 well: two contracts have a known failure in that evidence, and it stays in the count. [How to read
 them](tools/sage/README.md#what-does-coverage-tell-me) · [What the executions were](docs/history.md#what-did-it-take)
 
+These are the figures of that baseline. The work on Sage since then brought the deterministic test cases to 1,681 on 29 December 2026.
+[What changed](docs/history.md#hardening-sage)
+
 ## Two dimensions, one discipline
 
 ```mermaid
@@ -151,6 +154,23 @@ environments working with React and Nuxt. The method isn't tied to one stack, or
 This is experience with the method, not validation of the final v3.0.0 skills. They still have to carry a complete milestone in a real
 project before release.
 
+### Used on its own Python code
+
+Sage is written in Python, and the skills include no companion for it. On 28 and 29 December 2026, five issues that corrected and
+improved Sage went through the lifecycle:
+
+| Stage | Skill | Outcome |
+|---|---|---|
+| Plan | `plan-it` | The five issues, in a milestone the owner approved |
+| Implement and deliver | `implement-it` | Tested code, pushed to the milestone's branch after approval. The owner decided each closure |
+| Review | `review-it` | A fresh agent reviewed each change, and the last review of each was clean |
+| Ship | `ship-it` | The milestone's [pull request](https://github.com/elieandraos/agentic-engineering/pull/43), opened once the owner had confirmed the final acceptance |
+
+For `ship-it`, this shows a pull request being prepared and opened, not a merge or a public release.
+
+This is demonstrated use on another stack. It isn't a controlled evaluation of the skills, or proof that they work on every stack. [The
+story](docs/history.md#the-method-on-its-own-python-code) includes what those reviews missed.
+
 ## Engineering how AI works
 
 An instruction can be clear, reviewed and correct, and an agent may still skip it. So the skills are treated like software: what
@@ -163,18 +183,23 @@ they promise is written down, tested and protected when something changes.
 A real session can't be replayed, so the problem becomes a small situation that can. A refinement is kept when the evidence supports it,
 and the situations it could affect are checked again. Then the improved skills return to real work.
 
-### Three questions, three kinds of proof
+### Three kinds of evidence
 
-**[Sage](tools/sage/README.md)** is the command-line evaluation harness (CLI) behind this loop. It gives a real coding agent a small
-project and a request, plays the human's part, and lets scripts check both the result and how the agent got there.
+Each gives a different kind of confidence, and none replaces another:
 
-| Question | Command | Uses AI? |
+| Evidence | The question it answers | Where it comes from |
 |---|---|---|
-| Can I trust the tests? | `./sage check` | No |
-| How does the agent actually behave? | `./sage run impl42` | Yes |
-| How much current evidence is there? | `./sage coverage` | No |
+| **Deterministic verification** | Does Sage work, do the skills' files fit together, and can the tests be trusted? | `./sage check`, without AI |
+| **Controlled behavioral evaluations** | What does a real agent do in a prepared situation? | `./sage run impl42`, with real agents |
+| **Demonstrated real-world use** | Has the method been used for real work? | [Real projects](#used-in-real-projects-across-stacks), and [Sage's own code](#used-on-its-own-python-code) |
 
-It also compares two versions of the skills (`./sage compare`), shows which promises held (`./sage report`) and records the audited
+**[Sage](tools/sage/README.md)** is the command-line evaluation harness (CLI) behind the first two. In an evaluation, it gives a real
+coding agent a small project and a request, plays the human's part, and lets scripts check both the result and how the agent got there.
+
+`./sage check` has two parts that can run alone: `./sage check engine` tests Sage itself, and `./sage check suite` tests the skills' files
+and their tests. `./sage coverage` tells how much of the recorded evidence from evaluations still applies.
+
+Sage also compares two versions of the skills (`./sage compare`), shows which promises held (`./sage report`) and records the audited
 results (`./sage record`). It works with
 Claude Code, for this repository.
 
@@ -188,9 +213,9 @@ they read first.
 
 | | What it tells you | What it doesn't |
 |---|---|---|
-| **Capabilities** | What the skills and Sage are built to do | That an agent always does it |
-| **Empirical evidence** | What real agents did in small projects, with a simulated GitHub and one model | How the skills hold up in a real project, over weeks |
-| **Real-world adoption** | That the method has been used on several stacks, alone and in teams | That the final v3.0.0 skills are validated |
+| **Deterministic verification** | That the files fit together, and that the tests catch mistakes planted on purpose | How an agent behaves |
+| **Controlled behavioral evaluations** | What real agents did in small projects, with a simulated GitHub and one model | How the skills hold up in a real project, over weeks |
+| **Demonstrated real-world use** | That the method has been used on several stacks, alone and in teams | That the final v3.0.0 skills are validated |
 
 Some promises were still broken in some runs. Those failures stay in the record, next to the successes. Real projects remain the final
 test.

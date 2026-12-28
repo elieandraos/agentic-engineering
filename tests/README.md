@@ -135,7 +135,7 @@ halfway.
    Match each scripted answer to the question it answers, and let an approval name what it approves. `strict` ends the session
    when no answer fits, instead of sending a usual reply, which may approve something.
 3. Add a correct run and a wrong one to a `checks/selftest_*.py` file: the wrong one must fail the check it targets.
-4. Run `./sage check`, then the scenario once before repeating it.
+4. Run `./sage check suite`, then the scenario once before repeating it.
 
 </details>
 
@@ -208,6 +208,87 @@ it by hand and explain the correction in the commit.
 
 </details>
 
+### Which files does a result depend on?
+
+<details>
+<summary>What counts as shown, and what earlier results leave out</summary>
+
+`record` stores the skill files that each result's runs were shown, and `affected` compares the same list with your changes. A file is
+shown when a tool or a loaded skill delivered some of its text to the agent. A quotation isn't enough. A shortened preview shows only
+the text it holds.
+
+| What the transcript shows | Listed? |
+|---|---|
+| **Complete:** all of the file was delivered | Yes |
+| **Partial:** some of it was, even one line found by a search | Yes. `affected` says *partly shown* |
+| **Failed:** a read was attempted and delivered none of it | No |
+| **Ambiguous:** its text appeared, but nothing names the file or it was also reported missing. Or the read has no recorded result | Yes, and marked `uncertain`. At worst, the result becomes outdated too early |
+
+The comparison is line by line, so it has limits. Output that a command changed in every line isn't recognized, nor is a whole rule that
+a search through the project had in its own pattern, nor a piece of fewer than four words. And a skill file counts as shown when a command
+names it or searches its folder, shows nothing of it without saying so, and also prints a project's file that repeats its text.
+Last, a file can be left out when one command first reports it missing and then reads it through a path written another way, if that read shows only
+headings, code or parts of lines, or if the command also names an identical copy. None of these forms changes a result recorded so far.
+
+**Results recorded before 28 December 2026 used a less exact reading.** They are kept as they were recorded. Reading their runs again showed:
+
+- **48 of 568 results leave out a file.** In 30 of them it is `implement-it/shared/project-policy.md`, in these scenarios: `at-issue-none`, `at-issue-require`, `at-push-none`, `backlog`, `backlog-ship`, `change-after-approval`, `closure-declined`, `commit-fresh`, `docs-fresh`, `docs-policy-suite`, `impl42`, `impl44-docs`, `multi`, `pair-issue`, `push-fresh`, `s4-ci-bounded`, `wave`, `wave-break`, `wave-recover`, `wave-reject`.
+- **The others mostly miss single lines** that a search through the whole project turned up: `at-plain-none`, `doc-correct`, `doc-review`,
+  `finding-unfounded`, `s4-onboard`, `wave-blocked`, `wave-compact` and `wave-reject`. A few miss one file that was partly read:
+  `compact-change`, `finding-real`, `milestone`, `multi`, `s4-ci-bounded` and `wave-recover`.
+- **10 results list a file that wasn't shown:** eight of `laravel-without-boost`, one of `plan-feature` and one of `s4-ci-expand`.
+- **415 results also list identical copies** of a shared file that nothing shows the run read.
+- **12 results depend on a file nobody can be sure of,** because nothing shows which file a command printed, usually one of several identical copies: `compact` (twice), `backlog`,
+  `s4-accept`, `s4-close-release`, `s4-cumulative`, `s4-nopolicy`, `s4-promote`, `s4-publish`, `s4-publish-fault`, `s4-ready` and `wave-compact`.
+
+One result that counts as current leaves out a file that has changed since: `doc-correct`, in the second validation campaign. A search
+showed its run one line of `implement-it/rules/parallel.md`, and that line is still the same.
+
+</details>
+
+### What else does a result record?
+
+<details>
+<summary>The question, the project, the graders and the routing, and what earlier results lack</summary>
+
+Each new result keeps short fingerprints under `tested`, and [each kind of change has one
+effect](../docs/developing-skills/testing-architecture.md#how-does-it-know-that-a-result-still-applies):
+
+| Fingerprint | What it covers | Taken |
+|---|---|---|
+| `question` | The prompts, the scripted human's answers, the planned changes, and settings such as the number of turns. For an activation request, also the skills it expects | When the run starts |
+| `project` | The files, the Git history and settings, the remote, and the simulated GitHub's issues | When the run starts |
+| `graders` | The scorer of that scenario with the code it uses, also from the fixtures or Sage, and the expected answers | When it is recorded. Two parts are taken when the run starts: the answers saved beside its project and, for a request, what watches the session |
+| `descriptions` | The descriptions of the installed skills, which agents choose by. A request keeps this beside `tested` | From the snapshot |
+| `contracts` | For each contract, its promise and its check in that scenario | When it is recorded |
+
+**What doesn't count as a change:** the name of a scenario or its cost, and the dates, commit hashes and folders that differ each time a
+project is built. Only the times that the simulated GitHub notes by itself are left out, never a number in a text.
+
+**If a promise or its check changed,** run `./sage record` again on the same experiment, with a new `--name`. It grades only those contracts,
+and adds a new result for each run beside the earlier one. A run still counts once for a contract: by its grade under today's promise, or else by
+its latest one. `sessions` keeps a fingerprint of each run's session, so a copy under another name is refused.
+Another run under the name of a recorded one is refused too, when the recorded result names its session.
+One copy stops the whole recording: move its folder out of the experiment first. The new grade needs its own reuse decision, because a
+decision names one campaign.
+
+**If a scenario stops testing a contract,** a new result for that contract stops counting. A result from before can't show that the scenario
+ever tested it, so `./sage check` refuses it until the owner decides what to do with it.
+
+**The limits:**
+
+- **Results recorded before 29 December 2026 have none of these.** They keep their state, their accepted reuse and their accepted
+  limitations, but a change to what they lack isn't noticed. A run made before that date and recorded later lacks its question, project and graders.
+- **An earlier result doesn't name its session.** Sage reads it from the run's folder, so it relies on that folder being the original:
+  - If the folder is gone, a copy of the run under another name is recorded as a new run.
+  - If another run took the folder's place, Sage reports it as already recorded and doesn't notice the swap. A copy of the original is then
+    recorded as a new run too.
+  - So never reuse the name of a recorded run, and keep its folder where it is.
+- **The Laravel project** can be compared only where `LARAVEL_BOOST_SKILLS` is set. Elsewhere, the report says that it wasn't.
+- **Sage's own behavior isn't covered:** the simulated GitHub's commands, the tools a session may use, and how the runner recognizes a question.
+
+</details>
+
 ### Reusing a result
 
 <details>
@@ -215,7 +296,8 @@ it by hand and explain the correction in the commit.
 
 When a later change makes a result outdated, run the scenario again, or propose reusing it: add an entry under `reuse` that names
 the campaign, the scenarios, the changed files with their old and new fingerprints, and the reason. Leave `accepted` empty. ◆ Only the owner fills it in, by accepting the reason. `./sage coverage` shows what is waiting. The old fingerprint is in the result itself; the new one is
-the first 12 characters of `shasum -a 256 skills/FILE`.
+the first 12 characters of `shasum -a 256 skills/FILE`. A decision covers skill files only. When the question or the
+project changed, run the scenario again.
 
 </details>
 
@@ -248,10 +330,18 @@ Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `s
 `./sage record` dates a run by them. You can restore a run to a different folder: Sage translates the old paths it recorded. `score` and
 `record` refuse a run they would score wrongly:
 
-- its skill snapshot is missing: restore it;
+- its skill snapshot is missing, or no longer has the content the run recorded: restore the original. Any difference counts, even
+  a `.DS_Store` file that Finder left in the folder. The run's own project holds a copy of the skills it was given, in
+  `repo/.claude/skills/`. If other runs used the changed snapshot, leave it and keep the original beside it as `NAME-HASH`, with
+  the first eight characters of the run's `skills_hash`. Scoring and `report` find it there; `record` and `affected` don't, and need
+  the original under its own name. `report` refuses these runs too, also when a score is stored beside them.
+  When that stored score was itself made with other skills, score the run again with `./sage score`;
 - it is under a temporary folder, where the scorers ignore edits: move it;
 - its Git worktrees still point to the old folder: in its `repo/`, run `git worktree repair` once, with the present
   paths of all its worktrees. One at a time, Git would change the original run's worktrees if it is still there.
+
+If you name a snapshot yourself, don't end the name in a hyphen and eight characters from `0-9` and `a-f`, such as a date
+(`candidate-20261228`). Sage ends its own names with a hash like that, and would refuse yours as changed.
 
 </details>
 

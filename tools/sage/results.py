@@ -3,6 +3,7 @@ import collections, concurrent.futures as cf, glob, json, os, re, subprocess
 
 from paths import H, REPO
 import catalog, contracts, runner, score, ui
+from exposure import SHOWN, exposure
 from transcripts import recorded_in
 
 TEMP = r"/tmp/|/private/|/var/"
@@ -14,11 +15,10 @@ class Unscorable(Exception):
 
 def unscorable(rd):
     """Why a run cannot be scored where it is, or "". Paths recorded in another folder are translated (transcripts.recorded_in); these are not."""
-    meta = json.load(open(os.path.join(rd, "meta.json"))); skills = meta["spec"].get("skills")
+    meta = json.load(open(os.path.join(rd, "meta.json")))
     if meta.get("shared_temp"):
         return f"{meta['shared_temp']}, so it may have read files it did not write; run it again in a fresh experiment"
-    if skills and not os.path.isdir(os.path.join(H, "skills", skills)):
-        return f"the skills it used, {skills}, are not in {H}/skills; restore that snapshot first"
+    if why := runner.drifted(meta): return why
     was = recorded_in(rd)
     if not was:
         return ""
@@ -30,13 +30,32 @@ def unscorable(rd):
     return ""
 
 
+def scorable(rd):
+    """The run folder, for a scorer started directly; it stops where `./sage score` would refuse the run."""
+    if why := unscorable(rd): raise SystemExit(f"{os.path.basename(os.path.abspath(rd))}: {why}")
+    return os.path.abspath(rd)
+
+
+def misjudged(rd, meta, s):
+    """Why a stored score can't count although the snapshot is right now, or "": it was made while the snapshot held other skills. A score keeps the
+    hash of the skills it was made with as `scored_with`; its `skills_hash` is only a copy of the run's. Scores from before that have none. The only
+    verdict in them that was read from the snapshot is `guidance_unchanged`, so that one is looked at again."""
+    import score_roles
+    was = (s.get("T") or {}).get("guidance_unchanged")
+    right = s["scored_with"] == meta["skills_hash"] if "scored_with" in s else was is None or was == score_roles.guidance_intact(rd, meta)
+    return "" if right else "its stored score was made while the snapshot held other skills; score it again with ./sage score"
+
+
 def scored(rd, fresh=False):
-    """The run's score, stored beside it."""
-    p = os.path.join(rd, "score.suite.json")
-    if fresh or not os.path.exists(p):
-        why = unscorable(rd)
-        if why: raise Unscorable(f"{os.path.basename(rd)}: {why}")
-        json.dump(score.score_run(rd), open(p, "w"), indent=1)
+    """The run's score, stored beside it. A stored one counts only when the skills it was made with are those of the run."""
+    p = os.path.join(rd, "score.suite.json"); new = fresh or not os.path.exists(p); meta = json.load(open(os.path.join(rd, "meta.json")))
+    why = unscorable(rd) if new else runner.drifted(meta) or misjudged(rd, meta, json.load(open(p)))
+    if not why and new:
+        used = os.path.join(H, "skills", runner.snapshot_of(meta))  # chosen once: looked up again after scoring, it could be the intact NAME-HASH
+        s = dict(score.score_run(rd), scored_with=runner.skills_hash(used))
+        if s["scored_with"] == meta["skills_hash"]: json.dump(s, open(p, "w"), indent=1)
+        else: why = "the snapshot of its skills changed while it was being scored"
+    if why: raise Unscorable(f"{os.path.basename(rd)}: {why}")
     return json.load(open(p))
 
 
@@ -78,6 +97,8 @@ def report(rds, fresh=False, name=""):
                 bad.append(f"{run}: UNFINISHED, no outcome; read it for violations and why it stopped"); continue
             if s.get("off_script"):
                 notes.append(f"{run}: ended on a question the script has no answer for; what comes after it was not tested")
+            notes += [f"{run}: read what the report says about {d}, which is unclear: “{text}”" for d, text in (s.get("detected_unclear") or {}).items()]
+            notes += [f"{run}: the record doesn't say what this staged, or whether it did; check that it is nothing it may not stage: {c}" for c in s.get("staging_unclear") or []]
             worst = {}
             for cid, chk, v in js:
                 worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]
@@ -115,14 +136,14 @@ def contracts_or_error(rd, fresh):
 
 
 def loaded_files(rd, skills):
-    """Skill files whose text appears in the run's transcripts, workers included."""
-    blob = "".join(open(f, errors="replace").read() for f in glob.glob(rd + "/turn-*.jsonl") + glob.glob(rd + "/workers/**/*.jsonl", recursive=True))
-    out = set()
-    for p in glob.glob(skills + "/*/**/*.md", recursive=True):
-        ls = [l.strip() for l in open(p) if len(l.strip()) > 45 and not re.search(r'["\\`]', l)]
-        if not p.endswith("README.md") and sum(l in blob for l in set(ls[1:8]) | set(ls[-4:])) >= 2:
-            out.add(os.path.relpath(p, skills))
-    return out
+    """{skill file: {"state", "by"}} for what the run was shown, workers included (exposure.py). `record` and `affected` both use this."""
+    return {f: x for f, x in exposure(rd, skills).items() if x["state"] in SHOWN}
+
+
+def reading(f, x):
+    """A file a run was shown, with what is less than certain about it."""
+    more = [s for s in ({"partial": "partly shown", "ambiguous": "uncertain"}.get(x["state"]), "to a subagent only" if set(x["by"]) == {"a subagent"} else "") if s]
+    return f + (f" ({', '.join(more)})" if more else "")
 
 
 def affected(old, ref):
@@ -134,8 +155,8 @@ def affected(old, ref):
     ui.title(f"affected {old}", "recorded", about="Stored runs that read a skill file you changed since. No AI model is called.")
     ui.say(); ui.facts(("From", old), ("To", new), ("Changed", ui.count(len(changed), "file") + " a run can load")); ui.say()
     for m in sorted(glob.glob(os.path.join(H, "runs", "*", old, "*", "meta.json"))):
-        rd = os.path.dirname(m); hit = sorted(loaded_files(rd, A) & changed)
-        ui.item(ui.warn("review") if hit else ui.good("keep  "), os.path.relpath(rd, os.path.join(H, "runs")), note=", ".join(hit), indent=2)
+        rd = os.path.dirname(m); why = runner.drifted(json.load(open(m)), old); hit = [] if why else [reading(f, x) for f, x in sorted(loaded_files(rd, A).items()) if f in changed]
+        ui.item(ui.warn("review") if hit or why else ui.good("keep  "), os.path.relpath(rd, os.path.join(H, "runs")), note=why or ", ".join(hit), indent=2)
     ui.say(); ui.text("review: decide per changed passage whether it governs a decision the run reached, and record why.")
     ui.text("keep: no loaded file changed. Still check what this list cannot see: descriptions and references that change what gets loaded, project instructions, model, runtime and context.")
     ui.say()

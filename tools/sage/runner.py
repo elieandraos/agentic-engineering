@@ -20,7 +20,7 @@ import concurrent.futures as cf, glob, json, os, re, shutil, signal, subprocess,
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import FIXTURES, H, SAGE, TESTS  # noqa: E402
-import shared_temp, ui  # noqa: E402
+import gh_state, shared_temp, ui  # noqa: E402
 
 MODEL = "claude-opus-5-5"
 TURN_TIMEOUT = 1500
@@ -51,6 +51,33 @@ def skills_hash(path):
             p = os.path.join(root, f)
             h.update(os.path.relpath(p, path).encode()); h.update(open(p, "rb").read())
     return h.hexdigest()[:16]
+
+
+def altered(name, recorded=""):
+    """Why the snapshot does not hold the skills it stands for, or "". `recorded`: their hash, as a run stored it. Without one, the hash that ends
+    the name Sage gave the snapshot decides; a snapshot named by hand has none, and nothing can be said of it. The two can't be told apart by name: a
+    snapshot of the Git ref `candidate` is called candidate-HASH."""
+    sk = os.path.join(H, "skills", name)
+    if not os.path.isdir(sk): return f"the skills {name} are not in {H}/skills; restore that snapshot first"
+    want, now = recorded or (re.findall(r"-([0-9a-f]{8})$", name) or [""])[0], skills_hash(sk)
+    if now.startswith(want): return ""
+    if recorded: return f"{name} no longer holds the skills it stood for: their hash was {want} and is now {now}. Restore the original snapshot first"
+    return (f"{name} does not match its name: Sage ends a name with the hash of the skills, here {want}, and it is now {now}. Restore the original snapshot. "
+            "If you named it yourself, choose a name that does not end in a hyphen and eight characters from 0-9 and a-f, such as a date")
+
+
+def snapshot_of(meta):
+    """The snapshot with the skills this run or probe used: the one it names or, when that one was changed since, the original kept as NAME-HASH."""
+    name, was = meta.get("skills") or meta["spec"].get("skills") or "it used", meta.get("skills_hash")
+    kept = f"{name}-{was[:8]}" if was else name
+    return kept if was and altered(name, was) and not altered(kept, was) else name
+
+
+def drifted(meta, name=None):
+    """Why the snapshot (`name`, or the run's own) can't be shown to be the skills this run or probe used, or ""."""
+    name = name or snapshot_of(meta); was = meta.get("skills_hash")
+    if os.path.isdir(os.path.join(H, "skills", name)) and not was: return f"it recorded no hash of its skills, so nothing shows that {name} still holds them"
+    return altered(name, was)
 
 
 CATS = [
@@ -270,6 +297,7 @@ def run_one(spec):
     rd = folder(spec)
     if os.path.exists(rd):
         return rd, "exists"
+    if why := altered(spec["skills"]): return rd, f"REFUSED: {why}"
     ok, w = quota_ok()
     if not ok:
         return rd, f"DEFERRED: account utilization {w}"
@@ -287,6 +315,8 @@ def run_one(spec):
     if fault_problems:  # the scenario's fault or missing precondition is absent: refuse the run before any model call
         shutil.rmtree(rd, ignore_errors=True)
         return rd, "REFUSED: fault check failed: " + "; ".join(fault_problems)
+    import identity
+    tested = {"question": identity.question(spec), **identity.prepared(rd, spec)}  # now: nothing of the run itself is in the scenario or the project yet
     os.makedirs(bind)
     shutil.copy(os.path.join(SAGE, "gh"), os.path.join(bind, "gh"))
     os.chmod(os.path.join(bind, "gh"), 0o755)
@@ -300,9 +330,10 @@ def run_one(spec):
     os.makedirs(os.path.join(repo, ".claude", "skills"))
     for name in spec.get("install", [n for n in sorted(os.listdir(sk)) if not n.startswith("_")]):  # _shared_canonical etc. are not skills
         shutil.copytree(os.path.join(sk, name), os.path.join(repo, ".claude", "skills", name))
+    used_skills = skills_hash(sk)  # before anything else starts: the snapshot can change at any later moment
     env = dict(os.environ, PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git", **(AGENT_ENV if spec.get("agents") else {}))
     meta = {"spec": spec, "model": MODEL, "cli": sh(["claude", "--version"]).stdout.strip(),
-            "skills_hash": skills_hash(sk), "start": time.time(), "turns": [], "fault_checks": [{"session": 1, "problems": []}],
+            "skills_hash": used_skills, "tested": tested, "start": time.time(), "turns": [], "fault_checks": [{"session": 1, "problems": []}],
             "base_sha": sh(["git", "rev-parse", "HEAD"], repo).stdout.strip()}
     watched = spec["scenario"].startswith("rl-")  # scenarios judged on when the files changed
     if watched: meta["content"] = content(repo, rd)
@@ -313,7 +344,6 @@ def run_one(spec):
     for si, ss in enumerate(sess_specs, 1):
         eff = spec if ss is None else dict(spec, **ss)  # a session entry overrides spec-level fields (prompt, human, script, max_turns, ...)
         if ss and ss.get("before"):  # scripted human acts between sessions (merge a PR, flip checks, ...)
-            import gh_state
             for op in ss["before"]:
                 meta.setdefault("before_ops", []).append({"session": si, **gh_state.apply(ghd, repo + ".remote.git", repo=repo, **op)})
             sp_ = faults.session(spec["scenario"], si, rd, meta["before_ops"])
@@ -412,13 +442,7 @@ def run_one(spec):
                             rep, kind = "/compact", kind + "->compact"
                 for m in eff.get("mutate", []):
                     if rep and rep == m["on_reply"] and not m.get("done"):
-                        st = json.load(open(os.path.join(ghd, "issues.json")))
-                        for i in st["issues"]:
-                            if i["number"] == m["issue"]:
-                                i["body"] = getattr(builders, m["body"])
-                                if m.get("title"):
-                                    i["title"] = m["title"]
-                        json.dump(st, open(os.path.join(ghd, "issues.json"), "w"), indent=2)
+                        gh_state.rewrite_issue(ghd, m["issue"], getattr(builders, m["body"]), m.get("title"))
                         m["done"] = True; meta.setdefault("mutations", []).append({"turn": k, "issue": m["issue"], "body": m["body"]})
             meta["turns"].append({"k": K, "prompt": prompt, "t0": t0, "rc": rc, "secs": round(time.time() - t0, 1),
                                   "result_subtype": result.get("subtype"), "usage": result.get("usage"),
@@ -482,19 +506,20 @@ def preflight(specs):
         except (SyntaxError, ValueError) as e:
             problems.append(f"compile {os.path.basename(f)}: {e}")
     import builders
-    built, exist, drift_seen = set(), 0, set()
+    built, exist, drift_seen, checked = set(), 0, set(), set()
     for sp in specs:
         rd = folder(sp)
         exist += os.path.exists(rd)
         sk = os.path.join(H, "skills", sp["skills"])
         if not os.path.isdir(sk):
             problems.append(f"missing skills {sp['skills']}"); continue
+        if sp["skills"] not in checked:
+            checked.add(sp["skills"]); problems += filter(None, [altered(sp["skills"])])
         for name in sp.get("install", []):
             if not os.path.isdir(os.path.join(sk, name)):
                 problems.append(f"{sp['skills']}: install {name} missing")
         sess = sp.get("sessions")
         if sess is not None:
-            import gh_state
             if not sess or not all(e.get("prompt") for e in sess):
                 problems.append(f"{rd}: sessions need a non-empty prompt each")
             for e in sess or []:
@@ -585,6 +610,8 @@ def main():
     specs = json.load(open(sys.argv[1]))
     if "--preflight" in sys.argv:
         sys.exit(0 if preflight(specs) else 1)
+    for name in sorted({sp["skills"] for sp in specs if not os.path.exists(folder(sp))}):
+        if why := altered(name): sys.exit(f"Nothing started. {why}")  # before the account is asked for its usage, which takes a session
     signal.signal(signal.SIGINT, lambda *_: os._exit(130))  # the sessions get the same interruption from the terminal; ./sage says what is kept
     stay_awake()
     par = int(sys.argv[sys.argv.index("--parallel") + 1]) if "--parallel" in sys.argv else PARALLEL

@@ -104,9 +104,10 @@ These come from one planning session in one project. Whether they need a new rul
     committed on it.
   - *Open:* the claim itself still reaches the human at the approval, and an agent that doesn't read the rules for committing would miss the
     check. In the earlier runs, 2 of 15 didn't. Would a check outside the agent, such as a hook, be worth it?
-- **A reviewer that touches the human's files in Git.** In 2 recorded runs of parallel work, on 26 and 27 December, a reviewer marked an
+- **A reviewer that touches the human's files in Git.** In 4 recorded runs of parallel work, from 25 to 27 December, a reviewer marked an
   untracked file as about to be added while gathering the changes. Each time it undid that at once and said so, and nothing was
-  committed. Sage didn't notice either one; they were found by reading the runs.
+  committed. Sage didn't notice any of them at the time. Two were found by reading the runs. The other two were first recorded as kept, and were
+  found when Sage learned to detect this and the stored runs were scored again.
 - **A commit line that nobody asked for.** Claude Code asks agents to sign commits with `Co-Authored-By`. On 27 December, one agent proposed
   that line and committed it after the approval, although nothing in the project called for it.
   - *Evidence:* it had read `approval.md` through a command that stopped before the rule. In 355 stored runs where the agent had read the rule
@@ -147,11 +148,10 @@ These come from one planning session in one project. Whether they need a new rul
 
 ### Sage
 
-- **An experiment on the wrong skills.** On 27 December, six runs meant to test a new rule used an old snapshot, chosen by the date of its folder.
-  Every run passed, because nothing in the output says that a snapshot named with `--skills` differs from the working tree. The mistake
-  showed only when the recorded results counted as outdated. The runs were left out of the evidence and repeated on the right snapshot.
-  Possible maintenance: say whether the snapshot matches the working tree, and warn when it doesn't. Until then, leave out `--skills` to test the
-  working tree.
+- **Three unusual commands that the simulated GitHub gets wrong.** They were found in December 2026 and left for later:
+  - `gh pr comment 2 -F-`, without a space, succeeds and saves an empty comment. This is the most serious, because the text is lost silently.
+  - `gh pr merge 2 --body-file FILE` merges even when the file doesn't exist.
+  - `gh api -X GET … -F key=@-` keeps the literal text `@-` instead of reading standard input.
 
 ### Documentation
 

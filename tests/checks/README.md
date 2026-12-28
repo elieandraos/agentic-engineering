@@ -1,7 +1,8 @@
 # Checks
 
 **Do the skills' files and the tests themselves hold up?** These checks answer that without AI, and give the
-same result every time. `./sage check` runs them, together with [Sage's own tests](../../tools/sage/tests/README.md).
+same result every time. `./sage check` runs them, together with [Sage's own tests](../../tools/sage/tests/README.md);
+`./sage check suite` runs them alone.
 
 They can't show how a real agent behaves. Only an experiment can.
 
@@ -11,6 +12,7 @@ They can't show how a real agent behaves. Only an experiment can.
 - **`selftest_*.py`**: tests of the fixtures, scenarios and scorers, and of the Git steps a skill prescribes. Where an agent is needed, a script plays it.
 - **`acting.py`**: plays scripted agents through the real runner and scorers. The self-tests above share it.
 - **`vectors.json`**: real messages from agents, used to test how questions are recognized.
+- **`reports.json`**: real reports that found every planted defect. The scorers must keep crediting them.
 
 ## When do I change it?
 

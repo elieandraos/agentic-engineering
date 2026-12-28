@@ -5,9 +5,9 @@ By default the three ways in which a result can still apply (exact, unchanged, r
 import collections, json, textwrap
 
 import names, ui
-from coverage import ENOUGH, HANDOFFS, LIMITS, STATES, TARGET, Coverage, rating
+from coverage import ENOUGH, HANDOFFS, KEPT, LIMITS, STATES, TARGET, Coverage, rating
 from paths import SKILL_NAMES
-from ui import accent, bad, bold, dim, good, info, warn
+from ui import accent, bad, bold, dim, good, info, table, warn
 
 QUESTIONS = ["How much has been tested, and does the evidence still apply?", "How well is each skill behaving?", "How reliably do skills activate and hand work to one another?",
              "What requires attention?", "What are the accepted limitations and coverage boundaries?"]
@@ -16,10 +16,13 @@ SIGN = {"exact": ui.YES, "unchanged": ui.YES, "reused": ui.YES, "older": ui.OLD,
 WORD = {"older": "outdated", "untested": "never tested"}  # how a state is written, where it differs from its name in coverage.py
 MEANING = {"exact": "current: the runs used exactly these skills", "unchanged": "current: the skills changed since, but none of the files these runs read",
            "reused": "current: some of those files changed, and an accepted decision says why the result still applies",
-           "older": "some of those files changed, and nobody has accepted that the result still applies",
+           "older": "some of those files changed, or what was asked, prepared or promised did, and nobody has accepted that the result still applies",
            "untested": "a scenario exists, but no agent result is recorded"}
 RATED = {"reached": (good, "target reached"), "below": (bad, "below target"), "limited": (warn, "limited evidence")}
 CURRENT = STATES[:3]  # the states whose result still applies
+
+
+SAYS = {"question": "what the agent was asked", "project": "the prepared project", "contract": "this contract's promise or check: grade the runs again"}  # what changed, where it isn't a file
 
 
 def mark(state): return PAINT[state](SIGN[state])
@@ -30,6 +33,14 @@ def failures(cv, c, l=None): return [(x[3]["contracts"][c][1], cv.unresolved(c, 
 def failing(cv, c, l=None):
     """What to add to `current` for a contract with failures; an accepted one is still a failure, and keeps its red mark."""
     found = failures(cv, c, l); return "" if not found else bad(", with failures") if any(open_ for _, open_ in found) else warn(", with accepted failures")
+def beside(e):
+    """What changed since a result without making it outdated, in a few words, or ""."""
+    return "; ".join(x for x in ("graded by an earlier version of the graders" if e["regraded"] else "", "routing changed: the skills' descriptions are not those of these runs" if e["rerouted"] else "",
+                                 "its project can't be prepared on this computer, so a change to it would not show" if e["unseen"] else "") if x)
+def results(cv, query=None, chosen=(), asked=()):
+    """The recorded results behind a view: all of them, or those of a query."""
+    if not query: return [e for l in (*cv.runs.values(), *cv.requests.values()) for e in l]
+    return [e for l in dict.fromkeys(l for c in chosen for l in ([query] if query in cv.scenarios else c[3])) for e in cv.runs.get(l, [])] + [e for i in asked for e in cv.requests.get(i, [])]
 def question(n, numbered): ui.section(f"{n}. {QUESTIONS[n - 1]}" if numbered else QUESTIONS[n - 1]); ui.say()
 
 
@@ -47,21 +58,6 @@ def show(query=None, verbose=False, ev=None):
 
 
 # ---- the five questions, shared by every view
-def table(head, rows, last=False):
-    """Aligned columns under short headings, broken over two lines where the terminal is narrow; a list where even that doesn't fit."""
-    first = max(ui.size(r[0]) for r in rows) + 2
-    for tops in ([("", h) for h in head[1:]], [h.rsplit(" ", 1) if " " in h else ("", h) for h in head[1:]]):
-        wide = [max(len(x) for x in (*t, *(ui.ANSI.sub("", r[i + 1]) for r in rows))) + 3 for i, t in enumerate(tops)]
-        if 2 + first + sum(wide) <= ui.width(): break
-    else:
-        for r in rows: ui.item(" ", r[0], note=", ".join(f"{h.lower()} {ui.ANSI.sub('', v)}" for h, v in zip(head[1:], r[1:])), indent=2)
-        return
-    if any(t[0] for t in tops): ui.say(dim(("  " + " " * first + "".join(f"{t[0]:>{w}}" for t, w in zip(tops, wide))).rstrip()))
-    ui.say(dim(f"  {head[0]:{first}}" + "".join(f"{t[1]:>{w}}" for t, w in zip(tops, wide))))
-    for n, r in enumerate(rows):
-        line = f"  {r[0]:{first}}" + "".join(" " * (w - ui.size(v)) + v for v, w in zip(r[1:], wide)); ui.say(bold(line) if last and n == len(rows) - 1 else line)
-
-
 def number(n, paint): return paint(str(n)) if n else dim("0")
 def split(states): n = collections.Counter("current" if s in CURRENT else s for s in states); return [number(n["current"], good), number(n["older"], warn), number(n["untested"], warn)]
 def passes(query): return [h for h in HANDOFFS if not query or query in h[:2] or query in h[3]]
@@ -142,9 +138,11 @@ def reliable(cv, query, asked):
         ui.text("These runs test whole situations, so this is not a success rate of the handoff alone." + (f" In {loose} of them the handoff itself is reported, not judged." if loose else ""), 6, dim)
 
 
-def later(cv, c, l):
-    """How many runs of scenario `l` held contract `c` in results that still apply and broke nothing."""
-    return sum(m[0] for k, x, m in cv.contract(next(x for x in cv.contracts if x[0] == c))[1] if k == l and x["state"] != "older" and not m[1])
+def later(cv, c, l, e):
+    """How many runs of scenario `l` held contract `c` in results that still apply and broke nothing, since the failed result `e`. Its own runs, graded
+    again, are not later ones."""
+    build = lambda x: cv.ev["campaigns"][x["campaign"]]["build"]; own = lambda x: sum(cv.verdict(c, x, r) == "held" for r in e["runs"]) if build(x) == build(e) else 0
+    return sum(m[0] - own(x) for k, x, m in cv.contract(next(x for x in cv.contracts if x[0] == c))[1] if k == l and x["state"] != "older" and not m[1])
 
 
 def asks(cv, ids, older):
@@ -155,11 +153,11 @@ def ids(words, paint=str, indent=6): ui.text(", ".join(words), indent, paint)
 
 
 def attention(cv, query, chosen, asked):
-    """What is unresolved, missing or outdated, once each, then the failures of earlier versions; the campaigns and notes behind them are in the verbose output."""
+    """What is unresolved, missing or outdated, once each, then the failures in outdated results; the campaigns and notes behind them are in the verbose output."""
     mine = {c[0]: c for c in chosen}; now = [x for x in cv.broken() if x[0] in mine]; was = [x for x in cv.broken(older=True) if x[0] in mine]; where = situations(cv, query, chosen)
     in_state = lambda s: ([c for c in chosen if cv.contract(c)[0] == s], [l for l in where if cv.scenario(l) == s], [i for i in asked if cv.scenario(i) == s])
     unseen, never, silent = in_state("untested"); old, stale, dated = in_state("older"); gone, still = asks(cv, asked, True), list(dict.fromkeys(i for i, _ in asks(cv, asked, False)))
-    again = [x for x in was if x[:2] in [y[:2] for y in now]]; unproven = [x for x in was if x not in again and not later(cv, x[0], x[1])]
+    again = [x for x in was if x[:2] in [y[:2] for y in now]]; unproven = [x for x in was if x not in again and not later(cv, x[0], x[1], x[3])]
     repeated = [x for x in gone if x[0] in still]; lost = [x for x in gone if x not in repeated and not any(e["as_expected"] for e in cv.requests[x[0]] if e["state"] != "older")]
     proposed = [r for r in cv.ev["reuse"] if not r["accepted"] and any(l in r["scenarios"] for c in chosen for l in c[3])]
     weak = [i for i in still if cv.reliability(i) != "reached"]; fine = [i for i in still if i not in weak]
@@ -191,7 +189,7 @@ def attention(cv, query, chosen, asked):
         for c in unseen: ui.item(mark("untested"), c[1], note=c[0], indent=6)
     if never: group(f"Scenarios never tested ({len(never)})"); ids(never, info)
     if unproven or lost:
-        group("Failed on earlier skills, and not shown to be respected since")
+        group("Failed in results now outdated, and not shown to be respected since")
         for c in dict.fromkeys(x[0] for x in unproven):
             seen = collections.defaultdict(lambda: [0, 0])  # scenario -> failed and judged runs, over the campaigns with failures
             for k, l, n, e in unproven:
@@ -207,7 +205,7 @@ def attention(cv, query, chosen, asked):
     if fine: ui.say(); ui.text(f"Also failed in some runs, but reached the target: {', '.join(fine)}. The rates are above.", 4, dim)
     if was or gone:
         ends = [(len(was) + len(gone) - len(again) - len(repeated) - len(unproven) - len(lost), "went well in later current runs"), (len(again) + len(repeated), "failed again in current runs"), (len(unproven) + len(lost), "not shown to go well since")]
-        ui.say(); ui.text(f"History: {ui.count(len(was) + len(gone), 'result')} with failures on earlier versions of the skills. Since then: " + ", ".join(f"{n} {what}" for n, what in ends if n) + ". --verbose lists them.", 4, dim)
+        ui.say(); ui.text(f"History: {ui.count(len(was) + len(gone), 'result')} with failures, now outdated. Since then: " + ", ".join(f"{n} {what}" for n, what in ends if n) + ". --verbose lists them.", 4, dim)
 
 
 def effect(cv, _):
@@ -215,6 +213,19 @@ def effect(cv, _):
     for x in would["reuse"]: x["accepted"] = x["accepted"] or "proposal"
     then = Coverage(would, cv.root); moved = sum(cv.contract(c)[0] == "older" and then.contract(c)[0] == "reused" for c in cv.contracts)
     return f"Accepting every open proposal would make {ui.count(moved, 'outdated contract')} current."
+
+
+def remarks(cv, some, verbose=False, indent=6):
+    """What the results that still apply don't show by themselves: graders or descriptions that changed, and what was never recorded. Notes, not warnings."""
+    now = [e for e in some if e["runs"] and e["state"] != "older"]; lack = cv.lacking(some); say = lambda x: ui.item("-", x, indent=indent)
+    for k, what in (("regraded", "graded by an earlier version of the graders. The result stands; ./sage score shows what today's graders say"), ("rerouted", "obtained with other skill descriptions, so which skills load may differ now"),
+                    ("unseen", "obtained in a project that can't be prepared on this computer, so a change to it would not show")):
+        n = sum(e[k] for e in now)
+        if n: say(f"{ui.count(n, 'current result')} {'was' if n == 1 else 'were'} {what}." + ("" if verbose else " --verbose names them."))
+    if lack:
+        names = [KEPT[k] + (" (scenarios only)" if k == "descriptions" and any("request" in e for e in some) else "") for k in KEPT if any(k in no for _, no in lack)]; all_ = sum(bool(e["runs"]) for e in some)
+        whom = f"any of the {all_} results" if len(lack) == all_ > 1 else f"{len(lack)} of {ui.count(all_, 'result')}"; what = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]
+        say(f"Not recorded for {whom}: the {what}. Each counts as before, but a change to those would not show." + ("" if verbose else " --verbose names them, by campaign."))
 
 
 # ---- ./sage coverage
@@ -258,6 +269,7 @@ def overview(cv, verbose):
     for x in LIMITS: ui.item("-", "Not covered: " + x, indent=6)
     if any(v["model"] != MODEL for v in cv.ev["campaigns"].values()): ui.item(warn("!"), f"New experiments use {MODEL}. A result from another model says less about it.", indent=6)
     if cv.excluded(): ui.item("-", f"{ui.count(len(cv.excluded()), 'result')} kept on file but not counted, because the suite changed what it asks." + ("" if verbose else " --verbose names them, with the reasons."), indent=6)
+    remarks(cv, results(cv), verbose)
     if verbose: classes(cv, None, cv.contracts, every); history(cv, cv.set_aside())
     else:
         again = max(cv.scenarios, key=lambda l: STATES.index(cv.scenario(l)) if cv.scenario(l) not in CURRENT else 0)
@@ -279,7 +291,7 @@ def summary(cv, query, chosen, asked):
         result(s, c[0] in failed, c[1], brief(s) + failing(cv, c[0]), f"{c[0]} · " + (f"{ui.count(len(best), 'scenario')}: " + ", ".join(f"{v} {k}" for k, v in n.items()) if len(best) > 1 else next(iter(best))))
         if not skill:  # few enough to name
             for l, k in best.items(): x = (c[0], l) in hurt; ui.item(bad(ui.NO) if x else mark(k), f"{names.NAME[l][0]} ({l})", brief(k) + failing(cv, c[0], l), indent=8, paint=lambda t, x=x: ui.named(t, bad if x else str))
-    reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen)
+    reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen); ui.say(); remarks(cv, results(cv, query, chosen, asked), indent=2)
     ui.say(); ui.commands((f"./sage coverage {query} --verbose", "every result, version and audit note"), (f"./sage list {query}" if chosen else "./sage list activation", "its scenarios" if chosen else "the requests"),
                           (f"./sage run {query}" if chosen else f"./sage activation {' '.join(asked[:1])}", "test it again, on your account", "ai")); ui.say()
 
@@ -305,22 +317,29 @@ def history(cv, aside):
         s = handoff(cv, where); ui.item(mark(s), f"{a} → {b}: {when}", PAINT[s](word(s)), ", ".join(where) + (f" · {limit}" if limit else ""))
     was, gone = cv.broken(older=True), asks(cv, cv.asked, True)
     if was or gone:
-        ui.section("Failures on earlier versions, and what is known since"); ui.say()
+        ui.section("Failures in outdated results, and what is known since"); ui.say()
         for c, l, n, e in was:
-            held = later(cv, c, l); ui.item(warn(ui.OLD), f"{c}: {n[1]} of {n[0] + n[1]} runs of {l}, {e['campaign']}; " + (f"held in {held} later runs of it" if held else "not tested since in that situation"))
+            held = later(cv, c, l, e); ui.item(warn(ui.OLD), f"{c}: {n[1]} of {n[0] + n[1]} runs of {l}, {e['campaign']}; " + (f"held in {held} later runs of it" if held else "not tested since in that situation"))
         for i, e in gone:
             held = sum(x["as_expected"] for x in cv.requests[i] if x["state"] != "older" and not x["unexpected"])
             ui.item(warn(ui.OLD), f"request {i}: {e['unexpected']} of {len(e['runs'])}, {e['campaign']}; " + (f"as expected in {held} later runs" if held else "not tested since"))
-    if aside:
-        ui.section("Runs that count for nothing", "Discarded, or ended without an answer."); ui.say()
-        for _, a in aside: ui.item("-", f"{a['run']}, {a['verdict']}: {a['note']}")
+    for again, name, about in ((False, "Runs that count for nothing", "Discarded, or ended without an answer."),
+                               (True, "New grades that count for nothing", "These runs were graded again and only the new grade was set aside. Their earlier results stay as they were.")):
+        those = [a for e, a in aside if bool(e.get("again")) == again]
+        if those: ui.section(name, about); ui.say()
+        for a in those: ui.item("-", f"{a['run']}, {a['verdict']}: {a['note']}")
     if cv.excluded():
         ui.section("Results kept but not counted", "The suite no longer asks what these runs answered."); ui.say()
         for x in cv.excluded(): ui.item("-", f"{x['run']}: {x['result']}; {x['reason']}" + (f". {x['note']}" if x.get("note") else ""))
-    ui.section("Campaigns"); ui.say()
+    ui.section("Campaigns", f"A result now also records its {', '.join(KEPT.values())}. Campaigns that lack some of it say so; activation requests always kept their routing."); ui.say()
+    lack, size = collections.defaultdict(list), collections.Counter(e["campaign"] for e in results(cv) if e["runs"])
+    for e, no in cv.lacking(): lack[e["campaign"]].append(no)
+    def unkept(n):
+        gone = [KEPT[k] for k in KEPT if any(k in no for no in lack[n])]
+        return "" if not gone else f" · not recorded{'' if len(lack[n]) == size[n] else f' for {len(lack[n])} of {size[n]} results'}: {', '.join(gone)}"
     for n, v in cv.ev["campaigns"].items():
         com = cv.ev["builds"][v["build"]]["commit"]
-        ui.item("-", n, v["date"], f"{v['model']} · Claude Code {v['runtime']} · " + (f"commit {com.split()[0]}" if com else "test build, never committed") + (" · selected results only" if v.get("partial") else ""))
+        ui.item("-", n, v["date"], f"{v['model']} · Claude Code {v['runtime']} · " + (f"commit {com.split()[0]}" if com else "test build, never committed") + (" · selected results only" if v.get("partial") else "") + unkept(n))
 
 
 def details(cv, query, chosen, asked):
@@ -333,7 +352,7 @@ def details(cv, query, chosen, asked):
             mine = [(e, n) for m, e, n in rows if m == l]; ui.item("•" if mine else mark("untested"), f"{names.NAME[l][0]} ({l})", "" if mine else PAINT["untested"](word("untested")), indent=6, paint=ui.named)
             for e, n in mine:
                 held = f"held in {n[0]} of {n[0] + n[1]} runs" if n[0] + n[1] else "never reached"
-                result(e["state"], n[1] and e["state"] != "older", f"{word(e['state'])}, {held}, {e['campaign']}", bad(f"failed in {n[1]}") if n[1] else "", "changed since: " + ", ".join(e["changed"]) if e["changed"] else "", 8)
+                result(e["state"], n[1] and e["state"] != "older", f"{word(e['state'])}, {held}, {e['campaign']}", bad(f"failed in {n[1]}") if n[1] else "", "; ".join(x for x in ("changed since: " + ", ".join(SAYS.get(f, f) + (" (uncertain that the runs were shown it)" if f in e.get("uncertain", []) else "") for f in e["changed"]) if e["changed"] else "", beside(e)) if x), 8)
                 for x in (notes(e, "broken", c[0]) if n[1] else []) + notes(e, "passed", c[0]) + notes(e, "unreached", c[0]): ui.text(x, 12, dim)
                 for x in cv.accepted(c[0], e): ui.text(f"Accepted for {x['run']} only, by {x['accepted']}: {x['reason']}", 12, warn)
         shown = [(l, a["note"]) for l in c[3] for e in cv.runs.get(l, []) for a in e["audit"] if a["verdict"] == "note"]
@@ -347,12 +366,12 @@ def details(cv, query, chosen, asked):
         want = f"not {s['avoid'][0]}" if s.get("avoid") else ", ".join(s.get("targets") or s["expect"]) or "no skill"
         result(k, bool(asks(cv, [i], False)), f"\"{s['prompt']}\" → {want}", PAINT[k](word(k)), i)
         for e in l:
-            result(e["state"], e["unexpected"] and e["state"] != "older", f"{word(e['state'])}, {e['as_expected']} of {len(e['runs'])} as expected, {e['campaign']}", bad(f"unexpected in {e['unexpected']}") if e["unexpected"] else "", indent=8)
+            result(e["state"], e["unexpected"] and e["state"] != "older", f"{word(e['state'])}, {e['as_expected']} of {len(e['runs'])} as expected, {e['campaign']}", bad(f"unexpected in {e['unexpected']}") if e["unexpected"] else "", "; ".join(x for x in ("changed since: " + ", ".join(SAYS[f] for f in e["changed"]) if e["changed"] else "", beside(e)) if x), 8)
             for x in notes(e, "broken"): ui.text(x, 12, dim)
         for x in cv.excluded(i): ui.text(f"not counted: {x['run']}, {x['result']}; {x['reason']}", 8, dim)
     reuse = [r for r in cv.ev["reuse"] if any(l in r["scenarios"] for c in chosen for l in c[3])]
     if reuse:
         ui.section("Reusing earlier results"); ui.say()
         for r in reuse: ui.item("-", f"{r['campaign']}: {r['reason']} " + (f"Accepted by {r['accepted']}." if r["accepted"] else "Proposed, not accepted."), note=", ".join(r["scenarios"]))
-    if query: reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen)
+    if query: reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen); ui.say(); remarks(cv, results(cv, query, chosen, asked), True, 2)
     ui.say()

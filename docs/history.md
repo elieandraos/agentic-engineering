@@ -123,8 +123,8 @@ before it was kept.
 
 At first they were research, kept outside the repository and made for one question at a time. On 20 December they became a
 permanent part of the repository, with a list of the promises, now called behavioral contracts, and a record of every accepted result. Two
-days later the tool got its own name and place. That is [Sage](../tools/sage/README.md), a command-line evaluation harness. Its check is
-now run before every commit, and its evaluations of real agents when a change needs one.
+days later the tool got its own name and place. That is [Sage](../tools/sage/README.md), a command-line evaluation harness. Its complete
+check now passes before an issue is delivered, and its evaluations of real agents run when a change needs one.
 
 An early example of its use began with a simple concern: *"Commit delivery in implement-it feels heavier than necessary for
 small changes. Investigate whether we can simplify it without weakening its guarantees."* That sentence opened a longer
@@ -172,7 +172,7 @@ validation after Christmas, which began that evening, counts only in the total. 
 was wrong or the wrong version of the skills was installed. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
 labelled.
 
-Behind the runs, 31 checks with 1,118 cases test the tests themselves, without AI. The suite covers 77 contracts, 86 scenarios and 45
+At the v3.0.0 baseline of 27 December, 31 checks with 1,118 cases tested the tests themselves, without AI. The suite covered 77 contracts, 86 scenarios and 45
 activation requests. All of it used one model, so it says nothing yet about others.
 
 ### Why did the documentation take so much work?
@@ -188,6 +188,55 @@ described an older system. So the documentation was treated as part of the relea
 - **The front page and the roadmap** were rebuilt, and fifteen older research documents became [one page](research.md).
 
 The result shows both sides of Agentic Engineering: building software with AI, and engineering how that AI works.
+
+### Hardening Sage
+
+Every result depends on Sage and on the scripts that score a run, so a mistake in either can make a wrong result look right. After the
+baseline, an independent assessment of version 3.0 found such mistakes. Correcting them, on 28 and 29 December, was separate from the
+Christmas campaign: it changed Sage, the suite's scorers and their tests, not the skills, and ran no new agent evaluations.
+
+| What could go wrong | What changed |
+|---|---|
+| A result could be recorded for skills that had been edited since the run | Sage checks the copy of the skills at each step, and refuses another one |
+| Two agents creating issues at the same moment could lose one | Changes to the simulated GitHub are made and saved one at a time. The rest of each command can still overlap |
+| A rule only quoted in the conversation counted as read | A file counts when a tool or a loaded skill really showed it |
+| A review that denied a planted defect was credited with finding it | The report must say that it is a problem |
+| Some ways of writing a forced push went unnoticed, and so did staging a file of the owner's | Every scorer that checks for forced pushes now judges them in the same way. Staging the owner's file is detected too, even when it was undone |
+| The question or the test project could change without the result becoming outdated | A new result keeps fingerprints of both, and of how it was graded |
+| Text sent to the simulated GitHub through a pipe could crash it | It is read once and kept |
+| Sage and the suite could only be checked together | Each can be [checked alone](../tools/sage/README.md#how-do-i-know-the-skills-are-working), and a partial check says that it is one |
+
+**What did that change in the record?** The results that count today kept their verdicts. Two outdated ones had missed a failure, and were
+corrected with the owner's approval.
+
+**Which limits were accepted?**
+
+- Results recorded before this work don't have the new fingerprints, so [some changes still go
+  unnoticed](../tests/README.md#what-else-does-a-result-record) for them.
+- Some lists of the files a run read are incomplete, and [are named](../tests/README.md#which-files-does-a-result-depend-on) instead of rewritten.
+- Unusual wording in a report, or an unusual command, can still mislead a script. A person still reads the run.
+- An edit to a copy of the skills that was named by hand is noticed only when its runs are scored or recorded. [More on these
+  limits](https://github.com/elieandraos/agentic-engineering/issues/35).
+- The simulated GitHub doesn't protect a direct `git push` made during a merge, or a merge that is stopped halfway. [More on these
+  limits](https://github.com/elieandraos/agentic-engineering/issues/36).
+
+On 29 December the complete check had 37 checks and 1,681 cases.
+
+### The method, on its own Python code
+
+Sage is written in Python, so this work was also a use of the skills on another stack. The first two corrections were made before the
+milestone existed, and their issues were written afterwards. The next five followed the lifecycle: `plan-it` planned them, `implement-it`
+built, verified and delivered them, and a fresh agent reviewed each one with `review-it`. The owner approved each delivery and each
+closure. Once all the milestone's issues were closed and the owner had confirmed the final acceptance, `ship-it` prepared and opened [its
+pull request](https://github.com/elieandraos/agentic-engineering/pull/43).
+
+The reviews weren't enough by themselves. The owner also asked another AI model, GPT, to review each issue. In four of the five it found
+defects that remained after a clean review. All were corrected before the issue was closed.
+
+What this shows is limited. The skills were read from this repository, not installed as in another project. For `ship-it`, this
+account covers only preparing and opening the pull request, not a merge or a public release. And nobody measured the skills against a
+controlled scenario: it is demonstrated use on one more stack, not a
+[controlled evaluation of how agents behave](../tools/sage/README.md#why-are-there-two-kinds-of-tests).
 
 ## What was learned
 

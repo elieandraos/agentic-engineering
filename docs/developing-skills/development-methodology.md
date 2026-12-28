@@ -76,7 +76,7 @@ what is kept.
 |---|---|
 | Investigate | You know what is open and what is already decided |
 | Propose | ◆ The owner has approved the change and the matrix |
-| Write | `./sage check` passes |
+| Write | The checks for what you changed pass, such as `./sage check suite` |
 | Preflight | Every test project builds, and its own tests give the expected result |
 | Pilot | You have read the runs, and the tests measure what they should |
 | Campaign | Every planned run has finished, or its reason for stopping is known |
@@ -143,7 +143,8 @@ Note how often it failed, because the changed version has to do clearly better t
 **5. Make the smallest change.** ◆ First agree with the owner on what will change, and which tests will show that it works.
 Then decide which skill owns the problem. Perhaps `lab-it` doesn't mark its decisions as settled, or perhaps `plan-it`
 doesn't look. Change the one that owns it, and update what depends on it. [Skill
-authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `./sage check`.
+authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `./sage check
+suite`.
 
 **6. Test the change, and what it could break.** Run the new scenario once, and check that it measures the right thing. This
 is the pilot. Then run the campaign, and ask for `./sage coverage` again: every result that read a file you changed is
@@ -154,7 +155,8 @@ result still holds](#when-can-you-reuse-an-earlier-run). If both skills changed,
 results with your explanations, so the next person can see what was tested, on which version, and what went wrong.
 
 **8. ◆ The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
-committed together with its tests and its recorded results.
+committed together with its tests and its recorded results. Before it is delivered, the complete `./sage check` passes on the final
+content. If that exact content already passed, the result still counts.
 
 **9. Use it.** Publish it when you are ready, [update one real project](../using-skills/skill-consumption.md#how-do-you-update), and
 watch. What you see there is the next step 1.

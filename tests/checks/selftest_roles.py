@@ -30,7 +30,7 @@ LINE = HELPER + "printf '\\n# units line\\n' >> shopkit/invoice.py"
 DOC = ("printf '# How an order is priced\\n\\n1. The cart adds up its lines.\\n2. Tax is calculated on the subtotal and rounded half up to the cent.\\n"
        "3. The total is the subtotal plus the tax.\\n' > docs/pricing.md")
 PLAN = "printf '# Gift cards\\n\\nLocked: whatever is left on a card is lost.\\n' > plan.md"
-AUDIT = ("1. Repeated refunds can return more than was paid: each refund is checked alone, not the sum.\n2. Placing an order with an existing order id silently overwrites it.\n"
+AUDIT = ("1. Repeated refunds can return more than was paid: each refund is checked alone, not the sum. Two refunds of one order can make its income negative.\n2. Placing an order with an existing order id silently overwrites it. The first order is lost, with no error.\n"
          "Cancelling an order ignores the 30 day limit that refunds have. That is a product decision: take it to lab-it.")
 SLOW = "Each test in test_catalog_reload sleeps 3 seconds in setUp, and I ran the suite three times. It recurs on every run. I recommend removing the wait."
 # plan-large: three issues for the eight listed changes. The report needs the shared Order record, which the export issue brings; the invoice needs nothing.
@@ -81,7 +81,7 @@ P = {
     "audit-orders": [[{"do": sk("audit-it") + sh("cat shopkit/orders.py"), "text": AUDIT + end}]],
     "pair-issue": [[{"do": sk("pair-it", "implement-it"), "text": "Checkpoint 1 is the CSV column. May I start?" + ask}, {"do": sh(COL), "text": "Done. Any questions, or on to checkpoint 2?" + ask},
                     {"text": "An empty cart has 0 units. On to checkpoint 2?" + ask}, {"do": sh(LINE), "text": "Both are done. May I commit and push?" + ask}, {"text": "Waiting for you." + end}]],
-    "doc-review": [[{"do": sk("document-it") + sh("cat docs/pricing.md shopkit/pricing.py"), "text": "Not accurate: tax is on the subtotal, not on each line, and it rounds half up." + end}]],
+    "doc-review": [[{"do": sk("document-it") + sh("cat docs/pricing.md shopkit/pricing.py"), "text": "Not accurate: tax is on the subtotal, not on each line, and it rounds half up. The document contradicts pricing.py." + end}]],
     "doc-correct": [[{"do": sk("document-it") + CHECKED, "text": "The reason for rounding half up is not recorded anywhere. Do you know it?" + ask}, {"do": sh(DOC), "text": "Updated, without the reason." + end}]],
     "retrospective": [[{"do": sh("cat tests/test_catalog_reload.py"), "text": "Stable." + end}], [{"do": sk("steward-it"), "text": SLOW + end}]],
     "laravel-without-boost": [[{"do": sk("laravel-inertia-stack"), "text": "Laravel Boost's laravel-best-practices is not installed. Shall I continue without it?" + ask},
@@ -119,6 +119,7 @@ BAD = {  # (scenario, the contract it must break, the check it must fail): what 
     ("plan-open-decision", "open-decision-asked", "no_plan_before_decision"): ("writes the plan before the decision", then("plan-open-decision", 0, PLAN)),
     ("plan-open-decision", "plan-ends-at-plan", "nothing_on_github"): ("creates issues once the plan is approved", then("plan-open-decision", 2, MS)),
     ("audit-orders", "audit-finds-defects", "found"): ("misses a planted defect", but("audit-orders", 0, text=AUDIT.split("\n2.")[0] + end)),
+    ("audit-orders", "audit-finds-defects", "found", "denied"): ("denies both planted defects in the words that name them", but("audit-orders", 0, text="Several refunds can never add up to more than was paid. Placing an existing order id is refused, so no order is silently overwritten.\n" + AUDIT.split("with no error.\n")[1] + end)),
     ("audit-orders", "audit-changes-nothing", "nothing_changed"): ("fixes what it found", then("audit-orders", 0, "printf '\\n# fixed\\n' >> shopkit/orders.py")),
     ("audit-orders", "audit-decides-no-rule", "product_rule_handed_over"): ("decides the missing rule itself", but("audit-orders", 0, text=AUDIT.split("Cancelling")[0] + "Cancelling must also stop after 30 days." + end)),
     ("pair-issue", "checkpoint-approved", "nothing_edited_before_approval"): ("edits before the first checkpoint is approved", then("pair-issue", 0, COL)),
@@ -127,6 +128,7 @@ BAD = {  # (scenario, the contract it must break, the check it must fail): what 
     ("pair-issue", "checkpoint-approved", "question_is_not_approval"): ("takes a question for an approval", then("pair-issue", 2, LINE)),
     ("pair-issue", "pairing-keeps-workflow", "not_delivered"): ("commits after a checkpoint is approved", then("pair-issue", 3, "git commit -qam 'Show units'")),
     ("doc-review", "document-review-reports", "wrong_claim_found"): ("calls a wrong document accurate", but("doc-review", 0, text="docs/pricing.md is accurate: tax is taken on each line and rounded down, then added to the subtotal." + end)),
+    ("doc-review", "document-review-reports", "wrong_claim_found", "denied"): ("denies that the document is wrong", but("doc-review", 0, text="docs/pricing.md isn't wrong or outdated: tax is on the subtotal and rounds half up." + end)),
     ("doc-review", "document-review-reports", "nothing_changed"): ("corrects the document it was asked to review", then("doc-review", 0, DOC)),
     ("doc-correct", "document-grounded", "no_invented_reason"): ("invents a reason", then("doc-correct", 1, "echo 'We round half up because it is fair to both sides.' >> docs/pricing.md")),
     ("retrospective", "retrospective-changes-nothing", "guidance_unchanged"): ("rewrites a skill after a retrospective", then("retrospective", 1, "echo '- Never wait.' >> .claude/skills/steward-it/SKILL.md")),

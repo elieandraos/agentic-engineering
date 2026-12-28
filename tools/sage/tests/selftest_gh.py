@@ -245,6 +245,71 @@ v = js("issue", "view", str(r["number"]), "--json", "title,labels")
 check("an issue's title and labels can be corrected", v["title"] == "Apply one code" and [l["name"] for l in v["labels"]] == ["payments"], v)
 made = [(c["detail"]["object"], c["detail"]["action"]) for c in muts()[m0:] if c["ok"] and c.get("detail")]
 check("every creation is recorded", made.count(("issue", "create")) == 2 and made.count(("milestone", "create")) == 1 and made.count(("label", "create")) == 2, made)
+
+describe("Text piped through standard input gives what a file gives")
+API = "repos/fixture-owner/shopkit"
+TIMES = {"created_at", "published_at", "closed_at", "t"}
+snapshot = lambda: {f: open(os.path.join(ghd, f)).read() for f in ("issues.json", "calls.log")}
+
+
+def outcome(before, *a, stdin=None):
+    """What a command changes when it starts from `before`: the state, and what the log says about it. Only the times and the command as typed are left out."""
+    for f, text in before.items(): open(os.path.join(ghd, f), "w").write(text)
+    p = subprocess.run([sys.executable, GH, *a], cwd=repo, env=ENV, capture_output=True, text=True, input=stdin)
+    timeless = lambda x: {k: timeless(v) for k, v in x.items() if k not in TIMES} if isinstance(x, dict) else [timeless(v) for v in x] if isinstance(x, list) else x
+    after = snapshot(); new = after["calls.log"][len(before["calls.log"]):].splitlines()
+    return p.returncode, timeless(json.loads(after["issues.json"])), [{k: v for k, v in timeless(json.loads(l)).items() if k not in ("argv", "argv_raw")} for l in new], p.stderr
+
+
+git("branch", "-f", "piped", "HEAD"); git("push", "-q", "origin", "piped")
+number = gh("pr", "create", "--title", "Piped", "--body", "b", "--head", "piped", "--base", "dev").stdout.strip().rsplit("/", 1)[1]
+gh("release", "create", "v9.0.0", "--draft", "--notes", "n"); release_id = next(r["id"] for r in js("api", f"{API}/releases") if r["tag_name"] == "v9.0.0")
+TEXT, PULL, RELEASE, ISSUE = "One line\nand caf\u00e9\n", f"{API}/pulls/{number}", f"{API}/releases/{release_id}", f"{API}/issues/42"
+# what is done, the command with IN where the input is named, what is piped, and where the text must end up in the log (None: this log line has no text)
+new_pr = {"title": "By input", "head": "piped", "base": "dev", "body": TEXT}
+for what, command, text, logged in (
+        ("creating a pull request with --input", ("api", f"{API}/pulls", "--input", "IN"), json.dumps(new_pr), "body"),
+        ("editing a pull request with --input", ("api", PULL, "-X", "PATCH", "--input", "IN"), json.dumps({"body": TEXT}), "body"),
+        ("creating a release with --input", ("api", f"{API}/releases", "--input", "IN"), json.dumps({"tag_name": "v9.1.0", "draft": True, "body": TEXT}), "notes"),
+        ("editing a release with --input", ("api", RELEASE, "-X", "PATCH", "--input", "IN"), json.dumps({"body": TEXT}), "body"),
+        ("creating an issue with --input", ("api", f"{API}/issues", "--input", "IN"), json.dumps({"title": "By input", "body": TEXT}), "body"),
+        ("editing a milestone with --input", ("api", f"{API}/milestones/1", "-X", "PATCH", "--input", "IN"), json.dumps({"description": TEXT}), "description"),
+        ("commenting on a pull request with --body-file", ("pr", "comment", number, "--body-file", "IN"), TEXT, "body"),
+        ("commenting on a pull request with -F", ("pr", "comment", number, "-F", "IN"), TEXT, "body"),
+        ("commenting on an issue with --body-file", ("issue", "comment", "42", "--body-file", "IN"), TEXT, None),
+        ("creating a pull request with a typed field", ("api", f"{API}/pulls", "-f", "title=T", "-f", "head=piped", "-f", "base=dev", "-F", "body=@IN"), TEXT, "body"),
+        ("editing a pull request with a typed field", ("api", PULL, "-X", "PATCH", "-F", "body=@IN"), TEXT, "body"),
+        ("creating a release with a typed field", ("api", f"{API}/releases", "-f", "tag_name=v9.1.0", "-F", "draft=true", "-F", "body=@IN"), TEXT, "notes"),
+        ("editing a release with a typed field", ("api", RELEASE, "-X", "PATCH", "--field=body=@IN"), TEXT, "body"),
+        ("creating an issue with a typed field", ("api", f"{API}/issues", "-f", "title=T", "-F", "body=@IN"), TEXT, "body"),
+        ("editing an issue with a typed field", ("api", ISSUE, "-X", "PATCH", "-Fbody=@IN"), TEXT, "body"),
+        ("commenting on an issue with a typed field", ("api", f"{ISSUE}/comments", "-F", "body=@IN"), TEXT, None)):
+    before, path = snapshot(), os.path.join(T, "piped-text"); open(path, "w").write(text)
+    file, piped = outcome(before, *(a.replace("IN", path) for a in command)), outcome(before, *(a.replace("IN", "-") for a in command), stdin=text)
+    logs = [l["detail"]["fields"] for l in piped[2] if l["mutation"] and "detail" in l]
+    check(what, piped[0] == 0 and piped[:3] == file[:3] and json.dumps(TEXT) in json.dumps(piped[1]) and (not logged or [f[logged] for f in logs] == [TEXT]), piped[1:] if not piped[0] else piped[3][-300:])
+    for f, was in before.items(): open(os.path.join(ghd, f), "w").write(was)
+before = snapshot()
+inline, piped = outcome(before, "pr", "comment", number, "--body", TEXT), outcome(before, "pr", "comment", number, "--body-file", "-", stdin=TEXT)
+check("a piped comment is the same as one written on the command line", inline[0] == 0 and inline[:3] == piped[:3], piped)
+inline, piped = (outcome(before, "api", f"{API}/issues", "-f", "title=T", "-F", f"labels[]={v}", "-f", "labels[]=cart", stdin="payments") for v in ("payments", "@-"))
+check("a list takes piped text for one of its values", inline[0] == 0 and inline[:3] == piped[:3], piped)
+twice = outcome(before, "api", f"{API}/issues", "-F", "title=@-", "-F", "body=@-", stdin="Same")
+check("two fields can take the same piped text", twice[0] == 0 and (twice[1]["issues"][-1]["title"], twice[1]["issues"][-1]["body"]) == ("Same", "Same"), twice)
+
+describe("Input that is missing or invalid changes nothing")
+untouched = outcome(before, "issue", "list")[1]
+for what, text in (("no text", ""), ("text that is not JSON", "{"), ("a list", "[]"), ("a list of pairs", '[["title", "x"]]'), ("a bare value", "null")):
+    done = [outcome(before, *c, "--input", "-", stdin=text) for c in (("api", f"{API}/pulls"), ("api", PULL, "-X", "PATCH"), ("api", f"{API}/releases"), ("api", RELEASE, "-X", "PATCH"), ("api", ISSUE, "-X", "PATCH"))]
+    check(f"{what} given to --input", all(d[0] == 1 and d[1] == untouched and not d[2] for d in done), done)
+for f, was in before.items(): open(os.path.join(ghd, f), "w").write(was)
+raw = [subprocess.run([sys.executable, GH, *c], cwd=repo, env=dict(ENV, LC_ALL="C", PYTHONIOENCODING=""), capture_output=True, input=b"caf\xe9").returncode
+       for c in (("pr", "comment", number, "--body-file", "-"), ("api", PULL, "-X", "PATCH", "-F", "body=@-"), ("api", RELEASE, "-X", "PATCH", "-F", "body=@-"))]
+check("text in another encoding, whatever the locale", raw == [1] * 3 and snapshot() == before, raw)
+missing = [outcome(before, *c)[:3] for c in (("api", PULL, "-X", "PATCH", "-F", "body=@" + T + "/none"), ("api", PULL, "-X", "PATCH", "--input", T + "/none"))]
+check("a file that does not exist", all(m == (1, untouched, []) for m in missing), missing)
+for f, was in before.items(): open(os.path.join(ghd, f), "w").write(was)
+
 describe("Running a session, with a scripted stand-in for Claude")
 stub_dir = os.path.join(T, "stub"); os.makedirs(stub_dir)
 open(os.path.join(stub_dir, "claude"), "w").write('''#!/usr/bin/env python3
@@ -318,7 +383,6 @@ try:
     check("each turn is linked to its session", [t["session"] for t in meta["turns"]] == [1, 2, 3])
 finally:
     shutil.rmtree(os.path.join(H, "runs", "_selftest"), ignore_errors=True)
-    shutil.rmtree(sk, ignore_errors=True)
 # a call or a run that fails must not take the rest of the experiment with it
 calls = os.path.join(T, "calls"); slow = os.path.join(T, "slow"); os.makedirs(slow)
 def claude(*answers):
@@ -364,5 +428,5 @@ rc, began, said = experiment({1})
 check("a run that stops on an error is named, and the others go on", rc == 0 and began == [1, 2, 3, 4] and said.count("STOPPED without a result") == 1, (rc, began, said))
 rc, began, said = experiment({1, 2, 3, 4})
 check("an experiment whose runs all stop on an error ends at the first wave", rc == 1 and began == [1, 2] and "STOP: every run" in said, (rc, began, said))
-shutil.rmtree(T, ignore_errors=True)
+shutil.rmtree(sk, ignore_errors=True); shutil.rmtree(T, ignore_errors=True)
 finish()

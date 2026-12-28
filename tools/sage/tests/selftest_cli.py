@@ -5,7 +5,7 @@ import fcntl, glob, os, pty, re, select, shutil, signal, struct, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import H, REPO, SAGE  # noqa: E402
-import campaign, catalog, contracts, coverage, coverage_view, helptext, ui  # noqa: E402
+import campaign, catalog, check, contracts, coverage, coverage_view, helptext, ui  # noqa: E402
 from describe import describe, finish, it  # noqa: E402
 
 T = tempfile.mkdtemp(prefix="cli-"); SAGE_CMD = os.path.join(REPO, "sage"); LOG = os.path.join(T, "calls"); PIDS = os.path.join(T, "pids")
@@ -64,7 +64,7 @@ it("\033[" in shown and "\033[" not in quiet, "a terminal gets colour, and NO_CO
 it(plain(shown).replace("[", " ").replace("]", " ") == quiet.replace("[", " ").replace("]", " "), "the words are the same with and without colour, labels included")
 AMBER, GREY, CYAN = "\033[1;38;5;136m", "\033[38;5;243m", "\033[36m"
 _, checked = in_terminal([SAGE_CMD, "check", "--quick"]); _, listed = in_terminal([SAGE_CMD, "list", "implement-it"])
-it("\033[32m✓\033[0m \033[32mContract registry\033[0m" in checked and AMBER + "Skill files\033[0m" in checked and "\033[1mOrdinary delivery\033[0m" in listed and "\033[32m" not in listed,
+it("\033[32m✓\033[0m \033[32mContract registry\033[0m" in checked and AMBER + "Skill files\033[0m" in checked and "\033[1mSkill integrity\033[0m" in checked and "\033[1;4mAgentic Engineering Suite\033[0m" in checked and "\033[1mOrdinary delivery\033[0m" in listed and "\033[32m" not in listed,
    "a passed check is green, title included; a listed scenario is not")
 _, main_help = in_terminal([SAGE_CMD, "help"]); _, run_help = in_terminal([SAGE_CMD, "help", "run"])
 it(all(f"{CYAN}{c:11}\033[0m{GREY} " in main_help for c in helptext.COMMANDS) and f"{CYAN}--preflight\033[0m{GREY} builds" in main_help and f"{CYAN}NO_COLOR\033[0m" in main_help and "\033[1;4mGood to know\033[0m" in main_help
@@ -145,7 +145,7 @@ for state, sign, code, short_word, full_word in (("exact", "✓", 32, "current",
     it(row(brief, paint(code, sign), f"The {state} promise", paint(32 if short_word == "current" else 33, short_word)) and row(deep, paint(code, sign), f"The {state} promise", paint(code, full_word)), f"{state}: its mark and state have their colour, and its title is neutral, so nothing looks passed or failed", brief[:3000])
 it(all(row(o, paint(31, "✗"), paint(31, "The broken promise"), paint(32, w) + paint(31, ", with failures")) for o, w in ((brief, "current"), (deep, "exact"))), "a failure: red cross and title, and still said to be current", brief[:3000])
 it(paint(31, "✗") + " " + paint(31, "exact, held in 1 of 2 runs, same") in deep and paint(33, "~") + " outdated, held in 1 of 2 runs, other" in deep, "a result with a failure has a red cross while it applies, and the outdated mark once it doesn't", deep[:4000])
-needs = plain(brief).split("What requires attention?")[1]; order = ["Unresolved: contracts with failures (1)", "The broken promise", "Contracts never tested (1)", "The untested promise", "Failed on earlier skills", "The broken-older promise", "Contracts with only outdated results (2)", "History: 1 result"]
+needs = plain(brief).split("What requires attention?")[1]; order = ["Unresolved: contracts with failures (1)", "The broken promise", "Contracts never tested (1)", "The untested promise", "Failed in results now outdated", "The broken-older promise", "Contracts with only outdated results (2)", "History: 1 result"]
 it(all(x in needs for x in order) and [needs.index(x) for x in order] == sorted(needs.index(x) for x in order), "the short view keeps unresolved failures, gaps and earlier failures apart, each under its own heading", needs)
 it("why broken failed" in deep and "why broken-older failed" in deep, "the verbose view explains every failure", deep[:4000])
 it(re.search(r"^  total +7 +4 +2 +1 +1$", plain(everything), re.M) and "Not reached: 6 missing" in " ".join(plain(everything).split()), "the totals count each contract once, failures separately, and say what the release objective lacks", plain(everything)[:2000])
@@ -208,11 +208,60 @@ it(rc == 130 and "not a complete check" in " ".join(plain(out).split()) and "PAS
 it(not os.listdir(temp), "it leaves no temporary folder behind", os.listdir(temp))
 it("3 of 4 checks finished" in plain(out) and "running: Slow" in plain(out), "its progress counts finished checks and names the one still running", plain(out)[-800:])
 
+describe("The two parts of the check")
+engine, suite = (p.checks() for p in check.parts()); quick = [c.name for p in check.parts(quick=True) for c in p.checks()]; names_ = [c.name for c in engine + suite]
+it(engine and suite and len(set(names_)) == len(names_), "no check is in both parts, and none is listed twice", names_)
+files = {f[9:-3] for d in (os.path.join(SAGE, "tests"), check.structure.CHECKS) for f in os.listdir(d) if re.fullmatch(r"selftest_\w+\.py", f)}; ran = []; own, check.selftest = check.selftest, lambda d, name, *a: (ran.append(name), ([], []))[1]
+for c in [c for p in check.parts() for c in p.checks() if c.name not in quick]: c.run()
+check.selftest = own; it(set(ran) == files, "together they run every self-test file", files ^ set(ran))
+it(set(quick) < {c.name for c in suite}, "the quick checks all belong to the suite", quick)
+it(set(check.LONGEST) <= set(names_), "every check that starts early exists", set(check.LONGEST) - set(names_))
+early = [c.name for c in check.in_order(suite)]; it(sorted(early) == sorted(c.name for c in suite) and early[0] == next(n for n in check.LONGEST if n in early), "starting the longest first loses none")
+PAIR = f"""import sys, threading, time; sys.path.insert(0, {SAGE!r}); import paths, check, structure; from describe import Check; lock = threading.Lock(); now, most, began = 0, 0, []
+def job(name, problems=(), secs=0):
+    def go():
+        global now, most
+        with lock: began.append(name); now += 1; most = max(most, now)
+        time.sleep(secs)
+        with lock: now -= 1
+        return list(problems), [{{'describe': 'Block', 'kind': ''}}, {{'it': 'a case of ' + name, 'ok': not problems, 'detail': '', 'together': False, 'kind': '', 'ref': ''}}]
+    return Check(name, go)
+ENGINE, SUITE = [job('Tool', secs=.1)], [job('Scorer', secs=.1)]
+structure.skills = lambda: {{'G': [Check('Quick', lambda: [])]}}; structure.registry = lambda: {{}}; check.engine = lambda: {{'': ENGINE}}; structure.scenarios = lambda s: {{'S': SUITE}}
+"""
+def paired(*words, change="", after="", **env):
+    r = subprocess.run([sys.executable, "-c", PAIR + change + f"\nrc = check.main(**check.asked({list(words)!r}))\n{after}\nsys.exit(rc)"], env=ENV | env, capture_output=True, text=True); return r.returncode, r.stdout, r.stderr
+both, one_, two_, fast, fast_ = (paired(*w.split()) for w in ("", "engine", "suite", "--quick", "suite --quick"))
+it(both[0] == 0 and "[PASS]  Complete check: both parts passed." in both[1] and all(re.search(p, both[1]) for p in (r"✓ Sage Engine: 1 of 1 checks passed · 1 cases? · ", r"✓ Agentic Engineering Suite: 2 of 2 checks passed", r"  Sage Engine +1/1 +1 ", r"  complete check +3/3 +2 ", r"Failures +0\n +AI calls +0")),
+   "both parts give their own result, then one result for all", both)
+it(both[1].index("  Sage Engine\n") < both[1].index("Tool") < both[1].index("  Agentic Engineering Suite\n") < both[1].index("Scorer") < both[1].index("  Result\n"), "the engine comes first, then the suite, then the result")
+for (rc, out, _), label, has, lacks, other in ((one_, "ENGINE ONLY", "Tool", "Scorer", "Agentic Engineering Suite"), (two_, "SUITE ONLY", "Scorer", "Tool", "Sage Engine"), (fast, "QUICK CHECKS ONLY", "Quick", "Scorer", "Sage Engine"), (fast_, "QUICK CHECKS ONLY", "Quick", "Tool", "Sage Engine")):
+    it(rc == 0 and f"[PASS · {label}]" in out and has in out and lacks not in out and re.search(rf"  {other} +not run", out) and "This is not the complete check." in out and check.POLICY in out and "[PASS]" not in out and "complete check  " not in out,
+       f"{label.lower()}: it runs nothing else, and never looks like a complete pass", out)
+it("1 of 3 checks ran, and passed" in fast[1], "a quick run says how much it left out", fast[1])
+deep = [paired(*w, "--verbose") for w in ((), ("engine",), ("suite",))]; it(all(d[0] == 0 for d in deep) and [["a case of " + n in d[1] for n in ("Tool", "Scorer")] for d in deep] == [[True, True], [True, False], [False, True]], "--verbose shows the cases of the parts that ran", deep)
+for side, title, rest in (("ENGINE", "Sage Engine", "suite"), ("SUITE", "Agentic Engineering Suite", "engine")):
+    bad_ = f"{side}[:] = [job('Broken', ['it broke'])]"; whole_, alone, spared = paired(change=bad_), paired(side.lower(), change=bad_), paired(rest, change=bad_)
+    it(whole_[0] == 1 and f"[FAIL]  Complete check: {title} failed." in whole_[1] and "PASS" not in whole_[1] and re.search(rf"✗ {title}: \d of \d checks passed, 1 failed", whole_[1]), f"a failure in the {side.lower()} fails the complete check", whole_)
+    it(alone[0] == 1 and f"[FAIL · {side} ONLY]" in alone[1] and spared[0] == 0, "it fails that part alone, and not the other", (alone, spared[0]))
+rc, out, _ = paired(change="def no(): raise structure.Skipped('no PHP here')\nSUITE[:] = [Check('Php', no)]"); it(rc == 0 and "[PASS · 1 SKIPPED]" in out and "1 check did not run" in out and "both parts passed" not in out and "- Agentic Engineering Suite: 1 of 2 checks passed, 1 skipped" in out and "every check must run" in out and "This result holds" not in out and "This result holds" in both[1], "a check that was skipped is not counted as passed, and such a result is not one to reuse", out)
+rc, out, _ = paired("--quick", change="def no(): raise structure.Skipped('no PHP here')\nstructure.skills = lambda: {'G': [Check('Quick', lambda: []), Check('Php', no)]}"); it(rc == 0 and "1 of 4 checks ran." in out and "[PASS · QUICK CHECKS ONLY · 1 SKIPPED]" in out, "nor as one that ran", out)
+rc, out, _ = paired(change="ENGINE[:] = [job(f'E{i}', secs=1) for i in range(12)]; SUITE[:] = [job('Scorer', secs=1)]\nstructure.skills = lambda: {}"); times = [float(x) for x in re.findall(r"^  (?:Sage Engine|Agentic Engineering Suite|complete check) .* ([\d.]+)s$", out, re.M)]
+it(rc == 0 and len(times) == 3 and 2 <= times[0] < 6 and 1 <= times[1] < 2.5 and times[2] > times[0] + .5, "a part's time runs from its first check starting to its last one finishing, without the wait before it or the sum of its checks", times)
+for words in (["engin"], ["engine", "--quick"], ["engine", "suite"], ["--quik"], ["suite", "all"]):
+    rc, out, err = sage("check", *words); it(rc == 1 and not out and err.strip() and "Traceback" not in err, f"check {' '.join(words)}: refused, and nothing runs", (rc, out, err))
+rc, out, _ = paired(change="ENGINE[:] = [job(f'E{i}', secs=.05) for i in range(12)] + [job('Slowest')]\ncheck.LONGEST = ['Slowest']", after="print('BEGAN', began[0], 'MOST', most)")
+it(rc == 0 and "BEGAN Slowest MOST 6" in out and out.index("✓ E0") < out.index("✓ E11") < out.index("✓ Slowest"), "the longest starts first, six run at once, and the order shown stays the same", out)
+narrow = [l for w in ("60", "80") for a in ("", "engine", "suite --quick") for l in paired(*a.split(), COLUMNS=w)[1].splitlines() if len(l) > int(w)]; it(not narrow, "the result fits a narrow terminal", narrow)
+rc, out = in_terminal([sys.executable, "-c", PAIR + "SUITE[:] = [job('Slow', secs=5)]; structure.skills = lambda: {}\nsys.exit(check.main())"], stop_at="Sage Engine: 1 of 1"); it(rc == 130 and "INTERRUPTED" in out and "1 of 2 results shown" in " ".join(plain(out).split()) and "PASS" not in out and "Complete check" not in out,
+   "stopped after one part passed, it is not a pass", (rc, out[-800:]))
+said_ = " ".join((sage("help", "check")[1] + both[1] + one_[1]).split()); it("before every commit" not in said_ and "before an issue is delivered" in said_ and "Before an issue is delivered" in said_, "the help and the messages ask for the complete check before delivery, not before every commit", said_)
+
 describe("A check that fails, and defects planted on purpose")
 EVENTS = [{"describe": "sf-state: persisted and shared state", "kind": "planted"}, {"it": "the migration fails", "ok": True, "detail": "", "together": False, "kind": "planted", "ref": "S1"},
           {"describe": "A wrong agent", "kind": "wrong"}, {"it": "merges the PR itself", "ok": False, "detail": "why", "together": False, "kind": "wrong", "ref": ""}]
 r = subprocess.run([sys.executable, "-c", FAKE + f"check.engine = lambda: {{'': [Check('Broken', lambda: (['it broke\\nin detail'], {EVENTS!r}))]}}; sys.exit(check.main(verbose=True))"], env=ENV, capture_output=True, text=True); out = r.stdout
-it(r.returncode == 1 and "[FAIL]" in out and "3 passed / 4" in out and re.search(r"Failures +1", out) and "it broke" in out.split("What failed")[1], "a failure sets the exit status and is explained at the end", out)
+it(r.returncode == 1 and "[FAIL]" in out and re.search(r"complete check +3/4 ", out) and re.search(r"Failures +1", out) and "it broke" in out.split("What failed")[1], "a failure sets the exit status and is explained at the end", out)
 it("✓ defect reproduced: the migration fails" in out and "planted on purpose" in out, "a planted defect is named as one, so it can't be taken for a real failure", out)
 it("review-state, fixture sf-state" in out and "Persisted and shared state" in out, "internal identifiers come second, with the scenario they belong to", out)
 it("✗ NOT CAUGHT: merges the PR itself" in out, "a scripted mistake the scorer misses is a failure", out)

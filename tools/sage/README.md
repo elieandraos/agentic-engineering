@@ -99,13 +99,17 @@ Anthropic, and [evaluation best practices](https://developers.openai.com/api/doc
 
 ## How do I know the skills are working?
 
-Ask three questions:
+Ask four questions. The first two need no AI, the third puts a real agent to work, and the last says how much of what was recorded still counts:
 
 | Question | Command | What it looks at | Uses AI? |
 |---|---|---|---|
-| **Can I trust the tests?** | `./sage check` | Whether the skills' files fit together, and whether the tests catch mistakes planted on purpose | No |
+| **Does Sage itself work?** | `./sage check engine` | The tool: its simulated GitHub, how it reads runs and what it reports | No |
+| **Can I trust the tests?** | `./sage check suite` | Whether the skills' files fit together, and whether the tests catch mistakes planted on purpose | No |
 | **How does the agent actually behave?** | `./sage run impl42` | One real agent in one prepared situation | Yes, on your account |
 | **How much current evidence is there?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
+
+`./sage check` runs the first two together. While you work, run the part you are changing. Before an issue is delivered, the complete
+check must pass on its final content.
 
 One answer never replaces another. A passing `check` says nothing yet about an agent. Only a run can show whether an agent respects its
 contracts, and only coverage tells you whether earlier runs still count.
@@ -184,7 +188,7 @@ Coverage keeps three kinds of failure apart:
 |---|---|
 | **Unresolved** | It is in current evidence, and nobody has decided about it |
 | **Accepted limitation** | It is in current evidence, and the owner accepted that one recorded run, with a reason |
-| **History** | It happened on an earlier version of the skills |
+| **History** | It is in a result that is now outdated |
 
 At the v3.0.0 validation baseline, two failures are accepted, both from one run of parallel work. A reviewer briefly marked the human's
 untracked file as about to be added, then undid it; the file's content and the commits were unchanged. A worker ran its tests in a
@@ -207,6 +211,10 @@ a change to it, one good run shows that the new wording can work in one situatio
 reuse its result](../../tests/README.md#reusing-a-result), accepted by the owner. Or leave it outdated, and know that it is.
 
 For activation requests, changing any skill's description is enough, because agents choose between skills by their descriptions.
+
+A changed scenario or test project also makes its new results outdated. [Every kind of change and its
+effect](../../docs/developing-skills/testing-architecture.md#how-does-it-know-that-a-result-still-applies) is in one table, with what earlier
+results can't show.
 
 ### Where is the detail?
 
@@ -270,7 +278,8 @@ shop project in a temporary folder, runs its tests, and stops before Claude is i
 
 ![Preflight output, labelled No AI: experiment targeted, skills wt-0045e8a6, one run of closure-declined. Test project e6-bulk builds, its tests pass at the start. PASS.](images/preflight.svg)
 
-`wt-0045e8a6` is the **snapshot**: a frozen copy of your skills, so you can keep editing while an experiment runs.
+`wt-0045e8a6` is the **snapshot**: a frozen copy of your skills, so you can keep editing while an experiment runs. When you name a snapshot or a version with `--skills`, Sage says
+before anything starts whether it holds the same skills as your working tree, and names the files that differ.
 
 ### What happens when I run an experiment?
 
@@ -355,6 +364,15 @@ The scenario you ran is current again. The others stay outdated until they have 
 | Experiment | `run`, `compare`, `activation`, `resume` | Yes. With `--preflight`, the first three don't |
 | Study finished runs | `report`, `score`, `affected` | No; they may update local results |
 | Keep a result | `record` | No; it changes `tests/evidence.json` |
+
+## Why Python?
+
+Sage is mainly a command-line tool that starts agents, watches them and checks what they did. Python's standard library covers what that
+takes: running processes, working with files and structured data, doing several things at once, and analysing text. Sage needs no other
+Python package. That is why it stays in Python today.
+
+The language of the harness doesn't decide which languages or frameworks Agentic Engineering can support. Sage's own test projects are a
+separate matter: most are small Python projects, which exist to evaluate how agents behave, not to show that every stack is supported.
 
 ## Where does everything go?
 

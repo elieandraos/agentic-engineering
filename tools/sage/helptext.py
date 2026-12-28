@@ -4,15 +4,17 @@ from runner import LIMITS, MODEL
 
 FIVE, SEVEN = (f"{LIMITS[k]:.0%}" for k in ("five_hour", "seven_day"))
 QUERY = ("QUERY", "a scenario (multi), a contract (closure-decided), a skill (plan-it) or a group (waves); several can be combined")
-SKILLS = ("--skills NAME", "the skills to test: a stored snapshot or a Git ref (default: the working tree)")
+SKILLS = ("--skills NAME", "the skills to test: a stored snapshot or a Git ref (default: the working tree). Sage says first whether they are those of the working tree")
 N = ("--n A B", "repetitions A to B (default 1 1); running 1 3 after 1 1 adds two")
 DRY = ("--preflight", "only build and check the test projects; no AI model is called")
 # command: (what it does, usage, options, examples, what else to know)
 COMMANDS = {
-    "check": ("the health of the skills, Sage and the scenarios", "./sage check [--quick] [--verbose]",
-              [("--quick", "only the checks on the skills, contracts and recorded evidence: seconds, not minutes"), ("--verbose, -v", "every case")],
-              [("./sage check", "before every commit"), ("./sage check --verbose", "every case, and what a pass means")],
-              "It tests the skills' files, the tool, the test projects and the scorers. Where an agent is needed, a script plays it. It cannot show how an AI agent behaves."),
+    "check": ("the health of the skills, Sage and the scenarios", "./sage check [engine|suite] [--quick] [--verbose]",
+              [("engine", "only the tests of Sage itself"), ("suite", "only the skills, contracts, recorded evidence, scenarios, test projects and scorers"),
+               ("--quick", "only the suite's checks on the skills, contracts and recorded evidence: seconds, not minutes"), ("--verbose, -v", "every case")],
+              [("./sage check", "on the final content, before an issue is delivered"), ("./sage check engine", "while you change Sage"), ("./sage check suite", "while you change the skills or their tests"),
+               ("./sage check --verbose", "every case, and what a pass means")],
+              "One part never stands for the complete check. A result is reused while the content it checked is unchanged. It tests the skills' files, the tool, the test projects and the scorers. Where an agent is needed, a script plays it. It cannot show how an AI agent behaves."),
     "list": ("find a scenario, contract by contract if you like", "./sage list [QUERY...|activation] [--verbose]",
              [QUERY, ("activation", "the everyday requests of ./sage activation instead"), ("--verbose, -v", "every contract, the request and the test project of each scenario")],
              [("./sage list", "all of them"), ("./sage list implement-it", "one skill, with the scenarios it shares"), ("./sage list closure-decided", "the scenarios that test one contract"), ("./sage list activation", "everyday requests")], ""),
@@ -39,7 +41,7 @@ COMMANDS = {
     "affected": ("stored runs a change to the skills puts in question", "./sage affected SNAPSHOT [REF]", [("REF", "the version to compare with (default: the working tree)")], [("./sage affected wt-1a2b3c4d", "")], ""),
     "record": ("add audited results to tests/evidence.json", "./sage record EXPERIMENT... --skills SNAPSHOT --name NAME [options]",
                [("--skills SNAPSHOT", "the version the runs used"), ("--name NAME", "a new name for these results"), ("--audit FILE", "your verdict on each flag and unfinished run"), ("--only ID,ID", "only these scenarios or requests")],
-               [("./sage record handoff --skills wt-1a2b3c4d --name \"Plan handoff\" --audit audit.json", "")], "It refuses while a flag has no verdict, and never replaces an earlier result. See \"Recording a result\" in tests/README.md."),
+               [("./sage record handoff --skills wt-1a2b3c4d --name \"Plan handoff\" --audit audit.json", "")], "It refuses while a flag has no verdict, and a session that is already recorded under another name. It never replaces an earlier result. See \"Recording a result\" in tests/README.md."),
 }
 GROUPS = [("Inspect & Validate", "deterministic", "", ["check", "list", "coverage"]), ("Experiment", "live", f"Real {MODEL} sessions on your account. With --preflight, no AI.", ["run", "activation", "compare", "resume"]),
           ("Analyze Results", "deterministic", "They read runs that already finished.", ["score", "report", "affected"]), ("Preserve Evidence", "writes", "No AI. It changes tests/evidence.json.", ["record"])]

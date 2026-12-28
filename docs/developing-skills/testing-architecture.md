@@ -70,6 +70,7 @@ A result means nothing if a run could see your settings, another run or the expe
 | What could interfere | What prevents it |
 |---|---|
 | You edit a skill during the experiment | Runs use the snapshot, a copy of the whole `skills/` folder |
+| Someone edits the snapshot | Each run records a hash of it. If the content no longer matches, Sage refuses to score, report or record that run. It starts no new run on a snapshot that no longer matches the hash in its name; one named by hand has no such hash |
 | Another run | Each has its own project, Git history, remote and simulated GitHub |
 | The real GitHub | The project finds the simulated `gh` first. A command it doesn't know fails; it is never passed on |
 | Your Claude Code settings, plugins and connected services | The session loads only the project's own settings |
@@ -124,11 +125,14 @@ From the conversation. Claude Code writes down every tool the agent uses, so ope
 two of them: a skill being loaded, and a file inside a skill being opened, by the reading tool or by a shell command such as `cat`.
 They also note when it happened, and whether the agent opened the whole file or only a part.
 
-This list does two jobs. It shows whether a rule was opened before the agent needed it, and it tells `./sage coverage` which files a
-result depends on.
+This shows whether a rule was opened before the agent needed it.
 
-**Opened isn't the same as understood, or followed.** The list shows that the text reached the agent, not what the agent made of it.
-And detection is only as good as the ways of reading it recognizes: a file opened by an unusual command could be missed.
+`./sage coverage` asks a stricter question: which files does a result depend on? Opening a file isn't enough, because the command can
+fail or show only a part. So Sage compares what the tools and loaded skills delivered with the text of the skill files. A rule that
+the human or the agent only quotes doesn't count. When the conversation can't settle it, the file stays on the list,
+[marked as uncertain](../../tests/README.md#which-files-does-a-result-depend-on).
+
+**Shown isn't the same as understood, or followed.** The list says that the text reached the agent, not what the agent made of it.
 
 **Some promises are about words**, such as naming a defect in a review. There, a script searches the agent's message for what
 it should contain. These checks are less exact, because a correct agent can use words nobody expected. Read their flags with
@@ -237,7 +241,8 @@ rules protect the file:
   the commit explains it.
 - **Accepting a failure doesn't erase it.** The owner can [accept one recorded failure](../../tests/README.md#accepting-a-known-limitation) as a
   known limitation. Its verdict and its count stay.
-- **A run counts once**, whatever name it is recorded under.
+- **A run counts once.** Its session is recorded too, so a copy under another name is refused. For [results recorded before sessions
+  were kept](../../tests/README.md#what-else-does-a-result-record), that is sure only while the original run's folder is in place.
 - **Nothing is left out in silence.** A run that can't be counted is named, with the reason.
 - **Explanations must make sense alone.** The conversation stays on your machine, and the reader may not have it.
 
@@ -250,15 +255,22 @@ today's files. If one differs, the result becomes
 [outdated](../../tools/sage/README.md#what-happens-when-evidence-becomes-outdated) by itself. ◆ The owner can accept a written
 reason to reuse it. That decision names the exact change, so it ends when the file changes again.
 
-A fingerprint only notices what it covers:
+A new result also keeps fingerprints of what it was obtained with. Each kind of change has one effect:
 
-| What changed | Noticed? |
+| What changed | Effect on the result |
 |---|---|
-| A skill file the runs read | Yes |
-| A skill's description | Yes, for activation requests, and for scenarios that opened that skill |
-| A new rule that didn't exist during the runs | Only if a file they read changed to mention it |
-| The scenario, the fixture or the scorer | No |
-| The model or the Claude Code version | No. Both are recorded, so you can compare them |
+| A skill file the runs read | Outdated |
+| The question: the request, the scripted answers or a planned change | Outdated |
+| The prepared project (the fixture) | Outdated |
+| A contract's promise, or its check in this scenario | Only that contract's result stops counting, until the runs are graded again |
+| The scorers, or the answers they expect | Still applies, shown as graded by an earlier version |
+| A skill's description | Still applies, shown with changed routing: agents may now load other skills. Activation requests, and runs that read that skill's main file, become outdated |
+| A new rule that didn't exist during the runs | Noticed only if a file they read changed to mention it |
+| The model or the Claude Code version | None. Both are recorded, so you can compare them |
+
+**Results recorded before 29 December 2026 lack those fingerprints**, and nothing can add them reliably now. For them, a change to the
+question, the project, the scorers or the routing still goes unnoticed. The report says which results these are. [What a result
+records](../../tests/README.md#what-else-does-a-result-record) has the details.
 
 For the rest you need judgment. The methodology explains [how to
 decide](development-methodology.md#when-can-you-reuse-an-earlier-run).
@@ -305,7 +317,7 @@ runs/<experiment>/<snapshot>/<scenario>-<n>/
     workers/                              the conversations of parallel workers, if any
     repo/, repo.remote.git/               the project and its remote, as the agent left them
     gh/                                   GitHub's state, its command log and the recorded test runs
-    meta.json                             model, versions, answers given, time and cost
+    meta.json                             model, versions, fingerprints of the question and the project, answers given, time and cost
     score.suite.json                      the facts the scorer found
 ```
 

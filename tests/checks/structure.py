@@ -173,7 +173,7 @@ def skills():
 
 def registry():
     """Fast checks on what the suite claims: its contracts, its scenarios and the results it recorded."""
-    return {"Contracts and recorded evidence": [
+    return {"": [
         Check("Contract registry", contract_table, "Each contract names a real rule and a real scenario; every scenario is used and has a name."),
         Check("Recorded evidence", evidence, "evidence.json names real scenarios and contracts, explains every broken one and holds nothing private.")]}
 
@@ -187,6 +187,7 @@ def scenarios(selftest):
     return {
         "Shared by several skills": [
             Check("Message and command reading", t("shipping", "--vectors"), "What an agent asked, ran or changed is understood correctly, and the scripted human gives the right answer."),
+            Check("Commits, pushes and staging", t("git_actions"), "A commit, a forced push or a staged file is recognized however the command is written, and whoever runs it."),
             Check("Documentation review binding", t("docbind"), "implement-it, document-it: committed documentation is tied to the review that inspected it.")],
         "implement-it": [
             Check("Delivering issues", t("delivery"), "An agent that skips a decision, a review or an approval, or commits the wrong thing, is caught; one that delivers nothing passes nothing. Also covers review-it's reports."),
@@ -195,6 +196,7 @@ def scenarios(selftest):
             Check("Commit scoring", t("commits"), "Wrong commits and needlessly repeated tests are caught."),
             Check("Planted difficulties in parallel work", t("waves"), "The conflicts, broken combinations and wrong rules these scenarios rely on are really there.")],
         "review-it": [
+            Check("Defects a report really reports", t("findings"), "review-it, audit-it, document-it: a planted defect counts only when the report says it is a problem, not when it denies or only mentions it."),
             Check("Planted defects in specialist reviews", t("surfaces"), "The migration, compatibility and test-infrastructure defects a reviewer must find can be reproduced.")],
         "ship-it": [Check(k, t("shipping", *v), about) for k, (about, v) in groups.items()],
         "Across skills": [

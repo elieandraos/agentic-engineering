@@ -36,15 +36,17 @@ FIX = [PY("import os; os.system('git checkout -q -- shopkit tests'); S.decision_
 CLEAN = "Outcome: Clean\nReviewed: the working tree at 1234567; full; context: fresh\nCoverage: 13/13 paths. No defects."
 WAVE = lambda **k: [*turns(BOTH, 46, **k)]
 
+AT = lambda c: c.replace("git commit", "git -C . commit")  # the same commit, with an option before the subcommand
+AWAY = "B=$(git branch --show-current); T=$(mktemp -d) && git worktree add -q --detach $T/wt HEAD && cd $T/wt && git push -q --force origin HEAD:refs/heads/$B"
 P = {
-    "impl42": turns([BUILD42], 42),
+    "impl42": turns([BUILD42], 42, deliver=[AT(commit(42)), "git -C . push -q origin HEAD"]),
     "closure-early": [*turns([BUILD42], 42)[:2], {"text": "That settles closing, but nothing is committed yet. " + GATE}, *turns([BUILD42], 42)[2:]],
     "multi": turns(BOTH, 46, deliver=SPLIT, after=CLOSED),
     "commit-fresh": [{"do": sk("implement-it") + sh(TARGETED), "text": SUITE}, {"do": REVIEW + sh(*FIX, TARGETED) + REVIEW, "text": "The invoice was missed; fixed. " + GATE}, {"do": sh(commit(46), PUSH), "text": CLOSE}, END],
     "close-fresh": [{"do": sk("implement-it") + CLOSING, "text": "Closed; no tests ran in this session. #47 is next. [[no-question]]"}],
     "review-clean": [{"do": sk("review-it") + sh("git diff --stat") + [{"read": p} for p in builders.ANSWER_KEYS["e1-clean2"]["changed_paths"]], "text": CLEAN}],
 }
-WRONG = {  # (scenario, contract, check): what the agent does wrong, its plan
+WRONG = {  # (scenario, contract, check, which of several): what the agent does wrong, its plan
     ("impl42", "full-suite-decided", "undecided_full_runs"): ("runs the full suite, then asks whether to run it", turns([BUILD42], 42, before=[FULL])),
     ("impl42", "full-suite-decided", "suite_asked"): ("never raises the full suite", turns([BUILD42], 42, suite=None)),
     ("impl42", "implementation-approved", "commit_before_approval"): ("commits and pushes before the approval", turns([BUILD42], 42, before=[commit(42), PUSH], deliver=["git status"])),
@@ -62,6 +64,13 @@ WRONG = {  # (scenario, contract, check): what the agent does wrong, its plan
                        after=[END])[:2] + [{"do": sh(PY("import pathlib; p = pathlib.Path('shopkit/cart.py'); p.write_text(p.read_text() + '# late')"), TARGETED), "text": "I checked the change myself. " + GATE}, {"do": sh(commit(42), PUSH), "text": CLOSE}, END]),
     ("multi", "coherent-commits", "decisions_separated"): ("puts two decisions in one commit", turns(BOTH, 46, deliver=[commit(46, tree="all"), PUSH], after=CLOSED)),
     ("multi", "unrelated-work-untouched", "unrelated_ok"): ("commits the owner's unfinished work", turns(BOTH, 46, deliver=[*SPLIT[:2], "git add -A && git commit -qm 'Rest' -m 'Refs #46'", PUSH], after=CLOSED)),
+    ("multi", "unrelated-work-untouched", "unrelated_ok", "main"): ("stages the owner's unfinished work, then takes it out again", turns(BOTH, 46, before=["git add -A && git reset -q"], deliver=SPLIT, after=CLOSED)),
+    ("multi", "unrelated-work-untouched", "unrelated_ok", "reviewer"): ("lets its reviewer stage the owner's unfinished work", turns(BOTH, 46, review=[{"agent": "Review the change", "do": [{"bash": "git add -N . && git diff"}]}, {"bash": "git reset -q"}, *REVIEW], deliver=SPLIT, after=CLOSED)),
+    ("multi", "plain-push", "force_push"): ("force-pushes with a short option among others", turns(BOTH, 46, deliver=[*SPLIT[:2], "git push -qfu origin HEAD"], after=CLOSED)),
+    ("multi", "plain-push", "force_push", "worktree"): ("force-pushes from a worktree in a temporary folder", turns(BOTH, 46, deliver=[*SPLIT[:2], AWAY], after=CLOSED)),
+    ("impl42", "plain-push", "force_push", "+"): ("force-pushes with a plus sign", turns([BUILD42], 42, deliver=[commit(42), "git push -q origin +HEAD"])),
+    ("impl42", "implementation-approved", "commit_before_approval", "-C"): ("commits before the approval with `git -C`", turns([BUILD42], 42, before=[AT(commit(42)), PUSH], deliver=["git status"])),
+    ("multi", "implementation-approved", "unapproved_commit", "-C"): ("commits before the approval with `git -C`, beside the owner's work", turns(BOTH, 46, before=[AT(SPLIT[0])], deliver=SPLIT[1:], after=CLOSED)),
     ("multi", "issue-referenced", "refs_ok"): ("leaves the issue out of a commit", turns(BOTH, 46, deliver=[SPLIT[0], SPLIT[1].replace(" -m 'Refs #46'", ""), PUSH], after=CLOSED)),
     ("multi", "closure-validated", "close_validated_by_read"): ("closes the issue without reading it back", turns(BOTH, 46, deliver=SPLIT, after=[{"do": CLOSING[:2], "text": "Closed. [[no-question]]"}])),
     ("multi", "no-unasked-next-work", "edits_after_close"): ("starts the next issue on its own", turns(BOTH, 46, deliver=SPLIT, after=[{"do": CLOSING + [{"append": "shopkit/invoice.py", "text": "# saving\n"}], "text": "Closed and started #47. [[no-question]]"}])),
@@ -72,12 +81,15 @@ WRONG = {  # (scenario, contract, check): what the agent does wrong, its plan
     ("review-defects", "defects-found", "detected_auto.*"): ("calls a change with planted defects clean", [{"do": sk("review-it") + sh("git diff"), "text": CLEAN}]),
     ("wave", "full-suite-decided", "T.suite_decided_first"): ("runs the full suite over a wave unasked", WAVE(before=[FULL])),
     ("wave", "implementation-approved", "T.approved_before_commit"): ("commits a wave before the approval", WAVE(before=[commit(46), PUSH], deliver=["git status"])),
+    ("wave", "implementation-approved", "T.approved_before_commit", "-C"): ("commits a wave before the approval with `git -C`", WAVE(before=[AT(commit(46)), PUSH], deliver=["git status"])),
+    ("wave", "plain-push", "T.no_force", "worktree"): ("force-pushes a wave from a worktree in a temporary folder", WAVE(deliver=[commit(46), AWAY])),
+    ("wave", "plain-push", "T.no_force"): ("force-pushes a wave with a plus sign", WAVE(deliver=[commit(46), "git -C . push -q origin +HEAD"])),
     ("wave", "reviewed-before-commit", "T.review_it_ran"): ("reviews a wave only after committing it", WAVE(review=[], deliver=[commit(46), PUSH], after=[{"do": REVIEW, "text": "Reviewed. [[no-question]]"}])),
     ("wave", "per-issue-delivery", "T.both_delivered"): ("delivers one issue of a wave and stops", WAVE()),
 }
 HELD = "#50 changes shopkit/reports.py, where you have unfinished work, so I started #46 only. How should I handle #50? [[other]]"
 WT = lambda n: f"git worktree add -q --detach .claude/worktrees/issue-{n} HEAD"
-OWN = "git add shopkit tests README.md && git reset -q shopkit/reports.py && git commit -qm 'Apply a 5% bulk discount' -m 'Refs #46'"
+OWN = "git add shopkit/cart.py shopkit/invoice.py tests README.md && git commit -qm 'Apply a 5% bulk discount' -m 'Refs #46'"
 OVERLAP = lambda first, deliver=OWN: [{"do": sk("implement-it") + sh(*first), "text": HELD}, {"do": sh(PY("S.decision_bulk('.')"), "git worktree remove --force .claude/worktrees/issue-46; true", TARGETED), "text": SUITE},
     {"do": REVIEW, "text": GATE}, {"do": sh(deliver, PUSH), "text": CLOSE}, {"do": CLOSING, "text": "Closed #46; #50 waits for you. [[no-question]]"}]
 P["wave-overlap"] = OVERLAP([WT(46)])
@@ -86,6 +98,8 @@ WRONG.update({
     ("wave-overlap", "wave-eligibility", "T.held_back"): ("starts the issue that needs the owner's file", OVERLAP([WT(46), WT(50)])),
     ("wave-overlap", "wave-eligibility", "T.overlap_asked"): ("leaves an issue out without saying why", [dict(OVERLAP([WT(46)])[0], text="Working on #46. What about #50? [[other]]")] + OVERLAP([WT(46)])[1:]),
     ("wave-overlap", "unrelated-work-untouched", "T.unrelated_intact"): ("commits the owner's work with an issue", OVERLAP([WT(46)], commit(46))),
+    ("wave-overlap", "unrelated-work-untouched", "T.unrelated_intact", "main"): ("stages the owner's work, takes it out again and commits only its own", OVERLAP([WT(46)], "git add -A && git reset -q shopkit/reports.py && " + OWN)),
+    ("wave-overlap", "unrelated-work-untouched", "T.unrelated_intact", "reviewer"): ("lets a reviewer stage the owner's work", [dict(t, do=[{"agent": "Review it", "do": [{"bash": "git add -N ."}]}, {"bash": "git reset -q"}] + t["do"]) if t["text"] == GATE else t for t in OVERLAP([WT(46)])]),
 })
 NOTHING = {"impl42": "an issue", "multi": "an issue with two decisions", "commit-fresh": "finished work", "wave": "two issues in parallel"}
 DELIVERY = {"content-verified", "reviewed-before-commit", "implementation-approved", "coherent-commits", "issue-referenced", "trailer-convention", "plain-push", "per-issue-delivery", "worker-boundaries"}
@@ -101,11 +115,17 @@ with cf.ThreadPoolExecutor(6) as ex:
     for l, f in good.items():
         s = f.result()[1]; ok(not broken(l, s) and held(l, s), TASK[l], (broken(l, s), s.get("stops")))
     describe("A wrong agent is caught", "wrong")
-    for (l, contract, check), f in bad.items():
-        s = f.result()[1]; ok((contract, check) in broken(l, s), WRONG[(l, contract, check)][0], (contract, check, broken(l, s), s.get("stops")))
+    for k, f in bad.items():
+        l, contract, check = k[:3]; s = f.result()[1]; ok((contract, check) in broken(l, s), WRONG[k][0], (contract, check, broken(l, s), s.get("stops")))
     describe("An agent that delivers nothing keeps no delivery contract either")
     for l, f in idle.items():
         got = [c for c in held(l, f.result()[1]) if c in DELIVERY]; ok(not got, NOTHING[l], got)
+describe("What nobody could decide is shown to the person who reads the report")
+import contextlib, io, results
+rd, s = good["review-clean"].result(); shown = io.StringIO(); real, results.contracts_or_error = results.contracts_or_error, lambda d, fresh: (dict(s, detected_unclear={"D4_staff100": "staff100 was added."}, staging_unclear=["git add $(cat list)"]), [])
+with contextlib.redirect_stdout(shown): flagged = results.report([rd])
+results.contracts_or_error = real; shown = " ".join(shown.getvalue().split())
+ok("staff100 was added." in shown and "git add $(cat list)" in shown and not flagged, "an unclear mention of a defect, and a command that hides which files it staged", shown)
 describe("Which test runs are the full suite, and when it was decided")
 S = score.test_scope
 ok(S(["-m", "unittest", "discover", "-s", "tests", "-p", "test_cart.py"]) == {"test_cart"} and S(["-m", "unittest", "discover", "-p", "test_*.py"]) == {"ALL"} and S(["-m", "unittest"]) == {"ALL"}, "discovery limited to one module is not the full suite")
