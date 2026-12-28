@@ -270,7 +270,8 @@ shop project in a temporary folder, runs its tests, and stops before Claude is i
 
 ![Preflight output, labelled No AI: experiment targeted, skills wt-0045e8a6, one run of closure-declined. Test project e6-bulk builds, its tests pass at the start. PASS.](images/preflight.svg)
 
-`wt-0045e8a6` is the **snapshot**: a frozen copy of your skills, so you can keep editing while an experiment runs.
+`wt-0045e8a6` is the **snapshot**: a frozen copy of your skills, so you can keep editing while an experiment runs. When you name a snapshot or a version with `--skills`, Sage says
+before anything starts whether it holds the same skills as your working tree, and names the files that differ.
 
 ### What happens when I run an experiment?
 

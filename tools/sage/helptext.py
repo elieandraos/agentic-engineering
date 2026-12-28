@@ -4,7 +4,7 @@ from runner import LIMITS, MODEL
 
 FIVE, SEVEN = (f"{LIMITS[k]:.0%}" for k in ("five_hour", "seven_day"))
 QUERY = ("QUERY", "a scenario (multi), a contract (closure-decided), a skill (plan-it) or a group (waves); several can be combined")
-SKILLS = ("--skills NAME", "the skills to test: a stored snapshot or a Git ref (default: the working tree)")
+SKILLS = ("--skills NAME", "the skills to test: a stored snapshot or a Git ref (default: the working tree). Sage says first whether they are those of the working tree")
 N = ("--n A B", "repetitions A to B (default 1 1); running 1 3 after 1 1 adds two")
 DRY = ("--preflight", "only build and check the test projects; no AI model is called")
 # command: (what it does, usage, options, examples, what else to know)

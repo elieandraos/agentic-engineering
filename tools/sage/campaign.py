@@ -38,6 +38,18 @@ def snapshot(name):
     return out
 
 
+def against(arm):
+    """How a stored snapshot compares with the skills in the working tree. Testing another version is fine; not noticing it is not."""
+    a, b = os.path.join(H, "skills", arm), os.path.join(REPO, "skills"); files = lambda r: {os.path.relpath(p, r): open(p, "rb").read() for p in glob.glob(r + "/[!_]*/**/*", recursive=True) if os.path.isfile(p)}
+    a, b = files(a), files(b); odd = sorted(f for f in {*a, *b} if a.get(f) != b.get(f))
+    return ui.good("the same skills") if not odd else ui.warn(f"DIFFERENT skills: {ui.count(len(odd), 'file')} not as in {arm}") + f" ({', '.join(odd[:3])}{f' and {len(odd) - 3} more' if len(odd) > 3 else ''})"
+
+
+def working_tree(arms):
+    """The line that says so before a run, for every version that isn't the working tree itself."""
+    return [("Working tree" + (f" / {arm}" if len(arms) > 1 else ""), against(arm)) for arm in arms]
+
+
 def select(queries):
     out = []
     for q in queries:
@@ -102,7 +114,7 @@ def campaign(specs, preflight=False, parallel=None, title="run", versions=()):
     cmd = [sys.executable, "-B", "-u", os.path.join(SAGE, "runner.py"), p + (".preflight" if preflight else "")] + (["--preflight"] if preflight else []) + (["--parallel", parallel] if parallel else [])
     folders = [runner.folder(s) for s in specs]; there = sum(map(os.path.exists, folders))
     start(title, preflight, "Real Claude sessions on your account.",
-          [("Experiment", exp), ("Skills", " and ".join(versions or dict.fromkeys(s["skills"] for s in specs))), ("Scenarios", ", ".join(names)),
+          [("Experiment", exp), ("Skills", " and ".join(versions or dict.fromkeys(s["skills"] for s in specs))), *working_tree([a for a in dict.fromkeys(s["skills"] for s in specs) if f"{a} (the working tree)" not in versions]), ("Scenarios", ", ".join(names)),
            ("Runs", str(len(specs)) + (f", {there} already there and skipped" if there else "") + ("" if preflight else f", {parallel or runner.PARALLEL} at a time")),
            *([] if preflight else [("Estimate", f"${sum(s.get('cost_est', 0) for s, d in zip(specs, folders) if not os.path.exists(d)):.1f} modeled, for planning only"),
                                    ("Limits", f"waits at {runner.LIMITS['five_hour']:.0%} of the 5-hour and {runner.LIMITS['seven_day']:.0%} of the weekly usage"),
@@ -125,11 +137,11 @@ def activation(a):
             ui.say(); ui.text(f"NOT RUN, LARAVEL_BOOST_SKILLS is not set: {', '.join(out)}", paint=ui.warn)
         if not ids:
             return 1
-    arm = snapshot(arm); p = os.path.join(H, "results", f"activation-{exp}.json")
+    named, arm = arm, snapshot(arm); p = os.path.join(H, "results", f"activation-{exp}.json")
     json.dump({"skills": arm, "probes": [dict(A.ALL[i], id=i, n=n, exp=exp) for n in range(lo, hi + 1) for i in ids]}, open(p, "w"), indent=1)
     folders = [os.path.join(H, "runs", exp, arm, f"{i}-{n}") for n in range(lo, hi + 1) for i in ids]
     start("activation", pre, "Everyday requests to real Claude sessions on your account. Each stops as soon as its question is settled.",
-          [("Experiment", exp), ("Skills", arm), ("Requests", f"{len(folders)}" + ("" if pre else f", {runner.PARALLEL} at a time")), *([] if pre else [("Results", ui.home(os.path.join(H, "runs", exp, arm)))])], all(map(os.path.exists, folders)))
+          [("Experiment", exp), ("Skills", arm), *working_tree([arm] if named else []), ("Requests", f"{len(folders)}" + ("" if pre else f", {runner.PARALLEL} at a time")), *([] if pre else [("Results", ui.home(os.path.join(H, "runs", exp, arm)))])], all(map(os.path.exists, folders)))
     try: rc = child([sys.executable, "-B", "-u", os.path.join(SAGE, "probe.py"), p] + (["--preflight"] if pre else []))
     except KeyboardInterrupt:
         if pre: raise
