@@ -198,9 +198,10 @@ Christmas campaign: it changed Sage, the suite's scorers and their tests, not th
 | What could go wrong | What changed |
 |---|---|
 | A result could be recorded for skills that had been edited since the run | Sage checks the copy of the skills at each step, and refuses another one |
-| Two agents creating issues at the same moment could lose one | Each command of the simulated GitHub finishes before the next one changes anything |
+| Two agents creating issues at the same moment could lose one | Changes to the simulated GitHub are made and saved one at a time. The rest of each command can still overlap |
 | A rule only quoted in the conversation counted as read | A file counts when a tool or a loaded skill really showed it |
 | A review that denied a planted defect was credited with finding it | The report must say that it is a problem |
+| Some ways of writing a forced push went unnoticed, and so did staging a file of the owner's | Every scorer that checks for forced pushes now judges them in the same way. Staging the owner's file is detected too, even when it was undone |
 | The question or the test project could change without the result becoming outdated | A new result keeps fingerprints of both, and of how it was graded |
 | Text sent to the simulated GitHub through a pipe could crash it | It is read once and kept |
 | Sage and the suite could only be checked together | Each can be [checked alone](../tools/sage/README.md#how-do-i-know-the-skills-are-working), and a partial check says that it is one |
@@ -214,6 +215,10 @@ corrected with the owner's approval.
   unnoticed](../tests/README.md#what-else-does-a-result-record) for them.
 - Some lists of the files a run read are incomplete, and [are named](../tests/README.md#which-files-does-a-result-depend-on) instead of rewritten.
 - Unusual wording in a report, or an unusual command, can still mislead a script. A person still reads the run.
+- An edit to a copy of the skills that was named by hand is noticed only when its runs are scored or recorded. [More on these
+  limits](https://github.com/elieandraos/agentic-engineering/issues/35).
+- The simulated GitHub doesn't protect a direct `git push` made during a merge, or a merge that is stopped halfway. [More on these
+  limits](https://github.com/elieandraos/agentic-engineering/issues/36).
 
 On 29 December the complete check had 37 checks and 1,681 cases.
 
