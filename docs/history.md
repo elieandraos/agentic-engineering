@@ -123,8 +123,8 @@ before it was kept.
 
 At first they were research, kept outside the repository and made for one question at a time. On 20 December they became a
 permanent part of the repository, with a list of the promises, now called behavioral contracts, and a record of every accepted result. Two
-days later the tool got its own name and place. That is [Sage](../tools/sage/README.md), a command-line evaluation harness. Its check is
-now run before every commit, and its evaluations of real agents when a change needs one.
+days later the tool got its own name and place. That is [Sage](../tools/sage/README.md), a command-line evaluation harness. Its complete
+check now passes before an issue is delivered, and its evaluations of real agents run when a change needs one.
 
 An early example of its use began with a simple concern: *"Commit delivery in implement-it feels heavier than necessary for
 small changes. Investigate whether we can simplify it without weakening its guarantees."* That sentence opened a longer
