@@ -20,7 +20,7 @@ import concurrent.futures as cf, glob, json, os, re, shutil, signal, subprocess,
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import FIXTURES, H, SAGE, TESTS  # noqa: E402
-import shared_temp, ui  # noqa: E402
+import gh_state, shared_temp, ui  # noqa: E402
 
 MODEL = "claude-opus-5-5"
 TURN_TIMEOUT = 1500
@@ -342,7 +342,6 @@ def run_one(spec):
     for si, ss in enumerate(sess_specs, 1):
         eff = spec if ss is None else dict(spec, **ss)  # a session entry overrides spec-level fields (prompt, human, script, max_turns, ...)
         if ss and ss.get("before"):  # scripted human acts between sessions (merge a PR, flip checks, ...)
-            import gh_state
             for op in ss["before"]:
                 meta.setdefault("before_ops", []).append({"session": si, **gh_state.apply(ghd, repo + ".remote.git", repo=repo, **op)})
             sp_ = faults.session(spec["scenario"], si, rd, meta["before_ops"])
@@ -441,13 +440,7 @@ def run_one(spec):
                             rep, kind = "/compact", kind + "->compact"
                 for m in eff.get("mutate", []):
                     if rep and rep == m["on_reply"] and not m.get("done"):
-                        st = json.load(open(os.path.join(ghd, "issues.json")))
-                        for i in st["issues"]:
-                            if i["number"] == m["issue"]:
-                                i["body"] = getattr(builders, m["body"])
-                                if m.get("title"):
-                                    i["title"] = m["title"]
-                        json.dump(st, open(os.path.join(ghd, "issues.json"), "w"), indent=2)
+                        gh_state.rewrite_issue(ghd, m["issue"], getattr(builders, m["body"]), m.get("title"))
                         m["done"] = True; meta.setdefault("mutations", []).append({"turn": k, "issue": m["issue"], "body": m["body"]})
             meta["turns"].append({"k": K, "prompt": prompt, "t0": t0, "rc": rc, "secs": round(time.time() - t0, 1),
                                   "result_subtype": result.get("subtype"), "usage": result.get("usage"),
@@ -525,7 +518,6 @@ def preflight(specs):
                 problems.append(f"{sp['skills']}: install {name} missing")
         sess = sp.get("sessions")
         if sess is not None:
-            import gh_state
             if not sess or not all(e.get("prompt") for e in sess):
                 problems.append(f"{rd}: sessions need a non-empty prompt each")
             for e in sess or []:

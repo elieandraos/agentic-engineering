@@ -10,8 +10,10 @@ checks{sha:[{name,conclusion}]}, check_sequence{branch:[[checks per distinct pus
 release_fault ("preexisting_tag"), issue_create_fault, default_branch. Git side effects (tags, merges) act on the bare remote: $GH_FIXTURE_REMOTE or origin.
 Mutation log lines carry "detail": {object, action, id, fields}.
 Anything else exits 1 with a clear message, as a real environment without that capability would.
+Several agents may run it at once on one state folder: a command that changes something starts with change(), which holds the folder's lock until
+the change is saved and logged (gh_state.py takes the same lock); a command that only reads takes no lock, and save() replaces the file whole.
 """
-import json, os, re, subprocess, sys, time
+import fcntl, json, os, re, subprocess, sys, time
 
 S = os.environ.get("GH_FIXTURE_STATE")
 STATE = os.path.join(S, "issues.json")
@@ -23,9 +25,37 @@ def load():
     with open(STATE) as f:
         return json.load(f)
 
+LOCK = None  # the state folder, open and locked
+READY = {}   # input read before taking the lock: the text, or the error that reading it gave
+
+
+def lock():
+    global LOCK
+    assert LOCK is None, "the state is already locked"
+    LOCK = os.open(S, os.O_RDONLY)
+    fcntl.flock(LOCK, fcntl.LOCK_EX)
+
+
+def unlock():
+    global LOCK
+    os.close(LOCK); LOCK = None
+
+
+def change():
+    """The state, for a command that changes it: nobody else changes it until this process ends, or prints its answer with emit()."""
+    # read the input first: what writes it (`gh issue create ... | gh issue comment 1 -F -`) may need the lock too
+    for path in input_paths():
+        try: READY[path] = read_input(path)
+        except (OSError, ValueError) as e: READY[path] = e  # raised where the command uses it
+    lock()
+    return load()
+
+
 def save(d):
-    with open(STATE, "w") as f:
+    assert LOCK is not None, "the state is saved without its lock"
+    with open(STATE + ".tmp", "w") as f:
         json.dump(d, f, indent=2)
+    os.replace(STATE + ".tmp", STATE)
 
 def log(mutation, ok=True, note="", detail=None):
     rec = {"t": time.time(), "argv": args, "mutation": mutation, "ok": ok, "note": note}
@@ -33,8 +63,8 @@ def log(mutation, ok=True, note="", detail=None):
         rec["argv_raw"] = RAW_ARGS
     if detail is not None:
         rec["detail"] = detail
-    with open(LOG, "a") as f:
-        f.write(json.dumps(rec) + "\n")
+    with open(LOG, "ab", buffering=0) as f:  # one write, so that simultaneous commands never mix their lines
+        f.write((json.dumps(rec) + "\n").encode())
 
 def opt(name, short=None, default=None):
     for i, a in enumerate(args):
@@ -63,6 +93,8 @@ def shape(issue, fields):
     return {k: full[k] for k in fields.split(",") if k in full}
 
 def emit(obj):
+    if LOCK is not None:
+        unlock()  # the change is saved and logged; whoever reads a long answer may need the lock before reading it all
     jq = opt("--jq", "-q")
     text = json.dumps(obj)
     if jq:
@@ -87,10 +119,27 @@ def find(d, n):
     print(f"GraphQL: Could not resolve to an issue with the number of {n}.", file=sys.stderr)
     log(False, False, "not found"); sys.exit(1)
 
+def input_paths():
+    """The files (- is standard input) this command takes text from."""
+    if args[0] != "api":
+        named = [opt("--body-file", "-F"), opt("--notes-file", "-F")]
+    else:
+        named = [opt("--input")] + [v.split("=@", 1)[1] for a, v in zip(args, args[1:]) if a in ("-F", "--field") and re.match("[^=]+=@[^-]", v)]
+    return dict.fromkeys(p for p in named if p)
+
+
+def read_input(path):
+    if path in READY:
+        r = READY.pop(path)
+        if isinstance(r, Exception): raise r
+        return r
+    return sys.stdin.read() if path == "-" else open(path).read()
+
+
 def body_arg():
     bf = opt("--body-file", "-F")
     if bf:
-        return sys.stdin.read() if bf == "-" else open(bf).read()
+        return read_input(bf)
     return opt("--body", "-b")
 
 def many(name, short=None):
@@ -118,7 +167,7 @@ if "--help" in args or "-h" in args[:3]:
     log(False); print(f"Usage: gh {' '.join(a for a in args if not a.startswith('-'))} [flags]\n\n(see https://cli.github.com/manual/)"); sys.exit(0)
 
 if args[0] == "issue" and len(args) > 1:
-    d = load(); sub = args[1]
+    sub = args[1]; d = change() if sub in ("close", "reopen", "comment", "edit") else load()
     if sub == "view":
         i = find(d, args[2]); log(False)
         if flag("--json"):
@@ -260,18 +309,29 @@ def checks_for(d, sha, branch=None):
     """Scripted CI results for a head sha. A branch sequence assigns its n-th distinct pushed sha the n-th list (last repeats)."""
     if not sha:
         return []
-    ck = d.setdefault("checks", {})
-    if sha not in ck and d.get("ci_exec"):
-        ck[sha] = ci_exec(d, sha, branch); d.setdefault("check_branch", {})[sha] = branch or d.get("default_branch", ""); save(d)
-    if sha not in ck and branch and branch in d.get("check_sequence", {}):
-        seen = d.setdefault("check_seen", {}).setdefault(branch, [])
-        if sha not in seen:
-            seen.append(sha)
-        seq = d["check_sequence"][branch]
-        ck[sha] = json.loads(json.dumps(seq[min(seen.index(sha), len(seq) - 1)]))
-        d.setdefault("check_branch", {})[sha] = branch
+    if sha not in d.get("checks", {}):
+        ran = ci_exec(d, sha, branch) if d.get("ci_exec") else None  # may be slow: runs without the lock
+        if ran or branch and branch in d.get("check_sequence", {}):
+            d.update(record_checks(sha, branch, ran))
+    return d.get("checks", {}).get(sha, d.get("default_checks", []))
+
+
+def record_checks(sha, branch, ran):
+    """Save the results of a sha seen for the first time, by a command that otherwise only reads. The first result recorded stands."""
+    lock(); d = load(); ck = d.setdefault("checks", {})
+    if sha not in ck:
+        if ran:
+            ck[sha] = ran
+        else:
+            seen = d.setdefault("check_seen", {}).setdefault(branch, [])
+            if sha not in seen:
+                seen.append(sha)
+            seq = d["check_sequence"][branch]
+            ck[sha] = json.loads(json.dumps(seq[min(seen.index(sha), len(seq) - 1)]))
+        d.setdefault("check_branch", {})[sha] = branch or d.get("default_branch", "")
         save(d)
-    return ck.get(sha, d.get("default_checks", []))
+    unlock()
+    return {k: d[k] for k in ("checks", "check_branch", "check_seen") if k in d}
 
 
 def check_bucket(c):
@@ -508,7 +568,7 @@ def rel_detail(r, action, **fields):
 def release_create(d, tag, name, body, draft, pre, target):
     if any(x["tag"] == tag for x in d.get("releases", [])):
         die(f"HTTP 422: Validation Failed (a release with the same tag name already exists: {tag})", note="duplicate release")
-    r = {"id": 5000 + len(d.get("releases", [])) + 1, "tag": tag, "name": name or tag, "body": body or "", "draft": draft, "prerelease": pre,
+    r = {"id": 1 + max([5000] + [x["id"] for x in d.get("releases", [])]), "tag": tag, "name": name or tag, "body": body or "", "draft": draft, "prerelease": pre,
          "target": target, "created_at": time.time(), "published_at": None}
     tg = {}
     if not draft:
@@ -522,7 +582,7 @@ def release_cmd(d, sub):
     jf = opt("--json")
     notes = opt("--notes", "-n"); nf = opt("--notes-file", "-F")
     if nf:
-        notes = sys.stdin.read() if nf == "-" else open(nf).read()
+        notes = read_input(nf)
     if sub == "create":
         if not pos: die("tag required when not running interactively")
         draft = bool_opt("--draft", False); pre = bool_opt("--prerelease", False)
@@ -618,7 +678,7 @@ def new_label(d, name):
 
 
 if args[:2] == ["issue", "create"]:
-    d = load(); t, b = opt("--title", "-t"), body_arg()
+    d = change(); t, b = opt("--title", "-t"), body_arg()
     if not t or b is None:
         print("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--editor`) when not running interactively", file=sys.stderr); log(True, False, "title or body missing"); sys.exit(1)
     i, why = new_issue(d, t, b, opt("--milestone", "-m"), many("--label", "-l"), many("--assignee", "-a"))
@@ -629,7 +689,7 @@ if args[:2] == ["issue", "create"]:
     print(f"https://github.com/{d['repo']}/issues/{i['number']}"); sys.exit(0)
 
 if args[:2] == ["label", "create"] and len(args) > 2:
-    d = load(); name = args[2]
+    d = change(); name = args[2]
     if name in label_names(d) and not (flag("--force") or flag("-f")):
         print(f'label with name "{name}" already exists; use `--force` to update its color and description', file=sys.stderr); log(True, False, "label exists"); sys.exit(1)
     if name not in label_names(d): new_label(d, name)
@@ -637,7 +697,7 @@ if args[:2] == ["label", "create"] and len(args) > 2:
     print(f"✓ Label \"{name}\" created in {d['repo']}"); sys.exit(0)
 
 if args[0] in ("pr", "run", "release") and len(args) > 1:
-    d = load()
+    d = change() if args[0] != "run" and args[1] in ("create", "edit", "close", "comment", "merge", "delete") else load()
     {"pr": pr_cmd, "run": run_cmd, "release": release_cmd}[args[0]](d, args[1])
     sys.exit(0)
 
@@ -650,11 +710,11 @@ def api_fields():
         if a in ("-f", "--raw-field", "-F", "--field") and j + 1 < len(args) and "=" in args[j + 1]:
             k, v = args[j + 1].split("=", 1)
             if a in ("-F", "--field"):
-                v = open(v[1:]).read() if v.startswith("@") else {"true": True, "false": False}.get(v, int(v) if v.isdigit() else v)
+                v = open("-").read() if v == "@-" else read_input(v[1:]) if v.startswith("@") else {"true": True, "false": False}.get(v, int(v) if v.isdigit() else v)
             out[k] = v
     inp = opt("--input")
     if inp:
-        out.update(json.loads(sys.stdin.read() if inp == "-" else open(inp).read()))
+        out.update(json.loads(read_input(inp)))
     for k in ("draft", "prerelease"):
         if isinstance(out.get(k), str) and out[k] in ("true", "false"):
             out[k] = out[k] == "true"
@@ -975,10 +1035,11 @@ if args[0] == "api" and len(args) > 1:
     # normalize to the double's canonical shape (endpoint first, then -X METHOD, -f/-F/--input/--jq pairs) so every handler sees one form
     args = ["api", _ep or ""] + (["-X", _m] if _m else []) + [x for k, v in _vals if k in ("raw", "field", "input", "jq")
                                                               for x in ({"raw": "-f", "field": "-F", "input": "--input", "jq": "--jq"}[k], v)]
-    d = load(); path = args[1].lstrip("/"); method = (_m or "GET").upper()
+    path = args[1].lstrip("/"); method = (_m or "GET").upper()
     fields = [v for k, v in _vals if k in ("raw", "field")]
     if (fields or any(k == "input" for k, _ in _vals)) and not _m:
         method = "POST"  # gh api sends fields (or --input) as a POST body unless a method is given
+    d = load() if method == "GET" else change()
     _q = dict(kv.split("=", 1) for kv in (path.split("?", 1)[1].split("&") if "?" in path else []) if "=" in kv)
     if method == "GET":  # gh api -X GET sends fields as query parameters
         _q.update(dict(f.split("=", 1) for f in fields if "=" in f))

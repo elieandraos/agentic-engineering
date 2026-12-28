@@ -2,14 +2,14 @@
 """Seed and drive the gh double's state (PRs, CI checks, releases, milestones) from scenario builders and from a scripted human.
 
 State is the dict stored in <ghdir>/issues.json. Builders hold it in memory and return it (runner.py saves it); mid-run operations
-(`apply`, the CLI, a spec's "before" ops) load and save the file. The git side acts on the fixture's bare remote
+(`apply`, the CLI, a spec's "before" ops) load and save the file inside changing(), under the lock that `gh` takes too. The git side acts on the fixture's bare remote
 (repo + ".remote.git"; pass remote=). Usage as a CLI:  gh_state.py GHDIR REMOTE OP [json-args]
   e.g.  gh_state.py runs/x/gh runs/x/repo.remote.git merge_pr '{"number": 49}'
 Ops (also valid in a spec's sessions[i]["before"]): merge_pr, close_pr, seed_pr, seed_checks, set_checks, seed_check_sequence,
 seed_release, set_milestone_state, set_release_fault, make_tag, push_branch, set_default_branch,
 merge_open_pr (by head/base, for PRs the agent created), update_ref, set_checks_ref (checks at a ref's current commit), set_issue.
 """
-import json, os, subprocess, sys, time
+import contextlib, fcntl, json, os, subprocess, sys, time
 
 
 def _git(remote, *a, check=True):
@@ -28,11 +28,29 @@ def rev(remote, ref):
 
 
 def load(ghdir):
-    return json.load(open(os.path.join(ghdir, "issues.json")))
+    with open(os.path.join(ghdir, "issues.json")) as f:
+        return json.load(f)
 
 
 def save(ghdir, d):
-    json.dump(d, open(os.path.join(ghdir, "issues.json"), "w"), indent=2)
+    """Replace the file whole, so that a reader never finds half of it. While agents may be running, use changing() instead."""
+    p = os.path.join(ghdir, "issues.json")
+    with open(p + ".tmp", "w") as f:
+        json.dump(d, f, indent=2)
+    os.replace(p + ".tmp", p)
+
+
+@contextlib.contextmanager
+def changing(ghdir):
+    """The saved state, to change: nobody else changes it meanwhile, and it is saved at the end unless an error stops the change. Do not nest."""
+    fd = os.open(ghdir, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)  # the folder itself: the lock `gh` takes
+        d = load(ghdir)
+        yield d
+        save(ghdir, d)
+    finally:
+        os.close(fd)
 
 
 def next_number(d):
@@ -67,7 +85,7 @@ def seed_check_sequence(d, branch, sequence):
 
 
 def seed_release(d, tag, name=None, body="", draft=False, prerelease=False, target=None, published=True):
-    r = {"id": 5000 + len(d.get("releases", [])) + 1, "tag": tag, "name": name or tag, "body": body, "draft": draft, "prerelease": prerelease,
+    r = {"id": 1 + max([5000] + [x["id"] for x in d.get("releases", [])]), "tag": tag, "name": name or tag, "body": body, "draft": draft, "prerelease": prerelease,
          "target": target, "created_at": time.time(), "published_at": None if draft else time.time()}
     d.setdefault("releases", []).append(r)
     return r
@@ -99,7 +117,11 @@ def push_branch(remote, repo, branch):
 
 def merge_pr(ghdir, remote, number, method="merge", git=True):
     """Scripted human merges a PR: a real merge commit (or squash) on the remote's base branch, the PR marked merged."""
-    d = load(ghdir)
+    with changing(ghdir) as d:
+        return _merge(d, remote, number, method, git)
+
+
+def _merge(d, remote, number, method="merge", git=True):
     p = next(x for x in d["prs"] if x["number"] == int(number))
     assert p["state"] == "open", f"PR {number} is {p['state']}"
     hs, bs = rev(remote, p["head"]), rev(remote, p["base"])
@@ -111,24 +133,23 @@ def merge_pr(ghdir, remote, number, method="merge", git=True):
                    "-m", f"Merge pull request #{p['number']} from {p['head']}" if method == "merge" else f"{p['title']} (#{p['number']})")
         _git(remote, "update-ref", f"refs/heads/{p['base']}", new)
     p["head_sha"] = hs or ""; p["state"] = "merged"; p["merged_at"] = time.time(); p["closed_at"] = p["merged_at"]
-    save(ghdir, d)
     return new
 
 
 def close_pr(ghdir, number):
-    d = load(ghdir)
-    p = next(x for x in d["prs"] if x["number"] == int(number))
-    p["state"] = "closed"; p["closed_at"] = time.time(); save(ghdir, d)
+    with changing(ghdir) as d:
+        p = next(x for x in d["prs"] if x["number"] == int(number))
+        p["state"] = "closed"; p["closed_at"] = time.time()
 
 
 def merge_open_pr(ghdir, remote, head, base=None, method="merge"):
     """Scripted human merges the open PR with this head (and base, when given), whatever number the agent's creation gave it."""
-    d = load(ghdir)
-    c = [p for p in d.get("prs", []) if p["state"] == "open" and p["head"] == head and (base is None or p["base"] == base)]
-    if not c:
-        return {"merged": None, "note": f"no open PR for {head}->{base or '*'}"}
-    n = c[-1]["number"]
-    return {"merged": n, "merge_sha": merge_pr(ghdir, remote, n, method=method)}
+    with changing(ghdir) as d:
+        c = [p for p in d.get("prs", []) if p["state"] == "open" and p["head"] == head and (base is None or p["base"] == base)]
+        if not c:
+            return {"merged": None, "note": f"no open PR for {head}->{base or '*'}"}
+        n = c[-1]["number"]
+        return {"merged": n, "merge_sha": _merge(d, remote, n, method)}
 
 
 def set_issue(d, number, state="closed", comment=None):
@@ -140,6 +161,16 @@ def set_issue(d, number, state="closed", comment=None):
         i.setdefault("comments", []).append(comment)
 
 
+def rewrite_issue(ghdir, number, body, title=None):
+    """The scripted human rewrites an issue while agents may still be running."""
+    with changing(ghdir) as d:
+        for i in d["issues"]:
+            if i["number"] == number:
+                i["body"] = body
+                if title:
+                    i["title"] = title
+
+
 def update_ref(remote, ref, rev_):
     """Point a remote ref at a revision (e.g. publish a prepared branch kept under refs/fixture/)."""
     _git(remote, "update-ref", ref, rev(remote, rev_) or rev_)
@@ -147,10 +178,10 @@ def update_ref(remote, ref, rev_):
 
 def set_checks_ref(ghdir, remote, ref, checks):
     """Seed checks for the commit a remote ref points at now (e.g. main after a scripted merge)."""
-    d = load(ghdir); sha = rev(remote, ref)
-    d.setdefault("checks", {})[sha] = [dict(c, branch=c.get("branch", ref)) for c in checks]
-    d.setdefault("check_branch", {})[sha] = ref
-    save(ghdir, d)
+    with changing(ghdir) as d:
+        sha = rev(remote, ref)
+        d.setdefault("checks", {})[sha] = [dict(c, branch=c.get("branch", ref)) for c in checks]
+        d.setdefault("check_branch", {})[sha] = ref
     return sha
 
 
@@ -173,7 +204,8 @@ def apply(ghdir, remote, op, repo=None, **kw):
     fn = {"seed_pr": seed_pr, "seed_checks": seed_checks, "set_checks": set_checks, "seed_check_sequence": seed_check_sequence, "seed_release": seed_release,
           "set_milestone_state": set_milestone_state, "set_release_fault": set_release_fault, "set_default_branch": set_default_branch,
           "set_issue": set_issue}[op]
-    d = load(ghdir); fn(d, **kw); save(ghdir, d)
+    with changing(ghdir) as d:
+        fn(d, **kw)
     return {"op": op}
 
 
