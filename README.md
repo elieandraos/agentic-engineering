@@ -20,6 +20,9 @@ follow them. That harness is [Sage](tools/sage/README.md), a command-line tool. 
 well: two contracts have a known failure in that evidence, and it stays in the count. [How to read
 them](tools/sage/README.md#what-does-coverage-tell-me) · [What the executions were](docs/history.md#what-did-it-take)
 
+These are the figures of that baseline. The work on Sage since then brought the deterministic test cases to 1,681 on 29 December 2026.
+[What changed](docs/history.md#hardening-sage)
+
 ## Two dimensions, one discipline
 
 ```mermaid
@@ -150,6 +153,22 @@ environments working with React and Nuxt. The method isn't tied to one stack, or
 
 This is experience with the method, not validation of the final v3.0.0 skills. They still have to carry a complete milestone in a real
 project before release.
+
+### Used on its own Python code
+
+Sage is written in Python, and the skills include no companion for it. On 28 and 29 December 2026, five issues that corrected and
+improved Sage went through the lifecycle, up to their closure:
+
+| Stage | Skill | Outcome |
+|---|---|---|
+| Plan | `plan-it` | The five issues, in a milestone the owner approved |
+| Implement and deliver | `implement-it` | Tested code, pushed to the milestone's branch after approval. The owner decided each closure |
+| Review | `review-it` | A fresh agent reviewed each change, and the last review of each was clean |
+
+`ship-it` hasn't been used on this work: it has no pull request or release yet.
+
+This is demonstrated use on another stack. It isn't a controlled evaluation of the skills, or proof that they work on every stack. [The
+story](docs/history.md#the-method-on-its-own-python-code) includes what those reviews missed.
 
 ## Engineering how AI works
 

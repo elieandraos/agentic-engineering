@@ -172,7 +172,7 @@ validation after Christmas, which began that evening, counts only in the total. 
 was wrong or the wrong version of the skills was installed. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
 labelled.
 
-Behind the runs, 31 checks with 1,118 cases test the tests themselves, without AI. The suite covers 77 contracts, 86 scenarios and 45
+At the v3.0.0 baseline of 27 December, 31 checks with 1,118 cases tested the tests themselves, without AI. The suite covered 77 contracts, 86 scenarios and 45
 activation requests. All of it used one model, so it says nothing yet about others.
 
 ### Why did the documentation take so much work?
@@ -188,6 +188,48 @@ described an older system. So the documentation was treated as part of the relea
 - **The front page and the roadmap** were rebuilt, and fifteen older research documents became [one page](research.md).
 
 The result shows both sides of Agentic Engineering: building software with AI, and engineering how that AI works.
+
+### Hardening Sage
+
+Every result depends on Sage and on the scripts that score a run, so a mistake in either can make a wrong result look right. After the
+baseline, an independent assessment of version 3.0 found such mistakes. Correcting them, on 28 and 29 December, was separate from the
+Christmas campaign: it changed Sage, the suite's scorers and their tests, not the skills, and ran no new agent evaluations.
+
+| What could go wrong | What changed |
+|---|---|
+| A result could be recorded for skills that had been edited since the run | Sage checks the copy of the skills at each step, and refuses another one |
+| Two agents creating issues at the same moment could lose one | Each command of the simulated GitHub finishes before the next one changes anything |
+| A rule only quoted in the conversation counted as read | A file counts when a tool or a loaded skill really showed it |
+| A review that denied a planted defect was credited with finding it | The report must say that it is a problem |
+| The question or the test project could change without the result becoming outdated | A new result keeps fingerprints of both, and of how it was graded |
+| Text sent to the simulated GitHub through a pipe could crash it | It is read once and kept |
+| Sage and the suite could only be checked together | Each can be [checked alone](../tools/sage/README.md#how-do-i-know-the-skills-are-working), and a partial check says that it is one |
+
+**What did that change in the record?** The results that count today kept their verdicts. Two outdated ones had missed a failure, and were
+corrected with the owner's approval.
+
+**Which limits were accepted?**
+
+- Results recorded before this work don't have the new fingerprints, so [some changes still go
+  unnoticed](../tests/README.md#what-else-does-a-result-record) for them.
+- Some lists of the files a run read are incomplete, and [are named](../tests/README.md#which-files-does-a-result-depend-on) instead of rewritten.
+- Unusual wording in a report, or an unusual command, can still mislead a script. A person still reads the run.
+
+On 29 December the complete check had 37 checks and 1,681 cases.
+
+### The method, on its own Python code
+
+Sage is written in Python, so this work was also a use of the skills on another stack. The first two corrections were made before the
+milestone existed, and their issues were written afterwards. The next five followed the lifecycle: `plan-it` planned them, `implement-it`
+built, verified and delivered them, and a fresh agent reviewed each one with `review-it`. The owner approved each delivery and each
+closure.
+
+The reviews weren't enough by themselves. The owner also asked another AI model, GPT, to review each issue. In four of the five it found
+defects that remained after a clean review. All were corrected before the issue was closed.
+
+What this shows is limited. The skills were read from this repository, not installed as in another project. There was no pull request or
+release, so `ship-it` wasn't used. And nobody measured the skills against a controlled scenario: it is demonstrated use on
+one more stack, not a [controlled evaluation of how agents behave](../tools/sage/README.md#why-are-there-two-kinds-of-tests).
 
 ## What was learned
 
