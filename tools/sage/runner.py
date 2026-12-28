@@ -315,6 +315,8 @@ def run_one(spec):
     if fault_problems:  # the scenario's fault or missing precondition is absent: refuse the run before any model call
         shutil.rmtree(rd, ignore_errors=True)
         return rd, "REFUSED: fault check failed: " + "; ".join(fault_problems)
+    import identity
+    tested = {"question": identity.question(spec), **identity.prepared(rd, spec)}  # now: nothing of the run itself is in the scenario or the project yet
     os.makedirs(bind)
     shutil.copy(os.path.join(SAGE, "gh"), os.path.join(bind, "gh"))
     os.chmod(os.path.join(bind, "gh"), 0o755)
@@ -331,7 +333,7 @@ def run_one(spec):
     used_skills = skills_hash(sk)  # before anything else starts: the snapshot can change at any later moment
     env = dict(os.environ, PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git", **(AGENT_ENV if spec.get("agents") else {}))
     meta = {"spec": spec, "model": MODEL, "cli": sh(["claude", "--version"]).stdout.strip(),
-            "skills_hash": used_skills, "start": time.time(), "turns": [], "fault_checks": [{"session": 1, "problems": []}],
+            "skills_hash": used_skills, "tested": tested, "start": time.time(), "turns": [], "fault_checks": [{"session": 1, "problems": []}],
             "base_sha": sh(["git", "rev-parse", "HEAD"], repo).stdout.strip()}
     watched = spec["scenario"].startswith("rl-")  # scenarios judged on when the files changed
     if watched: meta["content"] = content(repo, rd)

@@ -18,6 +18,7 @@ They say nothing about the skills. The tests for those are in the [regression su
 | `selftest_exposure.py` | Which skill files a run was really shown, and how surely |
 | `selftest_coverage.py` | What coverage claims, and that recording never replaces a result |
 | `selftest_snapshots.py` | That nothing starts, is scored or is recorded on a snapshot of the skills that changed |
+| `selftest_identity.py` | That each kind of change since a result has its own effect, and that a session counts once |
 | `selftest_restore.py` | Runs restored from a backup |
 | `stub_claude` | The script that plays Claude in sessions, also for the suite's checks |
 

@@ -183,6 +183,8 @@ def one(sp, skills):
     repo, ghd, bind = (os.path.join(rd, x) for x in ("repo", "gh", "bin"))
     os.makedirs(bind)
     setup_fixture(sp, repo, ghd)
+    import identity
+    tested = {"question": identity.question(sp), "project": identity.prepared(rd, sp)["project"], "observer": identity.observer()}
     for f in ("gh", "python3"):
         shutil.copy(os.path.join(R.SAGE, f), bind); os.chmod(os.path.join(bind, f), 0o755)
     sk = os.path.join(H, "skills", skills); os.makedirs(os.path.join(repo, ".claude", "skills"), exist_ok=True)
@@ -204,7 +206,7 @@ def one(sp, skills):
         if r["verdict"]["cut"]:
             break
     json.dump({"spec": sp, "skills": skills, "model": R.MODEL, "cli": R.sh(["claude", "--version"]).stdout.strip(), "skills_hash": used,
-               "turns": turns}, open(os.path.join(rd, "meta.json"), "w"), indent=1)
+               "tested": tested, "turns": turns}, open(os.path.join(rd, "meta.json"), "w"), indent=1)
     return sp["id"], turns, "done"
 
 

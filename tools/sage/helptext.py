@@ -39,7 +39,7 @@ COMMANDS = {
     "affected": ("stored runs a change to the skills puts in question", "./sage affected SNAPSHOT [REF]", [("REF", "the version to compare with (default: the working tree)")], [("./sage affected wt-1a2b3c4d", "")], ""),
     "record": ("add audited results to tests/evidence.json", "./sage record EXPERIMENT... --skills SNAPSHOT --name NAME [options]",
                [("--skills SNAPSHOT", "the version the runs used"), ("--name NAME", "a new name for these results"), ("--audit FILE", "your verdict on each flag and unfinished run"), ("--only ID,ID", "only these scenarios or requests")],
-               [("./sage record handoff --skills wt-1a2b3c4d --name \"Plan handoff\" --audit audit.json", "")], "It refuses while a flag has no verdict, and never replaces an earlier result. See \"Recording a result\" in tests/README.md."),
+               [("./sage record handoff --skills wt-1a2b3c4d --name \"Plan handoff\" --audit audit.json", "")], "It refuses while a flag has no verdict, and a session that is already recorded under another name. It never replaces an earlier result. See \"Recording a result\" in tests/README.md."),
 }
 GROUPS = [("Inspect & Validate", "deterministic", "", ["check", "list", "coverage"]), ("Experiment", "live", f"Real {MODEL} sessions on your account. With --preflight, no AI.", ["run", "activation", "compare", "resume"]),
           ("Analyze Results", "deterministic", "They read runs that already finished.", ["score", "report", "affected"]), ("Preserve Evidence", "writes", "No AI. It changes tests/evidence.json.", ["record"])]

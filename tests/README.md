@@ -246,6 +246,44 @@ showed its run one line of `implement-it/rules/parallel.md`, and that line is st
 
 </details>
 
+### What else does a result record?
+
+<details>
+<summary>The question, the project, the graders and the routing, and what earlier results lack</summary>
+
+Each new result keeps short fingerprints under `tested`, and [each kind of change has one
+effect](../docs/developing-skills/testing-architecture.md#how-does-it-know-that-a-result-still-applies):
+
+| Fingerprint | What it covers | Taken |
+|---|---|---|
+| `question` | The prompts, the scripted human's answers, the planned changes, and settings such as the number of turns. For an activation request, also the skills it expects | When the run starts |
+| `project` | The files, the Git history and settings, the remote, and the simulated GitHub's issues | When the run starts |
+| `graders` | The scorer of that scenario with the modules it uses, and the expected answers | When it is recorded. Two parts are taken when the run starts: the answers saved beside its project and, for a request, what watches the session |
+| `descriptions` | The descriptions of the installed skills, which agents choose by. A request keeps this beside `tested` | From the snapshot |
+| `contracts` | For each contract, its promise and its check in that scenario | When it is recorded |
+
+**What doesn't count as a change:** the name of a scenario or its cost, and the dates, commit hashes and folders that differ each time a
+project is built.
+
+**If a promise or its check changed,** run `./sage record` again on the same experiment, with a new `--name`. It grades only those contracts,
+and adds a new result for each run beside the earlier one. A run still counts once for a contract: by its grade under today's promise, or else by
+its latest one. `sessions` keeps a fingerprint of each run's session, so a copy under another name is refused.
+One copy stops the whole recording: move its folder out of the experiment first. The new grade needs its own reuse decision, because a
+decision names one campaign.
+
+**If a scenario stops testing a contract,** a new result for that contract stops counting. A result from before can't show that the scenario
+ever tested it, so `./sage check` refuses it until the owner decides what to do with it.
+
+**The limits:**
+
+- **Results recorded before 29 December 2026 have none of these.** They keep their state, their accepted reuse and their accepted
+  limitations, but a change to what they lack isn't noticed. A run made before that date and recorded later lacks its question, project and graders.
+- **A copy of an earlier run** is recognized only while the original run is on your computer.
+- **The Laravel project** can be compared only where `LARAVEL_BOOST_SKILLS` is set. Elsewhere, the report says that it wasn't.
+- **Sage's own behavior isn't covered:** the simulated GitHub's commands, the tools a session may use, and how the runner recognizes a question.
+
+</details>
+
 ### Reusing a result
 
 <details>
@@ -253,7 +291,8 @@ showed its run one line of `implement-it/rules/parallel.md`, and that line is st
 
 When a later change makes a result outdated, run the scenario again, or propose reusing it: add an entry under `reuse` that names
 the campaign, the scenarios, the changed files with their old and new fingerprints, and the reason. Leave `accepted` empty. ◆ Only the owner fills it in, by accepting the reason. `./sage coverage` shows what is waiting. The old fingerprint is in the result itself; the new one is
-the first 12 characters of `shasum -a 256 skills/FILE`.
+the first 12 characters of `shasum -a 256 skills/FILE`. A decision covers skill files only. When the question or the
+project changed, run the scenario again.
 
 </details>
 

@@ -52,6 +52,7 @@ def engine():
         Check("Transcript reading", t("reads"), "Reading a skill's rule files is recognised, however the agent opened them."),
         Check("Skill file exposure", t("exposure"), "A skill file counts as shown only when a tool or a loaded skill delivered it, and doubt is marked."),
         Check("Snapshot integrity", t("snapshots"), "Nothing starts, is scored or is recorded on a snapshot of the skills that changed."),
+        Check("What a result was obtained with", t("identity"), "A changed question, project, promise, grader or description has its own effect on a result, and a session counts once."),
         Check("Archive portability", t("restore"), "A run restored to another folder scores the same, or is refused."),
         Check("Coverage reporting", t("coverage"), "Coverage says what was tested, on which version, and never more."),
         Check("Command line", t("cli"), "Output fits its terminal, says when AI is used, and help or an interruption starts and leaves nothing.")]}

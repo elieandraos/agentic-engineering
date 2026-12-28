@@ -13,7 +13,8 @@ project's files, its Git history and its simulated GitHub issues. The scripts in
 ## When do I change it?
 
 When no existing fixture gives the starting point you need. Look first: several scenarios can share one. Changing a fixture changes
-every scenario that uses it, and `./sage coverage` can't notice that, so decide which earlier results still count.
+every scenario that uses it, and their results become outdated. `./sage coverage` can't notice that for [results recorded without a
+fingerprint of their project](../README.md#what-else-does-a-result-record), so decide which of those still count.
 
 **Never leave the expected answer in the project.** The agent could read it. What the scorer needs is saved beside the project.
 

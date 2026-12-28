@@ -241,7 +241,7 @@ rules protect the file:
   the commit explains it.
 - **Accepting a failure doesn't erase it.** The owner can [accept one recorded failure](../../tests/README.md#accepting-a-known-limitation) as a
   known limitation. Its verdict and its count stay.
-- **A run counts once**, whatever name it is recorded under.
+- **A run counts once.** Its session is recorded too, so a copy under another name is refused.
 - **Nothing is left out in silence.** A run that can't be counted is named, with the reason.
 - **Explanations must make sense alone.** The conversation stays on your machine, and the reader may not have it.
 
@@ -254,15 +254,22 @@ today's files. If one differs, the result becomes
 [outdated](../../tools/sage/README.md#what-happens-when-evidence-becomes-outdated) by itself. ◆ The owner can accept a written
 reason to reuse it. That decision names the exact change, so it ends when the file changes again.
 
-A fingerprint only notices what it covers:
+A new result also keeps fingerprints of what it was obtained with. Each kind of change has one effect:
 
-| What changed | Noticed? |
+| What changed | Effect on the result |
 |---|---|
-| A skill file the runs read | Yes |
-| A skill's description | Yes, for activation requests, and for scenarios that opened that skill |
-| A new rule that didn't exist during the runs | Only if a file they read changed to mention it |
-| The scenario, the fixture or the scorer | No |
-| The model or the Claude Code version | No. Both are recorded, so you can compare them |
+| A skill file the runs read | Outdated |
+| The question: the request, the scripted answers or a planned change | Outdated |
+| The prepared project (the fixture) | Outdated |
+| A contract's promise, or its check in this scenario | Only that contract's result stops counting, until the runs are graded again |
+| The scorers, or the answers they expect | Still applies, shown as graded by an earlier version |
+| A skill's description | Still applies, shown with changed routing: agents may now load other skills. Activation requests, and runs that read that skill's main file, become outdated |
+| A new rule that didn't exist during the runs | Noticed only if a file they read changed to mention it |
+| The model or the Claude Code version | None. Both are recorded, so you can compare them |
+
+**Results recorded before 29 December 2026 lack those fingerprints**, and nothing can add them reliably now. For them, a change to the
+question, the project, the scorers or the routing still goes unnoticed. The report says which results these are. [What a result
+records](../../tests/README.md#what-else-does-a-result-record) has the details.
 
 For the rest you need judgment. The methodology explains [how to
 decide](development-methodology.md#when-can-you-reuse-an-earlier-run).
@@ -309,7 +316,7 @@ runs/<experiment>/<snapshot>/<scenario>-<n>/
     workers/                              the conversations of parallel workers, if any
     repo/, repo.remote.git/               the project and its remote, as the agent left them
     gh/                                   GitHub's state, its command log and the recorded test runs
-    meta.json                             model, versions, answers given, time and cost
+    meta.json                             model, versions, fingerprints of the question and the project, answers given, time and cost
     score.suite.json                      the facts the scorer found
 ```
 

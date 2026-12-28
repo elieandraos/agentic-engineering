@@ -184,7 +184,7 @@ Coverage keeps three kinds of failure apart:
 |---|---|
 | **Unresolved** | It is in current evidence, and nobody has decided about it |
 | **Accepted limitation** | It is in current evidence, and the owner accepted that one recorded run, with a reason |
-| **History** | It happened on an earlier version of the skills |
+| **History** | It is in a result that is now outdated |
 
 At the v3.0.0 validation baseline, two failures are accepted, both from one run of parallel work. A reviewer briefly marked the human's
 untracked file as about to be added, then undid it; the file's content and the commits were unchanged. A worker ran its tests in a
@@ -207,6 +207,10 @@ a change to it, one good run shows that the new wording can work in one situatio
 reuse its result](../../tests/README.md#reusing-a-result), accepted by the owner. Or leave it outdated, and know that it is.
 
 For activation requests, changing any skill's description is enough, because agents choose between skills by their descriptions.
+
+A changed scenario or test project also makes its new results outdated. [Every kind of change and its
+effect](../../docs/developing-skills/testing-architecture.md#how-does-it-know-that-a-result-still-applies) is in one table, with what earlier
+results can't show.
 
 ### Where is the detail?
 

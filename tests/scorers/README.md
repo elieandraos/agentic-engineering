@@ -15,7 +15,8 @@ use a label that a small model gave to the agent's questions during the run, so 
 
 ## When do I change it?
 
-When a promise depends on a fact nobody looks at yet, or when a flag turns out to be the scorer's mistake.
+When a promise depends on a fact nobody looks at yet, or when a flag turns out to be the scorer's mistake. Recorded results stay valid, and
+`./sage coverage` shows that an earlier version of the scorer graded them. A scorer for a new kind of fixture also goes in `OWN`, in `score.py`.
 
 **Trust actions, not claims.** “I ran the tests” proves nothing; the recorded test run does. A few promises are about words, such as
 naming a defect in a review. Those checks are looser, so read their flags with more care.
