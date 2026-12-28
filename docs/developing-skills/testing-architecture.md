@@ -241,7 +241,8 @@ rules protect the file:
   the commit explains it.
 - **Accepting a failure doesn't erase it.** The owner can [accept one recorded failure](../../tests/README.md#accepting-a-known-limitation) as a
   known limitation. Its verdict and its count stay.
-- **A run counts once.** Its session is recorded too, so a copy under another name is refused.
+- **A run counts once.** Its session is recorded too, so a copy under another name is refused. For [results recorded before sessions
+  were kept](../../tests/README.md#what-else-does-a-result-record), that is sure only while the original run's folder is in place.
 - **Nothing is left out in silence.** A run that can't be counted is named, with the reason.
 - **Explanations must make sense alone.** The conversation stays on your machine, and the reader may not have it.
 

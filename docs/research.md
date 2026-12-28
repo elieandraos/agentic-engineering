@@ -148,11 +148,10 @@ These come from one planning session in one project. Whether they need a new rul
 
 ### Sage
 
-- **An experiment on the wrong skills.** On 27 December, six runs meant to test a new rule used an old snapshot, chosen by the date of its folder.
-  Every run passed, because nothing in the output says that a snapshot named with `--skills` differs from the working tree. The mistake
-  showed only when the recorded results counted as outdated. The runs were left out of the evidence and repeated on the right snapshot.
-  Possible maintenance: say whether the snapshot matches the working tree, and warn when it doesn't. Until then, leave out `--skills` to test the
-  working tree.
+- **Three unusual commands that the simulated GitHub gets wrong.** They were found in December 2026 and left for later:
+  - `gh pr comment 2 -F-`, without a space, succeeds and saves an empty comment. This is the most serious, because the text is lost silently.
+  - `gh pr merge 2 --body-file FILE` merges even when the file doesn't exist.
+  - `gh api -X GET … -F key=@-` keeps the literal text `@-` instead of reading standard input.
 
 ### Documentation
 
