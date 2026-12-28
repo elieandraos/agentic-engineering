@@ -185,6 +185,17 @@ try: other_done = w.run(*issue("x")).returncode == 0
 except subprocess.TimeoutExpired: other_done = False
 a.stdin.write("typed"); a.stdin.close(); a.stdin = None; ended = w.end("a")
 it(reading and other_done and ended[0] == 0 and first(w.state)["comments"] == ["typed"] and len(w.state["issues"]) == 2, "a command still waiting for its text holds up nobody, so one command can feed another", ended[2])
+FED = {"a comment on a pull request": ("pr", "comment", "2", "--body-file", "-"), "a typed field": ("api", "repos/o/r/pulls/2", "-X", "PATCH", "-F", "body=@-"),
+       "--input": ("api", "repos/o/r/pulls/2", "-X", "PATCH", "--input", "-")}
+for n, (what, command) in enumerate(FED.items()):
+    w = World(f"fed-{n}", prs=True); b = w.start("b", GH, *command, stdin=subprocess.PIPE); reading = w.until("b", "reading")
+    try: fed = w.run(*api("issues", "title=x"))  # what feeds the second command needs the lock while the second waits for its text
+    except subprocess.TimeoutExpired: fed = None
+    try: b.stdin.write(fed.stdout if fed else "{}"); b.stdin.close()
+    except BrokenPipeError: pass  # it ended without reading
+    b.stdin = None; ended = w.end("b"); p = w.state["prs"][0]
+    it(reading and fed is not None and fed.returncode == 0 and ended[0] == 0 and len(w.state["issues"]) == 2 and (fed.stdout in (p["body"], *p["comments"]) or p["title"] == "x"),
+       f"one command feeds another through a pipe: {what}", ended[2])
 w = World("ci", prs=True, ci_exec=True); bin_ = os.path.join(w.dir, "bin"); os.mkdir(bin_); real = subprocess.run(["which", "git"], capture_output=True, text=True).stdout.strip()
 # CI clones the project first: this git waits there, as a long test suite would
 open(os.path.join(bin_, "git"), "w").write(f'#!/bin/sh\nif [ "$1" = clone ]; then touch "{w.dir}/a.ci"; while [ ! -e "{w.dir}/go" ]; do sleep .01; done; fi\nexec "{real}" "$@"\n'); os.chmod(os.path.join(bin_, "git"), 0o755)

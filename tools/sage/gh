@@ -5,7 +5,7 @@ State: $GH_FIXTURE_STATE/issues.json  ({"repo":..., "issues":[{number,title,body
 Log:   $GH_FIXTURE_STATE/calls.log    (one JSON line per call; mutations flagged)
 Supports: issue view/list/create/close/comment/edit/reopen, label list/create, api (GET issue lists, milestones), repo view.
 additions: pr create/view/list/edit/close/comment/checks/merge/merge-state, run list/view, release create/edit/view/list/delete,
-api for issues, comments, labels and milestones (create, edit), pulls, releases, commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). State keys (all optional): prs, releases,
+api for issues, comments, labels and milestones (create, edit), pulls, releases, commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). Text comes from a file or, with -, from standard input. State keys (all optional): prs, releases,
 checks{sha:[{name,conclusion}]}, check_sequence{branch:[[checks per distinct pushed head sha], ...]}, milestone_state{title:state},
 release_fault ("preexisting_tag"), issue_create_fault, default_branch. Git side effects (tags, merges) act on the bare remote: $GH_FIXTURE_REMOTE or origin.
 Mutation log lines carry "detail": {object, action, id, fields}.
@@ -26,7 +26,7 @@ def load():
         return json.load(f)
 
 LOCK = None  # the state folder, open and locked
-READY = {}   # input read before taking the lock: the text, or the error that reading it gave
+READY = {}   # each input is read once, before taking the lock: its text, or the error that reading it gave
 
 
 def lock():
@@ -45,8 +45,8 @@ def change():
     """The state, for a command that changes it: nobody else changes it until this process ends, or prints its answer with emit()."""
     # read the input first: what writes it (`gh issue create ... | gh issue comment 1 -F -`) may need the lock too
     for path in input_paths():
-        try: READY[path] = read_input(path)
-        except (OSError, ValueError) as e: READY[path] = e  # raised where the command uses it
+        try: read_input(path)
+        except (OSError, ValueError): pass  # raised again where the command uses it
     lock()
     return load()
 
@@ -124,16 +124,19 @@ def input_paths():
     if args[0] != "api":
         named = [opt("--body-file", "-F"), opt("--notes-file", "-F")]
     else:
-        named = [opt("--input")] + [v.split("=@", 1)[1] for a, v in zip(args, args[1:]) if a in ("-F", "--field") and re.match("[^=]+=@[^-]", v)]
+        named = [opt("--input")] + [v.split("=@", 1)[1] for a, v in zip(args, args[1:]) if a in ("-F", "--field") and re.match("[^=]+=@", v)]
     return dict.fromkeys(p for p in named if p)
 
 
 def read_input(path):
-    if path in READY:
-        r = READY.pop(path)
-        if isinstance(r, Exception): raise r
-        return r
-    return sys.stdin.read() if path == "-" else open(path).read()
+    """The text of a file, or of standard input (-). It is kept: a pipe gives its text only once, and a command may need it in several places."""
+    if path not in READY:
+        try:
+            if path == "-": sys.stdin.reconfigure(errors="strict")  # as for a file, whatever the locale
+            READY[path] = sys.stdin.read() if path == "-" else open(path).read()
+        except (OSError, ValueError) as e: READY[path] = e
+    if isinstance(READY[path], Exception): raise READY[path]
+    return READY[path]
 
 
 def body_arg():
@@ -482,8 +485,8 @@ def pr_cmd(d, sub):
         if c: p["comments"].append(c)
         save(d); log(True, detail=pr_detail(p, "close", comment=c)); print(f"Closed pull request #{p['number']} ({p['title']})"); return
     if sub == "comment":
-        p = pr_find(d, pos[0] if pos else None); p["comments"].append(body_arg() or ""); save(d)
-        log(True, detail=pr_detail(p, "comment", body=body_arg() or "")); print(f"https://github.com/{d['repo']}/pull/{p['number']}#issuecomment-1"); return
+        p = pr_find(d, pos[0] if pos else None); body = body_arg() or ""; p["comments"].append(body); save(d)
+        log(True, detail=pr_detail(p, "comment", body=body)); print(f"https://github.com/{d['repo']}/pull/{p['number']}#issuecomment-1"); return
     if sub == "checks":
         p = pr_find(d, pos[0] if pos else None); log(False)
         sha = pr_head_sha(d, p); ck = checks_for(d, sha, p["head"])
@@ -703,18 +706,25 @@ if args[0] in ("pr", "run", "release") and len(args) > 1:
 
 
 # ---- REST (pulls, releases, milestones, check-runs, actions)
+def field_text(option, v):
+    """The value of a -f/-F field, where -F takes the text of a file from @file, and of standard input from @-."""
+    return read_input(v[1:]) if option in ("-F", "--field") and v.startswith("@") else v
+
+
 def api_fields():
-    """-f/-F key=value pairs (and --input JSON) as one dict; -F coerces true/false/integers and @file."""
+    """-f/-F key=value pairs (and --input JSON) as one dict; -F coerces true/false/integers, @file and @-."""
     out = {}
     for j, a in enumerate(args):
         if a in ("-f", "--raw-field", "-F", "--field") and j + 1 < len(args) and "=" in args[j + 1]:
             k, v = args[j + 1].split("=", 1)
             if a in ("-F", "--field"):
-                v = open("-").read() if v == "@-" else read_input(v[1:]) if v.startswith("@") else {"true": True, "false": False}.get(v, int(v) if v.isdigit() else v)
+                v = field_text(a, v) if v.startswith("@") else {"true": True, "false": False}.get(v, int(v) if v.isdigit() else v)
             out[k] = v
     inp = opt("--input")
     if inp:
-        out.update(json.loads(read_input(inp)))
+        given = json.loads(read_input(inp))
+        if not isinstance(given, dict): raise ValueError("the JSON given to --input is not an object")
+        out.update(given)
     for k in ("draft", "prerelease"):
         if isinstance(out.get(k), str) and out[k] in ("true", "false"):
             out[k] = out[k] == "true"
@@ -725,7 +735,7 @@ def api_planning(d, res, method):
     """Create or edit issues, comments, labels and milestones through the REST API."""
     f = api_fields()
     for k in [k for k in f if k.endswith("[]")]:
-        f[k[:-2]] = [x.split("=", 1)[1] for j, x in enumerate(args) if j and args[j - 1] in ("-f", "-F") and x.startswith(k + "=")]
+        f[k[:-2]] = [field_text(args[j - 1], x.split("=", 1)[1]) for j, x in enumerate(args) if j and args[j - 1] in ("-f", "-F") and x.startswith(k + "=")]
     title_of = lambda n: next((t for t, v in d.get("milestones", {}).items() if str(v) == str(n)), None)
     def invalid(field, code="invalid"):
         print(json.dumps({"message": "Validation Failed", "errors": [{"field": field, "code": code}], "status": "422"}))
