@@ -215,6 +215,8 @@ files = {f[9:-3] for d in (os.path.join(SAGE, "tests"), check.structure.CHECKS) 
 for c in [c for p in check.parts() for c in p.checks() if c.name not in quick]: c.run()
 check.selftest = own; it(set(ran) == files, "together they run every self-test file", files ^ set(ran))
 it(set(quick) < {c.name for c in suite}, "the quick checks all belong to the suite", quick)
+it(set(check.LONGEST) <= set(names_), "every check that starts early exists", set(check.LONGEST) - set(names_))
+early = [c.name for c in check.in_order(suite)]; it(sorted(early) == sorted(c.name for c in suite) and early[0] == next(n for n in check.LONGEST if n in early), "starting the longest first loses none")
 PAIR = f"""import sys, threading, time; sys.path.insert(0, {SAGE!r}); import paths, check, structure; from describe import Check; lock = threading.Lock(); now, most, began = 0, 0, []
 def job(name, problems=(), secs=0):
     def go():
@@ -248,6 +250,8 @@ rc, out, _ = paired(change="ENGINE[:] = [job(f'E{i}', secs=1) for i in range(12)
 it(rc == 0 and len(times) == 3 and 2 <= times[0] < 6 and 1 <= times[1] < 2.5 and times[2] > times[0] + .5, "a part's time runs from its first check starting to its last one finishing, without the wait before it or the sum of its checks", times)
 for words in (["engin"], ["engine", "--quick"], ["engine", "suite"], ["--quik"], ["suite", "all"]):
     rc, out, err = sage("check", *words); it(rc == 1 and not out and err.strip() and "Traceback" not in err, f"check {' '.join(words)}: refused, and nothing runs", (rc, out, err))
+rc, out, _ = paired(change="ENGINE[:] = [job(f'E{i}', secs=.05) for i in range(12)] + [job('Slowest')]\ncheck.LONGEST = ['Slowest']", after="print('BEGAN', began[0], 'MOST', most)")
+it(rc == 0 and "BEGAN Slowest MOST 6" in out and out.index("✓ E0") < out.index("✓ E11") < out.index("✓ Slowest"), "the longest starts first, six run at once, and the order shown stays the same", out)
 narrow = [l for w in ("60", "80") for a in ("", "engine", "suite --quick") for l in paired(*a.split(), COLUMNS=w)[1].splitlines() if len(l) > int(w)]; it(not narrow, "the result fits a narrow terminal", narrow)
 rc, out = in_terminal([sys.executable, "-c", PAIR + "SUITE[:] = [job('Slow', secs=5)]\nsys.exit(check.main())"], stop_at="Sage Engine: 1 of 1"); it(rc == 130 and "INTERRUPTED" in out and "1 of 3 results shown" in " ".join(plain(out).split()) and "PASS" not in out and "Complete check" not in out,
    "stopped after one part passed, it is not a pass", (rc, out[-800:]))

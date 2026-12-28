@@ -11,6 +11,9 @@ CASES = []  # one entry per case as it finishes, for the live count
 STARTED, ENDED = {}, {}  # check name -> when it started, and when it finished
 PROCS, STOP = set(), []  # running self-tests; whether the user stopped the run
 WORKERS = 6  # checks at the same time
+LONGEST = ["What a result was obtained with", "GitHub simulation", "Command line", "Snapshot integrity",  # of each part, the checks that take 20 seconds or more, longest first
+           "Planning, investigation and support", "Pull requests", "Milestones and releases", "From issue to release", "Delivering issues", "CI fixes and recovery", "Project policy",
+           "Planted difficulties in parallel work"]
 POLICY = "Before an issue is delivered, ./sage check must pass in full on the final content."
 KIND = {"planted": "defects planted on purpose; ✓ means the planted defect is really there",
         "wrong": "a scripted agent misbehaves on purpose; ✓ means the scorer caught it",
@@ -87,6 +90,11 @@ def asked(words):
     if len(named) > 1: raise SystemExit("Name one part, engine or suite. To run both: ./sage check")
     if named == ["engine"] and "--quick" in words: raise SystemExit("The engine has no quick checks. Run ./sage check engine, or the suite's quick checks with ./sage check --quick.")
     return {"only": named[0] if named else None, **{options[w]: True for w in words if w in options}}
+
+
+def in_order(checks):
+    """The order to start them in: the long ones first, so that none is left to run alone at the end. What is shown keeps its own order."""
+    return sorted(checks, key=lambda c: LONGEST.index(c.name) if c.name in LONGEST else len(LONGEST))
 
 
 def verdict(e):
@@ -216,7 +224,7 @@ def main(only=None, quick=False, verbose=False):
                 ui.dim(f"    {len(now)} running side by side: {', '.join(now)}" if len(now) > 1 else f"    running: {now[0]}" if now else "    finishing" if ENDED else "    starting")]
     pool = cf.ThreadPoolExecutor(WORKERS)
     try:
-        jobs = {c.name: pool.submit(run, c) for p in chosen for c in p.checks()}
+        jobs = {c.name: pool.submit(run, c) for p in chosen for c in in_order(p.checks())}
         with ui.Live(status):
             for p in chosen: tallies.append(Tally(p, quick)); show(tallies[-1], jobs, verbose)
         pool.shutdown()
