@@ -136,6 +136,10 @@ r = said(results.contracts_of, old, fresh=True)[0]; it(isinstance(r, tuple) and 
 json.dump(dict(right, scored_with="0" * 16), open(cache, "w")); r = said(results.contracts_of, old)[0]; it(refused(r, "made while"), "and is refused when that is not the run's", r)
 os.remove(cache); score.score_run = lambda rd: CHANGES["a file edited"](at(snap)) or right
 r = said(results.contracts_of, old)[0]; it(refused(r, "while it was being scored") and not os.path.exists(cache), "changed while a run is being scored: nothing is stored", r); original(snap)
+shutil.copytree(T + "/kept", at(aside_)); score.score_run = lambda rd: CHANGES["a file edited"](at(snap)) or wrong
+r = said(results.contracts_of, old)[0]; it(refused(r, "while it was being scored") and not os.path.exists(cache), "the same with an intact NAME-HASH beside it, which was not the one scored with", r)
+score.score_run = real; r = said(results.contracts_of, old)[0]; it(isinstance(r, tuple) and broken(r[0]) == broken(right), "scored again, the run is judged with NAME-HASH, and rightly", r)
+os.remove(cache); shutil.rmtree(at(aside_)); original(snap)
 
 describe("Activation results are shown only for the skills they were given")
 campaign.child = lambda cmd: 0  # every request below is stored already, so none would start

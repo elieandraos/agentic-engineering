@@ -50,7 +50,8 @@ def scored(rd, fresh=False):
     p = os.path.join(rd, "score.suite.json"); new = fresh or not os.path.exists(p); meta = json.load(open(os.path.join(rd, "meta.json")))
     why = unscorable(rd) if new else runner.drifted(meta) or misjudged(rd, meta, json.load(open(p)))
     if not why and new:
-        s = dict(score.score_run(rd), scored_with=runner.skills_hash(os.path.join(H, "skills", runner.snapshot_of(meta))))
+        used = os.path.join(H, "skills", runner.snapshot_of(meta))  # chosen once: looked up again after scoring, it could be the intact NAME-HASH
+        s = dict(score.score_run(rd), scored_with=runner.skills_hash(used))
         if s["scored_with"] == meta["skills_hash"]: json.dump(s, open(p, "w"), indent=1)
         else: why = "the snapshot of its skills changed while it was being scored"
     if why: raise Unscorable(f"{os.path.basename(rd)}: {why}")
