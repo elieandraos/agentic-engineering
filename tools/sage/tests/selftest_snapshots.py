@@ -30,6 +30,7 @@ refused = lambda r, *words: isinstance(r, (SystemExit, results.Unscorable)) and 
 
 # a stub claude: it counts its calls, and answers
 write(os.path.join(T, "bin", "claude"), f"""#!/bin/sh
+[ -f {T}/during ] && mv {T}/during {T}/now && . {T}/now
 [ "$1" = --version ] && echo "1.2 (stub)" && exit
 echo call >> {T}/calls
 echo '{{"type": "system", "subtype": "init", "session_id": "s"}}'
@@ -80,6 +81,12 @@ original(snap); shutil.rmtree(os.path.join(H, "runs"), ignore_errors=True)
 rd, st = runner.run_one(spec); i, turns, pst = probe.one(ask, snap); meta = json.load(open(rd + "/meta.json"))
 it((st, pst) == ("done", "done") and meta["skills_hash"] == runner.skills_hash(at(snap)), "unchanged, both run, and the run keeps the content's hash", (st, pst))
 
+describe("A run keeps the hash of the skills it was given, whatever happens to the snapshot afterwards")
+for what, start_ in (("a run", lambda: runner.run_one(dict(spec, n=2))[0]), ("an activation request", lambda: probe.one(dict(ask, n=2), snap) and os.path.join(H, "runs", "p", snap, "q-2"))):
+    write(T + "/during", f"echo changed > {at(snap)}/plan-it/rules/one.md\n"); d = start_(); m = json.load(open(d + "/meta.json"))
+    it(read(d + "/repo/.claude/skills/plan-it/rules/one.md") != read(at(snap, "plan-it/rules/one.md")) and m["skills_hash"] == meta["skills_hash"] and "no longer holds" in runner.drifted(m),
+       f"{what}: changed once Claude was started, the result belongs to the skills in its project, not to the changed ones", (m["skills_hash"], runner.drifted(m))); original(snap)
+
 describe("A run is scored only with the skills it used")
 real, score.score_run = score.score_run, lambda rd: {"unfinished": True, "fresh": True}
 cache = rd + "/score.suite.json"
@@ -113,6 +120,22 @@ write(at(aside_, "plan-it", "SKILL.md"), "x"); it(snap in results.unscorable(rd)
 p = direct("score.py"); it(p.returncode == 0 and json.loads(p.stdout)["skills_hash"] == meta["skills_hash"], "unchanged: score.py, started directly, scores it", p.stderr[-300:])
 json.dump({k: v for k, v in meta.items() if k != "skills_hash"}, open(rd + "/meta.json", "w")); r = results.unscorable(rd)
 it("recorded no" in r and "no longer holds" not in r, "a run without a recorded hash can't be checked: it is refused, and not called changed", r); json.dump(meta, open(rd + "/meta.json", "w"))
+
+describe("A stored score counts only when it was made with the skills of the run")
+import catalog, contracts  # noqa: E402
+runner.classify = lambda text: "no-question"; score.score_run = real
+old, st = runner.run_one(catalog.spec("retrospective", "old", snap, 1)); cache = old + "/score.suite.json"
+broken = lambda s: [c for c, _, v in contracts.judge("retrospective", s) if v == "FAIL"]
+CHANGES["a file edited"](at(snap)); wrong = real(old); original(snap); right = real(old); lost = set(broken(wrong)) - set(broken(right))
+json.dump(wrong, open(cache, "w")); kept = read(cache); r = said(results.contracts_of, old)[0]
+it(lost and wrong["skills_hash"] == right["skills_hash"], "scored on a changed snapshot, a promise is judged differently, and the run's hash in the score doesn't show it", (st, lost))
+it(refused(r, "made while the snapshot held other skills") and read(cache) == kept, "such a score, made before Sage kept `scored_with`, is refused once the original is back, and stays on file", r)
+json.dump(right, open(cache, "w")); kept = read(cache); r = said(results.contracts_of, old)[0]
+it(isinstance(r, tuple) and read(cache) == kept, "one from the same time that was made with the right skills still counts, and is not rewritten", r)
+r = said(results.contracts_of, old, fresh=True)[0]; it(isinstance(r, tuple) and r[0].get("scored_with") == meta["skills_hash"], "a new score keeps the hash of the skills it was made with", r)
+json.dump(dict(right, scored_with="0" * 16), open(cache, "w")); r = said(results.contracts_of, old)[0]; it(refused(r, "made while"), "and is refused when that is not the run's", r)
+os.remove(cache); score.score_run = lambda rd: CHANGES["a file edited"](at(snap)) or right
+r = said(results.contracts_of, old)[0]; it(refused(r, "while it was being scored") and not os.path.exists(cache), "changed while a run is being scored: nothing is stored", r); original(snap)
 
 describe("Activation results are shown only for the skills they were given")
 campaign.child = lambda cmd: 0  # every request below is stored already, so none would start
@@ -164,5 +187,26 @@ rc, out, wrote = rec("mix2", "Mix2", "by-hand", {"mix2/a-1": drop["mix/a-1"]}); 
 rc, out, wrote = rec("mix", "Mix", "by-hand", drop); it(rc == 0 and wrote and C.load(EV)["scenarios"][-1]["runs"] == ["mix/a-2"], "set aside in the audit, it no longer stops the other one", (rc, out))
 CHANGES["a file edited"](at("by-hand")); stored("later", "a-1", "by-hand")
 rc, out, wrote = rec("later", "Later", "by-hand"); it(rc == 1 and not wrote and "by-hand" in out, "a snapshot changed since its first recording can't add results under the same name, even from runs that used it as it is now", (rc, out))
+
+describe("The registry names the skills that were checked, also when the snapshot changes during the recording")
+score.score_run = lambda rd: {"unfinished": False}; edit = lambda: CHANGES["a file edited"](at(snap)); shutil.copytree(T + "/kept", at(aside_))  # with NAME-HASH there, scoring goes on
+Plain = Run
+
+
+class Scoring(Run):
+    contracts_of = staticmethod(lambda rd, fresh=False: edit() or results.scored(rd, fresh) and Plain.contracts_of(rd))
+
+
+class Last(Run):  # the last thing read from the snapshot
+    commit_of = staticmethod(lambda root: edit() or "")
+
+
+stored("during", "a-1"); EV = os.path.join(T, "during.json")
+for R_, when in ((Scoring, "while its runs are scored"), (Last, "after they were scored")):
+    Run = R_; rc, out, wrote = rec("during", "During"); Run = Plain
+    it(rc == 1 and not wrote and f"{snap} changed while" in out, f"changed {when}: nothing is recorded", (rc, out, there())); original(snap)
+rc, out, wrote = rec("during", "During"); ev = C.load(EV); e = ev["scenarios"][0] if ev["scenarios"] else {}
+it(rc == 0 and ev["builds"][snap]["skills"] == C.whole(T + "/kept") and e["guidance"] == {"plan-it/rules/one.md": C.fingerprint(T + "/kept", "plan-it/rules/one.md")},
+   "unchanged: the registry holds the identity of those skills, and of the files the runs read", (rc, out, ev["builds"]))
 shutil.rmtree(T, ignore_errors=True)
 finish()

@@ -189,6 +189,7 @@ def one(sp, skills):
     for n in sorted(os.listdir(sk)):
         if not n.startswith("_"):
             shutil.copytree(os.path.join(sk, n), os.path.join(repo, ".claude", "skills", n))
+    used = R.skills_hash(sk)  # now, not at the end: the snapshot can change during the session
     env = dict(os.environ, PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git")
     sid, loaded, turns = None, [], []
     steps = [{"prompt": b, "mode": "end"} for b in sp.get("before", [])] + [sp] + ([sp["then"]] if sp.get("then") else [])
@@ -202,7 +203,7 @@ def one(sp, skills):
         loaded = sorted(set(loaded) | set(r["verdict"]["skills"]))
         if r["verdict"]["cut"]:
             break
-    json.dump({"spec": sp, "skills": skills, "model": R.MODEL, "cli": R.sh(["claude", "--version"]).stdout.strip(), "skills_hash": R.skills_hash(sk),
+    json.dump({"spec": sp, "skills": skills, "model": R.MODEL, "cli": R.sh(["claude", "--version"]).stdout.strip(), "skills_hash": used,
                "turns": turns}, open(os.path.join(rd, "meta.json"), "w"), indent=1)
     return sp["id"], turns, "done"
 

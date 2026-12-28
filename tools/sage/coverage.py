@@ -238,6 +238,7 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
                              reason=why_excluded(about, M and M["spec"], A.ALL), **({"note": audit[t]["run"][1]} if audit.get(t, {}).get("run") else {})))
     rds = {t: rd for t, rd in rds.items() if t not in old and label[t] and (not only or label[t] in only)}
     aside = lambda t: audit.get(t, {}).get("run", [""])[0] in ("discard", "inconclusive")  # never scored: the scorers may even refuse it
+    held = runner.skills_hash(root)  # what the checks below accept; everything read from the snapshot later must still be this
     used = [t for t in [*rds, *unasked] if t in meta]; off = {t: why for t in used if (why := runner.drifted(meta[t], skills))}
     if off and not (all(map(aside, off)) and len(off) < len(used)):  # a run set aside is no obstacle, while another one shows what the snapshot held
         no(f"Nothing recorded. {len(off)} of {ui.count(len(used), 'run')} can't be shown to have used the skills now in {skills}:"); print("\n".join(f"    {t}: {why}" for t, why in off.items())); return 1
@@ -284,7 +285,10 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     each = lambda f: ", ".join(sorted({f(meta[t]) for t in [*rds, *unasked] if t in meta})) or "unknown"
     ev["builds"].setdefault(skills, {"skills": whole(root), "commit": run.commit_of(root)})
     ev["campaigns"][name] = {"date": max(dates), "build": skills, "model": each(lambda M: M["model"]), "runtime": each(lambda M: M["cli"].split()[0]), **({"partial": True} if only else {})}
-    ev["campaigns"] = dict(sorted(ev["campaigns"].items(), key=lambda b: (b[1]["date"], b[0]), reverse=True)); save(ev, path)
+    ev["campaigns"] = dict(sorted(ev["campaigns"].items(), key=lambda b: (b[1]["date"], b[0]), reverse=True))
+    if runner.skills_hash(root) != held:
+        no(f"Nothing recorded. {skills} changed while its results were being recorded. Restore the original snapshot first."); return 1
+    save(ev, path)
     yes(f"Recorded {sum(len(e['runs']) for e in found.values())} runs of {len(found)} scenarios and {sum(len(e['runs']) for e in asked.values())} requests on {skills}"
           + (f"; {len(old)} runs were already recorded and stay as they are" if old else "") + ".")
     if excluded:

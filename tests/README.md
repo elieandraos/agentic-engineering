@@ -252,7 +252,8 @@ Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `s
   a `.DS_Store` file that Finder left in the folder. The run's own project holds a copy of the skills it was given, in
   `repo/.claude/skills/`. If other runs used the changed snapshot, leave it and keep the original beside it as `NAME-HASH`, with
   the first eight characters of the run's `skills_hash`. Scoring and `report` find it there; `record` and `affected` don't, and need
-  the original under its own name. `report` refuses these runs too, also when a score is stored beside them;
+  the original under its own name. `report` refuses these runs too, also when a score is stored beside them.
+  When that stored score was itself made with other skills, score the run again with `./sage score`;
 - it is under a temporary folder, where the scorers ignore edits: move it;
 - its Git worktrees still point to the old folder: in its `repo/`, run `git worktree repair` once, with the present
   paths of all its worktrees. One at a time, Git would change the original run's worktrees if it is still there.

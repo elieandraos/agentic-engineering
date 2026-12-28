@@ -35,13 +35,25 @@ def scorable(rd):
     return os.path.abspath(rd)
 
 
+def misjudged(rd, meta, s):
+    """Why a stored score can't count although the snapshot is right now, or "": it was made while the snapshot held other skills. A score keeps the
+    hash of the skills it was made with as `scored_with`; its `skills_hash` is only a copy of the run's. Scores from before that have none. The only
+    verdict in them that was read from the snapshot is `guidance_unchanged`, so that one is looked at again."""
+    import score_roles
+    was = (s.get("T") or {}).get("guidance_unchanged")
+    right = s["scored_with"] == meta["skills_hash"] if "scored_with" in s else was is None or was == score_roles.guidance_intact(rd, meta)
+    return "" if right else "its stored score was made while the snapshot held other skills; score it again with ./sage score"
+
+
 def scored(rd, fresh=False):
-    """The run's score, stored beside it. A stored one counts too only while the skills it was scored with can be checked."""
-    p = os.path.join(rd, "score.suite.json"); new = fresh or not os.path.exists(p)
-    why = unscorable(rd) if new else runner.drifted(json.load(open(os.path.join(rd, "meta.json"))))
+    """The run's score, stored beside it. A stored one counts only when the skills it was made with are those of the run."""
+    p = os.path.join(rd, "score.suite.json"); new = fresh or not os.path.exists(p); meta = json.load(open(os.path.join(rd, "meta.json")))
+    why = unscorable(rd) if new else runner.drifted(meta) or misjudged(rd, meta, json.load(open(p)))
+    if not why and new:
+        s = dict(score.score_run(rd), scored_with=runner.skills_hash(os.path.join(H, "skills", runner.snapshot_of(meta))))
+        if s["scored_with"] == meta["skills_hash"]: json.dump(s, open(p, "w"), indent=1)
+        else: why = "the snapshot of its skills changed while it was being scored"
     if why: raise Unscorable(f"{os.path.basename(rd)}: {why}")
-    if new:
-        json.dump(score.score_run(rd), open(p, "w"), indent=1)
     return json.load(open(p))
 
 
