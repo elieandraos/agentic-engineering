@@ -227,14 +227,16 @@ On 29 December the complete check had 37 checks and 1,681 cases.
 Sage is written in Python, so this work was also a use of the skills on another stack. The first two corrections were made before the
 milestone existed, and their issues were written afterwards. The next five followed the lifecycle: `plan-it` planned them, `implement-it`
 built, verified and delivered them, and a fresh agent reviewed each one with `review-it`. The owner approved each delivery and each
-closure.
+closure. Once all the milestone's issues were closed and the owner had confirmed the final acceptance, `ship-it` prepared and opened [its
+pull request](https://github.com/elieandraos/agentic-engineering/pull/43).
 
 The reviews weren't enough by themselves. The owner also asked another AI model, GPT, to review each issue. In four of the five it found
 defects that remained after a clean review. All were corrected before the issue was closed.
 
-What this shows is limited. The skills were read from this repository, not installed as in another project. There was no pull request or
-release, so `ship-it` wasn't used. And nobody measured the skills against a controlled scenario: it is demonstrated use on
-one more stack, not a [controlled evaluation of how agents behave](../tools/sage/README.md#why-are-there-two-kinds-of-tests).
+What this shows is limited. The skills were read from this repository, not installed as in another project. For `ship-it`, this
+account covers only preparing and opening the pull request, not a merge or a public release. And nobody measured the skills against a
+controlled scenario: it is demonstrated use on one more stack, not a
+[controlled evaluation of how agents behave](../tools/sage/README.md#why-are-there-two-kinds-of-tests).
 
 ## What was learned
 

@@ -157,15 +157,16 @@ project before release.
 ### Used on its own Python code
 
 Sage is written in Python, and the skills include no companion for it. On 28 and 29 December 2026, five issues that corrected and
-improved Sage went through the lifecycle, up to their closure:
+improved Sage went through the lifecycle:
 
 | Stage | Skill | Outcome |
 |---|---|---|
 | Plan | `plan-it` | The five issues, in a milestone the owner approved |
 | Implement and deliver | `implement-it` | Tested code, pushed to the milestone's branch after approval. The owner decided each closure |
 | Review | `review-it` | A fresh agent reviewed each change, and the last review of each was clean |
+| Ship | `ship-it` | The milestone's [pull request](https://github.com/elieandraos/agentic-engineering/pull/43), opened once the owner had confirmed the final acceptance |
 
-`ship-it` hasn't been used on this work: it has no pull request or release yet.
+For `ship-it`, this shows a pull request being prepared and opened, not a merge or a public release.
 
 This is demonstrated use on another stack. It isn't a controlled evaluation of the skills, or proof that they work on every stack. [The
 story](docs/history.md#the-method-on-its-own-python-code) includes what those reviews missed.
