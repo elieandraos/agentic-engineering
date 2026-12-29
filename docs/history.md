@@ -82,7 +82,7 @@ rule had a reason, nobody could show how reliably agents followed it.
 
 Version 3.0 began in December with that question. Reading the instructions again couldn't answer it, and a real session can't
 be played twice. So evaluation scenarios were built: small prepared projects where real agents worked, and scripts looked at what they had
-done. The [testing architecture](developing-skills/testing-architecture.md) explains how.
+done. The [evaluation architecture](sage/architecture.md) explains how.
 
 ### What did the redesign discover?
 
@@ -212,8 +212,8 @@ corrected with the owner's approval.
 **Which limits were accepted?**
 
 - Results recorded before this work don't have the new fingerprints, so [some changes still go
-  unnoticed](../tests/README.md#what-else-does-a-result-record) for them.
-- Some lists of the files a run read are incomplete, and [are named](../tests/README.md#which-files-does-a-result-depend-on) instead of rewritten.
+  unnoticed](../tests/README.md#what-do-older-results-lack) for them.
+- Some lists of the files a run read are incomplete, and [are named](../tests/README.md#what-do-older-results-lack) instead of rewritten.
 - Unusual wording in a report, or an unusual command, can still mislead a script. A person still reads the run.
 - An edit to a copy of the skills that was named by hand is noticed only when its runs are scored or recorded. [More on these
   limits](https://github.com/elieandraos/agentic-engineering/issues/35).

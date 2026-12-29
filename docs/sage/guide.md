@@ -101,7 +101,7 @@ the state of issue #42. Claude saying that it did something isn't proof.
 
 **AI has one other, narrow part.** A small Claude model labels the kind of question the agent stopped on, such as an approval. It never
 writes the answer or scores the run. A few checks do read its label, so [a wrong one can mislead
-them](../developing-skills/testing-architecture.md#who-does-what).
+them](architecture.md#who-does-what).
 
 Before each batch of runs, Sage asks your account for its usage. It waits if its limits would be exceeded, or if it gets no reliable answer. `./sage help run` shows them.
 
@@ -253,7 +253,7 @@ reuse its result](../../tests/README.md#reusing-a-result), accepted by the owner
 For activation requests, changing any skill's description is enough, because agents choose between skills by their descriptions.
 
 A changed scenario or test project also makes its new results outdated. [Every kind of change and its
-effect](../developing-skills/testing-architecture.md#how-does-it-know-that-a-result-still-applies) is in one table, with what earlier
+effect](architecture.md#how-does-it-know-that-a-result-still-applies) is in one table, with what earlier
 results can't show.
 
 ### Where is the detail?
@@ -309,5 +309,5 @@ Anthropic, and [evaluation best practices](https://developers.openai.com/api/doc
 ## Where can I read more?
 
 - [When to test, and what a result proves](../developing-skills/development-methodology.md)
-- [How the parts work inside](../developing-skills/testing-architecture.md)
+- [How the parts work inside](architecture.md)
 - [How to add a scenario](../../tests/README.md#adding-a-scenario)

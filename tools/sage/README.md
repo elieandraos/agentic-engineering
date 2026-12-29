@@ -12,6 +12,7 @@ It helps answer two questions. After you change how an agent works, is it better
 | **Discover** what Sage is | This page |
 | **Understand** it through one example | [Sage basics](../../docs/sage/basics.md) |
 | **Use** its commands and reports | [Sage guide](../../docs/sage/guide.md) |
+| **Understand the internals** | [Evaluation architecture](../../docs/sage/architecture.md) |
 
 ## What is Sage?
 

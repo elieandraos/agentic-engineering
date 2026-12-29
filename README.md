@@ -184,7 +184,7 @@ Two kinds of testing support the skills, and neither replaces the other:
 | Discover what Sage is | [Sage](tools/sage/README.md) |
 | Follow a first example, from a problem to recorded evidence | [Sage basics](docs/sage/basics.md) |
 | Run experiments and understand the results | [Sage guide](docs/sage/guide.md) |
-| See what the skills promise, and add a scenario | [Test suite](tests/README.md) |
-| Understand how the tests know what an agent did | [Testing architecture](docs/developing-skills/testing-architecture.md) |
+| Add or maintain tests and evidence | [Test suite](tests/README.md) |
+| Understand how evaluations work inside | [Evaluation architecture](docs/sage/architecture.md) |
 
 **The project itself**: [History](docs/history.md) · [Roadmap](roadmap.md) · [License](LICENSE)
