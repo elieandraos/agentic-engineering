@@ -118,6 +118,18 @@ These come from one planning session in one project. Whether they need a new rul
     an unsupported line, so neither case has been tested.
   - *Also open:* the results of `compact-change` were kept from before this change. That is the least certain of the reused results, because the
     scenario depends most on how the approval question is worded.
+- **A parallel wave's approval report can leave out its `Reviewed` lines.** Since 29 December 2026, the report must show the line of every completed
+  review, of code too, so that the human can see what was reviewed.
+  - *Evidence:* the four reports on a single issue gave the lines. The one full wave described its three reviews in words and gave none. The
+    agent had read the rule, and the reviews had really run on the content it committed.
+  - *Open:* complete approval reports in parallel work aren't validated. No contract of a wave checks for the lines, so Sage doesn't notice.
+- **A review can stop at a skill's index.** When a change belongs to a stack with its own guidance, the review must read each rule file that the
+  indexes select.
+  - *Evidence:* on a Laravel change, the earlier rules led to all of them in none of 4 runs, and the current ones in 3 of 4. The fourth read the
+    companion's files, stopped at the indexes of the two skills it requires, and said so. All 8 runs found the planted defect.
+  - *Open:* four runs can't show how often this happens. The owner accepted that one run as a known limitation.
+- **A suggested fix can be wrong although the finding is right.** In the same runs, three reviews with the earlier rules named two ways a test could
+  fail and proposed a fix that ends only one. The current rules ask that a fix covers every failure named. No check judges it.
 - **Who undoes a closure?** Issues close before the milestone's pull request merges. If that pull request is rejected, no skill owns
   reopening them.
 - **Are `implement-it`'s checks proportionate?** The question concerns loading companion skills and validating commit messages, across

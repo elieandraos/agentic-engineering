@@ -194,6 +194,9 @@ At the v3.0.0 validation baseline, two failures are accepted, both from one run 
 untracked file as about to be added, then undid it; the file's content and the commits were unchanged. A worker ran its tests in a
 temporary copy, outside its assigned worktree.
 
+A third was accepted on 29 December 2026: one of four reviews of a Laravel change read the companion's rule files, but only the indexes of
+the two skills it requires.
+
 **Accepting a failure doesn't make it a pass, and doesn't relax the contract.** It stays counted. If the same thing happens in another
 run, that is a new, unresolved failure. The [test suite's README](../../tests/README.md#accepting-a-known-limitation) shows how to record
 a decision.
