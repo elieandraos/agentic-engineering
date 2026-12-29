@@ -123,7 +123,8 @@ If the agent says "all tests pass" and the recorder holds nothing, the score cou
 
 From the conversation. Claude Code writes down every tool the agent uses, so opening a file leaves a trace. The scripts look for
 two of them: a skill being loaded, and a file inside a skill being opened, by the reading tool or by a shell command such as `cat`.
-They also note when it happened, and whether the agent opened the whole file or only a part.
+They also note when it happened, and whether the agent opened the whole file or only a part. When Claude Code shortens a long output,
+the file counts as read in full only if the rest of its text reached the agent too.
 
 This shows whether a rule was opened before the agent needed it.
 

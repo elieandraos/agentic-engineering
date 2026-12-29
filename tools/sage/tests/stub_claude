@@ -46,7 +46,7 @@ for s, by in work:
     elif "bash" in s:
         cmd = resolve(s["bash"]); i = tool("Bash", {"command": cmd}, by)
         r = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
-        res = (r.stdout + r.stderr)[-2000:]
+        res = r.stdout + r.stderr  # whole: a check may ask whether all of a file was delivered
     elif "skill" in s:
         i = tool("Skill", {"skill": s["skill"]}, by); res = "loaded"
     elif "append" in s:

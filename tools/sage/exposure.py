@@ -226,6 +226,8 @@ def shows(root):
             if (l := lib.line(raw)) and f in lib.where[l] and (words(l) > 2 or l[0] == "#") or lib.piece(raw, {f}, 4)[1]: return True
             if (found := FOUND.match(raw.strip())) and is_f(found[1]) and lib.piece(found[2], {f}, 1)[1]: return True  # a search that names the file
         return False
+    # whether these outputs together hold every line of the file; None when its text isn't known
+    holds.whole = lambda f, texts: lib.files[f] <= {lib.line(raw) for t in texts for raw in t.splitlines()} if f in lib.files else None
     return holds
 
 
