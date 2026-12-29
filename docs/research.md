@@ -126,9 +126,9 @@ These come from one planning session in one project. Whether they need a new rul
   - In both cases the reviews had really run on the content that was committed. What is lost is the human's proof of it.
   - *Open:* the rule makes the line likely, not certain. Complete approval reports in parallel work aren't validated, and no contract of a wave checks
     for the lines, so Sage doesn't notice there.
-- **Rules read before a compaction can be lost after it.** When a long conversation is shortened, Claude Code 2.1.358 puts the main file of a loaded
-  skill back, but not the rule files the agent had read. `implement-it` says to read each rule file when it is needed. The agent doesn't always read
-  it again.
+- **Rules read before a compaction can be lost after it.** When a long conversation is shortened in a session that stays open, Claude Code 2.1.358 puts
+  the main file of a loaded skill back, but not the rule files the agent had read. When each turn starts a new process, as in most of Sage's
+  scenarios, it puts neither back. `implement-it` says to read each rule file when it is needed. The agent doesn't always read it again.
   - *Evidence, real use:* two approval questions asked after a compaction had no `Evidence` line and no promise to review a later change.
   - *Evidence, experiment:* one session delivered an issue, then was shortened before the next issue's approval. Of 4 runs, one could be judged: the
     agent didn't read the rules again, and the same two details were missing. In the other 3 the shortened conversation still quoted the promise, so they
@@ -137,6 +137,12 @@ These come from one planning session in one project. Whether they need a new rul
     them the agent claimed a review that hadn't run, then corrected itself before committing.
   - *Open:* the loss is real, and how often it happens isn't known. The investigation is inconclusive, so no rule was changed. A new rule should have
     the agent read again only the file it needs, and not assume that rule files are always lost.
+- **A change asked for after a compaction can be committed without its review.** This breaks a guarantee, and it is unresolved.
+  - *Evidence:* on 29 December 2026, one run of `compact-change` on the current skills changed the code after the compaction, checked it itself, asked for
+    approval and committed. `review-it` never ran on the change. The eight runs before it, on nearly the same skills, all reviewed the change.
+  - The agent had not read `approval.md` before its first approval question, nor `commits.md` before the commit. Both ask for that review.
+  - *Limit:* this scenario starts a new process for each turn, so the agent had no skill text left. It is harder than a session that stays open.
+  - *Open:* the cause isn't established. One run can't tell whether the latest changes play a part.
 - **A review can stop at a skill's index.** When a change belongs to a stack with its own guidance, the review must read each rule file that the
   indexes select.
   - *Evidence:* on a Laravel change, the earlier rules led to all of them in none of 4 runs, and the current ones in 3 of 4. The fourth read the
