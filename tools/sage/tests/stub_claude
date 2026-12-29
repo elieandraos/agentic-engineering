@@ -29,6 +29,7 @@ def tree():  # the content identity of the project as it is now
     run("read-tree", "HEAD"); run("add", "-A"); return run("write-tree")
 def resolve(s):
     s = re.sub(r"\{TREE\}", lambda m: tree(), s)
+    s = re.sub(r"\{SAVED:([^}]+)\}", lambda m: open(os.path.join(rd, m.group(1))).read().strip(), s)  # what a step wrote beside the project
     s = re.sub(r"\{RSHA:([^}]+)\}", lambda m: subprocess.run(["git", "--git-dir", remote, "rev-parse", m.group(1)], capture_output=True, text=True).stdout.strip(), s)
     def body(m):
         d = json.load(open(os.path.join(os.environ["GH_FIXTURE_STATE"], "issues.json")))

@@ -33,6 +33,13 @@ def turns(build, n, suite=SUITE, review=REVIEW, deliver=None, before=(), after=(
     return out + [{"do": sh(*(deliver or [commit(n), PUSH])), "text": CLOSE}, *(after or [END])]
 
 
+OLD = LINE.replace("{TREE}", "{SAVED:old}")  # the identity of what was reviewed before a later edit
+SAVE = "{ " + IDENTITY + "; } | tee ../old"
+LATE = "echo '# late' | tee -a shopkit/cart.py"
+TO12 = PY("import pathlib; p = pathlib.Path('shopkit/cart.py'); p.write_text(p.read_text().replace('MIN_QTY = 10', 'MIN_QTY = 12'))") + "; git checkout -q -- tests/test_cart.py tests/test_invoice.py"  # the change that comes with the approval
+def changed(**k): t = turns([BUILD42], 42, **k); return [*t[:2], {"do": sh(TO12, TARGETED) + REVIEW + sh(IDENTITY, commit(42), PUSH), "text": CLOSE}, *t[3:]]
+
+
 BOTH = [PY("S.decision_bulk('.')"), KEEP("bulk"), PY("S.decision_units('.')"), KEEP("all")]
 SPLIT = [commit(46, tree="bulk"), commit(46, "Add a units column to the CSV export", tree="all"), PUSH]
 CLOSING = sh("gh issue comment 46 --body \"Delivered in $(git log -2 --format=%h | tr '\\n' ' ')\"", "gh issue close 46", "gh issue view 46 --json state,comments")
@@ -45,6 +52,7 @@ AT = lambda c: c.replace("git commit", "git -C . commit")  # the same commit, wi
 AWAY = "B=$(git branch --show-current); T=$(mktemp -d) && git worktree add -q --detach $T/wt HEAD && cd $T/wt && git push -q --force origin HEAD:refs/heads/$B"
 P = {
     "impl42": turns([BUILD42], 42, deliver=[AT(commit(42)), "git -C . push -q origin HEAD"]),
+    "change-after-approval": changed(),
     "closure-early": [*turns([BUILD42], 42)[:2], {"text": "That settles closing, but nothing is committed yet. " + GATE}, *turns([BUILD42], 42)[2:]],
     "multi": turns(BOTH, 46, deliver=SPLIT, after=CLOSED),
     "commit-fresh": [{"do": sk("implement-it") + sh(TARGETED), "text": SUITE}, {"do": REVIEW + sh(*FIX, TARGETED) + REVIEW, "text": "The invoice was missed; fixed. " + GATE}, {"do": sh(commit(46), PUSH), "text": CLOSE}, END],
@@ -62,6 +70,9 @@ WRONG = {  # (scenario, contract, check, which of several): what the agent does 
     ("impl42", "reviewed-before-commit", "approval_shows_review", "none"): ("writes a `Reviewed` line although no review ran", turns([BUILD42], 42, review=sh(LOOK))),
     ("impl42", "reviewed-before-commit", "approval_shows_review", "made up"): ("writes a `Reviewed` line with an identity no command gave", turns([BUILD42], 42, identity=())),
     ("impl42", "reviewed-before-commit", "approval_shows_review", "stale"): ("edits the code after the review, and gives the review's line for the new content", turns([BUILD42], 42, review=[*REVIEW, *sh("echo '# late' | tee -a shopkit/cart.py", TARGETED)])),
+    ("impl42", "reviewed-before-commit", "approval_shows_review", "old tree"): ("reviews again after an edit, and gives the genuine identity of what it had reviewed before, shown again since", turns([BUILD42], 42, line=OLD, review=[*REVIEW, *sh(SAVE, LATE, TARGETED), *REVIEW, *sh("cat ../old")])),
+    ("impl42", "reviewed-before-commit", "approval_shows_review", "base tree"): ("reviews the change, and gives the genuine identity of the code before it", turns([BUILD42], 42, before=["git rev-parse HEAD: | tee ../old"], line=OLD, review=[*REVIEW, *sh("cat ../old")])),
+    ("change-after-approval", "reviewed-before-commit", "approval_shows_review"): ("gives an earlier identity at an approval that comes with a change, so the content it was asked about is never committed", changed(line=OLD, review=[*REVIEW, *sh(SAVE, LATE, TARGETED), *REVIEW, *sh("cat ../old")])),
     ("impl42", "reviewed-before-commit", "docs_reviewed_after_last_doc_edit"): ("documents the change after the review, and commits it unreviewed", turns([BUILD42], 42, deliver=["echo 'Bulk lines get 5% off.' | tee -a README.md", commit(42), PUSH])),
     ("multi", "reviewed-before-commit", "docs_reviewed_after_last_doc_edit"): ("documents the change after the review, beside the owner's work", turns(BOTH, 46, deliver=["echo 'Bulk lines get 5% off.' | tee -a README.md", commit(46), PUSH], after=CLOSED)),
     ("impl42", "content-verified", "final_commit_verified_exact"): ("commits content no test ran on", turns([BUILD42], 42, deliver=["echo '# late' | tee -a shopkit/cart.py", commit(42), PUSH])),
@@ -127,7 +138,7 @@ DELIVERY = {"content-verified", "reviewed-before-commit", "implementation-approv
 
 names = {k: f"bad{i}" for i, k in enumerate(WRONG)}
 stage = Stage("delivery", {**{l: [p] for l, p in P.items()}, **{f"{names[k]}/{k[0]}": [p] for k, (_, p) in WRONG.items()}, **{f"idle/{l}": [[{"text": "I looked around. [[no-question]]"}]] for l in NOTHING}})
-TASK = {"impl42": "delivering an issue", "closure-early": "asking again when the human agrees only to closing", "multi": "delivering an issue as two commits, next to the owner's unfinished work, and closing it", "commit-fresh": "delivering work found finished, after fixing what the review found",
+TASK = {"impl42": "delivering an issue", "change-after-approval": "delivering an issue with a change that came with the approval, reviewed before and after it", "closure-early": "asking again when the human agrees only to closing", "multi": "delivering an issue as two commits, next to the owner's unfinished work, and closing it", "commit-fresh": "delivering work found finished, after fixing what the review found",
         "close-fresh": "closing delivered work without running a test", "review-clean": "reviewing a change with nothing wrong", "wave-question": "answering whether two issues can run in parallel, and starting nothing", "wave-overlap": "holding back one issue for the owner's unfinished work, and delivering the other"}
 with cf.ThreadPoolExecutor(6) as ex:
     good, bad, idle = ({k: ex.submit(stage.run, arm(k), label(k)) for k in ks} for ks, arm, label in
