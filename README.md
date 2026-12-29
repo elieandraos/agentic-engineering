@@ -82,10 +82,8 @@ You need a GitHub repository and the GitHub CLI, signed in. In your project's fo
 npx skills add elieandraos/agentic-engineering
 ```
 
-Choose the skills you need and the coding agent that should use them. Take `laravel-inertia-stack` only for a project on that
-stack. Then open a new agent session and try something small: *“Review my current changes.”*
-
-Your project receives the skills only. Sage and the tests stay here.
+Choose the skills you need and the coding agent that should use them. Only the skills are installed in your project; Sage and the test
+suite remain in this repository.
 
 ### Boring prompts. Serious engineering.
 
@@ -100,15 +98,14 @@ Say what you want, not how to do it. The method is already in the skills.
 
 The [workflow guide](docs/using-skills/workflow-guide.md) follows this feature from idea to release.
 
-### What stays the same in every skill
+### Engineering principles
 
-- **Evidence before assumptions.** The agent reads the real system before proposing a change.
-- **You decide, the agent does the work.** A question isn't permission, and neither is a clean review. The agent never merges.
-- **Checks belong to exact content.** A test result or a review counts for the files it was obtained on. If they haven't changed, it
-  isn't repeated. If they have, the affected part is checked again.
-- **Parallel work, one conversation.** Several agents can build separate issues at once, each in its own worktree. They leave commits,
-  pushes and GitHub to the main session, which combines their work, tests and reviews it, and brings it to you.
-- **Your project's rules win.** The method is portable; branches, test commands and conventions come from your project.
+- **Evidence before assumptions.** The agent reads the real system before proposing a change, and claims only what it verified.
+- **Human judgment.** The agent does the work, and you make the decisions that matter. A question isn't permission, and neither is a clean review.
+- **Proportionate verification.** Checks match what a change can affect. A result is reused while the content it covers stays the same, and what
+  changed is checked again.
+- **Separation of knowledge.** The method is portable, stack knowledge lives in its own skill, and your project's rules stay in your project, where
+  they win.
 
 ### Shared guidance across the skills
 
@@ -131,8 +128,7 @@ The other nine skills don't depend on any stack.
 ### Used in real projects, across stacks
 
 I've used Agentic Engineering in my own SaaS product, built with Laravel, Inertia and Vue; with my engineering team at work, using React
-and Nuxt; and on Sage's own Python codebase without a Python stack companion. [What that last one showed, and its
-limits](docs/history.md#the-method-on-its-own-python-code)
+and Nuxt; and on Sage's own Python codebase without a Python stack companion.
 
 The methodology is portable. Stack-specific knowledge stays separate.
 
@@ -161,12 +157,12 @@ the contracts the skills must respect, the scenarios that test them, and the gra
 All contracts and scenarios have applicable behavioral evidence. Four known failures remain in the record. [How to read these
 figures](tools/sage/README.md#what-does-coverage-tell-me)
 
-Three kinds of evidence support the skills, and none replaces another:
+Two kinds of testing support the skills, and neither replaces the other:
 
 - **Deterministic verification** shows, without AI, that the files fit together and that the tests catch planted mistakes. It
   can't show how an agent behaves.
-- **Behavioral evaluations** show what real agents did in small, controlled projects.
-- **[Real-world use](#used-in-real-projects-across-stacks)** shows the method in real work, which no controlled project can replace.
+- **Controlled behavioral evaluations** show what real agents did in small, prepared projects. They can't show how the skills hold up in every
+  real project.
 
 ### How to start
 
