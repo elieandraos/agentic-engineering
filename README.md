@@ -6,7 +6,7 @@ Agentic Engineering turns human intent into well-defined engineering work, and g
 out, from the first architectural question to the published release. Agents can work in parallel, each within clear boundaries.
 Verification and review gates stand between their work and its delivery, and the decisions that matter stay with you.
 
-It is a set of skills your coding agent loads when the work needs them, and an evaluation harness that tests whether real agents
+It is a **set of skills** your coding agent loads when the work needs them, and an **evaluation harness** that tests whether real agents
 follow them. That harness is [Sage](tools/sage/README.md), a command-line tool. What it shows is used to improve the skills.
 
 ## Two dimensions, one discipline
@@ -116,6 +116,13 @@ the answer down.
 **Everything they write follows the same principles.** Start with what the reader needs, claim only what was verified, and keep each text to its
 own purpose, whether it is an issue, a commit, a pull request or a document. [More on shared guidance](shared/README.md)
 
+### Used in real projects, across stacks
+
+I've used Agentic Engineering in my own SaaS product, built with Laravel, Inertia and Vue; with my engineering team at work, using React
+and Nuxt; and on Sage's own Python codebase without a Python stack companion.
+
+The methodology is portable. Stack-specific knowledge stays separate.
+
 ### Laravel, my stack of choice
 
 Laravel, Inertia, Vue and Pest are the stack I prefer to build with. Laravel Boost already gives agents good general advice for it. I made
@@ -124,13 +131,6 @@ something more specific, and where I deliberately do it differently. The other s
 project's own conventions still win.
 
 The other nine skills don't depend on any stack.
-
-### Used in real projects, across stacks
-
-I've used Agentic Engineering in my own SaaS product, built with Laravel, Inertia and Vue; with my engineering team at work, using React
-and Nuxt; and on Sage's own Python codebase without a Python stack companion.
-
-The methodology is portable. Stack-specific knowledge stays separate.
 
 ## Engineering how AI works
 
