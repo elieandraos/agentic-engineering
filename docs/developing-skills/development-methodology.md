@@ -8,7 +8,7 @@ too late. So judge a change by what agents do with it, not by how good it sounds
 
 **What this document owns.** It covers investigating, validating and accepting a change. Where knowledge belongs and how to
 write a rule is in [skill authoring](skill-authoring-methodology.md). Making a skill cheaper to use is in [skill
-optimization](skill-optimization-methodology.md). [Sage's README](../../tools/sage/README.md) explains the commands and how
+optimization](skill-optimization-methodology.md). The [Sage guide](../sage/guide.md) explains the commands and how
 to read their results, and the [testing architecture](testing-architecture.md) how the tests work inside.
 
 You don't have to follow this by hand. Open an agent session in this repository, describe the problem in your own words, and

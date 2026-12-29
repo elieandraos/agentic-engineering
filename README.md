@@ -38,11 +38,6 @@ flowchart TB
     class A,Z frame
 ```
 
-- **[Engineering software with AI](#engineering-software-with-ai)** is what you install: ten skills for investigating, planning,
-  building, reviewing and shipping software.
-- **[Engineering how AI works](#engineering-how-ai-works)** is how those skills are made. Their promises are tested on real agents,
-  and the failures are kept.
-
 ## Engineering software with AI
 
 These composable skills guide your coding agent from understanding a problem to delivering a solution.
@@ -155,7 +150,7 @@ the contracts the skills must respect, the scenarios that test them, and the gra
 | real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
 
 All contracts and scenarios have applicable behavioral evidence. Four known failures remain in the record. [How to read these
-figures](tools/sage/README.md#what-does-coverage-tell-me)
+figures](docs/sage/guide.md#what-does-coverage-tell-me)
 
 Two kinds of testing support the skills, and neither replaces the other:
 
@@ -163,13 +158,6 @@ Two kinds of testing support the skills, and neither replaces the other:
   can't show how an agent behaves.
 - **Controlled behavioral evaluations** show what real agents did in small, prepared projects. They can't show how the skills hold up in every
   real project.
-
-### How to start
-
-> **[Improving a skill with Sage](docs/refining-skills-from-real-use.md)** follows one real example, from the sentence you type to the evidence that
-> is kept. Your agent runs the steps; you make the decisions.
-
-`./sage check` and `./sage coverage` print the state of your own copy, without AI.
 
 ## Documentation
 
@@ -184,12 +172,19 @@ Two kinds of testing support the skills, and neither replaces the other:
 
 | To | Read |
 |---|---|
-| Follow a first example, from a problem to recorded evidence | [Improving a skill with Sage](docs/refining-skills-from-real-use.md) |
 | Change a skill and show that it works | [Development methodology](docs/developing-skills/development-methodology.md) |
 | Write a rule, and decide where it belongs | [Skill authoring](docs/developing-skills/skill-authoring-methodology.md) |
 | Make a skill cheaper to use | [Skill optimization](docs/developing-skills/skill-optimization-methodology.md) |
-| Run experiments | [Sage](tools/sage/README.md) · [Test suite](tests/README.md) |
-| Understand how the tests know what an agent did | [Testing architecture](docs/developing-skills/testing-architecture.md) |
 | Edit guidance that several skills share | [Shared guidance](shared/README.md) |
+
+**Sage and evaluations**
+
+| To | Read |
+|---|---|
+| Discover what Sage is | [Sage](tools/sage/README.md) |
+| Follow a first example, from a problem to recorded evidence | [Sage basics](docs/sage/basics.md) |
+| Run experiments and understand the results | [Sage guide](docs/sage/guide.md) |
+| See what the skills promise, and add a scenario | [Test suite](tests/README.md) |
+| Understand how the tests know what an agent did | [Testing architecture](docs/developing-skills/testing-architecture.md) |
 
 **The project itself**: [History](docs/history.md) · [Roadmap](roadmap.md) · [License](LICENSE)

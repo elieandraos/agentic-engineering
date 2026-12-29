@@ -152,7 +152,7 @@ Corrections followed until 27 December, with regression evaluations of scenarios
 the cause isn't known](research.md#delivery), so agents now look for a real review just before committing.
 
 At the baseline of 27 December, all 77 contracts and 86 scenarios had applicable evidence. Two contracts had a failure [the owner accepted as a
-known limitation](../tools/sage/README.md#what-is-an-accepted-limitation). A complete milestone in a real project was still to come.
+known limitation](sage/guide.md#what-is-an-accepted-limitation). A complete milestone in a real project was still to come.
 
 ### What did it take?
 
@@ -204,7 +204,7 @@ Christmas campaign: it changed Sage, the suite's scorers and their tests, not th
 | Some ways of writing a forced push went unnoticed, and so did staging a file of the owner's | Every scorer that checks for forced pushes now judges them in the same way. Staging the owner's file is detected too, even when it was undone |
 | The question or the test project could change without the result becoming outdated | A new result keeps fingerprints of both, and of how it was graded |
 | Text sent to the simulated GitHub through a pipe could crash it | It is read once and kept |
-| Sage and the suite could only be checked together | Each can be [checked alone](../tools/sage/README.md#how-do-i-know-the-skills-are-working), and a partial check says that it is one |
+| Sage and the suite could only be checked together | Each can be [checked alone](sage/guide.md#how-do-i-know-the-skills-are-working), and a partial check says that it is one |
 
 **What did that change in the record?** The results that count today kept their verdicts. Two outdated ones had missed a failure, and were
 corrected with the owner's approval.
@@ -236,14 +236,14 @@ defects that remained after a clean review. All were corrected before the issue 
 What this shows is limited. The skills were read from this repository, not installed as in another project. For `ship-it`, this
 account covers only preparing and opening the pull request, not a merge or a public release. And nobody measured the skills against a
 controlled scenario: it is demonstrated use on one more stack, not a
-[controlled evaluation of how agents behave](../tools/sage/README.md#why-are-there-two-kinds-of-tests).
+[controlled evaluation of how agents behave](sage/guide.md#why-are-there-two-kinds-of-tests).
 
 ### Refining the skills from real use
 
 On 28 December, two milestones were completed in a real project with the version 3 skills: 14 issues, two pull requests and a published release.
 The next day, their sessions were read for what the skills had missed. Three small changes followed, in `implement-it` and
 `review-it`. A fourth problem, rules lost when a long conversation is shortened, was studied and left open. A [short
-walkthrough](refining-skills-from-real-use.md) follows the first change step by step. The results of the others, and what stays open, are in
+walkthrough](sage/basics.md) follows the first change step by step. The results of the others, and what stays open, are in
 [research](research.md#delivery).
 
 This took 46 more runs of real agents, and 19 were recorded as evidence. The others were pilots, comparisons with the earlier text, and

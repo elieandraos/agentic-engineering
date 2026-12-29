@@ -7,7 +7,7 @@ A skill is text. To test it, Sage gives an agent that text and a small project, 
 **Claude does the work being tested. Ordinary scripts prepare it, watch it and judge it.** Everything below follows from that split.
 
 **What this document owns.** It explains how runs are isolated, observed and scored, how results stay honest, and where the
-limits are. [Sage's README](../../tools/sage/README.md) explains the terms and the commands. The [test suite's
+limits are. [Sage's README](../../tools/sage/README.md) explains the terms, and the [Sage guide](../sage/guide.md) the commands. The [test suite's
 README](../../tests/README.md) explains how to add a test. When to test, and what counts as proof, is in the [development
 methodology](development-methodology.md).
 
@@ -253,7 +253,7 @@ For some early campaigns, only selected results were recorded. The report says w
 
 With each result, the file keeps a fingerprint of every skill file its runs read. `./sage coverage` compares them with
 today's files. If one differs, the result becomes
-[outdated](../../tools/sage/README.md#what-happens-when-evidence-becomes-outdated) by itself. ◆ The owner can accept a written
+[outdated](../sage/guide.md#what-happens-when-evidence-becomes-outdated) by itself. ◆ The owner can accept a written
 reason to reuse it. That decision names the exact change, so it ends when the file changes again.
 
 A new result also keeps fingerprints of what it was obtained with. Each kind of change has one effect:

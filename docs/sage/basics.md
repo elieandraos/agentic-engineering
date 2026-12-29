@@ -1,7 +1,7 @@
-# Improving a skill with Sage: a first example
+# Sage basics
 
 **Your coding agent uses a skill, and still does something you didn't want. What now?** This first tutorial follows one real example, from
-your first sentence to a result that protects the skill later. [Sage](../tools/sage/README.md) is the tool that tests skills on real agents.
+your first sentence to a result that protects the skill later. [Sage](../../tools/sage/README.md) is the tool that tests skills on real agents.
 
 ## 1. You describe the problem
 
@@ -10,7 +10,7 @@ this repository and say so:
 
 > *“I asked if two issues could run in parallel, and the agent started them. It should answer and ask me first. Fix this.”*
 
-That is your part. The agent follows the [development methodology](developing-skills/development-methodology.md) and runs Sage for you. ◆ marks
+That is your part. The agent follows the [development methodology](../developing-skills/development-methodology.md) and runs Sage for you. ◆ marks
 the decisions it brings back to you.
 
 ## 2. The agent investigates and proposes
@@ -65,7 +65,7 @@ That is a clear difference. It is not a guarantee: these are few runs, with one 
 
 ## 5. The result is kept
 
-`./sage record` saves the new skill's audited results, failures included, in [`evidence.json`](../tests/evidence.json):
+`./sage record` saves the new skill's audited results, failures included, in [`evidence.json`](../../tests/evidence.json):
 
 ```bash
 ./sage record EXPERIMENT --skills SNAPSHOT --name "NAME"
@@ -96,5 +96,5 @@ Each run of `wave-question` has three parts:
 
 Python can tell *what happened*. It can't tell whether that is *what you want*.
 
-**Next:** [what coverage means](../tools/sage/README.md#what-does-coverage-tell-me) · [adding a scenario](../tests/README.md#adding-a-scenario) ·
-[what else real use showed](history.md#refining-the-skills-from-real-use)
+**Next:** the [Sage guide](guide.md), for every command and report · [adding a scenario](../../tests/README.md#adding-a-scenario) ·
+[what else real use showed](../history.md#refining-the-skills-from-real-use)
