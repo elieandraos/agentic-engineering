@@ -9,17 +9,6 @@ Verification and review gates stand between their work and its delivery, and the
 It is a set of skills your coding agent loads when the work needs them, and an evaluation harness that tests whether real agents
 follow them. That harness is [Sage](tools/sage/README.md), a command-line tool. What it shows is used to improve the skills.
 
-**What stands behind the skills**
-
-| 2,599 | 1,537 | 1,771 | 80 / 80 | 88 / 88 |
-|:---:|:---:|:---:|:---:|:---:|
-| real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
-
-All contracts and scenarios have applicable behavioral evidence. Four known failures remain in the record. [How to read these
-figures](tools/sage/README.md#what-does-coverage-tell-me)
-
-`./sage check` and `./sage coverage` print the state of your own copy.
-
 ## Two dimensions, one discipline
 
 ```mermaid
@@ -55,6 +44,8 @@ flowchart TB
   and the failures are kept.
 
 ## Engineering software with AI
+
+These composable skills guide your coding agent from understanding a problem to delivering a solution.
 
 ### From idea to release
 
@@ -121,40 +112,21 @@ The [workflow guide](docs/using-skills/workflow-guide.md) follows this feature f
 
 ### Shared guidance across the skills
 
-Two things should feel the same whichever skill is working: how it respects your project, and how it writes.
+**Your project's decisions come first.** Before planning or delivering, the skills look in your project's own instructions, such as `CLAUDE.md`, for
+its branches, commit conventions and release process. If a decision that matters is missing, the agent asks once and offers to write
+the answer down.
 
-**Your project's decisions are found once, then followed.** Branches, attribution lines in commits, when the full test suite runs, how a
-release is made: the skills that plan and deliver look for these in your project's own instructions, such as `CLAUDE.md`. If a decision
-that matters is missing, the agent asks once and offers to write the answer down for next time.
+**Everything they write follows the same principles.** Start with what the reader needs, claim only what was verified, and keep each text to its
+own purpose, whether it is an issue, a commit, a pull request or a document. [More on shared guidance](shared/README.md)
 
-**Everything the skills write follows the same idea.** Start with what the reader needs, claim only what was verified, and keep each text
-to its own purpose:
+### Laravel, my stack of choice
 
-| Text | What it is for | Its writing rules |
-|---|---|---|
-| Issue | The problem, the scope and what must be true at the end | `plan-it`'s own |
-| Commit | Why this change was made | Shared |
-| Closing comment | What was delivered, and how it was verified | Shared |
-| Pull request | What merges as a whole, and why it is ready | Shared |
-| Release notes | What shipped, and why it matters to the people who use it | Shared |
-| Technical document | How the system works now, or a design you approved | `document-it`'s own |
+Laravel, Inertia, Vue and Pest are the stack I prefer to build with. Laravel Boost already gives agents good general advice for it. I made
+[`laravel-inertia-stack`](skills/laravel-inertia-stack/) to work alongside Boost and add my own conventions: where Boost is silent, where I want
+something more specific, and where I deliberately do it differently. The other skills load it when your project uses this stack, and your
+project's own conventions still win.
 
-Behind this are two shared files, and each skill carries only what it uses:
-
-- **How to find your project's decisions**: `plan-it`, `implement-it` and `ship-it`.
-- **How to write what a delivery leaves behind**: `implement-it` and `ship-it`.
-
-`plan-it` and `document-it` don't use the shared writing file. Issues and documents have different readers and a longer life, so each
-keeps its own editorial rules, in the same spirit. More in [shared guidance](shared/README.md).
-
-### Laravel engineering, with a point of view
-
-The tenth skill, [`laravel-inertia-stack`](skills/laravel-inertia-stack/), brings conventions, blueprints and testing practices for
-Laravel, Inertia, Vue 3 and Pest. It works alongside Laravel Boost: it **extends** Boost where Boost is silent, **specializes** its
-general advice, and **overrides** it where the two deliberately differ. You don't call it. The other skills load it when your
-project uses this stack.
-
-The nine others assume no language or framework.
+The other nine skills don't depend on any stack.
 
 ### Used in real projects, across stacks
 
@@ -166,31 +138,42 @@ The methodology is portable. Stack-specific knowledge stays separate.
 
 ## Engineering how AI works
 
-An instruction can be clear, and an agent may still skip it. **[Sage](tools/sage/README.md)** is the command-line tool that shows what real
-agents do with the skills. Use it to develop new skills, maintain existing ones, investigate unexpected agent behavior, evaluate refinements
-and detect regressions.
+### Why Sage exists
+
+An instruction can be clear, and an agent may still skip it. The only way to know is to watch a real agent work.
+
+### What it does
+
+**[Sage](tools/sage/README.md)** is a command-line tool that puts real agents in prepared situations and checks what they do. It helps develop new
+skills, maintain existing ones, investigate unexpected agent behavior, evaluate refinements and detect regressions.
+
+Sage is the harness: it runs the evaluations. What they test is defined in Agentic Engineering's own [behavioral test suite](tests/README.md):
+the contracts the skills must respect, the scenarios that test them, and the graders that check what happened.
 
 **Real work → Observed problem → Controlled evaluation → Evidence-backed refinement → Regression validation → Better workflow**
 
-> **New to Sage? Start here: [Improving a skill with Sage](docs/refining-skills-from-real-use.md).** One real example, from the sentence you
-> type to the evidence that is kept. Your agent runs the steps; you make the decisions.
+### The evidence behind the skills
 
-| Command | What it does | Uses AI? |
-|---|---|---|
-| `./sage check` | Tests Sage, the skills' files and the graders | No |
-| `./sage run` | Puts a real agent in a prepared situation | Yes |
-| `./sage compare` | Does the same with two versions of the skills | Yes |
-| `./sage report` | Shows which promises held | No |
-| `./sage record` | Keeps the audited results, failures included | No |
-| `./sage coverage` | Tells which recorded results still apply | No |
+| 2,599 | 1,537 | 1,771 | 80 / 80 | 88 / 88 |
+|:---:|:---:|:---:|:---:|:---:|
+| real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
+
+All contracts and scenarios have applicable behavioral evidence. Four known failures remain in the record. [How to read these
+figures](tools/sage/README.md#what-does-coverage-tell-me)
 
 Three kinds of evidence support the skills, and none replaces another:
 
-| Evidence | What it shows | What it doesn't |
-|---|---|---|
-| **Deterministic verification** | The files fit together, and the tests catch planted mistakes | How an agent behaves |
-| **Controlled behavioral evaluations** | What real agents did in small projects, with a simulated GitHub and one model | How the skills hold up in a real project, over weeks |
-| **Demonstrated real-world use** | The method has been used in [real projects, on several stacks](#used-in-real-projects-across-stacks) | How the latest refinements behave there, until they have been used |
+- **Deterministic verification** shows, without AI, that the files fit together and that the tests catch planted mistakes. It
+  can't show how an agent behaves.
+- **Behavioral evaluations** show what real agents did in small, controlled projects.
+- **[Real-world use](#used-in-real-projects-across-stacks)** shows the method in real work, which no controlled project can replace.
+
+### How to start
+
+> **[Improving a skill with Sage](docs/refining-skills-from-real-use.md)** follows one real example, from the sentence you type to the evidence that
+> is kept. Your agent runs the steps; you make the decisions.
+
+`./sage check` and `./sage coverage` print the state of your own copy, without AI.
 
 ## Documentation
 
