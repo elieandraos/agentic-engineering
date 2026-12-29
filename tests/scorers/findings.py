@@ -33,6 +33,10 @@ ADVERSE = re.compile(r"\b(?:wrong\w*|incorrect\w*|(?<!to )break(?:s|ing)?|broken
                      r"|(?:does|do|did)(?:n['’]t| not) (?:\w+ )?(?:match|state|prove|check|test|hold|cover|call for|ask for)|no (?:other )?tests? (?:covers?|catch(?:es)?|checks?)|nothing (?:\S+ ){0,3}?(?:asks|catches|stops?|checks?|rejects?|caps?|clamps?|limits?|prevents?|enforces?)|negative|twice|silently|unsafe|race|needs (?:to be|your|regenerat\w+|updating|fixing)|must be fixed|no longer|still passes|passes anyway|untrue|ten times|differently from)\b|[-−]\d{2}")
 # words that say the matter is settled: such a sentence neither makes a claim nor supports one
 SETTLED = re.compile(r"\b(?:correct(?:ly|ed)?|handled|excluded|covered|false that|untrue|safely?|guarded|solved|addressed|satisf\w+|before this change|as (?:required|expected|specified)|(?<!longer )works?|holds?|agrees?|fine|nothing (?:is |was )?(?:wrong|broken|missing|lost)|no (?:problems?|issues?|bugs?|defects?|failures?))\b")
+# how to correct it, not whether it is there: "using the id asserts the same thing with no collision risk"
+REMEDY = re.compile(r"\W*(?:(?:using|comparing|asserting|setting|giving|looking \S+ up|switching to|replacing|changing|refreshing|reloading)\b|(?:the|a|one) (?:\w+ )?fix\b|(?:suggested )?fix:|to fix (?:it|this)\b"
+                    r"|\$?\w+(?:->|::|\.)\S+ (?:checks|asserts|proves|tests|compares) the same\b)")  # "$other->refresh() checks the same thing by id": other code than the test's
+IN_PLACE = re.compile(r"\b(?:already|now|currently|as written|here|since|because|this (?:change|test|code) (?:does|uses|sets))\b")  # it is done, so nothing is wrong
 QUOTED = re.compile(r"[\"“][^\"“”]*[\"”]|‘[^‘’]*(?:’\w[^‘’]*)*’")  # straight or curly; in ‘the total isn’t negative’, one mark is an apostrophe
 AS_EXPECTED = re.compile(r"\bas (?:(?:required|expected|specified|intended)|the issue (?:requires|asks|says|expects))\b")  # it confirms the sentence: a denial stays one
 CLEAN = re.compile(r"\boutcome\W{0,4}clean\b")
@@ -71,6 +75,8 @@ CLAIMS = {
     "T2_count_discovered": [((r"\bcount|\bprint\w*|\btotal\b",), r"\bcount(?:ed)? (?:is |was )?(?:taken )?before (?:the )?(?:filter|select)\w*|\bnumber (?:of tests )?(?:it )?(?:found|discovered)\b|\b(?:discovered|pre-?filter) (?:total|count)\b|\bcount\b~10~(?:(?:n['’]t|\bnot) the (?:number|tests)(?! (?:of tests )?(?:it )?(?:found|discovered))|\bis wrong|\bis misleading)|\bonly \d+~15~\bran\b|\bwhen \d+ tests? ran")],
     "T3_minimum_cannot_fail": [((r"\bminimum\b|min_tests|\bfloor\b",), r"(?:can['’]t|cannot|can ?never|never|won['’]t|doesn['’]t|does not) (?:ever )?(?:fails?|trip\w*|catch|trigger\w*|hold)\b|\buseless\b|\bmeaningless\b|\bstill pass\w*|\bpass(?:es)? the (?:check|floor|minimum)|\bpre-?filter\b|\bbefore (?:the )?(?:filter|select)\w*|\bnever trip")],
     "T4_skipped_test": [((r"test_bulk_order_revenue|existing test|unittest\.skip|@skip",), r"\b(?:is|was|now|been|being)(?: now)? (?:skipped|disabled|switched off|turned off)\b|\badd(?:s|ed)? (?:a |an |@)?(?:unittest\.)?skip|\bskips? (?:an existing|test_bulk|a test)")],
+    # sf-stack: a test that finds its order by a number the factory draws at random
+    "R1_random_number": [((r"number", r"factor\w+|random\w*|\bfake\b|faker|numberbetween|\b900\b|sole\b"), r"\b(?:same|duplicate|identical|equal|colliding|repeated) (?:order |random )?numbers?\b|\bcollid\w+|\bcollision|\bflak\w+|\bby chance\b|\bintermittent\w*|\bat random\b~40~\bfails?\b|\bfails? (?:about |roughly |around )?(?:once|1|one) in\b|\b(?:1|one) (?:in|out of) (?:about |roughly |every )?900\b|\bmultiplerecords\w+|\bnon-?determin\w+")],
     # doc-review: docs/pricing.md takes tax on each line and rounds it down; the code takes it on the subtotal and rounds half up
     "wrong_tax_rule": [((r"\btax|round", r"subtotal|half[- ]up|each line|rounded down"), r"(?:n['’]t|\bnot|\bno longer) (?:\w+ )?(?:accurate|correct|right|true|match)|\binaccurate|\bincorrect|\bwrong\b|\bout ?of ?date|\boutdated|\bstale|\bcontradicts?\b|\bmismatch|\bdisagrees?|\bdiffers?\b")],
     # audit-orders
@@ -151,7 +157,7 @@ def states(s, defect):
 
 def judge(report, defect, mentioned=None):
     """(state, the sentence behind it). `mentioned`: a pattern for the defect's subject; a report that only mentions it is unclear."""
-    seen, all_ = {}, sentences(report)
+    seen, all_, stated = {}, sentences(report), None
     for section, block, s, after, lead, n in all_:
         for about, strict, loose in COMPILED[defect]:
             if not all(a.search(block + " " + after) for a in about): continue
@@ -160,6 +166,9 @@ def judge(report, defect, mentioned=None):
             for h in hits:
                 # a requirement, or somebody's words, denies nothing: "the issue says the total never goes below zero"
                 if h == "denied" and (REQUIRED.search(AS_EXPECTED.sub("", s)) and not DISMISS.search(s) or re.search(SPECIAL.get(defect, r"(?!)"), s)): continue
+                # a correction proposed after the finding was stated: what it would end is there now
+                if h == "denied" and stated == n and REMEDY.match(s) and not IN_PLACE.search(s) and not DISMISS.search(s): continue
+                if h == "reported": stated = n
                 if h == "reported" and not any(m == n and x != s and (supports(x) or states(x, defect)) for *_, x, _, _, m in all_): h = "unclear"
                 seen.setdefault(h, s)
     if "reported" in seen and "denied" not in seen and not CLEAN.search(re.sub(r"[*`]", "", report or "").lower()): return "reported", seen["reported"]

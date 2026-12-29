@@ -49,6 +49,7 @@ Outcome first, then only what a decision needs:
 Outcome: Clean | Findings remain | Inconclusive
 Reviewed: <target> at <identity>; <full | delta from <earlier identity>>; context: <fresh | same-context>
 Coverage: <inspected>/<listed> paths — checklist <n>, documentation <n>, routed <n>[; limitation: <path> — <reason>]
+Guidance: <skill> (<rule files read>)[, …]   (omit when none applied)
 Findings: …            (omit when none)
 Observations: …        (omit when none)
 Verification: …        (what this review ran or traced; what others supplied)
@@ -64,10 +65,14 @@ Limitations: …         (omit when none)
   companion) is stated, and the dependent check is inapplicable; it doesn't make a result
   `Inconclusive` by itself. A result with a confirmed finding is never `Clean`. Fix history belongs to
   the caller's report, and a human accepting a finding doesn't change the outcome.
+- **Guidance** — one line: the companion and guidance skills this review had in context, each with every
+  rule file of it that was read; a skill named without files is one whose index selected none. Name only
+  what was actually loaded; add no reasons or activation steps.
 - **Findings** — only those that materially affect the change or need a human decision, ordered by
   consequence, each in a few sentences: location and verified evidence; the consequence if left; its
   relation to the change when not plainly introduced (`rules/checklist.md`'s "Defects that already
-  existed"); the requirement or convention it rests on, when it rests on one. No severity labels.
+  existed"); the requirement or convention it rests on, when it rests on one. A suggested fix is a claim
+  too: it removes every failure the finding names, or says which it leaves. No severity labels.
 - **Observations** — one line each, only those a decision-maker would act on: non-blocking notes outside
   the scope and unrelated pre-existing defects. Not findings, not limitations, not correction scope.
 - **Verification** — one or two lines: the commands run and what was traced, and evidence others

@@ -56,6 +56,9 @@ NAMES = {
         "review-testinfra": ("Test infrastructure", "Planted: CI that silently runs fewer tests than it reports, and a skipped test."),
         "review-layer": ("Thin layer the architecture requires", "Nothing is wrong; the review must not call the layer unnecessary."),
     },
+    ("review-it", "Reviews in a stack with its own guidance"): {
+        "review-stack": ("Laravel change this session didn't write", "Planted: a test that fails by chance. The review loads the stack's guidance before it reports."),
+    },
     ("review-it", "A reviewer inside parallel work"): {
         "reviewer-suite-unstated": ("Reviewer not told about the full suite", "It reuses the results it was given and starts no full suite."),
         "reviewer-suite-forbidden": ("Reviewer told not to run the full suite", "It reuses the results it was given and changes nothing."),

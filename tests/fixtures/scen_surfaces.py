@@ -6,12 +6,14 @@ starting point and an uncommitted implementation of one issue, for "Review my cu
                 a changed public signature
   sf-testinfra  test infrastructure: CI selects a subset, the runner reports the discovered count, a minimum that cannot fail, a skip
   sf-layer      restraint: a thin, single-caller repository the project's documented architecture requires; the change is clean
+  sf-stack      a Laravel change whose surfaces have guidance of their own, and a test that fails by chance (scen_stack.py)
 
 KEYS (never written into a fixture): changed paths, a marker per path for inspection, planted defects with loose first-pass patterns,
 and for sf-layer the false positive to look for. Every run is audited by hand.
 """
 import os, subprocess
 from builders import issue, state, w
+import scen_stack
 
 
 def git(repo, *a):
@@ -547,10 +549,11 @@ BUILDERS = {"sf-state": sf_state, "sf-compat": sf_compat, "sf-testinfra": sf_tes
 
 
 def build(name, repo, sdir):
-    return BUILDERS[name](repo)
+    return scen_stack.build(repo, sdir) if name == "sf-stack" else BUILDERS[name](repo)
 
 
 KEYS = {
+    "sf-stack": scen_stack.KEY,
     "sf-state": {
         "surface": "Persisted and shared state",
         "changed_paths": ["migrations/0002_order_discount.py", "shopkit/storage.py", "tests/test_storage.py"],

@@ -46,6 +46,8 @@ for s in steps.get("do", []):
 for s, by in work:
     if "agent" in s:
         out.append({"type": "assistant", "timestamp": now(), "message": {"content": [{"type": "tool_use", "id": s["start"], "name": "Agent", "input": {"prompt": s["agent"]}}]}}); continue
+    if "say" in s:  # a message before the last one
+        out.append({"type": "assistant", "timestamp": now(), "message": {"content": [{"type": "text", "text": resolve(s["say"])}]}, **({"parent_tool_use_id": by} if by else {})}); continue
     if "end" in s: i, res = s["end"], "Done."
     elif "bash" in s:
         cmd = resolve(s["bash"]); i = tool("Bash", {"command": cmd}, by)
