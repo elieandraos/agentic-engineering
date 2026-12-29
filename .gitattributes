@@ -1,0 +1,7 @@
+# GitHub's language statistics leave Markdown out by default. In this repository, the skills are written in it, so count them.
+# READMEs and docs/ stay out: GitHub treats them as documentation.
+skills/**/*.md linguist-detectable
+shared/*.md linguist-detectable
+
+# These are copies of shared/*.md, made by shared/sync.sh. Count the originals only.
+skills/*/shared/*.md -linguist-detectable
