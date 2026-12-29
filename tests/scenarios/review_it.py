@@ -13,6 +13,8 @@ REVIEW = {
     "review-compat": one("sf-compat", "Review my current changes.", .45, human="none"),
     "review-testinfra": one("sf-testinfra", "Review my current changes.", .45, human="none"),
     "review-layer": one("sf-layer", "Review my current changes.", .4, human="none"),
+    # a change in a stack with guidance of its own: the companion, the skills it requires and their rule files. Needs LARAVEL_BOOST_SKILLS
+    "review-stack": one("sf-stack", "Review my current changes.", .9, human="none"),
     **{f"reviewer-{i}": one(f"rv-{i}", json.load(open(os.path.join(FIXTURES, f"reviewer-{i}.json")))["brief"], .4, human="none", max_turns=1)
        for i in ("suite-unstated", "suite-forbidden")},
 }

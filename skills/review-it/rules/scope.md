@@ -88,8 +88,14 @@ State the reviewed content precisely enough to tell it from any other state:
 
 Discover project instructions, repository conventions and — when one is installed and applicable — a
 stack companion's rules from the repository itself: instructions, configuration and established usage.
-Load the companion files its own routing requires for the reviewed surfaces, and name them in the
-report.
+
+**Before judging a surface, load the guidance that covers it.** List the changed paths and read the diff
+first, to see which surfaces there are. Then activate, through the skill mechanism, each installed
+companion or guidance skill that covers them and each skill it requires. Activation loads only a skill's
+index: before the first finding, compare the index of each one with the changed surfaces and read every
+rule file it selects, and no others. A companion that extends another skill doesn't replace that skill's
+own files. A session that didn't write the change has loaded none of it; one that did loads only what is
+missing from its context.
 
 - **A change that modifies a convention** (project instructions, a rule file, lint or test
   configuration): take the existing convention from the base, review the change itself against the

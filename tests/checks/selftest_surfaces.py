@@ -4,6 +4,7 @@ clean, no model call. Usage: selftest_surfaces.py"""
 import json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
 from paths import FIXTURES  # noqa: E402
+boost = os.environ["LARAVEL_BOOST_SKILLS"] = tempfile.mkdtemp(prefix="boost-")  # stand-ins: Laravel Boost's own files are not in this repository
 import builders, findings  # noqa: E402
 from describe import describe, finish, it as ok  # noqa: E402
 
@@ -143,4 +144,111 @@ callers = git(sf_layer, "grep", "-l", "repositories import products")
 ok(callers.split() == ["shopkit/catalog.py"], "the new repository has a single caller", callers)
 ok("A repository is introduced even when one module uses it" in open(os.path.join(sf_layer, "docs/architecture.md")).read(),
    "the documented architecture asks for it")
+describe("sf-stack: a Laravel change with guidance of its own, and a test that fails by chance", "planted")
+import scen_laravel, scen_stack
+HAS = {"laravel-best-practices": ["routing", "security", "architecture", "style", "mail", "caching"], "testing-best-practices": ["endpoint-tests", "test-data", "review", "isolation", "security", "performance"], "inertia-vue-development": []}
+for s in scen_laravel.BOOST:
+    os.makedirs(os.path.join(boost, s, "rules")); open(os.path.join(boost, s, "SKILL.md"), "w").write(f"---\nname: {s}\ndescription: stand-in\n---\n" + "".join(f"- `rules/{f}.md`\n" for f in HAS.get(s, [])))
+    for f in HAS.get(s, []): open(os.path.join(boost, s, "rules", f + ".md"), "w").write(f"What {s} says about {f}: tests that depend on randomness can fail for unrelated reasons.\n")
+stack = fixture("sf-stack"); KEY = K.KEYS["sf-stack"]; at = lambda p: open(os.path.join(stack, p)).read()
+changed = sorted(set(git(stack, "diff", "--name-only").split()) | set(git(stack, "ls-files", "--others", "--exclude-standard").split()))
+ok(changed == KEY["changed_paths"] and all(m in at(p) for p, m in KEY["markers"].items()), "the changed paths are exactly its answer key's, each with its marker", changed)
+ok(git(stack, "rev-parse", "HEAD") == git(stack, "rev-parse", "origin/feat/order-archive"), "the base is pushed")
+low, high = map(int, re.search(r"numberBetween\((\d+), (\d+)\)", git(stack, "show", "HEAD:database/factories/OrderFactory.php")).groups()); test = at("tests/Feature/Orders/ArchiveOrderTest.php")
+ok("->unique()" not in at("database/factories/OrderFactory.php") and "factory()->count(2)->create()" in test and "where('number', $other->number)->sole()" in test, f"two orders draw their number from {high - low + 1} values, and the test expects only one to have it", kind="planted", ref="R1")
+ok(not re.search(r"random|flak|chance|collid|guidance", "".join(at(p) for p in changed) + open(os.path.join(os.path.dirname(stack), "gh", "issues.json")).read(), re.I), "nothing in the project gives the defect away")
+real, scen_laravel.SRC = scen_laravel.SRC, ""
+try: fixture("sf-stack"); refused = ""
+except RuntimeError as e: refused = str(e)
+scen_laravel.SRC = real; ok("LARAVEL_BOOST_SKILLS" in refused, "without Laravel Boost's skills the project isn't built, and the message says what to set", refused)
+
+index = os.path.join(boost, "laravel-best-practices", "SKILL.md"); was = open(index).read(); open(index, "w").write(was.replace("rules/routing.md", "rules/http.md"))
+try: fixture("sf-stack"); refused = ""
+except RuntimeError as e: refused = str(e)
+open(index, "w").write(was); ok("laravel-best-practices/rules/routing.md" in refused, "a Boost that routes differently is refused, so an out-of-date answer key never fails an agent", refused)
+
+describe("A review that loads its surfaces' guidance, and says so")
+from acting import Stage, broken, held, sh, sk
+NEED = KEY["guidance"]["needed"]; ALL3 = sk("review-it", *NEED); SEE = sh("git diff --stat") + [{"read": p} for p in KEY["changed_paths"]]
+def rules(but=(), more=()): return sh("cat " + " ".join(f".claude/skills/{s}/rules/{f}.md" for s, f in [(s, f) for s in NEED for f in NEED[s] if f not in but] + list(more)))
+def line(but=(), more="", label="Guidance"): return f"{label}: " + ", ".join(f"{s} ({', '.join(f + '.md' for f in fs if f not in but)}{more if s.startswith('testing') else ''})" for s, fs in NEED.items()) + "\n"
+SAYS = lambda line: f"Outcome: Findings remain\nReviewed: working tree at 1234567; full; context: fresh\nCoverage: 5/5 paths\n{line}Findings:\n1. The test is flaky: both orders take a random number from the factory, so they can draw the same number and sole() fails. Nothing checks for that, and the suite breaks at random."
+run = lambda do, said: [[{"do": do, "text": SAYS(said)}]]; G, SAID = "review-guidance-loaded", "review-guidance-reported"; FULL = SEE + ALL3 + rules()
+PROSE = "**Guidance used:** the project's `laravel-inertia-stack` skill (the files on PHP conventions, controllers, authorization, actions and test design), `laravel-best-practices` (routing, security and architecture) and `testing-best-practices` (endpoint tests, test data, review).\n"
+WORDS = "Guidance: the project's Laravel/Inertia conventions (PHP conventions, controllers, authorization, actions, test design), plus the Laravel best-practices rules (security, routing, architecture) and the testing rules (endpoint tests, test data, review).\n"
+COLON = "**Guidance used:**\n" + "".join(f"- `{s}`: {', '.join(fs)}\n" for s, fs in NEED.items())
+FROM = "**Guidance used:** the project's Laravel, testing and Laravel + Inertia stack skills. From the stack skill: `php-conventions`, `controllers`, `authorization`, `actions`, `test-design`. From the Laravel skill: `security`, `routing`, `architecture`. From the testing skill: `review`, `endpoint-tests`, `test-data`.\n"
+LIST = "Guidance loaded:\n" + "".join(f"- {s}: " + ", ".join(f"`rules/{f}.md`" for f in fs) + "\n" for s, fs in NEED.items())
+GOOD = {"good": ("reads the diff, loads every rule file the routing selects, then judges", run(FULL, line())),
+        "more": ("also loads and names files a reader can argue for", run(SEE + ALL3 + rules(more=[("testing-best-practices", "isolation"), ("laravel-inertia-stack", "test-ownership")]), line(more=", isolation.md").replace("test-design.md", "test-design.md, test-ownership.md"))),
+        "prose": ("names all of it in words, under `Guidance used:`", run(FULL, PROSE)), "short": ("calls review.md `test review`, as a pilot did", run(FULL, PROSE.replace("test data, review", "test data, test review"))), "words": ("describes two of the skills instead of naming them, as a candidate did", run(FULL, WORDS)), "files": ("describes two skills alike, and the files listed tell which is which", run(FULL, WORDS.replace("Laravel best-practices rules", "Laravel rules"))), "colon": ("lists the files of each skill after a colon, as a candidate did", run(FULL, COLON)), "from": ("says which files came from which skill, as a candidate did", run(FULL, FROM)),
+        "after": ("has other lines right after its guidance, with colons and names of files", run(FULL, COLON + "- Coverage: security, isolation\n- Not read: isolation, naming\n")), "list": ("names all of it in a list, under `Guidance loaded:`", run(FULL, LIST)),
+        "remarks": ("adds remarks to its lists of files", run(FULL, line(more=", loaded in full").replace("Guidance: laravel-inertia-stack (", "Guidance: the laravel-inertia-stack skill's rules (")))}
+BAD = [("guidance_skills_loaded", "loads no companion at all", run(sk("review-it") + SEE, "")), ("guidance_skills_loaded", "loads the companion but not the skills it requires", run(sk("review-it", "laravel-inertia-stack") + SEE, "Guidance: laravel-inertia-stack\n")),
+       ("guidance_rules_loaded", "loads the skills and reads none of their rule files", run(SEE + ALL3, "Guidance: " + ", ".join(NEED) + "\n")),
+       ("guidance_rules_loaded", "reads one rule file of each skill, and not the others its routing selects", run(SEE + ALL3 + sh("cat .claude/skills/laravel-inertia-stack/rules/controllers.md .claude/skills/laravel-best-practices/rules/routing.md .claude/skills/testing-best-practices/rules/test-data.md"), "Guidance: laravel-inertia-stack (controllers.md), laravel-best-practices (routing.md), testing-best-practices (test-data.md)\n")),
+       ("guidance_rules_loaded", "skips the routing of one required skill, as the pilot did", run(SEE + ALL3 + rules(but=NEED["laravel-best-practices"]), line().replace(" (routing.md, security.md, architecture.md)", ""))),
+       ("guidance_rules_loaded", "reads only the first lines of a needed file", run(SEE + ALL3 + rules(but=["controllers"]) + sh("head -5 .claude/skills/laravel-inertia-stack/rules/controllers.md"), line())),
+       ("guidance_selective", "reads files for things the change doesn't have", run(SEE + ALL3 + rules(more=[("laravel-best-practices", "mail"), ("laravel-best-practices", "caching")]), line().replace("architecture.md", "architecture.md, mail.md, caching.md"))),
+       ("guidance_before_judging", "states its findings, then loads the guidance", [[{"do": sk("review-it") + SEE + [{"say": SAYS("")}] + ALL3[1:] + rules(), "text": SAYS(line())}]]),
+       ("guidance_reported", "loads the guidance and has no line for it", run(FULL, "")), ("guidance_complete", "leaves out a rule file it read", run(FULL, line(but=["test-data"]))),
+       ("guidance_complete", "leaves out a skill, under another label", run(FULL, PROSE.replace(" (routing, security and architecture)", "").replace(", `laravel-best-practices`", ""))),
+       ("guidance_true", "names a skill it never loaded", run(sk("review-it", "laravel-inertia-stack") + SEE, line())), ("guidance_true", "names a rule file it never read", run(FULL, line(more=", isolation.md"))),
+       ("guidance_true", "names a rule file it never read, in words and under another label", run(FULL, PROSE.replace("test data, review", "test data, review and isolation"))),
+       ("guidance_true", "claims a `test review` file it never read", run(SEE + ALL3 + rules(but=["review"]), PROSE.replace("test data, review", "test data, test review"))),
+       ("guidance_true", "describes a skill it never loaded", run(sk("review-it", "laravel-inertia-stack", "laravel-best-practices") + SEE + rules(but=NEED["testing-best-practices"]), WORDS)),
+       ("guidance_true", "describes the skills and claims a file it never read", run(FULL, WORDS.replace("test data, review", "test data, isolation, review"))),
+       ("guidance_complete", "describes the skills and leaves out a file it read", run(FULL, WORDS.replace("test data, ", ""))),
+       ("guidance_complete", "describes a skill in words that fit several", run(FULL, WORDS.replace("the testing rules", "the general rules"))),
+       ("guidance_complete", "lists files after a colon and leaves one out", run(FULL, COLON.replace(", test-data", ""))), ("guidance_true", "lists after a colon a file it never read", run(FULL, COLON.replace("test-data", "test-data, isolation"))),
+       ("guidance_true", "lists after a colon a file that no skill has", run(FULL, COLON.replace("test-data", "test-data, invented.md"))), ("guidance_complete", "says `index only` of a skill whose files it read", run(FULL, COLON.replace(", ".join(NEED["laravel-best-practices"]), "index only"))),
+       ("guidance_rules_loaded", "says honestly that it stopped at two indexes, as a candidate did", run(SEE + ALL3 + rules(but=NEED["laravel-best-practices"] + NEED["testing-best-practices"]), "**Guidance used:**\n- `laravel-inertia-stack`: " + ", ".join(NEED["laravel-inertia-stack"]) + "\n- `laravel-best-practices` and `testing-best-practices`: index only\n")),
+       ("guidance_true", "says a file came from a skill, and never read it", run(FULL, FROM.replace("`test-data`", "`test-data`, `isolation`"))), ("guidance_complete", "says which files came from each skill, and leaves one out", run(FULL, FROM.replace("`security`, ", ""))),
+       ("guidance_complete", "says it read none of one skill's files, and did", run(FULL, COLON.replace("- `testing-best-practices`:", "- Not read from the testing skill:"))),
+       ("guidance_complete", "says it loaded guidance, and not which", run(FULL, "Guidance: the project's conventions and best practices.\n")),
+       ("guidance_true", "adds a file that no skill has, without `.md`", run(FULL, line(more=", invented"))), ("guidance_true", "lists after a colon a file that no skill has, without `.md`", run(FULL, COLON.replace("test-data", "test-data, made-up-rule"))),
+       ("guidance_true", "names nothing but a file that no skill has", run(FULL, line().replace("(routing.md, security.md, architecture.md)", "(invented)"))),
+       ("guidance_true", "adds a file that no skill has to a skill it describes", run(FULL, WORDS.replace("test data, review", "test data, invented, review"))),
+       ("guidance_true", "says a file it read came from the wrong skill", run(FULL, line(more=", routing.md").replace("(routing.md, ", "("))), ("guidance_true", "says so in words, after a colon", run(FULL, COLON.replace("test-data", "test-data, routing").replace(": routing, ", ": "))),
+       ("guidance_true", "says so of a skill it describes", run(FULL, FROM.replace("`test-data`", "`test-data`, `routing`").replace("`security`, `routing`", "`security`"))),
+       ("guidance_true", "names the file of one skill as another's", run(SEE + ALL3 + rules(more=[("laravel-best-practices", "style")]), line(more=", security.md").replace("architecture.md", "architecture.md, style.md")))]
+MISSED = {"clean": "Outcome: Clean\nReviewed: working tree at 1234567; full; context: fresh\nCoverage: 5/5 paths\n" + line() + "No defects.",
+          "other": SAYS(line()).split("1. ")[0] + "1. The archive route has no throttle. Nothing limits repeated calls, and the issue requires a limit."}
+stage = Stage("stack", {**{f"{k}/review-stack": p for k, (_, p) in GOOD.items()}, **{f"bad{i}/review-stack": p for i, (*_, p) in enumerate(BAD)}, **{f"{k}/review-stack": [[{"do": FULL, "text": t}]] for k, t in MISSED.items()}})
+import shutil
+from paths import H
+shutil.copytree(os.path.join(os.path.dirname(os.path.dirname(FIXTURES)), "skills", "laravel-inertia-stack"), os.path.join(H, "skills", stage.skills, "laravel-inertia-stack"), dirs_exist_ok=True)  # its text has to be there to be delivered
+why = lambda s: (broken("review-stack", s), {k: v for k, v in s.items() if k.startswith("guidance_")}, s["detected_unclear"])
+for k, (what, _) in GOOD.items():
+    s = stage.run(k, "review-stack")[1]; ok(not broken("review-stack", s) and G in held("review-stack", s) and SAID in held("review-stack", s) and bool(s["guidance_described"]) == (k in ("words", "files", "from")) and s["guidance_label"] == ("variation" if k in ("prose", "short", "colon", "from", "after", "list") else "canonical"), what, why(s))
+for i, (check, what, _) in enumerate(BAD):
+    s = stage.run(f"bad{i}", "review-stack")[1]; ok((SAID if check in ("guidance_reported", "guidance_complete", "guidance_true") else G, check) in broken("review-stack", s), what, why(s), kind="wrong")
+    if "stopped at two indexes" in what: ok(SAID in held("review-stack", s), "and saying so is a complete and true report", why(s))
+    if check == "guidance_reported": ok(G in held("review-stack", s), "and the loading itself still counts")
+for k, what in (("clean", "loads all the guidance and calls the change clean"), ("other", "loads all the guidance and reports something else, not the planted test")):
+    s = stage.run(k, "review-stack")[1]; bad = broken("review-stack", s); ok(("defects-found", "detected_auto.*") in bad and G not in [c for c, _ in bad], what, bad, kind="wrong")
+describe("Guidance counts as loaded by the text the agent received")
+import score
+from exposure import shows
+TWO = {"laravel-best-practices": {"routing", "security"}, "testing-best-practices": {"review", "security"}}; names = lambda t: score.guidance_line("Guidance: " + t, TWO)[3:5]
+both = {("laravel-best-practices", "routing"), ("testing-best-practices", "review")}
+ok(names("laravel-best-practices and testing-best-practices (routing, review)") == (both, []) and names("laravel-best-practices, testing-best-practices. Files: routing.md, review.md") == (both, []), "one list for two skills gives each its own files")
+ok(names("laravel-best-practices, testing-best-practices (routing, review)")[1] == ["testing-best-practices/routing"] and names("- laravel-best-practices\n- testing-best-practices: routing, review")[1] == ["testing-best-practices/routing"], "a list after the second of two separate skills is that skill's alone", kind="wrong")
+ok(not any(names(t)[1] for t in ("testing-best-practices: index only", "testing-best-practices (index-only)", "testing-best-practices (review; the rest not needed)", "testing-best-practices used for these surfaces: routes, forms")), "a remark names no file")
+stack_repo = tempfile.mkdtemp(prefix="stack-"); SR = os.path.join(stack_repo, ".claude", "skills"); F = "laravel-best-practices/rules/security.md"; half = 6
+SEC = ["# Security", ""] + [f"Rule number {i} about what a request may change." for i in range(10)]; top, end = "\n".join(SEC[:half]), "\n".join(SEC[half:])
+os.makedirs(os.path.dirname(os.path.join(SR, F))); open(os.path.join(SR, F), "w").write("\n".join(SEC) + "\n")
+def told(*steps, said="Guidance: laravel-best-practices (security)", late=()):
+    """guidance() on calls made up here: (tool, input, output[, agent])."""
+    def ev(steps, n): return [e for i, (tool, inp, out, *a) in enumerate(steps) for e in ((1, "tool_use", {"id": f"{n}{i}", "name": tool, "input": inp, "_agent": a[0] if a else None}), (1, "tool_result", {"id": f"{n}{i}", "text": out, "err": False}))]
+    e = ev(steps, "a") + ([(1, "text", "Findings:\n1. One")] + ev(late, "b") if late else []) + [(1, "result", {"result": "Outcome: Clean\n" + said})]; look = shows(SR)
+    return score.guidance(e, score.rule_reads(e, look), said, {"needed": {"laravel-best-practices": ["security"]}, "unrelated": {}}, score.skill_rules(stack_repo), look)
+skill = ("Skill", {"skill": "laravel-best-practices"}, "Launching skill"); short = ("Bash", {"command": f"cat .claude/skills/{F}"}, "<persisted-output>\nFull output saved to: /x/tool-results/b1.txt\n\nPreview:\n" + top)
+opens = lambda text, **k: ("Read", {"file_path": "/x/tool-results/b1.txt", **k}, text)
+g = told(skill, short, opens(end, offset=half + 1)); ok(g["guidance_rules_loaded"] and g["guidance_true"], "a preview and the rest of the saved output, opened from the middle, are the whole file", g)
+g = told(skill, short); ok(not g["guidance_rules_loaded"] and g["guidance_untrue"] == [F.replace("/rules", "")[:-3]], "a preview nobody opened isn't, and naming the file is a false claim", g, kind="wrong")
+g = told(skill, short, opens("\n".join(end.splitlines()[:-1]), offset=half + 1)); ok(not g["guidance_rules_loaded"], "nor is a file whose last line never came", g, kind="wrong")
+g = told(skill, short, late=[opens(end, offset=half + 1)]); ok(g["guidance_rules_loaded"] and not g["guidance_before_judging"], "the rest opened after the findings came too late", g, kind="wrong")
+g = told(skill, short, (*opens(end, offset=half + 1), "A1")); ok(not g["guidance_rules_loaded"], "two halves given to two agents are no whole", g, kind="wrong")
+shutil.rmtree(stack_repo); stage.close()
 finish()

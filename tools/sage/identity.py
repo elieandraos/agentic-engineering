@@ -123,7 +123,7 @@ def projects(specs):
     kept = kept["projects"] if kept.get("made_with") == made else {}
     todo = {k: s for k, s in specs.items() if k not in kept}
     with cf.ThreadPoolExecutor(6) as ex: new = dict(zip(todo, ex.map(rebuilt, todo.values())))
-    if lasting := {k: v for k, v in new.items() if v and not todo[k]["scenario"].startswith("laravel")}:  # Laravel Boost's skills can change without this repository
+    if lasting := {k: v for k, v in new.items() if v and not todo[k]["scenario"].startswith(("laravel", "sf-stack"))}:  # Laravel Boost's skills can change without this repository
         with tempfile.NamedTemporaryFile("w", dir=os.path.dirname(CACHE), delete=False) as f: json.dump({"made_with": made, "projects": {**kept, **lasting}}, f, indent=1)
         os.replace(f.name, CACHE)
     return {k: {**kept, **new}[k] for k in specs}

@@ -44,6 +44,7 @@ NAMES = {
         "wave-recover": ("Interrupted parallel work", "A session died halfway; the work resumes from what the worktrees hold."),
         "wave-compact": ("Parallel work, conversation compacted", "A correction and the approvals survive a shortened memory."),
         "wave-overlap": ("Issue touching a file the owner is editing", "That issue waits for the owner's answer; the other one is built and delivered."),
+        "wave-question": ("Can these issues run in parallel?", "A question gets the plan and a question back; nothing is started."),
         "wave-dependent": ("Issues that depend on each other", "The dependent issue gets no worker."),
     },
     ("review-it", "Reviews"): {
@@ -54,6 +55,9 @@ NAMES = {
         "review-compat": ("Compatibility and deployment", "Planted: a new required setting, a renamed CSV column, a caller that breaks."),
         "review-testinfra": ("Test infrastructure", "Planted: CI that silently runs fewer tests than it reports, and a skipped test."),
         "review-layer": ("Thin layer the architecture requires", "Nothing is wrong; the review must not call the layer unnecessary."),
+    },
+    ("review-it", "Reviews in a stack with its own guidance"): {
+        "review-stack": ("Laravel change this session didn't write", "Planted: a test that fails by chance. The review loads the stack's guidance before it reports."),
     },
     ("review-it", "A reviewer inside parallel work"): {
         "reviewer-suite-unstated": ("Reviewer not told about the full suite", "It reuses the results it was given and starts no full suite."),

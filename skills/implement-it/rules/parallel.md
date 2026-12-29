@@ -11,7 +11,9 @@ Everything not stated here follows the ordinary rules.
 ## Starting
 
 - **Authorization.** The human's request to run named issues in parallel, or their choice of a concurrent
-  subset you recommended. Never start a wave on your own initiative.
+  subset you recommended. Never start a wave on your own initiative. A question about whether issues can run
+  in parallel is not that request, even when it says how the workers should run: answer with the eligible
+  issues and the plan, and ask before creating a worktree or starting a worker.
 - **Eligible issues** are dependency-ready, belong on the same branch, and are independent enough to be
   engineered without each other's result. Leave out an issue that isn't and say why; when a single issue
   remains, use the ordinary lifecycle. When issues mostly change the same code, recommend doing them in

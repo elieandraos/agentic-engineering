@@ -1,18 +1,32 @@
 # Development Methodology
 
-**How do you improve a skill with confidence?** This guide covers the path from a question to an accepted change, and what counts as
-proof along the way.
+**How do you improve a skill with confidence?** This methodology guides you and your coding agent when you develop, refine or maintain a skill. It
+covers the path from a question to an accepted change, and what counts as proof along the way.
+
+The agent follows the methodology, uses Sage to evaluate how agents behave, and brings you the evidence. You make the decisions. Each part has one
+role:
+
+| Part | Role |
+|---|---|
+| **This methodology** | Guides the work: what to investigate, when to test, and what a result proves |
+| **The [test suite](../../tests/README.md)** | Defines what to evaluate |
+| **[Sage](../../tools/sage/README.md)** | Runs the evaluations and manages the evidence |
+| **You** | Decide, based on that evidence |
 
 A skill is a set of written instructions for an agent. Instructions can read well and still be skipped, misunderstood or read
 too late. So judge a change by what agents do with it, not by how good it sounds.
 
 **What this document owns.** It covers investigating, validating and accepting a change. Where knowledge belongs and how to
 write a rule is in [skill authoring](skill-authoring-methodology.md). Making a skill cheaper to use is in [skill
-optimization](skill-optimization-methodology.md). [Sage's README](../../tools/sage/README.md) explains the commands and how
-to read their results, and the [testing architecture](testing-architecture.md) how the tests work inside.
+optimization](skill-optimization-methodology.md). The [Sage guide](../sage/guide.md) explains the commands and how
+to read their results, and the [evaluation architecture](../sage/architecture.md) how the tests work inside.
 
-You don't have to follow this by hand. Open an agent session in this repository, describe the problem in your own words, and
-the agent follows it with you. ◆ marks the decisions that stay yours.
+To begin, open an agent session in this repository and describe the problem in your own words:
+
+> *“Commit delivery in implement-it feels heavier than necessary for small changes. Investigate whether we can simplify it without
+> weakening its guarantees.”*
+
+◆ marks the decisions that stay yours. The investigation may also find that nothing can safely go.
 
 ## What should you test: the steps or the promise?
 
@@ -107,16 +121,8 @@ needed: the repository holds the promises, the tests and their results.
 read, and what did it do? Write down the problem in one sentence: *"plan-it reopens a decision that an approved plan
 settled."*
 
-**2. See what is already promised and known.**
-
-```bash
-./sage coverage plan-it              # each promise, and whether its results still apply
-./sage coverage plan-it --verbose    # the scenarios behind it, and every result
-./sage coverage lab-it
-```
-
-There is already a contract for this, `settled-decisions-kept`, and a scenario that tests it, `plan-approved`. The report
-also shows whether agents kept the promise, and whether that result still applies to the skill as it is now.
+**2. See what is already promised and known.** Coverage shows each promise of both skills, and whether its results still apply. There is
+already a contract for this, `settled-decisions-kept`, and a scenario that tests it, `plan-approved`.
 
 **3. Find what is missing.** There are three possibilities:
 
@@ -126,33 +132,21 @@ also shows whether agents kept the promise, and whether that result still applie
 | The scenario passes, but your situation was different | Add a scenario for it. Here, perhaps a plan with two phases. Start from the fixture `plan-approved` uses |
 | No contract covers it | ◆ Decide with the owner what the skill should promise, then add the contract and its scenario |
 
-**4. See it fail first.** Run the scenario on the current skills:
-
-```bash
-./sage run plan-approved --preflight   # checks the test project, no AI
-```
-
-```bash
-./sage run plan-approved               # a real Claude session, on your account
-```
-
-Agents don't act the same way every time, so a problem may appear in only some runs. If the first run succeeds, repeat it,
-and compare the situation with the real session. If it still never fails, you can't yet show that a change fixes anything.
-Note how often it failed, because the changed version has to do clearly better than that.
+**4. See it fail first.** Run the scenario on the current skills. Agents don't act the same way every time, so a problem may appear in only some
+runs. If the first run succeeds, repeat it, and compare the situation with the real session. If it still never fails, you can't yet show that a
+change fixes anything. Note how often it failed, because the changed version has to do clearly better than that.
 
 **5. Make the smallest change.** ◆ First agree with the owner on what will change, and which tests will show that it works.
 Then decide which skill owns the problem. Perhaps `lab-it` doesn't mark its decisions as settled, or perhaps `plan-it`
 doesn't look. Change the one that owns it, and update what depends on it. [Skill
-authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how. Then run `./sage check
-suite`.
+authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how.
 
-**6. Test the change, and what it could break.** Run the new scenario once, and check that it measures the right thing. This
-is the pilot. Then run the campaign, and ask for `./sage coverage` again: every result that read a file you changed is
-now marked outdated. That is your list of promises to think about. Run those scenarios again, or explain [why an earlier
+**6. Test the change, and what it could break.** Start with the pilot, then run the campaign. Every earlier result that read a file you changed
+is now outdated. That is your list of promises to think about. Run those scenarios again, or explain [why an earlier
 result still holds](#when-can-you-reuse-an-earlier-run). If both skills changed, also test the handoff between them.
 
-**7. ◆ Audit, then record.** Read every flag in its conversation, and some of the runs without one. `./sage record` then saves the
-results with your explanations, so the next person can see what was tested, on which version, and what went wrong.
+**7. ◆ Audit, then record.** Read every flag in its conversation, and some of the runs without one. The results are kept with your
+explanations, so the next person can see what was tested, on which version, and what went wrong.
 
 **8. ◆ The owner decides.** Show the problem, the change, the results and what is still unknown. Once accepted, the change is
 committed together with its tests and its recorded results. Before it is delivered, the complete `./sage check` passes on the final
@@ -160,6 +154,8 @@ content. If that exact content already passed, the result still counts.
 
 **9. Use it.** Publish it when you are ready, [update one real project](../using-skills/skill-consumption.md#how-do-you-update), and
 watch. What you see there is the next step 1.
+
+[Sage basics](../sage/basics.md) shows such a change with its commands and results.
 
 Any skill can follow this path. A small wording fix goes through it quickly; a redesign goes through it several times.
 
@@ -265,7 +261,7 @@ harder than it sounds:
   judgment for a person. A broken promise that could lose work or publish something isn't weighed like an extra question.
 
 Accepting a change, publishing it and using it in a project are three separate decisions. The tests can't make any of them:
-[they have limits](testing-architecture.md#what-cant-these-tests-show), and real use is still the final test. What you see there
+[they have limits](../sage/architecture.md#what-cant-these-tests-show), and real use is still the final test. What you see there
 becomes the next question and, where possible, a new test.
 
 ## Why go to this trouble?

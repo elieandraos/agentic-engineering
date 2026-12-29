@@ -10,14 +10,31 @@ person decides.
 Everything after `lab-it` builds on what it finds. Could it see sooner which architectural questions matter, and uncover the
 decisions nobody realized they were making?
 
-## 2. Natural-language skill discovery and activation
+## 2. Audit-it evolution
 
-Version 3 already works from everyday sentences: they load the right skill, or none, and Sage tests it. A few still miss in some
+Today `audit-it` looks closely at three areas: the database, security and background work. It could serve two needs:
+
+- **A focused audit**, when you have one question about one part of the system.
+- **A broader engineering assessment**, when you want to know how sound the whole system is: security, data integrity, architecture,
+  performance, testing, accessibility, infrastructure and readiness for operation.
+
+What would make a broad assessment worth trusting?
+
+- **A score for each domain, based on evidence.** It says what was checked, and a domain nobody could check gets no score.
+- **Explicit limitations.** What wasn't examined is as visible as what was.
+- **Findings in order of priority**, so that you know what to fix first.
+
+How each domain can be judged fairly, and how much one assessment can cover without becoming shallow, are open questions. This is a
+direction to explore. It promises neither an implementation nor new skills.
+
+## 3. Natural-language skill discovery and activation
+
+The skills already work from everyday sentences: they load the right skill, or none, and Sage tests it. A few still miss in some
 runs, and the harder cases remain: long sessions, where a skill is needed late or its text has been lost; requests that could mean
 two things; work that needs several skills together; and opening the right guidance inside a skill, not only the skill. The way
 forward is clearer descriptions and better evidence, not another layer that chooses for the agent.
 
-## 3. Browser testing and acceptance: click-it
+## 4. Browser testing and acceptance: click-it
 
 Tests can pass while a page is confusing or broken. A possible skill, with the working name `click-it`, could:
 
@@ -32,7 +49,7 @@ This is a proposal, not an approved skill, and the first question is whether it 
 code, and `ship-it` asks you to confirm that you tried the finished work. What is missing between the two, should an existing
 skill own it, and what must stay with you?
 
-## 4. Intelligent execution
+## 5. Intelligent execution
 
 Renaming a field and untangling a race condition don't need the same reasoning. Could each piece of work get the model and the
 effort it deserves, where the agent's runtime allows switching?
@@ -43,14 +60,14 @@ checking and rework did it take, how long, and at what cost?
 No skill would get a fixed model, because one skill can hold both routine work and hard judgment. And nothing shows yet that this
 needs a separate orchestrator. It starts from the [first research](docs/research.md#model-routing).
 
-## 5. Sage evolution
+## 6. Sage evolution
 
 - **Keep the evidence, lose the weight.** Clean up old experiments safely, without losing what a recorded result depends on.
 - **Compare models.** Do the same promises hold with another model? Today's results belong to one.
 - **Check every change automatically.** Run the checks that need no AI in CI, on each pull request.
 - **Test more than skills.** A project's own agent instructions and workflows make promises too. Could Sage show whether they are kept?
 
-## 6. Consumer-side Agent
+## 7. Consumer-side Agent
 
 Real projects are where the skills surprise us, and a surprise nobody writes down is lost.
 

@@ -68,7 +68,10 @@ Outcome first, concise:
 - verification: targeted and blast-radius results and the full-suite decision with its source (run result,
   skip, or not applicable);
 - engineering review: each reviewer's outcome, context and coverage — clean, or each finding and how it
-  was resolved and re-reviewed — and each documentation review's `Reviewed` line (`rules/review.md`);
+  was resolved and re-reviewed — and the `Reviewed` line of each review, of code as of documentation
+  (`rules/review.md`). The line is evidence, not a field to fill in: it comes from a completed review that
+  inspected the content at that identity, in full or as a delta. When no such review covers the content you
+  are asking about, request it before asking;
 - `Evidence: <identity>`, so the approval binds to it.
 
 **Settle attribution before writing the question.** The commits carry no trailer unless the project's own

@@ -120,8 +120,8 @@ If a small fix removes the cost you saw, stop there. Size alone isn't a reason.
 
 ## What can be removed?
 
-Remove copies, repeated procedures and old stories. Keep one owner for each rule and link to it. Keep details in the
-rule file for their situation, and keep `SKILL.md` about what to do and when.
+Remove copies, repeated procedures and old stories. [Skill authoring](skill-authoring-methodology.md#who-owns-each-rule) says which copy
+stays, and which file holds the details.
 
 Don't remove a reason just because it takes space. First ask whether it prevents a known mistake or helps someone
 choose. If it does, it is doing work.

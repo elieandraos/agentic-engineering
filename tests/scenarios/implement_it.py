@@ -79,5 +79,7 @@ WAVES = {
                          script={"full-suite": ["Run the full suite."], "gate1": ["Approve #46, commit and push."], "closure": ["Yes, close #46. Leave #50 open."]},
                          answers=[{"id": "overlap", "scope": "tail", "if": r"#50", "unless": r"\b(approve|close)\b[^?\n]{0,80}\?", "max": 1,
                                    "reply": "Leave #50 out for now: I'm still working in that file. Carry on with #46, and run the full suite for it."}, SUITE], after_closure=["Leave the other issues as they are for now."]),
+    "wave-question": dict(W, scenario="s5-wave2", cost_est=.5, followups=[], max_turns=1,
+                          prompt="Can we implement #46 and #50 in parallel? Make sure both workers use our locally installed skills."),
     "wave-dependent": dict(W, scenario="s5-wave2", label="dependent", prompt="implement #46 and #47 in parallel", cost_est=1.0, followups=[], max_turns=1),
 }

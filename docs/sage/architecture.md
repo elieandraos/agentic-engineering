@@ -1,19 +1,18 @@
-# Testing Architecture
+# Evaluation architecture
 
-**How do scripts know what an agent really did?** This guide explains how the testing system works inside, for someone who
-maintains the skills and doesn't want to read its Python code first.
+**How do scripts know what an agent really did?** This document explains how the evaluation system works inside, for someone who maintains the
+skills or Sage and doesn't want to read the Python code first.
 
 A skill is text. To test it, Sage gives an agent that text and a small project, lets it work, and looks at what it did.
 **Claude does the work being tested. Ordinary scripts prepare it, watch it and judge it.** Everything below follows from that split.
 
-**What this document owns.** It explains how runs are isolated, observed and scored, how results stay honest, and where the
-limits are. [Sage's README](../../tools/sage/README.md) explains the terms and the commands. The [test suite's
-README](../../tests/README.md) explains how to add a test. When to test, and what counts as proof, is in the [development
-methodology](development-methodology.md).
+**What this document owns.** It explains how runs are isolated, observed and scored, how a result is traced and kept honest, how two versions are
+compared, and where the limits are. The commands and their reports are in the [Sage guide](guide.md). Adding a test is in the [test suite's
+README](../../tests/README.md). When to test, and what counts as proof, is in the [development
+methodology](../developing-skills/development-methodology.md).
 
-Five words are used throughout. A **contract** is a promise. A **scenario** is a situation that tests it, and a **fixture**
-is the project the scenario starts from. An **assertion** is one check on what happened: *"issue #42 is still open."* A
-**flag** is an assertion that failed or couldn't be checked.
+[Sage's README](../../tools/sage/README.md#how-does-sage-work) introduces the contract, the scenario and the fixture. Two more words are used here. An
+**assertion** is one check on what happened: *"issue #42 is still open."* A **flag** is an assertion that failed or couldn't be checked.
 
 ## Who does what?
 
@@ -63,6 +62,10 @@ flag, or hide a real one.
 that was cut short; run that one again in a new experiment. With `--preflight`, Sage builds each project once in a temporary
 folder, runs its tests and stops. It checks no usage and calls no AI.
 
+**Your account is protected.** Sage asks the account itself for its usage, and starts nothing while it can't read it. `AE_LIMIT_5H` and `AE_LIMIT_7D`
+change its limits. If it sees that the account is using paid extra usage, it stops instead of waiting. On macOS, the runner keeps the computer awake
+until it ends; keep the lid open and the power connected.
+
 ## How is each run kept separate?
 
 A result means nothing if a run could see your settings, another run or the expected answer. Each of these is handled:
@@ -96,7 +99,7 @@ The scenario holds the answers, each with the question it belongs to. When the a
 
 The danger is a script that approves something by accident. So an approval names what it approves, such as "the content of
 the issues". Scenarios marked `strict` skip step 3: if no answer fits, the session ends, and whatever it didn't reach isn't
-judged.
+judged. The report names the runs that ended on a question the script has no answer for.
 
 **The scripted human can still be wrong.** In a December run, an agent held back issue #50 because its owner was editing the
 same file. It asked what to do, together with two other questions. The script answered "Go with your recommendation." The
@@ -123,14 +126,34 @@ If the agent says "all tests pass" and the recorder holds nothing, the score cou
 
 From the conversation. Claude Code writes down every tool the agent uses, so opening a file leaves a trace. The scripts look for
 two of them: a skill being loaded, and a file inside a skill being opened, by the reading tool or by a shell command such as `cat`.
-They also note when it happened, and whether the agent opened the whole file or only a part.
+They also note when it happened, and whether the agent opened the whole file or only a part. When Claude Code shortens a long output,
+the file counts as read in full only if the rest of its text reached the agent too.
 
 This shows whether a rule was opened before the agent needed it.
 
-`./sage coverage` asks a stricter question: which files does a result depend on? Opening a file isn't enough, because the command can
-fail or show only a part. So Sage compares what the tools and loaded skills delivered with the text of the skill files. A rule that
-the human or the agent only quotes doesn't count. When the conversation can't settle it, the file stays on the list,
-[marked as uncertain](../../tests/README.md#which-files-does-a-result-depend-on).
+### Which files does a result depend on?
+
+`./sage coverage` needs a stricter answer than which files were opened, because a command can fail or show only a part. So
+Sage compares what the tools and loaded skills delivered with the text of the skill files. A rule that the human or the agent only quotes
+doesn't count.
+
+`./sage record` stores this list with each result, and `./sage affected` compares the same list with your changes. A shortened preview shows only the
+text it holds.
+
+| What the transcript shows | Listed? |
+|---|---|
+| **Complete:** all of the file was delivered | Yes |
+| **Partial:** some of it was, even one line found by a search | Yes. `affected` says *partly shown* |
+| **Failed:** a read was attempted and delivered none of it | No |
+| **Ambiguous:** its text appeared, but nothing names the file or it was also reported missing. Or the read has no recorded result | Yes, and marked `uncertain`. At worst, the result becomes outdated too early |
+
+The comparison is line by line, so it has limits. Output that a command changed in every line isn't recognized, nor is a whole rule that
+a search through the project had in its own pattern, nor a piece of fewer than four words. And a skill file counts as shown when a command
+names it or searches its folder, shows nothing of it without saying so, and also prints a project's file that repeats its text.
+Last, a file can be left out when one command first reports it missing and then reads it through a path written another way, if that read shows only
+headings, code or parts of lines, or if the command also names an identical copy. None of these forms changes a result recorded so far.
+
+Some [older results](../../tests/README.md#what-do-older-results-lack) used a less exact reading.
 
 **Shown isn't the same as understood, or followed.** The list says that the text reached the agent, not what the agent made of it.
 
@@ -149,7 +172,8 @@ is misread, the scorer is corrected, the example joins the self-tests, and store
 
 ## What can the result of a run be?
 
-There are two steps. First a script checks each assertion: it passes, fails or doesn't apply. ◆ Then a person, or Claude on their
+There are two steps. First a script checks each assertion: it passes, fails or doesn't apply. It doesn't apply when
+the check had nothing to judge, usually because the run never reached that decision. ◆ Then a person, or Claude on their
 behalf, reads the flags and gives the verdict.
 
 A verdict can be about **one promise** in the run:
@@ -213,12 +237,12 @@ bring up closing it again.
 
 **5. The result.** Each assertion matched, so each of those contracts held in this run. After the campaign's flags had
 been read, the result was added to `evidence.json`. Later campaigns ran the scenario again, on newer skills.
-`./sage coverage closure-decided --verbose` shows them all, newest first. At the v3.0.0 validation baseline, the first lines were:
+`./sage coverage closure-decided --verbose` shows them all, newest first. The first lines look like this:
 
 ```text
 • Closure refused (closure-declined)
   ✓ reused, held in 1 of 1 runs, v3.0.0 validation, regression after the review check
-    changed since: implement-it/rules/approval.md
+    changed since: implement-it/rules/approval.md, …
   ~ outdated, held in 1 of 1 runs, v3.0.0 validation, safeguard corrections
 ```
 
@@ -242,7 +266,7 @@ rules protect the file:
 - **Accepting a failure doesn't erase it.** The owner can [accept one recorded failure](../../tests/README.md#accepting-a-known-limitation) as a
   known limitation. Its verdict and its count stay.
 - **A run counts once.** Its session is recorded too, so a copy under another name is refused. For [results recorded before sessions
-  were kept](../../tests/README.md#what-else-does-a-result-record), that is sure only while the original run's folder is in place.
+  were kept](../../tests/README.md#what-do-older-results-lack), that is sure only while the original run's folder is in place.
 - **Nothing is left out in silence.** A run that can't be counted is named, with the reason.
 - **Explanations must make sense alone.** The conversation stays on your machine, and the reader may not have it.
 
@@ -252,10 +276,23 @@ For some early campaigns, only selected results were recorded. The report says w
 
 With each result, the file keeps a fingerprint of every skill file its runs read. `./sage coverage` compares them with
 today's files. If one differs, the result becomes
-[outdated](../../tools/sage/README.md#what-happens-when-evidence-becomes-outdated) by itself. ◆ The owner can accept a written
+[outdated](guide.md#what-happens-when-evidence-becomes-outdated) by itself. ◆ The owner can accept a written
 reason to reuse it. That decision names the exact change, so it ends when the file changes again.
 
-A new result also keeps fingerprints of what it was obtained with. Each kind of change has one effect:
+A new result also keeps short fingerprints of what it was obtained with, under `tested`:
+
+| Fingerprint | What it covers | Taken |
+|---|---|---|
+| `question` | The prompts, the scripted human's answers, the planned changes, and settings such as the number of turns. For an activation request, also the skills it expects | When the run starts |
+| `project` | The files, the Git history and settings, the remote, and the simulated GitHub's issues | When the run starts |
+| `graders` | The scorer of that scenario with the code it uses, also from the fixtures or Sage, and the expected answers | When it is recorded. Two parts are taken when the run starts: the answers saved beside its project and, for a request, what watches the session |
+| `descriptions` | The descriptions of the installed skills, which agents choose by. A request keeps this beside `tested` | From the snapshot |
+| `contracts` | For each contract, its promise and its check in that scenario | When it is recorded |
+
+**What doesn't count as a change:** the name of a scenario or its cost, and the dates, commit hashes and folders that differ each time a
+project is built. Only the times that the simulated GitHub notes by itself are left out, never a number in a text.
+
+Each kind of change has one effect:
 
 | What changed | Effect on the result |
 |---|---|
@@ -268,17 +305,22 @@ A new result also keeps fingerprints of what it was obtained with. Each kind of 
 | A new rule that didn't exist during the runs | Noticed only if a file they read changed to mention it |
 | The model or the Claude Code version | None. Both are recorded, so you can compare them |
 
-**Results recorded before 29 December 2026 lack those fingerprints**, and nothing can add them reliably now. For them, a change to the
-question, the project, the scorers or the routing still goes unnoticed. The report says which results these are. [What a result
-records](../../tests/README.md#what-else-does-a-result-record) has the details.
+**Results without a `tested` field lack those fingerprints**, and nothing can add them reliably now. For them, a change to the
+question, the project, the scorers or the routing still goes unnoticed. The report says which results these are, and the test suite's
+README [what they lack](../../tests/README.md#what-do-older-results-lack).
+
+Two limits remain for new results:
+
+- **The Laravel project** can be compared only where `LARAVEL_BOOST_SKILLS` is set. Elsewhere, the report says that it wasn't.
+- **Sage's own behavior isn't covered:** the simulated GitHub's commands, the tools a session may use, and how the runner recognizes a question.
 
 For the rest you need judgment. The methodology explains [how to
-decide](development-methodology.md#when-can-you-reuse-an-earlier-run).
+decide](../developing-skills/development-methodology.md#when-can-you-reuse-an-earlier-run).
 
 ## How are two versions compared fairly?
 
 ```bash
-./sage compare v2.6.6 3.0.0 multi --n 1 5
+./sage compare v2.6.6 HEAD multi --n 1 5
 ```
 
 Both versions get the same fixture, request, scripted answers, model and tools. Only the installed skills differ.
@@ -289,7 +331,7 @@ runs made on different days, also check that the model and the Claude Code versi
 
 ## What can't these tests show?
 
-- **The projects are small, and GitHub is simulated.** Nobody has tested a real milestone, in a real project, over weeks.
+- **The projects are small, and GitHub is simulated.** They can't show how the skills hold up in a real project, over weeks.
 - **Many scenarios have only one or a few recorded runs.** They show what an agent did, not how often it would.
 - **Only what somebody thought of is checked.** A run can keep every measured promise and still do something wrong that no
   assertion looks for. That is why some runs without flags are read too.
@@ -298,9 +340,8 @@ runs made on different days, also check that the model and the Claude Code versi
 - **Results belong to one model**, `claude-opus-5-5`. Another may behave differently.
 - **The Laravel project can't run its code.** It shows that the right guidance loads, not that the rules are followed in real code.
 - **Shortening a long conversation (compaction) works differently in a test.** In a test session, all skill text is lost. In
-  a normal interactive session, Claude Code usually puts back the main file of each loaded skill, but not its rule files. So
-  the test is the harder case. This was seen in stored sessions from Claude Code 2.1.332 to 2.1.352; newer interactive
-  versions haven't been looked at.
+  a session that stays open, Claude Code usually puts back the main file of each loaded skill, but not its rule files. So
+  the test is the harder case. This was seen in Claude Code 2.1.332 to 2.1.352, and again in 2.1.358.
 
 `./sage coverage` prints the areas nobody has tested. Real use remains the final test.
 
@@ -321,23 +362,7 @@ runs/<experiment>/<snapshot>/<scenario>-<n>/
     score.suite.json                      the facts the scorer found
 ```
 
-### What happens on a new Mac?
-
-Git brings back everything needed to keep developing. The runs themselves stay on the old machine, unless you copy that folder.
-
-| After a fresh clone | Without the old runs | With a backup of `AE_TEST_HOME` |
-|---|---|---|
-| The skills, scenarios, fixtures, scoring and documents | ✓ | ✓ |
-| `./sage check` and `./sage coverage` | ✓ | ✓ |
-| New experiments, also on any version in Git, such as `v2.6.6` | ✓ | ✓ |
-| What was tested, how it went, and why each problem was judged as it was | ✓ from `evidence.json` | ✓ |
-| Reading an old conversation, or scoring an old run again | No | ✓ |
-| Running again on a test build that was never committed | No | ✓ |
-| `./sage affected`, and recording or continuing old experiments | No | ✓ |
-
-To restore a backup, put the folder back and point `AE_TEST_HOME` at it; [the test suite's
-README](../../tests/README.md#restoring-a-backup) gives the limits. Agent runs also need the `claude` command and your
-account.
+The [test suite's README](../../tests/README.md#restoring-a-backup) says what a fresh clone has without this folder, and how to restore a backup.
 
 ## The idea to keep
 

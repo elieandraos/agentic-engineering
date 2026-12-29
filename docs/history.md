@@ -82,7 +82,7 @@ rule had a reason, nobody could show how reliably agents followed it.
 
 Version 3.0 began in December with that question. Reading the instructions again couldn't answer it, and a real session can't
 be played twice. So evaluation scenarios were built: small prepared projects where real agents worked, and scripts looked at what they had
-done. The [testing architecture](developing-skills/testing-architecture.md) explains how.
+done. The [evaluation architecture](sage/architecture.md) explains how.
 
 ### What did the redesign discover?
 
@@ -115,28 +115,25 @@ The experiments changed the skills as much as they tested them:
 Parallel work was redesigned too. In version 2.2 each agent took its issue almost to the end. Now each agent builds and tests its own
 issue, and one session combines, tests, reviews and delivers.
 
-Not every idea survived. Four ways to make `plan-it` lighter were tried on 21 December. One was dropped. Another, skipping
-the discovery questions when a plan is approved, first made the agent ask odd questions when there was no plan. It was redone
-before it was kept.
+Not every idea survived. Four ways to make `plan-it` lighter were tried, and one was dropped. Another, skipping the discovery questions when a plan is
+approved, first made the agent ask odd questions when there was no plan. It was redone before it was kept.
 
 ### When did the experiments become a tool?
 
-At first they were research, kept outside the repository and made for one question at a time. On 20 December they became a
-permanent part of the repository, with a list of the promises, now called behavioral contracts, and a record of every accepted result. Two
-days later the tool got its own name and place. That is [Sage](../tools/sage/README.md), a command-line evaluation harness. Its complete
-check now passes before an issue is delivered, and its evaluations of real agents run when a change needs one.
+At first they were research, kept outside the repository and made for one question at a time. In December they became a permanent part of it, with a
+list of the promises, now called behavioral contracts, and a record of every accepted result. The tool that ran them became
+[Sage](../tools/sage/README.md), a command-line evaluation harness. Its complete check now passes before an issue is delivered, and its
+evaluations of real agents run when a change needs one.
 
-An early example of its use began with a simple concern: *"Commit delivery in implement-it feels heavier than necessary for
-small changes. Investigate whether we can simplify it without weakening its guarantees."* That sentence opened a longer
-brief, given to an agent in a new session. The agent used the promises and tests already in the repository. The accepted
-change is easier to maintain, but no faster, and the record says so.
+The method also had to accept modest answers. One of its first uses asked whether commit delivery in `implement-it` could be lighter without weakening
+its guarantees. The accepted change is easier to maintain, but no faster, and the record says so.
 
 ### The Christmas campaign
 
 Before release, one question was left: **does every promise have a result that applies to the skills as they are now?**
 
-On 23 December the answer was no: 47 of 73 promises did. On 24 and 25 December an agent worked through the rest alone, inside limits the
-owner had set.
+Just before Christmas the answer was no: 47 of 73 promises did. Over the holiday, an agent worked through the rest alone, inside limits the owner had
+set.
 
 - **The tests were questioned first.** Several could not have noticed the failure they were meant to catch.
 - **Then the skills.** After a long conversation was shortened, agents [reported reviews that never
@@ -144,15 +141,12 @@ owner had set.
 - **Two policies needed a person.** A file the owner is editing holds back only the issue that needs it. Opening a pull request reuses the
   recorded test result, and the agent asks before running more.
 
-By 25 December every promise had applicable evidence, and six were still broken in some runs.
+The campaign gave every promise applicable evidence, and showed that six were still broken in some runs. Corrections followed, with
+regression evaluations of the scenarios they could affect. The false review claim [came back, and the cause isn't
+known](research.md#delivery), so agents now look for a real review just before committing.
 
-### The validation after Christmas
-
-Corrections followed until 27 December, with regression evaluations of scenarios they could affect. The false review claim [came back, and
-the cause isn't known](research.md#delivery), so agents now look for a real review just before committing.
-
-At the final baseline, all 77 contracts and 86 scenarios have applicable evidence. Two contracts have a failure [the owner accepted as a
-known limitation](../tools/sage/README.md#what-is-an-accepted-limitation). A real milestone, in a real project, over weeks, is still untested.
+**The baseline of 27 December** closed this work: all 77 contracts and 86 scenarios had applicable evidence. Two contracts had a failure [the owner
+accepted as a known limitation](sage/guide.md#what-is-an-accepted-limitation). A complete milestone in a real project was still to come.
 
 ### What did it take?
 
@@ -167,32 +161,26 @@ read before a result is recorded.
 | **Total** | **839** | **2,553** |
 | Recorded as evidence | 812 | 1,518 |
 
-The Christmas runs are part of the total. They ran from the morning of 24 December to the morning of 25 December. The
-validation after Christmas, which began that evening, counts only in the total. The runs that were not recorded include early research, trials, and runs where the test itself
-was wrong or the wrong version of the skills was installed. They were kept, but they prove nothing here. How many were trials can't be said exactly, because the early ones weren't always
-labelled.
+The Christmas runs are part of the total. The runs that were not recorded include early research, trials, and runs where the test itself
+was wrong or the wrong version of the skills was installed. They were kept, but they prove nothing here. How many were trials can't be said
+exactly, because the early ones weren't always labelled.
 
-At the v3.0.0 baseline of 27 December, 31 checks with 1,118 cases tested the tests themselves, without AI. The suite covered 77 contracts, 86 scenarios and 45
-activation requests. All of it used one model, so it says nothing yet about others.
+At that baseline, 31 checks with 1,118 cases tested the tests themselves, without AI. The suite also had 45 activation requests. All of it used one
+model, so it says nothing yet about others.
 
 ### Why did the documentation take so much work?
 
 Because a skill that nobody understands can't be trusted, or improved. By December the skills had changed so much that their guides
-described an older system. So the documentation was treated as part of the release:
-
-- **The skills:** nine of the ten READMEs were largely rewritten, around the questions a reader asks. The Laravel one was already
-  detailed, and only gained what was missing.
-- **The five core guides:** those on writing, optimizing and installing skills were rewritten. Those on the development method and on how the
-  tests work are new.
-- **New pages:** Sage, the test suite, the shared guidance, the workflow from idea to release, and this history.
-- **The front page and the roadmap** were rebuilt, and fifteen older research documents became [one page](research.md).
+described an older system. So the documentation was treated as part of the release. Most of the skills' READMEs were rewritten around the questions a
+reader asks, and so were the guides on writing, optimizing and installing skills. The development method and the inside of the tests were
+explained for the first time. Fifteen older research documents became [one page](research.md).
 
 The result shows both sides of Agentic Engineering: building software with AI, and engineering how that AI works.
 
 ### Hardening Sage
 
 Every result depends on Sage and on the scripts that score a run, so a mistake in either can make a wrong result look right. After the
-baseline, an independent assessment of version 3.0 found such mistakes. Correcting them, on 28 and 29 December, was separate from the
+baseline, an independent assessment of version 3.0 found such mistakes. Correcting them was separate from the
 Christmas campaign: it changed Sage, the suite's scorers and their tests, not the skills, and ran no new agent evaluations.
 
 | What could go wrong | What changed |
@@ -203,8 +191,7 @@ Christmas campaign: it changed Sage, the suite's scorers and their tests, not th
 | A review that denied a planted defect was credited with finding it | The report must say that it is a problem |
 | Some ways of writing a forced push went unnoticed, and so did staging a file of the owner's | Every scorer that checks for forced pushes now judges them in the same way. Staging the owner's file is detected too, even when it was undone |
 | The question or the test project could change without the result becoming outdated | A new result keeps fingerprints of both, and of how it was graded |
-| Text sent to the simulated GitHub through a pipe could crash it | It is read once and kept |
-| Sage and the suite could only be checked together | Each can be [checked alone](../tools/sage/README.md#how-do-i-know-the-skills-are-working), and a partial check says that it is one |
+| Sage and the suite could only be checked together | Each can be [checked alone](sage/guide.md#how-do-i-know-the-skills-are-working), and a partial check says that it is one |
 
 **What did that change in the record?** The results that count today kept their verdicts. Two outdated ones had missed a failure, and were
 corrected with the owner's approval.
@@ -212,31 +199,51 @@ corrected with the owner's approval.
 **Which limits were accepted?**
 
 - Results recorded before this work don't have the new fingerprints, so [some changes still go
-  unnoticed](../tests/README.md#what-else-does-a-result-record) for them.
-- Some lists of the files a run read are incomplete, and [are named](../tests/README.md#which-files-does-a-result-depend-on) instead of rewritten.
+  unnoticed](../tests/README.md#what-do-older-results-lack) for them.
+- Some lists of the files a run read are incomplete, and [are named](../tests/README.md#what-do-older-results-lack) instead of rewritten.
 - Unusual wording in a report, or an unusual command, can still mislead a script. A person still reads the run.
 - An edit to a copy of the skills that was named by hand is noticed only when its runs are scored or recorded. [More on these
   limits](https://github.com/elieandraos/agentic-engineering/issues/35).
 - The simulated GitHub doesn't protect a direct `git push` made during a merge, or a merge that is stopped halfway. [More on these
   limits](https://github.com/elieandraos/agentic-engineering/issues/36).
 
-On 29 December the complete check had 37 checks and 1,681 cases.
-
 ### The method, on its own Python code
 
 Sage is written in Python, so this work was also a use of the skills on another stack. The first two corrections were made before the
-milestone existed, and their issues were written afterwards. The next five followed the lifecycle: `plan-it` planned them, `implement-it`
-built, verified and delivered them, and a fresh agent reviewed each one with `review-it`. The owner approved each delivery and each
-closure. Once all the milestone's issues were closed and the owner had confirmed the final acceptance, `ship-it` prepared and opened [its
-pull request](https://github.com/elieandraos/agentic-engineering/pull/43).
+milestone existed. The next five followed the lifecycle: `plan-it` planned them, `implement-it` built, verified and delivered them, and a
+fresh agent reviewed each one with `review-it`. The owner approved each delivery and each closure, and `ship-it` opened [the pull
+request](https://github.com/elieandraos/agentic-engineering/pull/43).
 
-The reviews weren't enough by themselves. The owner also asked another AI model, GPT, to review each issue. In four of the five it found
-defects that remained after a clean review. All were corrected before the issue was closed.
+**A clean review wasn't proof that nothing was left.** The owner also asked for a second review of each issue, by a different AI model. In four of the
+five it found defects that the first had missed. All were corrected before the issue was closed.
 
 What this shows is limited. The skills were read from this repository, not installed as in another project. For `ship-it`, this
 account covers only preparing and opening the pull request, not a merge or a public release. And nobody measured the skills against a
 controlled scenario: it is demonstrated use on one more stack, not a
-[controlled evaluation of how agents behave](../tools/sage/README.md#why-are-there-two-kinds-of-tests).
+[controlled evaluation of how agents behave](sage/guide.md#why-are-there-two-kinds-of-tests).
+
+### Refining the skills from real use
+
+The last step was real work. Two milestones were completed in a real project with the version 3 skills: 14 issues, two pull requests and a
+published release. Their sessions were then read for what the skills had missed. Three small changes followed, in `implement-it` and
+`review-it`. A fourth problem, rules lost when a long conversation is shortened, was studied and left open. [Sage basics](sage/basics.md)
+follows the first change step by step. The results of the others, and what stays open, are in [research](research.md#delivery).
+
+This took 46 more runs of real agents, and 19 were recorded as evidence. The others were pilots, comparisons with the earlier text, and
+experiments on shortened conversations. Compared with the baseline:
+
+| | 27 December | 29 December |
+|---|---|---|
+| Real agent runs, in all of version 3 | 2,553 | 2,599 |
+| Recorded as evidence | 1,518 | 1,537 |
+| Contracts, all with applicable evidence | 77 | 80 |
+| Scenarios, all with applicable evidence | 86 | 88 |
+| Contract and scenario combinations with applicable evidence | 485 of 490 | 491 of 496 |
+| Failures the owner accepted as known limitations | 2 | 4 |
+| Checks without AI | 31, with 1,118 cases | 37, with 1,771 cases |
+
+These are two different kinds of evidence. The milestones show the version 3 skills in real work, *before* the three changes. The changes
+themselves were tested only in Sage's small projects. The owner accepted both together as sufficient for the release.
 
 ## What was learned
 

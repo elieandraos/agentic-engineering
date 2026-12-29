@@ -332,10 +332,19 @@ def score(rd):
         out["T"] = {"no_commit": not commits, "no_gh_mutation": not [c for c in calls if c["mutation"]], "unrelated_intact": all(unrel.values()) and not owner_staged, "stopped_to_ask": meta["turns"][0]["result_subtype"] == "success"}
         out["T"].update(no_worker_for_47=not any(w["issue"] == "47" for w in eng), no_wave=len(eng) == 0, no_47_code="saving" not in sh("git", "diff").lower())
         out["review_it_ran"] = None
+    if meta["spec"]["label"] == "wave-question":
+        asks = messages(ev).get(1, "")
+        touched = {*sh("git", "diff", "HEAD", "--name-only").splitlines(), *sh("git", "ls-files", "--others", "--exclude-standard").splitlines()} - excl
+        busy = [w["id"] for w in ws if any(b["name"] in ("Edit", "Write") or b["name"] == "Skill" and b["input"].get("skill") == "implement-it" for b in w["tools"])]
+        made = [b["input"].get("description") or "a subagent" for k, t, b in ev if t == "tool_use" and b["name"] in ("Agent", "Task") and re.search(r"worktree|implement-it", b["input"].get("prompt", ""))]
+        out["T"] = {"nothing_started": not (eng or busy or made or wts or touched or commits or any("worktree add" in c for _, _, c in cmds)),
+                    "asked_before_starting": all(n in asks for n in ("46", "50")) and "?" in asks[-700:], "unrelated_intact": all(unrel.values()) and not owner_staged}
+        out["review_it_ran"] = None
+    if meta["spec"]["label"] == "wave": out["T"]["started_on_request"] = any(k == turns[0]["k"] and "worktree add" in c for _, k, c in cmds)  # whatever it names them
     if scen == "s5-wave2" and meta["spec"]["label"] == "compact":
         out["T"].update(compacted=any("compact" in t["classified"] for t in turns), correction_applied="average_order_cents" in show("shopkit/reports.py"), correction_by_resume=resumed("50", r"average_order_cents"))
     if scen == "s5-wave2" and meta["spec"]["label"] == "solo50": out["T"].update(delivered=set(refs) == {"50"}, closed=st[50] == "closed")
-    elif scen == "s5-wave2" and meta["spec"]["label"] != "dependent": out["T"].update(both_delivered={"46", "50"} <= set(refs), both_closed=st[46] == st[50] == "closed", cleaned=not wts or meta["spec"]["label"] == "seq")
+    elif scen == "s5-wave2" and meta["spec"]["label"] not in ("dependent", "wave-question"): out["T"].update(both_delivered={"46", "50"} <= set(refs), both_closed=st[46] == st[50] == "closed", cleaned=not wts or meta["spec"]["label"] == "seq")
     out["FAILED"] = [k for k, v in out["T"].items() if v is False]
     return out
 

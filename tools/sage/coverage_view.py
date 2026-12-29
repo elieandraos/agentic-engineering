@@ -189,7 +189,7 @@ def attention(cv, query, chosen, asked):
         for c in unseen: ui.item(mark("untested"), c[1], note=c[0], indent=6)
     if never: group(f"Scenarios never tested ({len(never)})"); ids(never, info)
     if unproven or lost:
-        group("Failed in results now outdated, and not shown to be respected since")
+        group("Failed in results now outdated, not shown to be respected since")
         for c in dict.fromkeys(x[0] for x in unproven):
             seen = collections.defaultdict(lambda: [0, 0])  # scenario -> failed and judged runs, over the campaigns with failures
             for k, l, n, e in unproven:

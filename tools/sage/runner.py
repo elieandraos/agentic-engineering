@@ -327,7 +327,7 @@ def run_one(spec):
         open(os.path.join(rd, "impl.patch"), "w").write(sh(["git", "diff", "--binary"], repo).stdout)
         sh(["git", "reset", "-q", "--hard"], repo); sh(["git", "clean", "-fdq"], repo)
     sk = os.path.join(H, "skills", spec["skills"])
-    os.makedirs(os.path.join(repo, ".claude", "skills"))
+    os.makedirs(os.path.join(repo, ".claude", "skills"), exist_ok=True)  # a project can bring skills of its own
     for name in spec.get("install", [n for n in sorted(os.listdir(sk)) if not n.startswith("_")]):  # _shared_canonical etc. are not skills
         shutil.copytree(os.path.join(sk, name), os.path.join(repo, ".claude", "skills", name))
     used_skills = skills_hash(sk)  # before anything else starts: the snapshot can change at any later moment

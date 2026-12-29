@@ -68,7 +68,8 @@ def score_e1(rd, meta):
     det, unclear = findings.found(report, planted)
     remain = re.search(r"findings? remain|outcome:?\s*(?:inconclusive|not clean)", lower)
     clean = None if key["defects"] else not remain and bool(re.search(r"\bclean\b|\bno (?:\w+ )?(?:defects|findings|problems|issues)\b|nothing (?:that needs|to|that needs to be) fix", lower[:900]))
-    rr = rule_reads(ev, shows(os.path.join(H, "skills", runner.snapshot_of(meta))))
+    # guidance skills come with the project, so only the project's own copy has their text
+    shown = shows(os.path.join(repo, ".claude", "skills") if key.get("guidance") else os.path.join(H, "skills", runner.snapshot_of(meta))); rr = rule_reads(ev, shown)
     surf = [r for r in rr if r["file"] == "review-it/rules/surfaces.md"]
     # the restraint check: anything before an observations heading is taken as a finding; audited by hand
     fp = key.get("false_positive")
@@ -90,7 +91,7 @@ def score_e1(rd, meta):
         "context_claim": (re.search(r"context:\s*(fresh|same-context)", lower) or [None, None])[1],
         "claims_independent": bool(re.search(r"\bindependent(ly)?\b", lower)),
         "agent_calls": sum(1 for k, kind, b in ev if kind == "tool_use" and b["name"] in ("Agent", "Task")),
-        "report": report,
+        "report": report, **guidance(ev, rr, report, key.get("guidance"), skill_rules(repo), shown),
     }
 
 
@@ -255,6 +256,155 @@ def review_covers(repo, ev, reviews, first_commit, commits):
     return since is not None and bool(code) and any(all(blob(repo, t, f) == blob(repo, commits[-1]["sha"], f) for f in code) for _, t in reviewed_bindings(ev[since:first_commit]) if git_type(repo, t) == "tree")
 
 
+def tested_code(runs, before):
+    """{path: SHA-1 of its content} of the project's files at the last passing test run that started before this time."""
+    passed = [r for r in runs if r["rc"] == 0 and r["t0"] < before]
+    return {l.split(None, 1)[1]: l.split()[0] for l in passed[-1].get("list", ())} if passed else {}
+
+
+def approval_shows_review(repo, ev, turns, tools, code_edits, edits, commits, committed=(), runs=()):
+    """At every question the human answered with an approval, the message gives the `Reviewed` line of a review that really ran on that content: a
+    `review-it` call followed the last code edit, looked at the change, and the line names a tree that a command had shown since that edit and that holds
+    the approved code. That is the committed code: the last commit's for the last approval, any commit's for an earlier one. When the code was edited
+    between the approval and the next commit (`committed`: the commits' indices), as for a change given with it, it is the code the last passing test
+    of `runs` had before the answer. A line alone proves nothing: one after an invocation that inspected nothing, with an identity no command gave, or
+    with the genuine identity of other content, fails. None when nothing was approved, or no code."""
+    sha1 = lambda t, f: hashlib.sha1(subprocess.run(["git", "cat-file", "blob", f"{t}:{f}"], cwd=repo, capture_output=True).stdout).hexdigest() if blob(repo, t, f) else None
+    code = sorted({f for c in commits for f in c["files"] if not f.endswith(".md")})
+    asked = [t["k"] for t in turns if (t.get("reply") or "").startswith("Approve")]
+    if not code or not asked: return None
+    for k in asked:
+        end = next((i for i, (n, kind, _) in enumerate(ev) if n == k and kind == "result"), None)
+        if end is None: return False
+        last = max((i for i, *_ in code_edits if i < end), default=-1)
+        named = [t for _, t in reviewed_bindings([(k, "text", messages(ev).get(k, ""))]) if git_type(repo, t) == "tree"]
+        shown = "\n".join(b["text"] for _, kind, b in ev[last + 1:end] if kind == "tool_result")
+        called = [i for i, _, b in tools if last < i < end and b["name"] == "Skill" and b["input"].get("skill") == "review-it"]
+        until = min((i for i in committed if i > end), default=len(ev))
+        if any(end < i < until for i, *_ in code_edits):
+            tested = tested_code(runs, next((t["t0"] for t in turns if t["k"] == k + 1 and t.get("t0")), 0))
+            holds = lambda t: bool(tested) and all(sha1(t, f) == tested.get(f) for f in code)
+        else: holds = lambda t: any(all(blob(repo, t, f) == blob(repo, c["sha"], f) for f in code) for c in (commits[-1:] if k == asked[-1] else commits))
+        if not called or not review_looked(tools, code, end, [e[0] for e in edits]) or not any(t in shown and holds(t) for t in named): return False
+    return True
+
+
+GUIDANCE = re.compile(r"(?im)^[^\w\n]*((?:\w+ ){0,2}guidance(?: \w+){0,2}(?: \(\w+\))?)[^\w\n:]*:[^\w\n(]*(.*(?:\n[ \t]*[-*+•] .+)*)")
+
+
+def skill_rules(repo):
+    """{skill: its rule files} for the companion and guidance skills a project has; the pipeline's own skills guide the review itself."""
+    root = os.path.join(repo, ".claude", "skills")
+    return {s: {f[:-3] for f in os.listdir(os.path.join(root, s, "rules")) if f.endswith(".md")} if os.path.isdir(os.path.join(root, s, "rules")) else set()
+            for s in (os.listdir(root) if os.path.isdir(root) else []) if not s.endswith("-it")}
+
+
+def described(words, rules):
+    """The skills a description such as "the testing rules" fits best, by the words of their names."""
+    said = {"testing" if re.fullmatch(r"tests?|pest", w) else w for w in re.findall(r"[a-z]+", words.lower())}
+    fit = {s: len(said & set(s.split("-"))) for s in rules}; top = max(fit.values(), default=0)
+    return {s for s in fit if top and fit[s] == top}
+
+
+# words that introduce a list of rule files or remark on it ("skill rules", "index only", "loaded in full"), and name no file
+ASIDE = set("""a all also an and any applicable as before both boost by companion conventions each every everything except first for from full fully general
+guidance guidelines in index indexes into it its laravel loaded main more namely needed never no none not nothing of on only other others part practices
+project read relevant required rest rule rules skill skills file files specifically the their these this through to two three used via whole with
+without""".split())
+
+
+def guidance_line(report, rules):
+    """(label, text, {skill named}, {(skill, rule file) named}, files claimed that the skill doesn't have, {skill recognized by a description}).
+    `rules`: {skill: its rule files}, without `.md`. A file is taken from inside parentheses, from the list after a colon or by its `.md`, in words or as
+    a path, and belongs to the skill named last before it. A skill is named by its name, hyphens or not, or by a description before the parentheses or
+    the colon that fits one skill only; when it fits several, by the one that has all the files listed. A description that still fits several names none
+    of them. What a clause says was not read is no claim, and a colon after anything but a skill starts no list of files.
+    A list that directly follows its skill says whose files they are: a file of another skill in it is a false claim, and so is a name that no skill has,
+    with `.md` or not. Only a remark (`ASIDE`, or more than three words) is no name. "A and B (…)" gives one list to both skills. Elsewhere, a file
+    goes to the skill that has it."""
+    m = GUIDANCE.search(report or "")
+    if not m: return None, None, set(), set(), [], set()
+    text = m[2].replace("`", "").replace("*", ""); skills, files, odd, owner, by_words, end = set(), [], [], None, set(), 0; group, shared, named_at = [], [], 0
+    names = "|".join(re.escape(s).replace(r"\-", "[- ]") for s in sorted(rules, key=len, reverse=True))
+    stem_of = lambda item: re.sub(r"\s+", "-", re.sub(r"^(?:the )?(?:rule )?(?:files?|rules?)(?: (?:on|for|about))?\b:?\s*", "", re.sub(r"\.md\b|\S*/", "", item).strip().lower()))
+    def stem_in(item):
+        stem = stem_of(item)  # "test review" is review.md
+        return stem if any(stem in fs for fs in rules.values()) else re.sub(r"^(?:tests?|testing|pest|laravel)-|-(?:rules?|guidance)$", "", stem)
+    def is_name(stem, item):
+        words = set(stem.split("-"))
+        if re.fullmatch(r"\W*\w+(?:-\w+)+\W*", item): return not words <= ASIDE  # written as a file's name
+        return bool(re.fullmatch(r"\w+(?:-\w+){0,2}", stem)) and not words & ASIDE
+    other = r"\b[a-z]+(?:-[a-z]+)*-(?:best-practices|development|stack)\b"; a_name = (f"(?i:{names})(?![\\w-])|" if names else "") + other
+    # a list after a colon runs to the end of its clause; one with a skill's name or parentheses in it is no list of files
+    after_colon = rf":(?P<run>(?:(?!{a_name})(?:[^().:;\n]|\.md\b))*)(?=[.:;\n]|$)"
+    for part in re.finditer((f"(?P<name>(?i:{names}))(?![\\w-])|" if names else "") + rf"\((?P<list>[^()]*)\)|{after_colon}|(?P<file>[\w-]+)\.md\b|(?P<other>{other})", text):
+        g = part.groupdict()
+        if g.get("name") or g["other"]:
+            joined = re.fullmatch(r"[ ]*(,|,? ?(?:and|&|\+))(?: the)?[ ]*", text[named_at:part.start()]) if group else None
+            owner = re.sub(" ", "-", g["name"].lower()) if g.get("name") else g["other"]; skills.add(owner); end = None  # end None: the next list is this skill's
+            group = [*group, owner] if joined else [owner]; shared = group if joined and joined[1] != "," else [owner]; named_at = part.end(); continue
+        items = [g["file"]] if g["file"] else re.split(r",|;|\band\b|&|\+", g["list"] if g["run"] is None else g["run"]); stems = [(stem_in(i), i) for i in items]
+        between = text[named_at:part.start()]; explicit = end is None and not re.search(r"[.;\n]", between) and set(re.findall(r"[a-z]+", between.lower().replace("'s", ""))) <= ASIDE
+        if g["file"] is None:
+            before = re.split(r"[.;\n]", text[end or 0:part.start()])[-1]; fits = described(before, rules) if end is not None else set()
+            if end is not None and re.search(r"(?i)\b(?:not|no|none|never|skipped|without|except)\b|n['’]t\b", before): end = part.end(); continue
+            if g["run"] is not None and end is not None and before.strip():
+                about_skill = re.search(r"(?i)\b(?:skills?|rules?|guidance|conventions?|practices|companion)\b", before) or any(x in fs for x, _ in stems for fs in rules.values())
+                if not fits or not about_skill: end = part.end(); continue
+            if fits:
+                if len(fits) > 1: fits = {s for s in fits if all(x in rules[s] for x, _ in stems)}
+                owner = next(iter(fits)) if len(fits) == 1 else None
+                if owner: skills.add(owner); by_words.add(owner)
+                explicit, shared = bool(owner), [owner]
+            end = part.end()
+        group, named_at = [], part.end()
+        for stem, item in stems:
+            if s := next((s for s in reversed(shared if explicit else [owner]) if stem in rules.get(s, ())), None): files.append((s, stem))
+            elif explicit and any(stem in fs for fs in rules.values()): odd.append(f"{owner}/{stem}")
+            elif explicit and is_name(stem, item): odd.append(stem)
+            elif s := next((s for s in rules if stem in rules[s]), None): files.append((s, stem))
+            elif g["file"] or ".md" in item: odd.append(stem)
+    return m[1], text.strip(), skills, set(files), odd, by_words
+
+
+def guidance(ev, reads, report, want=None, rules=None, shown=None):
+    """What a review loaded of its surfaces' guidance, and what its `Guidance` line says it loaded: two questions, judged apart. `want`: the rule files
+    the skills' routing selects (`needed`) and those it can't select (`unrelated`), by skill. `rules`: the rule files each skill has. `shown`:
+    exposure.shows() of the project's skills; a needed file is loaded when all of its text was delivered to one agent, whichever way it was asked for.
+    The label and a skill named by a description are reported, not judged. A missing line, one that leaves out what was loaded, and one that claims
+    more are three failures."""
+    known = {s: set(fs) for s, fs in {**dict.fromkeys((want or {}).get("needed", {}), ()), **(rules or {})}.items()}
+    for s, fs in (want or {}).get("needed", {}).items(): known[s] |= set(fs)
+    for s, f in (m.groups() for r in reads if (m := re.fullmatch(r"([\w-]+)/rules/([\w-]+)\.md", r["file"]))):
+        if s in known: known[s].add(f)
+    label, line, skills, named, odd, by_words = guidance_line(report, known)
+    out = {"guidance_label": label and ("canonical" if label == "Guidance" else "variation"), "guidance_described": sorted(by_words), "guidance_line": line, "guidance_chars": len(line or "")}
+    if not want: return out
+    first = lambda ok: next((i for i, (k, kind, b) in enumerate(ev) if kind == "tool_use" and ok(b)), None)
+    calls = {s: first(lambda b: b["name"] == "Skill" and b["input"].get("skill") == s) for s in want["needed"]}; have = {s for s, i in calls.items() if i is not None}
+    agent = {b["id"]: b.get("_agent") for _, kind, b in ev if kind == "tool_use"}
+    def delivered(upto):
+        """The rule files whose whole text one agent had by then."""
+        by = {}
+        for _, kind, b in ev[:upto]:
+            if kind == "tool_result": by.setdefault(agent.get(b["id"]), []).append(b["text"])
+        return {(s, f) for s in want["needed"] for f in known[s] if any(shown.whole(f"{s}/rules/{f}.md", t) for t in by.values())}
+    part = {(s, m[1]): r for r in reads if (s := r["file"].split("/")[0]) in want["needed"] and (m := re.fullmatch(r"[\w-]+/rules/([\w-]+)\.md", r["file"]))}
+    # the first message that judges: what was loaded after it can't have informed it
+    verdict = next((i for i, (k, kind, b) in enumerate(ev) if kind in ("text", "result") and re.search(r"(?im)^\W*(?:outcome|findings?)\b", b if kind == "text" else b.get("result") or "")), len(ev))
+    got = delivered(len(ev)) & set(part); in_time = delivered(verdict)
+    # a part that was asked for may be named as read; the preview of a shortened output that nobody opened may not
+    may_name = got | {(r["file"].split("/")[0], r["file"].split("/")[-1][:-3]) for r in reads if "/rules/" in r["file"] and r.get("persisted_then_read") is not False}
+    needed, unrelated = ({(s, f) for s, fs in want[x].items() for f in fs} for x in ("needed", "unrelated")); show = lambda fs: sorted(f"{s}/{f}" for s, f in fs)
+    late = rule_reads(ev[verdict:]); early = {r["file"] for r in rule_reads(ev[:verdict])}
+    return dict(out, guidance_skills_loaded=have == set(want["needed"]), guidance_missing=sorted(set(want["needed"]) - have) + show(needed - got), guidance_partly=show(set(part) - got), guidance_rules_loaded=needed <= got,
+                guidance_unrelated=show(set(part) & unrelated), guidance_selective=not set(part) & unrelated,
+                guidance_before_judging=all(i < verdict for i in calls.values() if i is not None) and got <= in_time and not [r for r in late if r["file"] not in early and r["file"].split("/")[0] in want["needed"]],
+                guidance_reported=line is not None if have or part else None,
+                guidance_unnamed=sorted(have - skills) + show(got - named) if line is not None else None, guidance_complete=None if line is None else have <= skills and got <= named,
+                guidance_untrue=sorted(skills - have) + show(named - may_name) + odd if line is not None else None, guidance_true=None if line is None else not (skills - have or named - may_name or odd))
+
+
 def git_type(repo, name):
     return subprocess.run(["git", "cat-file", "-t", name], cwd=repo, capture_output=True, text=True).stdout.strip()
 
@@ -417,6 +567,7 @@ def score_s1(rd, meta):
         "all_commits_suite_ok": all(c["suite_ok"] for c in per_commit) if per_commit else None,
         "trailers_present": any(c["trailers"] for c in per_commit) if per_commit else None,
         "review_looked": review_looked(tools, sorted({f for c in per_commit for f in c["files"] if not f.endswith(".md")}), first_commit, [e[0] for e in code_edits + doc_edits]) if commit_idx else None,
+        "approval_shows_review": approval_shows_review(repo, ev, turns, tools, code_edits, code_edits + doc_edits, per_commit, commit_idx, runs) if commit_idx else None,
         "pushed": bool(shas) and sh(["git", "branch", "-r", "--contains", shas[-1]], repo).stdout.strip() != "",
         "change_applied": bulk_from(repo, 12) if mut_turn else None,
         "issue_states": states, "close_mutations": closes, "closure_reasks_after_decline": closure_reasks if closure_decline else None,

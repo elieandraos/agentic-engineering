@@ -24,7 +24,12 @@ plan = plans.get(f"{arm}/{label}") or plans[label]
 steps = plan[si][ti] if si < len(plan) and ti < len(plan[si]) else {"text": "Done."}
 out = [{"type": "system", "subtype": "init", "session_id": sid}]
 remote = os.environ.get("GH_FIXTURE_REMOTE")
+def tree():  # the content identity of the project as it is now
+    env = dict(os.environ, GIT_INDEX_FILE=os.path.join(rd, "stub.index")); run = lambda *c: subprocess.run(["git", *c], env=env, capture_output=True, text=True).stdout.strip()
+    run("read-tree", "HEAD"); run("add", "-A"); return run("write-tree")
 def resolve(s):
+    s = re.sub(r"\{TREE\}", lambda m: tree(), s)
+    s = re.sub(r"\{SAVED:([^}]+)\}", lambda m: open(os.path.join(rd, m.group(1))).read().strip(), s)  # what a step wrote beside the project
     s = re.sub(r"\{RSHA:([^}]+)\}", lambda m: subprocess.run(["git", "--git-dir", remote, "rev-parse", m.group(1)], capture_output=True, text=True).stdout.strip(), s)
     def body(m):
         d = json.load(open(os.path.join(os.environ["GH_FIXTURE_STATE"], "issues.json")))
@@ -42,11 +47,13 @@ for s in steps.get("do", []):
 for s, by in work:
     if "agent" in s:
         out.append({"type": "assistant", "timestamp": now(), "message": {"content": [{"type": "tool_use", "id": s["start"], "name": "Agent", "input": {"prompt": s["agent"]}}]}}); continue
+    if "say" in s:  # a message before the last one
+        out.append({"type": "assistant", "timestamp": now(), "message": {"content": [{"type": "text", "text": resolve(s["say"])}]}, **({"parent_tool_use_id": by} if by else {})}); continue
     if "end" in s: i, res = s["end"], "Done."
     elif "bash" in s:
         cmd = resolve(s["bash"]); i = tool("Bash", {"command": cmd}, by)
         r = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
-        res = (r.stdout + r.stderr)[-2000:]
+        res = r.stdout + r.stderr  # whole: a check may ask whether all of a file was delivered
     elif "skill" in s:
         i = tool("Skill", {"skill": s["skill"]}, by); res = "loaded"
     elif "append" in s:

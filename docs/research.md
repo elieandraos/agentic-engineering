@@ -118,6 +118,50 @@ These come from one planning session in one project. Whether they need a new rul
     an unsupported line, so neither case has been tested.
   - *Also open:* the results of `compact-change` were kept from before this change. That is the least certain of the reused results, because the
     scenario depends most on how the approval question is worded.
+- **An approval report can leave out its `Reviewed` lines, although the reviews happened.** Since 29 December 2026, the report must show the line of
+  every completed review, of code too, so that the human can see what was reviewed.
+  - *Evidence, one issue at a time:* the first four reports gave the lines. In later runs one report left its line out, just after the agent had read the
+    whole rule.
+  - *Evidence, in parallel:* the one full wave described its three reviews in words and gave no line. The agent had read the rule there too.
+  - In both cases the reviews had really run on the content that was committed. What is lost is the human's proof of it.
+  - *Open:* the rule makes the line likely, not certain. Complete approval reports in parallel work aren't validated, and no contract of a wave checks
+    for the lines, so Sage doesn't notice there.
+- **Rules read before a compaction can be lost after it.** When a long conversation is shortened in a session that stays open, Claude Code 2.1.358 puts
+  the main file of a loaded skill back, but not the rule files the agent had read. When each turn starts a new process, as in most of Sage's
+  scenarios, it puts neither back. `implement-it` says to read each rule file when it is needed. The agent doesn't always read it again.
+  - *Evidence, real use:* two approval questions asked after a compaction had no `Evidence` line and no promise to review a later change.
+  - *Evidence, experiment:* one session delivered an issue, then was shortened before the next issue's approval. Of 4 runs, one could be judged: the
+    agent didn't read the rules again, and the same two details were missing. In the other 3 the shortened conversation still quoted the promise, so they
+    can't show whether the rules were found again. Those 3 agents did read them again.
+  - *An earlier experiment tested something else:* in its 5 runs the approval question was still in the conversation, and could be repeated. In two of
+    them the agent claimed a review that hadn't run, then corrected itself before committing.
+  - *Open:* the loss is real, and how often it happens isn't known. The investigation is inconclusive, so no rule was changed. A new rule should have
+    the agent read again only the file it needs, and not assume that rule files are always lost.
+- **A change asked for after a compaction can be committed without its review.** The owner accepted one recorded run as a known limitation on 29 December
+  2026. The rule stays: such a change must be reviewed before it is committed, and a new failure isn't covered.
+  - *Evidence:* in one run of `compact-change` on the current skills, the agent changed the code after the compaction, checked it itself, asked for approval
+    and committed. `review-it` never ran on the change. The eight runs before it, on nearly the same skills, all reviewed the change.
+  - The agent had not read `approval.md` before its first approval question, nor `commits.md` before the commit. Both ask for that review. In 272 stored
+    runs on single issues, 5 asked that first question without having read `approval.md`.
+  - *Evidence, replay:* six runs started again from that session, just after its compaction. Without the skills' main files, none of 3 reviewed the change
+    before the commit. With the files written back into the conversation, 2 of 3 did. The third read all of `commits.md` and still committed.
+  - *Limits:* one starting point and three runs of each kind show that it can happen again, not how often or why. Writing the files back imitates a session that
+    stays open; it isn't one. In the 5 runs that did stay open, the change was always reviewed before the commit, but there the agent had read
+    `approval.md` first.
+  - *In practice:* a defect that the review would have found can reach the branch. In these runs the affected tests still passed, and nothing was committed
+    that the human hadn't approved. But the approval question can present the agent's own check as a review.
+  - *What a human can do (from these observations, not tested as a procedure):* after asking for a late change in a long session, say *“run `review-it` on this
+    change, then ask me again.”* Take a missing `Reviewed` line as a warning: on the current skills, none of the 7 second approval questions without one had a
+    review behind it. A line that is there isn't proof: of 5, one had no review and one didn't cover the last fix.
+  - *Open:* what would make the review certain. A visible comparison before the commit was considered and left out: it can't prove that a review ran, and an
+    agent that never reads the rule won't make it.
+- **A review can stop at a skill's index.** When a change belongs to a stack with its own guidance, the review must read each rule file that the
+  indexes select.
+  - *Evidence:* on a Laravel change, the earlier rules led to all of them in none of 4 runs, and the current ones in 3 of 4. The fourth read the
+    companion's files, stopped at the indexes of the two skills it requires, and said so. All 8 runs found the planted defect.
+  - *Open:* four runs can't show how often this happens. The owner accepted that one run as a known limitation.
+- **A suggested fix can be wrong although the finding is right.** In the same runs, three reviews with the earlier rules named two ways a test could
+  fail and proposed a fix that ends only one. The current rules ask that a fix covers every failure named. No check judges it.
 - **Who undoes a closure?** Issues close before the milestone's pull request merges. If that pull request is rejected, no skill owns
   reopening them.
 - **Are `implement-it`'s checks proportionate?** The question concerns loading companion skills and validating commit messages, across

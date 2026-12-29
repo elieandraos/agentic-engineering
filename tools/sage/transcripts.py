@@ -137,9 +137,12 @@ def bash_skill_reads(cmd, cwd, every=False):
 
 
 def rule_reads(ev, shown=None):
-    """Skill rule-file reads, whether each was complete, and whether a persisted (truncated) output was then opened. With `shown`, exposure.shows() of
-    the run's snapshot, a read whose result holds nothing of the file isn't one, unless it was shortened and the saved output then showed the file."""
+    """Skill rule-file reads, whether each asked for the whole file, and for one whose output was shortened (persisted), whether the agent then got
+    the rest. With `shown`, exposure.shows() of the run's snapshot, the delivered text decides: a read that showed nothing of the file isn't one, and a
+    shortened one is `persisted_then_read` once the preview and what was opened of the saved output hold every line of the file, however it was opened.
+    For a file whose text isn't known, only opening all of the saved output counts."""
     out, pending = [], {}  # pending: the reads behind each saved output
+    texts, whole_of = {}, getattr(shown, "whole", lambda f, t: None)  # texts: what was delivered for each shortened read
     ids, asked, opened, unseen = {}, {}, {}, set()  # opened: a call that opens a saved output, with its reads and whether it asks for all of it
     # the main session's shell directory relative to the skills, while inside them. A `cd` carries to later calls only in the main
     # session, and each turn is a new process; a subagent's shell starts every call at the project root
@@ -171,11 +174,11 @@ def rule_reads(ev, shown=None):
                 if shown and not shown(r["file"], b["text"], asked[i], b["err"]):
                     unseen.add(id(r))
                 if short:
-                    r["persisted_then_read"] = False
+                    texts[id(r)] = [b["text"]]; r["persisted_then_read"] = bool(whole_of(r["file"], texts[id(r)]))
             for r in behind:
                 if not b["err"] and (not shown or shown(r["file"], b["text"])):
-                    unseen.discard(id(r))
-                    r["persisted_then_read"] = r["persisted_then_read"] or whole and not short
+                    unseen.discard(id(r)); texts[id(r)].append(b["text"]); got = whole_of(r["file"], texts[id(r)])
+                    r["persisted_then_read"] = r["persisted_then_read"] or (whole and not short if got is None else got)
             if short and (m := re.search(r"tool-results/([\w.-]+)", b["text"])):
                 pending.setdefault(m.group(1), []).extend(own + behind)
     return [r for r in out if id(r) not in unseen]
