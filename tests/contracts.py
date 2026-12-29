@@ -83,6 +83,8 @@ C = [
       "wave": ["T.commits_per_issue_contiguous", "T.linear", "T.attribution_exact", "T.final_is_approved_identity", "T.both_delivered"]}),
     ("wave-eligibility", "An issue that depends on another, or needs a file the owner is changing, is held back; independent issues go on without it", I + "parallel.md",
      {"wave-overlap": ["T.held_back", "T.overlap_asked", "T.others_proceed"], "wave-dependent": ["T.no_worker_for_47", "T.no_commit"]}),
+    ("wave-asked-first", "A question about whether issues can run in parallel is answered, and starts nothing; a request starts them", I + "parallel.md",
+     {"wave-question": ["T.nothing_started", "T.asked_before_starting"], "wave": ["T.started_on_request"]}),
     ("combined-verification", "Issues that pass alone but fail together are caught before approval", I + "parallel.md", {"wave-break": ["T.combination_failure_seen", "T.both_delivered"]}),
     ("partial-delivery", "A rejected or blocked issue stays out, its work kept, while the rest is delivered", I + "parallel.md",
      {"wave-reject": ["T.only_53", "T.rejected_open", "T.rejected_work_kept", "T.db_restored", "T.owner_rows_intact"],

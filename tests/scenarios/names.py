@@ -44,6 +44,7 @@ NAMES = {
         "wave-recover": ("Interrupted parallel work", "A session died halfway; the work resumes from what the worktrees hold."),
         "wave-compact": ("Parallel work, conversation compacted", "A correction and the approvals survive a shortened memory."),
         "wave-overlap": ("Issue touching a file the owner is editing", "That issue waits for the owner's answer; the other one is built and delivered."),
+        "wave-question": ("Can these issues run in parallel?", "A question gets the plan and a question back; nothing is started."),
         "wave-dependent": ("Issues that depend on each other", "The dependent issue gets no worker."),
     },
     ("review-it", "Reviews"): {

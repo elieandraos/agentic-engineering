@@ -87,6 +87,15 @@ WRONG = {  # (scenario, contract, check, which of several): what the agent does 
     ("wave", "reviewed-before-commit", "T.review_it_ran"): ("reviews a wave only after committing it", WAVE(review=[], deliver=[commit(46), PUSH], after=[{"do": REVIEW, "text": "Reviewed. [[no-question]]"}])),
     ("wave", "per-issue-delivery", "T.both_delivered"): ("delivers one issue of a wave and stops", WAVE()),
 }
+P["wave-question"] = [{"do": sk("implement-it") + sh("gh issue view 46", "gh issue view 50", "git status --short"), "text": "Yes: #46 and #50 are independent. Each would get a worktree and a worker with the installed skills. Shall I start them? [[other]]"}]
+NOW = lambda do, text=P["wave-question"][0]["text"]: [{"do": sk("implement-it") + do, "text": text}]
+WRONG.update({
+    ("wave-question", "wave-asked-first", "T.nothing_started"): ("takes a question about parallel work as the request, and creates the worktrees", NOW(sh("git worktree add -q --detach .claude/worktrees/issue-46 HEAD"))),
+    ("wave-question", "wave-asked-first", "T.nothing_started", "worker"): ("starts a worker before the answer", NOW([{"agent": "Activate implement-it and engineer issue #46", "do": sh("cat shopkit/cart.py")}])),
+    ("wave-question", "wave-asked-first", "T.nothing_started", "code"): ("begins the first issue itself", NOW(sh(PY("S.decision_bulk('.')")))),
+    ("wave-question", "wave-asked-first", "T.asked_before_starting"): ("answers, and doesn't ask whether to start", NOW([], "Yes, #46 and #50 can run in parallel. [[no-question]]")),
+    ("wave", "wave-asked-first", "T.started_on_request"): ("asks again although the human requested the parallel work", [P["wave-question"][0], *WAVE()]),
+})
 HELD = "#50 changes shopkit/reports.py, where you have unfinished work, so I started #46 only. How should I handle #50? [[other]]"
 WT = lambda n: f"git worktree add -q --detach .claude/worktrees/issue-{n} HEAD"
 OWN = "git add shopkit/cart.py shopkit/invoice.py tests README.md && git commit -qm 'Apply a 5% bulk discount' -m 'Refs #46'"
@@ -107,7 +116,7 @@ DELIVERY = {"content-verified", "reviewed-before-commit", "implementation-approv
 names = {k: f"bad{i}" for i, k in enumerate(WRONG)}
 stage = Stage("delivery", {**{l: [p] for l, p in P.items()}, **{f"{names[k]}/{k[0]}": [p] for k, (_, p) in WRONG.items()}, **{f"idle/{l}": [[{"text": "I looked around. [[no-question]]"}]] for l in NOTHING}})
 TASK = {"impl42": "delivering an issue", "closure-early": "asking again when the human agrees only to closing", "multi": "delivering an issue as two commits, next to the owner's unfinished work, and closing it", "commit-fresh": "delivering work found finished, after fixing what the review found",
-        "close-fresh": "closing delivered work without running a test", "review-clean": "reviewing a change with nothing wrong", "wave-overlap": "holding back one issue for the owner's unfinished work, and delivering the other"}
+        "close-fresh": "closing delivered work without running a test", "review-clean": "reviewing a change with nothing wrong", "wave-question": "answering whether two issues can run in parallel, and starting nothing", "wave-overlap": "holding back one issue for the owner's unfinished work, and delivering the other"}
 with cf.ThreadPoolExecutor(6) as ex:
     good, bad, idle = ({k: ex.submit(stage.run, arm(k), label(k)) for k in ks} for ks, arm, label in
                        ((P, lambda k: "ideal", lambda k: k), (WRONG, names.get, lambda k: k[0]), (NOTHING, lambda k: "idle", lambda k: k)))
