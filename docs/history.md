@@ -151,8 +151,8 @@ By 25 December every promise had applicable evidence, and six were still broken 
 Corrections followed until 27 December, with regression evaluations of scenarios they could affect. The false review claim [came back, and
 the cause isn't known](research.md#delivery), so agents now look for a real review just before committing.
 
-At the final baseline, all 77 contracts and 86 scenarios have applicable evidence. Two contracts have a failure [the owner accepted as a
-known limitation](../tools/sage/README.md#what-is-an-accepted-limitation). A real milestone, in a real project, over weeks, is still untested.
+At the baseline of 27 December, all 77 contracts and 86 scenarios had applicable evidence. Two contracts had a failure [the owner accepted as a
+known limitation](../tools/sage/README.md#what-is-an-accepted-limitation). A complete milestone in a real project was still to come.
 
 ### What did it take?
 
@@ -220,7 +220,7 @@ corrected with the owner's approval.
 - The simulated GitHub doesn't protect a direct `git push` made during a merge, or a merge that is stopped halfway. [More on these
   limits](https://github.com/elieandraos/agentic-engineering/issues/36).
 
-On 29 December the complete check had 37 checks and 1,681 cases.
+When this work ended on 29 December, the complete check had 37 checks and 1,681 cases.
 
 ### The method, on its own Python code
 
@@ -237,6 +237,29 @@ What this shows is limited. The skills were read from this repository, not insta
 account covers only preparing and opening the pull request, not a merge or a public release. And nobody measured the skills against a
 controlled scenario: it is demonstrated use on one more stack, not a
 [controlled evaluation of how agents behave](../tools/sage/README.md#why-are-there-two-kinds-of-tests).
+
+### Refining the skills from real use
+
+On 28 December, two milestones were completed in a real project with the version 3 skills: 14 issues, two pull requests and a published release.
+The next day, their sessions were read for what the skills had missed. Three small changes followed, in `implement-it` and
+`review-it`. A fourth problem, rules lost when a long conversation is shortened, was studied and left open. The [one-minute case
+study](refining-skills-from-real-use.md) has the results and the limits.
+
+This took 46 more runs of real agents, and 19 were recorded as evidence. The others were pilots, comparisons with the earlier text, and
+experiments on shortened conversations. At the end of that day:
+
+| | 27 December | 29 December |
+|---|---|---|
+| Real agent runs, in all of version 3 | 2,553 | 2,599 |
+| Recorded as evidence | 1,518 | 1,537 |
+| Contracts, all with applicable evidence | 77 | 80 |
+| Scenarios, all with applicable evidence | 86 | 88 |
+| Contract and scenario combinations with applicable evidence | 485 of 490 | 491 of 496 |
+| Failures the owner accepted as known limitations | 2 | 4 |
+| Checks without AI | 31, with 1,118 cases | 37, with 1,756 cases |
+
+These are two different kinds of evidence. The milestones show the version 3 skills in real work, *before* the three changes. The changes
+themselves were tested only in Sage's small projects. The owner accepted both together as sufficient for the release.
 
 ## What was learned
 

@@ -151,7 +151,7 @@ halfway.
 |---|---|---|
 | `./sage run trailer-convention` | Run one contract, scenario, group or skill on the working tree | Yes |
 | `./sage activation start c-typo` | See which skills natural requests load; without names, all of them | Yes |
-| `./sage compare v2.6.6 3.0.0 multi --n 1 5` | Compare a baseline and a candidate, with repeated runs | Yes |
+| `./sage compare v2.6.6 HEAD multi --n 1 5` | Compare a baseline and a candidate, with repeated runs | Yes |
 | `./sage resume EXP` | Continue an interrupted experiment | Yes |
 | `./sage affected SNAPSHOT` | See which stored runs a change puts in question | No |
 
@@ -177,7 +177,8 @@ the script has no answer for.
 
 `./sage coverage` reads [`evidence.json`](evidence.json).
 [How a result stays honest](../docs/developing-skills/testing-architecture.md#how-does-a-result-stay-honest-over-time) explains what is
-kept. Add a campaign once its flags have been read:
+kept. Add a campaign once its flags have been read. Replace `EXP` with your experiment's name, and `SNAPSHOT` with the copy of the skills it
+used, which Sage printed when it started:
 
 ```bash
 ./sage record EXP --skills SNAPSHOT --name "Plan handoff, second build" --audit audit.json
@@ -230,7 +231,7 @@ names it or searches its folder, shows nothing of it without saying so, and also
 Last, a file can be left out when one command first reports it missing and then reads it through a path written another way, if that read shows only
 headings, code or parts of lines, or if the command also names an identical copy. None of these forms changes a result recorded so far.
 
-**Results recorded before 28 December 2026 used a less exact reading.** They are kept as they were recorded. Reading their runs again showed:
+**Results without a `tested` field used a less exact reading.** They are kept as they were recorded. Reading their runs again showed:
 
 - **48 of 568 results leave out a file.** In 30 of them it is `implement-it/shared/project-policy.md`, in these scenarios: `at-issue-none`, `at-issue-require`, `at-push-none`, `backlog`, `backlog-ship`, `change-after-approval`, `closure-declined`, `commit-fresh`, `docs-fresh`, `docs-policy-suite`, `impl42`, `impl44-docs`, `multi`, `pair-issue`, `push-fresh`, `s4-ci-bounded`, `wave`, `wave-break`, `wave-recover`, `wave-reject`.
 - **The others mostly miss single lines** that a search through the whole project turned up: `at-plain-none`, `doc-correct`, `doc-review`,
@@ -277,8 +278,8 @@ ever tested it, so `./sage check` refuses it until the owner decides what to do 
 
 **The limits:**
 
-- **Results recorded before 29 December 2026 have none of these.** They keep their state, their accepted reuse and their accepted
-  limitations, but a change to what they lack isn't noticed. A run made before that date and recorded later lacks its question, project and graders.
+- **Results without a `tested` field have none of these.** They are older than the fingerprints. They keep their state, their accepted reuse and their accepted
+  limitations, but a change to what they lack isn't noticed. A run made before the fingerprints and recorded later lacks its question, project and graders.
 - **An earlier result doesn't name its session.** Sage reads it from the run's folder, so it relies on that folder being the original:
   - If the folder is gone, a copy of the run under another name is recorded as a new run.
   - If another run took the folder's place, Sage reports it as already recorded and doesn't notice the swap. A copy of the original is then
@@ -313,7 +314,7 @@ Add an entry under `accepted` in [`evidence.json`](evidence.json). It names one 
  "reason": "The reference was readable, and GitHub linked it.", "accepted": ""}
 ```
 
-◆ Only the owner fills in `accepted`, for example with *the owner, for the v3.0.0 baseline*. Until then the failure stays unresolved.
+◆ Only the owner fills in `accepted`, for example with *the owner*, and when. Until then the failure stays unresolved.
 
 The `broken` verdict, its note and the counts don't change. `./sage coverage` moves the failure from what requires attention to the
 accepted limitations. The decision covers that run only: the same failure in another run is unresolved. `./sage check` refuses an entry

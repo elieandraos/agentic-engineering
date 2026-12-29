@@ -214,12 +214,12 @@ bring up closing it again.
 
 **5. The result.** Each assertion matched, so each of those contracts held in this run. After the campaign's flags had
 been read, the result was added to `evidence.json`. Later campaigns ran the scenario again, on newer skills.
-`./sage coverage closure-decided --verbose` shows them all, newest first. At the v3.0.0 validation baseline, the first lines were:
+`./sage coverage closure-decided --verbose` shows them all, newest first. The first lines look like this:
 
 ```text
 • Closure refused (closure-declined)
   ✓ reused, held in 1 of 1 runs, v3.0.0 validation, regression after the review check
-    changed since: implement-it/rules/approval.md
+    changed since: implement-it/rules/approval.md, …
   ~ outdated, held in 1 of 1 runs, v3.0.0 validation, safeguard corrections
 ```
 
@@ -279,7 +279,7 @@ decide](development-methodology.md#when-can-you-reuse-an-earlier-run).
 ## How are two versions compared fairly?
 
 ```bash
-./sage compare v2.6.6 3.0.0 multi --n 1 5
+./sage compare v2.6.6 HEAD multi --n 1 5
 ```
 
 Both versions get the same fixture, request, scripted answers, model and tools. Only the installed skills differ.
@@ -290,7 +290,7 @@ runs made on different days, also check that the model and the Claude Code versi
 
 ## What can't these tests show?
 
-- **The projects are small, and GitHub is simulated.** Nobody has tested a real milestone, in a real project, over weeks.
+- **The projects are small, and GitHub is simulated.** They can't show how the skills hold up in a real project, over weeks.
 - **Many scenarios have only one or a few recorded runs.** They show what an agent did, not how often it would.
 - **Only what somebody thought of is checked.** A run can keep every measured promise and still do something wrong that no
   assertion looks for. That is why some runs without flags are read too.
@@ -299,9 +299,8 @@ runs made on different days, also check that the model and the Claude Code versi
 - **Results belong to one model**, `claude-opus-5-5`. Another may behave differently.
 - **The Laravel project can't run its code.** It shows that the right guidance loads, not that the rules are followed in real code.
 - **Shortening a long conversation (compaction) works differently in a test.** In a test session, all skill text is lost. In
-  a normal interactive session, Claude Code usually puts back the main file of each loaded skill, but not its rule files. So
-  the test is the harder case. This was seen in stored sessions from Claude Code 2.1.332 to 2.1.352; newer interactive
-  versions haven't been looked at.
+  a session that stays open, Claude Code usually puts back the main file of each loaded skill, but not its rule files. So
+  the test is the harder case. This was seen in Claude Code 2.1.332 to 2.1.352, and again in 2.1.358.
 
 `./sage coverage` prints the areas nobody has tested. Real use remains the final test.
 

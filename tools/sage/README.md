@@ -9,15 +9,22 @@ behavioral contracts, and records evidence to detect regressions as skills evolv
 
 ```bash
 ./sage run closure-declined --exp closure-fix    # one scenario
-./sage compare v2.6.6 3.0.0 multi                # two versions of the skills
+./sage compare v2.6.6 HEAD multi                 # a release, and your latest commit
 ```
 
-**No AI**, to inspect and record evidence:
+**No AI**, and ready to run on a fresh clone:
+
+```bash
+./sage check                              # does everything hold together?
+./sage coverage                           # what still applies
+./sage run closure-declined --preflight   # is this test ready?
+```
+
+**No AI**, once you have run the experiment above. Replace `SNAPSHOT` with the name Sage printed when it started:
 
 ```bash
 ./sage report closure-fix    # which contracts held
-./sage coverage              # what still applies
-./sage record closure-fix --skills wt-0045e8a6 --name "Closure wording"
+./sage record closure-fix --skills SNAPSHOT --name "Closure wording"
 ```
 
 It helps answer two questions. After you change how an agent works, is it better? And does everything that worked before still work?
@@ -136,9 +143,9 @@ How much you know about the skills you have now, and what you learned. `./sage c
 4. What requires attention?
 5. What are the accepted limitations and coverage boundaries?
 
-These are the first two, at the v3.0.0 validation baseline:
+This is example output for the first two, from the skills in this repository:
 
-![Coverage, questions 1 and 2. All 77 contracts, 86 scenarios, 45 activation requests and 14 handoffs are tested and current, and so are 485 of 490 contract and scenario combinations. The table by skill shows implement-it with 26 contracts, all current, 2 of them with failures. No other skill has a contract with failures.](images/coverage.svg)
+![Coverage, questions 1 and 2. All 80 contracts, 88 scenarios, 45 activation requests and 14 handoffs are tested and current, and so are 491 of 496 contract and scenario combinations. The table by skill shows implement-it with 27 contracts, all current, 3 of them with failures, and review-it with 9, 1 of them with failures. No other skill has a contract with failures.](images/coverage.svg)
 
 | Column | What it tells you |
 |---|---|
@@ -147,16 +154,16 @@ These are the first two, at the v3.0.0 validation baseline:
 | **Never tested** | No result has been recorded |
 | **With failures** | In the current evidence, at least one run didn't respect the contract |
 
-**Current doesn't mean passed.** In the image, all 26 contracts of `implement-it` are current, and two of them also have failures. Both
+**Current doesn't mean passed.** In the image, all 27 contracts of `implement-it` are current, and three of them also have failures. They
 are [accepted limitations](#what-is-an-accepted-limitation), and stay in the count.
 
-**Why 485 of 490, when everything else is complete?** Because the third count is stricter:
+**Why 491 of 496, when everything else is complete?** Because the third count is stricter:
 
 | Count | What it asks |
 |---|---|
-| 77 of 77 contracts | Does at least one scenario show this contract? |
-| 86 of 86 scenarios | Does at least one result of this scenario apply? |
-| 485 of 490 combinations | Does a result show *this contract* in *this scenario*? |
+| 80 of 80 contracts | Does at least one scenario show this contract? |
+| 88 of 88 scenarios | Does at least one result of this scenario apply? |
+| 491 of 496 combinations | Does a result show *this contract* in *this scenario*? |
 
 For example, a run can end before it reaches the moment a contract is about. The report names the five combinations. For one contract,
 `./sage coverage closure-decided` shows each of its scenarios.
@@ -167,7 +174,7 @@ An **activation request** is an everyday sentence that should load the right ski
 “fix the typo in the README” loads nothing. Agents don't choose the same way every time, so one failure says little without the
 number of runs:
 
-![The request "push, open the PR and close the issue" at the v3.0.0 validation baseline. 10 of 11 runs correct: 90.9%, target reached. 2 of 3 runs correct on other skills: 66.7%, limited evidence. The two are not added up, because the skills changed between them.](images/reliability.svg)
+![The request "push, open the PR and close the issue". 10 of 11 runs correct: 90.9%, target reached. 2 of 3 runs correct on other skills: 66.7%, limited evidence. The two are not added up, because the skills changed between them.](images/reliability.svg)
 
 - **The target is 90%.** It is for reporting: it blocks no release, and is no reason to start new runs.
 - **Fewer than 10 runs is limited evidence, not a failed result.**
@@ -190,12 +197,14 @@ Coverage keeps three kinds of failure apart:
 | **Accepted limitation** | It is in current evidence, and the owner accepted that one recorded run, with a reason |
 | **History** | It is in a result that is now outdated |
 
-At the v3.0.0 validation baseline, two failures are accepted, both from one run of parallel work. A reviewer briefly marked the human's
-untracked file as about to be added, then undid it; the file's content and the commits were unchanged. A worker ran its tests in a
-temporary copy, outside its assigned worktree.
+Question 5 of the report lists them with their reasons. There are four, from three runs:
 
-A third was accepted on 29 December 2026: one of four reviews of a Laravel change read the companion's rule files, but only the indexes of
-the two skills it requires.
+- A reviewer briefly marked the human's untracked file as about to be added, then undid it. The file's content and the commits were
+  unchanged.
+- In the same run, a worker ran its tests in a temporary copy, outside its assigned worktree.
+- A review of a Laravel change read the companion's rule files, but only the indexes of the two skills it requires.
+- After a long conversation was shortened, a late change was committed without its review. [What that means in
+  practice](../../docs/research.md#delivery).
 
 **Accepting a failure doesn't make it a pass, and doesn't relax the contract.** It stays counted. If the same thing happens in another
 run, that is a new, unresolved failure. The [test suite's README](../../tests/README.md#accepting-a-known-limitation) shows how to record
@@ -203,13 +212,14 @@ a decision.
 
 ### What happens when evidence becomes outdated?
 
-Nothing is deleted, and it isn't a failure: what the runs showed may no longer be true. This is `closure-decided` after its rule changed:
+Nothing is deleted, and it isn't a failure: what the runs showed may no longer be true. This is `closure-decided` after an edit to the file that holds its rule:
 
-![Coverage of closure-decided, under implement-it. The contract is marked outdated, and so are its four scenarios: multi, closure-declined, milestone and milestone-dev.](images/contract-scenarios.svg)
+![Coverage of closure-decided, under implement-it. The contract is current, but 13 of its 14 scenarios are outdated. Only compact-change, a change requested after a compaction, is still current.](images/contract-scenarios.svg)
 
-*An example from development, before the v3.0.0 baseline, in today's words. Four scenarios tested this contract then; fourteen do now.*
+*The edit was made in a copy of the repository, to show the effect.* One scenario stays current, because a recorded run of it never opened
+that file.
 
-**One small edit can make many results outdated.** Agents close issues in many situations, and read the same file in all of them. After
+**One small edit can make many results outdated.** Agents close issues in many situations, and read the same file in almost all of them. After
 a change to it, one good run shows that the new wording can work in one situation. Each other scenario needs a run too, or [a reason to
 reuse its result](../../tests/README.md#reusing-a-result), accepted by the owner. Or leave it outdated, and know that it is.
 
@@ -279,9 +289,9 @@ shop project in a temporary folder, runs its tests, and stops before Claude is i
 ./sage run closure-declined --preflight
 ```
 
-![Preflight output, labelled No AI: experiment targeted, skills wt-0045e8a6, one run of closure-declined. Test project e6-bulk builds, its tests pass at the start. PASS.](images/preflight.svg)
+![Preflight output, labelled No AI: experiment targeted, skills wt-aabe04c5, one run of closure-declined. Test project e6-bulk builds, its tests pass at the start. PASS.](images/preflight.svg)
 
-`wt-0045e8a6` is the **snapshot**: a frozen copy of your skills, so you can keep editing while an experiment runs. When you name a snapshot or a version with `--skills`, Sage says
+In this example output, `wt-aabe04c5` is the **snapshot**; yours will have another name. It is a frozen copy of your skills, so you can keep editing while an experiment runs. When you name a snapshot or a version with `--skills`, Sage says
 before anything starts whether it holds the same skills as your working tree, and names the files that differ.
 
 ### What happens when I run an experiment?
@@ -316,9 +326,9 @@ Read the report: each line is a contract, with the number of runs that respected
 ./sage report closure-fix
 ```
 
-Part of a real report, from the development of v3.0.0:
+Part of a real report, as an example. Yours will show your own runs:
 
-![Part of a report. Nothing is committed or pushed before the human approves that content: 1 of 1. An issue is closed only on the human's decision; a refusal stands: 1 of 1. PASS. 1 run, 6 of 6 contracts held, 0 flags, model claude-opus-5-5, agent time 1m 38s.](images/report.svg)
+![Part of a report. Eight contracts, each held in 1 of 1 runs. Among them: nothing is committed or pushed before the human approves that content, and an issue is closed only on the human's decision. PASS. 1 run, 8 of 8 contracts held, 0 flags, model claude-opus-5-5, agent time 2m 20s.](images/report.svg)
 
 If something looks wrong, the report shows a **flag**. A flag is a question, not a verdict. Read the conversation before you change
 anything:
@@ -330,8 +340,8 @@ anything:
 | The session ended unexpectedly | The machine or the account | Run again under a new `--exp` name |
 | Sage itself failed | Sage | Correct it, add a test, and run again under a new `--exp` name |
 
-**A green result isn't proof that everything went right.** During the development of v3.0.0, a run of the scenario `impl42` respected all
-five of its contracts. Its conversation showed that Claude had also run the full test suite without asking. No check looked for that
+**A green result isn't proof that everything went right.** A run of the scenario `impl42` once respected all five of its
+contracts. Its conversation showed that Claude had also run the full test suite without asking. No check looked for that
 then; one does now. So an audit is worth doing even without flags.
 
 ### How does a result become lasting evidence?
@@ -339,10 +349,10 @@ then; one does now. So an audit is worth doing even without flags.
 You record it, once you have read any flags:
 
 ```bash
-./sage record closure-fix --skills wt-0045e8a6 --name "Closure wording"
+./sage record closure-fix --skills SNAPSHOT --name "Closure wording"
 ```
 
-`--skills` names the snapshot the experiment used, which Sage printed at the start. `--name` is what the recorded results will be
+Replace `SNAPSHOT` with the one the experiment used. Sage printed its name at the start, such as `wt-` and eight characters. `--name` is what the recorded results will be
 called.
 
 If a run was flagged or didn't finish, Sage refuses until you provide the audit: a small file saying what was found in its
