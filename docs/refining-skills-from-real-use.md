@@ -20,7 +20,8 @@ It reads the skill and what is already tested. Nothing there says that a questio
 - **A refinement**, the smallest change to the skill: answer, show the plan, and ask before starting.
 - **A contract**, the promise to test: *a question starts nothing; a request starts the work.*
 - **A scenario**, a situation that tests the promise: the human asks *“Can we implement #46 and #50 in parallel?”* It starts from a **fixture**, a small
-  project prepared for the test.
+  project prepared for the test. Here it is a shop written in Python, with a simulated GitHub. Two of its open issues are ready to start: #46 adds
+  a bulk discount and a CSV column, and #50 adds an average to the daily summary. Neither depends on another issue.
 - **A grader**, a script that checks what the agent did, not what it says: did it create a worktree (a separate copy of
   the project) or start a worker?
 - **A matrix**, the plan of what to run. A **run** is one real agent going through one scenario:
@@ -37,7 +38,7 @@ The last two are **regression checks**: they look for something the change could
 
 ## 3. The agent tests it
 
-It runs commands like these:
+Once you approve, the agent edits the skill's guidance and prepares the scenario and its grader. Then it runs commands like these:
 
 ```bash
 ./sage run wave-question --preflight                 # does the fixture build? No AI
@@ -64,7 +65,17 @@ That is a clear difference. It is not a guarantee: these are few runs, with one 
 
 ## 5. The result is kept
 
-`./sage record` saves the new skill's audited results, failures included, in [`evidence.json`](../tests/evidence.json). From then on, without AI:
+`./sage record` saves the new skill's audited results, failures included, in [`evidence.json`](../tests/evidence.json):
+
+```bash
+./sage record EXPERIMENT --skills SNAPSHOT --name "NAME"
+```
+
+- `EXPERIMENT` is the name given to the runs with `--exp`, or `targeted` when none was given.
+- `SNAPSHOT` is the copy of the new skill that those runs used. Sage prints its name when they start.
+- `NAME` is a new title for these results, such as *Parallel question*.
+
+From then on, without AI:
 
 - **`./sage coverage wave-question`** says whether agents were tested on this promise, and whether the result still applies. Here: *current*. This is
   **applicable evidence**.

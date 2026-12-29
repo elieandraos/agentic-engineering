@@ -158,85 +158,39 @@ The nine others assume no language or framework.
 
 ### Used in real projects, across stacks
 
-Agentic Engineering has been used in its author's own product, built with Laravel, Inertia and Vue, and professionally, in team
-environments working with React and Nuxt. The method isn't tied to one stack, or to one person.
+I've used Agentic Engineering in my own SaaS product, built with Laravel, Inertia and Vue; with my engineering team at work, using React
+and Nuxt; and on Sage's own Python codebase without a Python stack companion. [What that last one showed, and its
+limits](docs/history.md#the-method-on-its-own-python-code)
 
-### Used on its own Python code
-
-Sage is written in Python, and the skills include no companion for it. Five issues that corrected and improved Sage went
-through the lifecycle:
-
-| Stage | Skill | Outcome |
-|---|---|---|
-| Plan | `plan-it` | The five issues, in a milestone the owner approved |
-| Implement and deliver | `implement-it` | Tested code, pushed to the milestone's branch after approval. The owner decided each closure |
-| Review | `review-it` | A fresh agent reviewed each change, and the last review of each was clean |
-| Ship | `ship-it` | The milestone's [pull request](https://github.com/elieandraos/agentic-engineering/pull/43), opened once the owner had confirmed the final acceptance |
-
-For `ship-it`, this shows a pull request being prepared and opened, not a merge or a public release.
-
-This is demonstrated use on another stack. It isn't a controlled evaluation of the skills, or proof that they work on every stack. [The
-story](docs/history.md#the-method-on-its-own-python-code) includes what those reviews missed.
+The methodology is portable. Stack-specific knowledge stays separate.
 
 ## Engineering how AI works
 
-An instruction can be clear, reviewed and correct, and an agent may still skip it. So the skills are treated like software: what
-they promise is written down, tested and protected when something changes.
-
-### From a real problem to a better workflow
+An instruction can be clear, and an agent may still skip it. **[Sage](tools/sage/README.md)** is the command-line tool that shows what real
+agents do with the skills. Use it to develop new skills, maintain existing ones, investigate unexpected agent behavior, evaluate refinements
+and detect regressions.
 
 **Real work → Observed problem → Controlled evaluation → Evidence-backed refinement → Regression validation → Better workflow**
 
-A real session can't be replayed, so the problem becomes a small situation that can. A refinement is kept when the evidence supports it,
-and the situations it could affect are checked again. Then the improved skills return to real work. [A short
-walkthrough](docs/refining-skills-from-real-use.md) follows one real problem through Sage, step by step.
+> **New to Sage? Start here: [Improving a skill with Sage](docs/refining-skills-from-real-use.md).** One real example, from the sentence you
+> type to the evidence that is kept. Your agent runs the steps; you make the decisions.
 
-### Three kinds of evidence
-
-Each gives a different kind of confidence, and none replaces another:
-
-| Evidence | The question it answers | Where it comes from |
+| Command | What it does | Uses AI? |
 |---|---|---|
-| **Deterministic verification** | Does Sage work, do the skills' files fit together, and can the tests be trusted? | `./sage check`, without AI |
-| **Controlled behavioral evaluations** | What does a real agent do in a prepared situation? | `./sage run impl42`, with real agents |
-| **Demonstrated real-world use** | Has the method been used for real work? | [Real projects](#used-in-real-projects-across-stacks), and [Sage's own code](#used-on-its-own-python-code) |
+| `./sage check` | Tests Sage, the skills' files and the graders | No |
+| `./sage run` | Puts a real agent in a prepared situation | Yes |
+| `./sage compare` | Does the same with two versions of the skills | Yes |
+| `./sage report` | Shows which promises held | No |
+| `./sage record` | Keeps the audited results, failures included | No |
+| `./sage coverage` | Tells which recorded results still apply | No |
 
-**[Sage](tools/sage/README.md)** is the command-line evaluation harness (CLI) behind the first two. In an evaluation, it gives a real
-coding agent a small project and a request, plays the human's part, and lets scripts check both the result and how the agent got there.
+Three kinds of evidence support the skills, and none replaces another:
 
-`./sage check` has two parts that can run alone: `./sage check engine` tests Sage itself, and `./sage check suite` tests the skills' files
-and their tests. `./sage coverage` tells how much of the recorded evidence from evaluations still applies.
-
-Sage also compares two versions of the skills (`./sage compare`), shows which promises held (`./sage report`) and records the audited
-results (`./sage record`). It works with
-Claude Code, for this repository.
-
-### What an experiment can teach
-
-Asked only to push finished commits, agents started the tests while still opening the file that
-told them not to. Stronger words in that file couldn't help, because the agent hadn't read it yet. The rule moved to the file
-they read first.
-
-### What this proves, and what it doesn't
-
-| | What it tells you | What it doesn't |
+| Evidence | What it shows | What it doesn't |
 |---|---|---|
-| **Deterministic verification** | That the files fit together, and that the tests catch mistakes planted on purpose | How an agent behaves |
+| **Deterministic verification** | The files fit together, and the tests catch planted mistakes | How an agent behaves |
 | **Controlled behavioral evaluations** | What real agents did in small projects, with a simulated GitHub and one model | How the skills hold up in a real project, over weeks |
-| **Demonstrated real-world use** | That the method has been used on several stacks, alone and in teams | How the latest refinements behave in real work, until they have been used there |
-
-Some promises were still broken in some runs. Those failures stay in the record, next to the successes. Real projects remain the final
-test.
-
-### Improving a skill
-
-It starts with an ordinary request too. Open an agent session in this repository and say what bothers you:
-
-> *“Commit delivery in implement-it feels heavier than necessary for small changes. Investigate whether we can simplify it without
-> weakening its guarantees.”*
-
-The [development methodology](docs/developing-skills/development-methodology.md) takes it from there, and the
-[history](docs/history.md) tells how it came about, unsuccessful experiments included.
+| **Demonstrated real-world use** | The method has been used in [real projects, on several stacks](#used-in-real-projects-across-stacks) | How the latest refinements behave there, until they have been used |
 
 ## Documentation
 
