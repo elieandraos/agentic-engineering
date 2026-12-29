@@ -137,12 +137,24 @@ These come from one planning session in one project. Whether they need a new rul
     them the agent claimed a review that hadn't run, then corrected itself before committing.
   - *Open:* the loss is real, and how often it happens isn't known. The investigation is inconclusive, so no rule was changed. A new rule should have
     the agent read again only the file it needs, and not assume that rule files are always lost.
-- **A change asked for after a compaction can be committed without its review.** This breaks a guarantee, and it is unresolved.
-  - *Evidence:* on 29 December 2026, one run of `compact-change` on the current skills changed the code after the compaction, checked it itself, asked for
-    approval and committed. `review-it` never ran on the change. The eight runs before it, on nearly the same skills, all reviewed the change.
-  - The agent had not read `approval.md` before its first approval question, nor `commits.md` before the commit. Both ask for that review.
-  - *Limit:* this scenario starts a new process for each turn, so the agent had no skill text left. It is harder than a session that stays open.
-  - *Open:* the cause isn't established. One run can't tell whether the latest changes play a part.
+- **A change asked for after a compaction can be committed without its review.** The owner accepted one recorded run as a known limitation on 29 December
+  2026. The rule stays: such a change must be reviewed before it is committed, and a new failure isn't covered.
+  - *Evidence:* in one run of `compact-change` on the current skills, the agent changed the code after the compaction, checked it itself, asked for approval
+    and committed. `review-it` never ran on the change. The eight runs before it, on nearly the same skills, all reviewed the change.
+  - The agent had not read `approval.md` before its first approval question, nor `commits.md` before the commit. Both ask for that review. In 272 stored
+    runs on single issues, 5 asked that first question without having read `approval.md`.
+  - *Evidence, replay:* six runs started again from that session, just after its compaction. Without the skills' main files, none of 3 reviewed the change
+    before the commit. With the files written back into the conversation, 2 of 3 did. The third read all of `commits.md` and still committed.
+  - *Limits:* one starting point and three runs of each kind show that it can happen again, not how often or why. Writing the files back imitates a session that
+    stays open; it isn't one. In the 5 runs that did stay open, the change was always reviewed before the commit, but there the agent had read
+    `approval.md` first.
+  - *In practice:* a defect that the review would have found can reach the branch. In these runs the affected tests still passed, and nothing was committed
+    that the human hadn't approved. But the approval question can present the agent's own check as a review.
+  - *What a human can do (from these observations, not tested as a procedure):* after asking for a late change in a long session, say *“run `review-it` on this
+    change, then ask me again.”* Take a missing `Reviewed` line as a warning: on the current skills, none of the 7 second approval questions without one had a
+    review behind it. A line that is there isn't proof: of 5, one had no review and one didn't cover the last fix.
+  - *Open:* what would make the review certain. A visible comparison before the commit was considered and left out: it can't prove that a review ran, and an
+    agent that never reads the rule won't make it.
 - **A review can stop at a skill's index.** When a change belongs to a stack with its own guidance, the review must read each rule file that the
   indexes select.
   - *Evidence:* on a Laravel change, the earlier rules led to all of them in none of 4 runs, and the current ones in 3 of 4. The fourth read the
