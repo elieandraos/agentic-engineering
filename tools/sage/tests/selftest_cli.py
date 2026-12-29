@@ -203,7 +203,7 @@ os.makedirs(os.path.join(T, "slow")); open(os.path.join(T, "slow", "selftest_slo
     'print(json.dumps({"it": "one", "ok": True, "detail": "", "together": False, "kind": "", "ref": ""}), flush=True)\ntime.sleep(30)\n')
 FAKE = f"import sys; sys.path.insert(0, {SAGE!r}); import paths, check, structure; from describe import Check; structure.scenarios = lambda s: {{}}; structure.skills = lambda: {{'G': [Check('Quick', lambda: [])]}}; "
 temp = os.path.join(T, "temp"); os.makedirs(temp)
-rc, out = in_terminal([sys.executable, "-c", FAKE + f"check.engine = lambda: {{'': [Check('Slow', lambda: check.selftest({os.path.join(T, 'slow')!r}, 'slow'))]}}; sys.exit(check.main())"], stop_at="1 case ", TMPDIR=temp)
+rc, out = in_terminal([sys.executable, "-c", FAKE + f"check.engine = lambda: {{'': [Check('Slow', lambda: check.selftest({os.path.join(T, 'slow')!r}, 'slow'))]}}; sys.exit(check.main())"], stop_at="3 of 4 checks finished · 1 case ", TMPDIR=temp)
 it(rc == 130 and "not a complete check" in " ".join(plain(out).split()) and "PASS" not in out and "Traceback" not in out, "a stopped check never looks like a passed one", (rc, out[-800:]))
 it(not os.listdir(temp), "it leaves no temporary folder behind", os.listdir(temp))
 it("3 of 4 checks finished" in plain(out) and "running: Slow" in plain(out), "its progress counts finished checks and names the one still running", plain(out)[-800:])
