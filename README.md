@@ -11,14 +11,12 @@ follow them. That harness is [Sage](tools/sage/README.md), a command-line tool. 
 
 **What stands behind the skills**
 
-| 2,599 | 1,537 | 1,756 | 80 / 80 | 88 / 88 |
+| 2,599 | 1,537 | 1,771 | 80 / 80 | 88 / 88 |
 |:---:|:---:|:---:|:---:|:---:|
 | real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
 
-**Evidence isn't the same as success.** The last two figures mean that every contract (a promise the agent must respect) and every scenario
-(a situation that tests it) has a recorded result that still applies to the skills as they are now. They don't mean that every run went
-well: four contracts have a known failure in that evidence, and it stays in the count. [How to read
-them](tools/sage/README.md#what-does-coverage-tell-me) · [What the executions were](docs/history.md#what-did-it-take)
+All contracts and scenarios have applicable behavioral evidence. Four known failures remain in the record. [How to read these
+figures](tools/sage/README.md#what-does-coverage-tell-me)
 
 `./sage check` and `./sage coverage` print the state of your own copy.
 
@@ -85,6 +83,19 @@ The lifecycle isn't a mandatory path. Ask for a review of a branch somebody else
 Each skill reads the current state of your project, so none needs another to have run first. Together they form a complete
 workflow, and none depends on how another works inside.
 
+### Getting started
+
+You need a GitHub repository and the GitHub CLI, signed in. In your project's folder:
+
+```shell
+npx skills add elieandraos/agentic-engineering
+```
+
+Choose the skills you need and the coding agent that should use them. Take `laravel-inertia-stack` only for a project on that
+stack. Then open a new agent session and try something small: *“Review my current changes.”*
+
+Your project receives the skills only. Sage and the tests stay here.
+
 ### Boring prompts. Serious engineering.
 
 Say what you want, not how to do it. The method is already in the skills.
@@ -150,10 +161,6 @@ The nine others assume no language or framework.
 Agentic Engineering has been used in its author's own product, built with Laravel, Inertia and Vue, and professionally, in team
 environments working with React and Nuxt. The method isn't tied to one stack, or to one person.
 
-In the author's product, the version 3 skills carried two complete milestones, from planning to a published release. What those showed led to
-the final refinements of the skills, which were then tested in controlled evaluations, not in another real milestone. [What was
-refined](docs/refining-skills-from-real-use.md)
-
 ### Used on its own Python code
 
 Sage is written in Python, and the skills include no companion for it. Five issues that corrected and improved Sage went
@@ -181,8 +188,8 @@ they promise is written down, tested and protected when something changes.
 **Real work → Observed problem → Controlled evaluation → Evidence-backed refinement → Regression validation → Better workflow**
 
 A real session can't be replayed, so the problem becomes a small situation that can. A refinement is kept when the evidence supports it,
-and the situations it could affect are checked again. Then the improved skills return to real work. [A one-minute
-example](docs/refining-skills-from-real-use.md) shows one such round, with what it didn't solve.
+and the situations it could affect are checked again. Then the improved skills return to real work. [A short
+walkthrough](docs/refining-skills-from-real-use.md) follows one real problem through Sage, step by step.
 
 ### Three kinds of evidence
 
@@ -231,19 +238,6 @@ It starts with an ordinary request too. Open an agent session in this repository
 The [development methodology](docs/developing-skills/development-methodology.md) takes it from there, and the
 [history](docs/history.md) tells how it came about, unsuccessful experiments included.
 
-## Getting started
-
-You need a GitHub repository and the GitHub CLI, signed in. In your project's folder:
-
-```shell
-npx skills add elieandraos/agentic-engineering
-```
-
-Choose the skills you need and the coding agent that should use them. Take `laravel-inertia-stack` only for a project on that
-stack. Then open a new agent session and try something small: *“Review my current changes.”*
-
-Your project receives the skills only. Sage and the tests stay here.
-
 ## Documentation
 
 **Using the skills**
@@ -257,7 +251,7 @@ Your project receives the skills only. Sage and the tests stay here.
 
 | To | Read |
 |---|---|
-| See one round of improvement, in a minute | [Refining skills from real use](docs/refining-skills-from-real-use.md) |
+| Follow a first example, from a problem to recorded evidence | [Improving a skill with Sage](docs/refining-skills-from-real-use.md) |
 | Change a skill and show that it works | [Development methodology](docs/developing-skills/development-methodology.md) |
 | Write a rule, and decide where it belongs | [Skill authoring](docs/developing-skills/skill-authoring-methodology.md) |
 | Make a skill cheaper to use | [Skill optimization](docs/developing-skills/skill-optimization-methodology.md) |

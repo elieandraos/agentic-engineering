@@ -242,8 +242,9 @@ controlled scenario: it is demonstrated use on one more stack, not a
 
 On 28 December, two milestones were completed in a real project with the version 3 skills: 14 issues, two pull requests and a published release.
 The next day, their sessions were read for what the skills had missed. Three small changes followed, in `implement-it` and
-`review-it`. A fourth problem, rules lost when a long conversation is shortened, was studied and left open. The [one-minute case
-study](refining-skills-from-real-use.md) has the results and the limits.
+`review-it`. A fourth problem, rules lost when a long conversation is shortened, was studied and left open. A [short
+walkthrough](refining-skills-from-real-use.md) follows the first change step by step. The results of the others, and what stays open, are in
+[research](research.md#delivery).
 
 This took 46 more runs of real agents, and 19 were recorded as evidence. The others were pilots, comparisons with the earlier text, and
 experiments on shortened conversations. At the end of that day:
@@ -256,7 +257,7 @@ experiments on shortened conversations. At the end of that day:
 | Scenarios, all with applicable evidence | 86 | 88 |
 | Contract and scenario combinations with applicable evidence | 485 of 490 | 491 of 496 |
 | Failures the owner accepted as known limitations | 2 | 4 |
-| Checks without AI | 31, with 1,118 cases | 37, with 1,756 cases |
+| Checks without AI | 31, with 1,118 cases | 37, with 1,771 cases |
 
 These are two different kinds of evidence. The milestones show the version 3 skills in real work, *before* the three changes. The changes
 themselves were tested only in Sage's small projects. The owner accepted both together as sufficient for the release.

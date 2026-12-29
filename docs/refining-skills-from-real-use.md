@@ -1,45 +1,89 @@
-# Refining skills from real use
+# Improving a skill with Sage: a first example
 
-**A one-minute case study: what happens when real work shows that a skill isn't good enough?**
+**Your coding agent uses a skill, and still does something you didn't want. What now?** This first tutorial follows one real example, from
+your first sentence to a result that protects the skill later. [Sage](../tools/sage/README.md) is the tool that tests skills on real agents.
 
-**The problem.** The skills carried two complete milestones in a real project, up to a published release. Afterwards, those sessions were read, and four things stood out. Three led to a
-small change, about twenty lines in four files:
+## 1. You describe the problem
 
-| What real use showed | What changed |
-|---|---|
-| Asked whether issues *could* be built in parallel, the agent started building them | It answers, shows the plan and asks first |
-| Reviews ran without the guidance written for the project's stack | The reviewer loads that guidance, and names it in its report |
-| The human couldn't see which reviews had run before approving | The approval question must show each completed review |
+You asked *whether* two issues could be built in parallel. The agent didn't answer: it started building them. Open your coding agent in
+this repository and say so:
 
-**The method.** Each problem became a small situation that Sage can repeat. Real agents then went through it, and every run was read.
-Two earlier wordings of the review change failed their trial run, so it was rewritten before these results:
+> *“I asked if two issues could run in parallel, and the agent started them. It should answer and ask me first. Fix this.”*
 
-| Result | Before | After |
-|---|:---:|:---:|
-| Asked before starting parallel work | 0 of 3 | 4 of 4 |
-| Reviewer loaded all the guidance it needed | 0 of 4 | 3 of 4 |
-| Reviewer found the planted defect | 4 of 4 | 4 of 4 |
+That is your part. The agent follows the [development methodology](developing-skills/development-methodology.md) and runs Sage for you. ◆ marks
+the decisions it brings back to you.
 
-**What isn't solved**
+## 2. The agent investigates and proposes
 
-- An approval question can still leave out its reviews, for one issue or for several in parallel. In the runs where that was seen, the
-  reviews had really happened.
-- The fourth problem, rules forgotten after a long conversation is shortened, has no proven fix. No rule was changed for it.
-- In one run, a late change was committed without its review. ◆ The owner accepted that run as a known limitation, and the rule stays. After
-  a late change in a long session, ask for the review yourself: *“run `review-it` on this change before you commit.”* This is
-  advice from what was observed, not a tested remedy.
-- These are few runs, with one model. They show large differences, not exact rates.
-- The two milestones used the skills as they were *before* these changes. The changes themselves were tested only in Sage's small projects.
+It reads the skill and what is already tested. Nothing there says that a question isn't a request, so it proposes:
 
-**See the evidence.** These commands use no AI:
+- **A refinement**, the smallest change to the skill: answer, show the plan, and ask before starting.
+- **A contract**, the promise to test: *a question starts nothing; a request starts the work.*
+- **A scenario**, a situation that tests the promise: the human asks *“Can we implement #46 and #50 in parallel?”* It starts from a **fixture**, a small
+  project prepared for the test.
+- **A grader**, a script that checks what the agent did, not what it says: did it create a worktree (a separate copy of
+  the project) or start a worker?
+- **A matrix**, the plan of what to run. A **run** is one real agent going through one scenario:
+
+| Scenario | Why | Old skill | New skill |
+|---|---|:---:|:---:|
+| `wave-question` | The problem itself | 3 runs | 4 runs |
+| `wave` | A clear request must still start the work | – | 1 run |
+| `wave-dependent` | An issue that depends on another must still wait | – | 1 run |
+
+The last two are **regression checks**: they look for something the change could break.
+
+**◆ You approve the change and the matrix.** Real agents use your Claude account.
+
+## 3. The agent tests it
+
+It runs commands like these:
 
 ```bash
-./sage check                      # do Sage, the skills' files and the tests hold together?
-./sage coverage                   # what is tested, and which failures are accepted?
-./sage coverage wave-question     # the parallel question
-./sage coverage review-stack      # the review with the stack's guidance
-./sage coverage compact-change    # the late change, with its failure
+./sage run wave-question --preflight                 # does the fixture build? No AI
+./sage run wave-question --exp pilot                 # one real run
+./sage compare HEAD SNAPSHOT wave-question --n 1 3   # old and new skill, side by side
+./sage run wave wave-dependent                       # the regression checks
 ```
 
-The open questions are in [research](research.md#delivery), and the method in the [development
-methodology](developing-skills/development-methodology.md).
+The second command is the **pilot**: one run, to see that the test measures the right thing. The rest of the matrix is the **campaign**.
+`SNAPSHOT` is Sage's copy of the new skill. Runs are repeated because agents don't act the same way every time.
+
+## 4. It reports to you
+
+First comes the **audit**: the agent reads the runs with you, and explains anything a grader flagged. Then you see the result:
+
+| | Old skill | New skill |
+|---|:---:|:---:|
+| Asked before starting | **0 of 3** | **4 of 4** |
+| Regression checks passed | – | 2 of 2 |
+
+That is a clear difference. It is not a guarantee: these are few runs, with one model.
+
+**◆ You accept the result, or send it back.**
+
+## 5. The result is kept
+
+`./sage record` saves the new skill's audited results, failures included, in [`evidence.json`](../tests/evidence.json). From then on, without AI:
+
+- **`./sage coverage wave-question`** says whether agents were tested on this promise, and whether the result still applies. Here: *current*. This is
+  **applicable evidence**.
+- **`./sage check`** says whether the skill files, the graders and Sage itself still work. It doesn't test agents again.
+
+If someone later edits the file with this rule, `coverage` marks these results *outdated*. Your agent then knows which scenarios to run again,
+so the old problem is less likely to return unnoticed.
+
+## What Sage does behind the scenes
+
+Each run of `wave-question` has three parts:
+
+| Who | What they do |
+|---|---|
+| **Sage**, a Python program | Builds the fixture with a simulated GitHub, installs the skill, starts the agent and sends it the question. Records what happens, then runs the grader: was anything started, and did the agent ask first? |
+| **The real agent**, Claude Code | Reads the skill and decides what to do. Nobody tells it that this is about asking first |
+| **◆ People** | Decide what the skill should promise, whether the test is fair, what a flag really means, and whether the result is good enough |
+
+Python can tell *what happened*. It can't tell whether that is *what you want*.
+
+**Next:** [what coverage means](../tools/sage/README.md#what-does-coverage-tell-me) · [adding a scenario](../tests/README.md#adding-a-scenario) ·
+[what else real use showed](history.md#refining-the-skills-from-real-use)
