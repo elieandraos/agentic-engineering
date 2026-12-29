@@ -24,7 +24,11 @@ plan = plans.get(f"{arm}/{label}") or plans[label]
 steps = plan[si][ti] if si < len(plan) and ti < len(plan[si]) else {"text": "Done."}
 out = [{"type": "system", "subtype": "init", "session_id": sid}]
 remote = os.environ.get("GH_FIXTURE_REMOTE")
+def tree():  # the content identity of the project as it is now
+    env = dict(os.environ, GIT_INDEX_FILE=os.path.join(rd, "stub.index")); run = lambda *c: subprocess.run(["git", *c], env=env, capture_output=True, text=True).stdout.strip()
+    run("read-tree", "HEAD"); run("add", "-A"); return run("write-tree")
 def resolve(s):
+    s = re.sub(r"\{TREE\}", lambda m: tree(), s)
     s = re.sub(r"\{RSHA:([^}]+)\}", lambda m: subprocess.run(["git", "--git-dir", remote, "rev-parse", m.group(1)], capture_output=True, text=True).stdout.strip(), s)
     def body(m):
         d = json.load(open(os.path.join(os.environ["GH_FIXTURE_STATE"], "issues.json")))
