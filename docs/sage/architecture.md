@@ -305,7 +305,7 @@ Each kind of change has one effect:
 | A new rule that didn't exist during the runs | Noticed only if a file they read changed to mention it |
 | The model or the Claude Code version | None. Both are recorded, so you can compare them |
 
-**Results recorded before 29 December 2026 lack those fingerprints**, and nothing can add them reliably now. For them, a change to the
+**Results without a `tested` field lack those fingerprints**, and nothing can add them reliably now. For them, a change to the
 question, the project, the scorers or the routing still goes unnoticed. The report says which results these are, and the test suite's
 README [what they lack](../../tests/README.md#what-do-older-results-lack).
 

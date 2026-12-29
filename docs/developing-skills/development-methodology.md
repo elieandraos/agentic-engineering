@@ -1,7 +1,17 @@
 # Development Methodology
 
-**How do you improve a skill with confidence?** This guide covers the path from a question to an accepted change, and what counts as
-proof along the way.
+**How do you improve a skill with confidence?** This methodology guides you and your coding agent when you develop, refine or maintain a skill. It
+covers the path from a question to an accepted change, and what counts as proof along the way.
+
+The agent follows the methodology, uses Sage to evaluate how agents behave, and brings you the evidence. You make the decisions. Each part has one
+role:
+
+| Part | Role |
+|---|---|
+| **This methodology** | Guides the work: what to investigate, when to test, and what a result proves |
+| **The [test suite](../../tests/README.md)** | Defines what to evaluate |
+| **[Sage](../../tools/sage/README.md)** | Runs the evaluations and manages the evidence |
+| **You** | Decide, based on that evidence |
 
 A skill is a set of written instructions for an agent. Instructions can read well and still be skipped, misunderstood or read
 too late. So judge a change by what agents do with it, not by how good it sounds.
@@ -11,12 +21,12 @@ write a rule is in [skill authoring](skill-authoring-methodology.md). Making a s
 optimization](skill-optimization-methodology.md). The [Sage guide](../sage/guide.md) explains the commands and how
 to read their results, and the [evaluation architecture](../sage/architecture.md) how the tests work inside.
 
-You don't have to follow this by hand. Open an agent session in this repository and describe the problem in your own words:
+To begin, open an agent session in this repository and describe the problem in your own words:
 
 > *“Commit delivery in implement-it feels heavier than necessary for small changes. Investigate whether we can simplify it without
 > weakening its guarantees.”*
 
-The agent follows this guide with you. ◆ marks the decisions that stay yours. The investigation may also find that nothing can safely go.
+◆ marks the decisions that stay yours. The investigation may also find that nothing can safely go.
 
 ## What should you test: the steps or the promise?
 

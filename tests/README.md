@@ -162,7 +162,7 @@ that has no reason or matches no recorded failure.
 
 ### What do older results lack?
 
-Results recorded before 29 December 2026 have no `tested` field. They are kept as they were recorded, with two kinds of gaps.
+Older results are those without a `tested` field. They are kept as they were recorded, with two kinds of gaps.
 
 <details>
 <summary>Files missing from their lists, and what else they don't record</summary>

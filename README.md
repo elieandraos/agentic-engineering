@@ -170,9 +170,12 @@ Two kinds of testing support the skills, and neither replaces the other:
 
 **Developing the skills**
 
+The development methodology guides you and your coding agent in developing, refining and maintaining skills. The agent follows it and uses Sage to
+evaluate behavior; you decide, based on the evidence.
+
 | To | Read |
 |---|---|
-| Change a skill and show that it works | [Development methodology](docs/developing-skills/development-methodology.md) |
+| Develop, refine or maintain a skill | [Development methodology](docs/developing-skills/development-methodology.md) |
 | Write a rule, and decide where it belongs | [Skill authoring](docs/developing-skills/skill-authoring-methodology.md) |
 | Make a skill cheaper to use | [Skill optimization](docs/developing-skills/skill-optimization-methodology.md) |
 | Edit guidance that several skills share | [Shared guidance](shared/README.md) |
