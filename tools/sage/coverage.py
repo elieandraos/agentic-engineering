@@ -315,10 +315,14 @@ def lapsed(ev, build, run, label):
     return {c for e in mine for c in e.get("tested", {}).get("contracts", {}) if identity.contract(c, label)} - current
 
 
+ON_REQUEST = ("broken", "passed", "note", "discard", "inconclusive")  # what a person can say of an activation request, always under "run"
+
+
 def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     """Add the audited results of stored runs as a new campaign. Earlier results are never changed, and a run is counted once. Every flag and
     unfinished run needs a verdict in `audit` first: {"EXP/RUN": {CONTRACT or "run": [verdict, "what the transcript shows"]}}, where the verdict
-    is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count.
+    is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. "note" under "run" keeps an observation and changes no count.
+    A request's verdict goes under "run" too: one of ON_REQUEST, and any other stops the recording. "broken" and "passed" decide, whatever the script judged.
     A run that answers nothing the suite asks now is kept under `excluded` with its result and the reason, and named in the output: nothing is left out in silence.
     A recorded run is graded again, for the contracts whose promise or check changed since and for no other; its earlier result stays, and
     `again` numbers its later grades. `unreached` names the runs without a verdict on a contract. A session recorded
@@ -337,11 +341,15 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         no("Nothing recorded. The audit file names runs that are not in these experiments: " + ", ".join(sorted(set(audit) - set(rds)))); return 1
     key = lambda s: (s["scenario"], s["prompt"], s.get("setup") or "", tuple(s.get("before", []))); known = {key(s): i for i, s in A.ALL.items()}
     probe = {t: "verdict" in (M["turns"] or [{}])[-1] for t, M in meta.items()}
+    if wrong := [(t, c, v) for t, say in audit.items() if probe[t] for c, v in say.items() if c != "run" or (v or [""])[0] not in ON_REQUEST]:
+        no(f"Nothing recorded. The audit file gives {ui.count(len(wrong), 'verdict')} that an activation request can't have. Use {', '.join(ON_REQUEST[:-1])} or {ON_REQUEST[-1]}, under \"run\":")
+        print("\n".join(f"    {t}: " + (f"\"{(v or [''])[0]}\"" if c == "run" else f"a verdict under \"{c}\"") for t, c, v in wrong)); return 1
     label = {t: known.get(key(meta[t]["spec"])) if probe[t] else run.label_of(rd) for t, rd in rds.items()}
     old = [t for t in rds if f"{skills}/{t}" in known_runs]; excluded = []; day_of = lambda p: datetime.date.fromtimestamp(os.path.getmtime(p)).isoformat()
     unasked = {t: rd for t, rd in {**rds, **stopped}.items() if not label.get(t) and f"{skills}/{t}" not in known_runs}; skipped = [t for t in rds if t not in old and label[t] and only and label[t] not in only]
     for t, rd in unasked.items():
         about, M = re.sub(r"-\d+$", "", t.split("/", 1)[1]), meta.get(t); ok, saw = A.verdict(M) if M and probe[t] else (None, "")
+        if M and probe[t]: ok = {"broken": False, "passed": True}.get(audit.get(t, {}).get("run", [""])[0], ok)
         excluded.append(dict(run=t, about=about, campaign=name, date=day_of(os.path.join(rd, "meta.json") if M else rd), result={True: "as expected", False: "not as expected", None: "no result"}[ok] + (f" ({saw})" if saw else ""),
                              reason=why_excluded(about, M and M["spec"], A.ALL), **({"note": audit[t]["run"][1]} if audit.get(t, {}).get("run") else {})))
     mine = owned(ev); other = [t for t in old if (not only or label[t] in only) and f"{skills}/{t}" in mine and mine[f"{skills}/{t}"] != {identity.session(meta[t])}]
@@ -381,9 +389,10 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         if whole_run[0] in ("discard", "inconclusive"): continue
         if probe[t]:
             ok, seen = A.verdict(dict(M, spec=A.ALL[l]))
-            if ok is not True and whole_run[0] not in ("broken", "passed"): open_.append(f"{t}: {'no answer' if ok is None else 'not as expected'}, {seen}"); continue
-            if ok is not True: e["audit"].append(dict(run=t, verdict=whole_run[0], note=whole_run[1]))
-            good = ok is True or whole_run[0] == "passed"; e["runs"].append(t); e["as_expected"] += good; e["unexpected"] += not good; continue
+            decided = whole_run[0] in ("broken", "passed")  # a person's verdict counts, also where the script saw nothing wrong
+            if ok is not True and not decided: open_.append(f"{t}: {'no answer' if ok is None else 'not as expected'}, {seen}"); continue
+            if decided: e["audit"].append(dict(run=t, verdict=whole_run[0], note=whole_run[1]))
+            good = whole_run[0] == "passed" if decided else ok; e["runs"].append(t); e["as_expected"] += good; e["unexpected"] += not good; continue
         (s, js), files = ready[t]
         if t in again: js = [j for j in js if j[0] in again[t]]
         if s["unfinished"]: open_.append(f"{t}: unfinished"); continue

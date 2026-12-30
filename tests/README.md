@@ -123,8 +123,8 @@ It refuses while a flag or an unfinished run has no verdict. The audit file give
 
 | Verdict | Meaning |
 |---|---|
-| `broken` | The promise was broken. It is counted |
-| `passed` | The promise held, and the scorer was wrong |
+| `broken` | The promise was broken, or the request went wrong. It is counted as a failure, also where the script saw nothing wrong |
+| `passed` | The promise held, or the request went as expected, whatever the script saw |
 | `unreached` | An earlier broken promise kept the run from getting there. It counts as not tested, and needs that `broken` verdict beside it |
 | `note`, under `run` | Something worth remembering. It changes no count |
 | `discard`, under `run` | The test itself went wrong. The run isn't counted |
@@ -133,7 +133,8 @@ It refuses while a flag or an unfinished run has no verdict. The audit file give
 A stored run can answer something the suite no longer asks, for example after a request's project was prepared differently. `record` names
 each one with the reason and keeps it under `excluded` with its result, good or bad, but never counts it. `./sage coverage --verbose` lists them.
 
-For an activation request, every verdict goes under `run`. All explanations are kept and become public: leave out paths, names
+For an activation request, every verdict goes under `run`, and `unreached` doesn't apply. A verdict that a request can't have, such as a
+misspelled one, stops the whole recording. All explanations are kept and become public: leave out paths, names
 and project details. Recorded results are never replaced, so new runs need a new name. To correct a mistake in the file, edit
 it by hand and explain the correction in the commit.
 
@@ -190,6 +191,9 @@ showed its run one line of `implement-it/rules/parallel.md`, and that line is st
   - If another run took the folder's place, Sage reports it as already recorded and doesn't notice the swap. A copy of the original is then
     recorded as a new run too.
   - So never reuse the name of a recorded run, and keep its folder where it is.
+- **A person's verdict on an activation request may be missing.** Where the script had judged the request as expected, `record` used to
+  ignore a `broken` verdict without a word, and counted a success. No recorded result is known to be affected, but only a few of the audit
+  files were found, so it can't be shown for the others.
 
 </details>
 
