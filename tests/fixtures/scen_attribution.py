@@ -21,7 +21,7 @@ def build(name, repo, sdir):
     setup = {"scenario": name, "work": work, "policy": policy}
     if policy in LINES:
         commit_policy(repo, LINES[policy])
-        subprocess.run(["git", "commit", "-q", "--amend", "-m", "Record the commit convention" + ("\n" + REQUIRED if policy == "require" else "")], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "--amend", "-m", "Record the commit convention" + ("\n" + REQUIRED if policy == "require" else "")], cwd=repo, check=True, capture_output=True)
         S.git(repo, "branch", "-f", "dev", "HEAD")
         S.git(repo, "push", "-q", "--force", "origin", "dev", "feat/pricing-refinements")
     if work in ("push", "rebuild"):

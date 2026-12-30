@@ -13,6 +13,9 @@ A result also keeps what it was obtained with (identity.py), and each kind of ch
   the graders                                none; the result is shown as graded by an earlier version
   the skills' descriptions                   none; the result is shown with routing changed. What depends on them, such as a request, is older as before
 Results recorded before that lack some or all of it. Nothing is assumed about them: a change to what they don't record is not detected.
+
+To compare the prepared project, it is built again. What came of that is one of PROJECT. The last three were not verified: such a result still counts, and
+the report says beside the counts how many there are, and why.
 """
 import collections, concurrent.futures as cf, datetime, glob, hashlib, json, os, re
 
@@ -21,6 +24,10 @@ import identity, ui
 
 EVIDENCE = os.path.join(TESTS, "evidence.json")
 KEPT = {"question": "question", "project": "project", "graders": "graders", "descriptions": "routing"}  # what a result is obtained with, and its name in reports
+PROJECT = ["matches", "changed",  # the project of a result is the one the suite prepares now, or another
+           "missing",  # it can't be built here: something it needs is not in this repository or on this computer
+           "failed",  # it can't be built, and nobody expected that: a problem to correct
+           "unrecorded"]  # the result kept no fingerprint, whatever this computer can build
 STATES = ["exact", "unchanged", "reused", "older", "untested"]
 EMPTY = {"builds": {}, "campaigns": {}, "reuse": [], "accepted": [], "requests": [], "scenarios": [], "excluded": []}
 # from, to, when, the scenarios or requests that show it, and what they leave out
@@ -101,15 +108,16 @@ class Coverage:
 
     def against(self, e, spec):
         """What a result was obtained with, compared with the suite as it is now. `differs`: the question or the project, {name: (then, now)}. `lapsed`: the
-        contracts whose promise or check changed. `regraded`, `rerouted`: whether the graders or the skills' descriptions changed. `unseen`: its project can't
-        be built here to compare it. What the result doesn't record is never called changed."""
-        was, request = e.get("tested", {}), "request" in e; now = {}
+        contracts whose promise or check changed. `regraded`, `rerouted`: whether the graders or the skills' descriptions changed. `project`: one of PROJECT,
+        and `why` it couldn't be built. What the result doesn't record is never called changed."""
+        was, request = e.get("tested", {}), "request" in e; now, built = {}, {}
         if spec and was:
             built = self.prepared.get(identity.place(spec)) or {}
             now = {"question": identity.question(spec), "project": built.get("project"), "descriptions": descriptions(self.root, spec.get("install")),
                    "graders": identity.judged(identity.observer()) if request else identity.graders(spec, built.get("answers"))}
+        project = "unrecorded" if not was.get("project") else ("matches" if built["project"] == was["project"] else "changed") if built.get("project") else "missing" if "missing" in built else "failed"
         new = {k for k in KEPT if was.get(k) and now.get(k) and was[k] != now[k]}
-        return {"differs": {k: (was[k], now[k]) for k in ("question", "project") if k in new}, "regraded": "graders" in new, "rerouted": "descriptions" in new, "unseen": bool(was.get("project")) and not now.get("project"),
+        return {"differs": {k: (was[k], now[k]) for k in ("question", "project") if k in new}, "regraded": "graders" in new, "rerouted": "descriptions" in new, "project": project, "why": built.get(project) or ("the suite no longer has it" if project == "failed" else ""),
                 "lapsed": [c for c, h in was.get("contracts", {}).items() if h != identity.contract(c, e.get("scenario"))]}
 
     def applies(self, e):

@@ -99,12 +99,27 @@ def prepared(rd, spec):
     return {"project": digest([files, {r: state_of(at(r), stable) for r in sorted(repos)}]), "answers": digest([answers, spec.get("change_marker")])}
 
 
+class Missing(RuntimeError):
+    """Raised by a fixture that needs something this repository doesn't hold and this computer doesn't have. Any other error is a defect to correct."""
+
+
+def cause(e, folder):
+    """An error in one line: what Git or the failing program said, where it said something, and the error itself."""
+    said = getattr(e, "stderr", None) or ""; said = said.decode("utf-8", "replace") if isinstance(said, bytes) else said
+    said, lines = ([l.strip() for l in str(x).splitlines() if l.strip()] for x in (said, e)); lines = lines or ["no message"]
+    first = [l for l in said + lines[:-1] if l.startswith(("fatal:", "error:"))][-1:] or said[-1:]  # before the command, which can be long
+    text = " · ".join([*first, lines[-1] if re.match(r"[\w.]+(Error|Exception|Exit)\b", lines[-1]) else f"{type(e).__name__}: {lines[-1]}"])
+    for f in (os.path.realpath(folder), folder): text = text.replace(f, "{RUN}")
+    return text if len(text) <= 300 else text[:299] + "…"
+
+
 def rebuilt(spec):
-    """prepared() of the project as the suite builds it now, or None where it can't be built: the Laravel one needs files that are not in this repository."""
+    """prepared() of the project as the suite builds it now. Where it can't be built, {"missing": what this computer lacks} or {"failed": the cause}."""
     import probe
     with tempfile.TemporaryDirectory(prefix="project-") as t:
         try: probe.setup_fixture(spec, os.path.join(t, "repo"), os.path.join(t, "gh")); return prepared(t, spec)
-        except (Exception, SystemExit): return None
+        except Missing as e: return {"missing": str(e)}
+        except (Exception, SystemExit) as e: return {"failed": cause(e, t)}
 
 
 def place(spec):
@@ -114,7 +129,7 @@ def place(spec):
 
 def projects(specs):
     """{place(spec): rebuilt(spec)}, for the scenarios and requests given. Building one takes up to seconds, so the fingerprints are kept until something that
-    prepares a project changes."""
+    prepares a project changes. A project that couldn't be built is never kept: the next report tries again."""
     made = [sys.version, git(SAGE, "--version")] + [digest(open(p, "rb").read()) for p in [*sorted(os.path.join(FIXTURES, f) for f in os.listdir(FIXTURES) if f.endswith((".py", ".json"))), *(os.path.join(SAGE, f) for f in ("gh_state.py", "git_env.py", "gitconfig", "identity.py", "probe.py"))]]
     made, specs = digest(made), {place(s): s for s in specs}
     if not specs: return {}
@@ -123,7 +138,7 @@ def projects(specs):
     kept = kept["projects"] if kept.get("made_with") == made else {}
     todo = {k: s for k, s in specs.items() if k not in kept}
     with cf.ThreadPoolExecutor(6) as ex: new = dict(zip(todo, ex.map(rebuilt, todo.values())))
-    if lasting := {k: v for k, v in new.items() if v and not todo[k]["scenario"].startswith(("laravel", "sf-stack"))}:  # Laravel Boost's skills can change without this repository
+    if lasting := {k: v for k, v in new.items() if "project" in v and not todo[k]["scenario"].startswith(("laravel", "sf-stack"))}:  # Laravel Boost's skills can change without this repository
         with tempfile.NamedTemporaryFile("w", dir=os.path.dirname(CACHE), delete=False) as f: json.dump({"made_with": made, "projects": {**kept, **lasting}}, f, indent=1)
         os.replace(f.name, CACHE)
     return {k: {**kept, **new}[k] for k in specs}

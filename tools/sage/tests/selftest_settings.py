@@ -78,7 +78,7 @@ with cf.ThreadPoolExecutor(6) as ex:
     laravel, base = ([ex.submit(on, env, code, f"{n}{i}") for i, env in enumerate((USUAL, HOSTILE))] for n, code in (("laravel", LARAVEL), ("base", BASE)))
     session = {w: ex.submit(on, HOSTILE, code, w.replace(" ", "-")) for w, code in (("an agent's run", A_RUN), ("an activation request", A_REQUEST))}; child = ex.submit(on, HOSTILE, STARTED, "child")
 first, bare, session = ({k: f.result() for k, f in d.items()} for d in (first, bare, session)); usual = first["usual"][0]
-built = lambda x: isinstance(x, (dict, list)) and all(x.values() if isinstance(x, dict) else x)
+built = lambda x: isinstance(x, dict) and all("project" in v for v in x.values())
 stamp = lambda n: os.stat(os.path.join(T, "sage", "kept-" + n, "results", "projects.json")).st_mtime_ns
 before = {n: stamp(n) for n in ("usual", "hostile")}; swapped = {"usual": on(HOSTILE, ALL, "kept-usual")[0], "hostile": on(USUAL, ALL, "kept-hostile")[0]}
 

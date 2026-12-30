@@ -141,8 +141,7 @@ def put(repo, path, text):
 
 
 def build(repo, sdir):
-    gone = [s for s in L.BOOST if not os.path.isdir(os.path.join(L.SRC, s))] if L.SRC else L.BOOST
-    if gone: raise RuntimeError("LARAVEL_BOOST_SKILLS must name a Laravel project's .claude/skills folder with Laravel Boost installed; missing: " + ", ".join(gone))
+    L.needs_boost()
     # another version of Boost can route differently: then the answer key is out of date, not the agent
     lost = [f"{s}/rules/{f}.md" for s in L.BOOST if s in KEY["guidance"]["needed"] for f in KEY["guidance"]["needed"][s] if f"rules/{f}.md" not in open(os.path.join(L.SRC, s, "SKILL.md")).read() or not os.path.exists(os.path.join(L.SRC, s, "rules", f + ".md"))]
     if lost: raise RuntimeError("The installed Laravel Boost no longer routes to files this project's answer key expects: " + ", ".join(lost))

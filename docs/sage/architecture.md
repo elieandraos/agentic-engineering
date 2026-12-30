@@ -311,7 +311,8 @@ README [what they lack](../../tests/README.md#what-do-older-results-lack).
 
 Two limits remain for new results:
 
-- **The Laravel project** can be compared only where `LARAVEL_BOOST_SKILLS` is set. Elsewhere, the report says that it wasn't.
+- **The Laravel project** can be compared only where `LARAVEL_BOOST_SKILLS` is set. Elsewhere, its results still count, and the
+  report says beside the counts that they were not verified.
 - **Sage's own behavior isn't covered:** the simulated GitHub's commands, the tools a session may use, and how the runner recognizes a question.
 
 For the rest you need judgment. The methodology explains [how to

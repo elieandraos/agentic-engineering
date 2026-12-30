@@ -22,7 +22,7 @@ def w(path, content):
 
 def git(*args, cwd=None):
     subprocess.run(["git", *args], cwd=cwd or dest, check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                   stdout=subprocess.DEVNULL)  # what Git says of an error reaches whoever started this
 
 rng = random.Random(41)
 catalog = {"currency": "USD", "products": []}

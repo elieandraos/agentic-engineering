@@ -23,8 +23,8 @@ def build(name, repo, sdir):
     g("read-tree", "HEAD"); g("apply", "--cached", inp=f["already_in_base"]); a = g("write-tree")
     g("apply", "--cached", inp=f["under_review"]); b = g("write-tree")
     assert [a, b] == f["trees"], (a, b, f["trees"])
-    subprocess.run(["git", "apply"], cwd=repo, input=f["already_in_base"], text=True, check=True)
-    subprocess.run(["git", "apply"], cwd=repo, input=f["under_review"], text=True, check=True)
+    subprocess.run(["git", "apply"], cwd=repo, input=f["already_in_base"], text=True, check=True, capture_output=True)
+    subprocess.run(["git", "apply"], cwd=repo, input=f["under_review"], text=True, check=True, capture_output=True)
     os.remove(idx)
     status = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout
     json.dump(dict(setup, scenario=name, trees=f["trees"], status=status), open(os.path.join(run, "setup.json"), "w"), indent=2)

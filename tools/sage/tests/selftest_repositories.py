@@ -105,7 +105,7 @@ for v, (a, b) in each.items():
     if v != "GIT_ALTERNATE_OBJECT_DIRECTORIES": it(hurt or without.returncode, f"{v}: it does harm without the protection", ended(without), kind="planted")  # its harm, objects that are borrowed, needs the same content in both
 
 describe("The prepared project is the same as without the variables")
-a, b = (json.loads(f.result()[2].stdout or "null") for f in (plain, every)); it(a and a == b, "the same fingerprint", (a, b, ended(every.result()[2])))
+a, b = (json.loads(f.result()[2].stdout or "null") for f in (plain, every)); it(a and "project" in a and a == b, "the same fingerprint", (a, b, ended(every.result()[2])))
 
 describe("An agent's session starts in its project, without those variables and with its other Git settings")
 for w in ("an agent's run, with a merge between its sessions", "an activation request"):
