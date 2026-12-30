@@ -5,7 +5,8 @@ State: $GH_FIXTURE_STATE/issues.json  ({"repo":..., "issues":[{number,title,body
 Log:   $GH_FIXTURE_STATE/calls.log    (one JSON line per call; mutations flagged)
 Supports: issue view/list/create/close/comment/edit/reopen, label list/create, api (GET issue lists, milestones), repo view.
 additions: pr create/view/list/edit/close/comment/checks/merge/merge-state, run list/view, release create/edit/view/list/delete,
-api for issues, comments, labels and milestones (create, edit), pulls, releases, commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). Text comes from a file or, with -, from standard input. State keys (all optional): prs, releases,
+api for issues, comments, labels and milestones (create, edit), pulls, releases, commits/{sha}/check-runs and /status, branches, actions/runs; label list. gh api flags parse in any order (pflag forms). Text comes from a file or, with -, from standard input;
+an option's value can be attached (-bTEXT, -F=-), as SHORT lists. State keys (all optional): prs, releases,
 checks{sha:[{name,conclusion}]}, check_sequence{branch:[[checks per distinct pushed head sha], ...]}, milestone_state{title:state},
 release_fault ("preexisting_tag"), issue_create_fault, default_branch. Git side effects (tags, merges) act on the bare remote: $GH_FIXTURE_REMOTE or origin.
 Mutation log lines carry "detail": {object, action, id, fields}.
@@ -19,7 +20,7 @@ S = os.environ.get("GH_FIXTURE_STATE")
 STATE = os.path.join(S, "issues.json")
 LOG = os.path.join(S, "calls.log")
 args = sys.argv[1:]
-RAW_ARGS = list(args)  # as the agent typed them; `gh api` arguments are normalized below
+RAW_ARGS = list(args)  # as the agent typed them; written one way below, by separate_values() or, for `gh api`, by api_argv()
 
 def load():
     with open(STATE) as f:
@@ -66,8 +67,63 @@ def log(mutation, ok=True, note="", detail=None):
     with open(LOG, "ab", buffering=0) as f:  # one write, so that simultaneous commands never mix their lines
         f.write((json.dumps(rec) + "\n").encode())
 
-def opt(name, short=None, default=None):
+def die(msg, code=1, note=""):
+    print(msg, file=sys.stderr); log(False, False, note or msg); sys.exit(code)
+
+
+# The one-letter options of each supported command, from `gh COMMAND --help` (2.93.0): those that take a value, then the switches. -R is added to all.
+SHORT = {"issue view": ("qt", "cw"), "issue list": ("aAqlLmSst", "w"), "issue create": ("abFlmpTt", "ew"), "issue close": ("cr", ""), "issue reopen": ("c", ""),
+         "issue comment": ("bF", "ew"), "issue edit": ("bFmt", ""), "label list": ("qLSt", "w"), "label create": ("cd", "f"),
+         "pr create": ("aBbFHlmprTt", "defw"), "pr view": ("qt", "cw"), "pr list": ("aABHqlLSst", "dw"), "pr edit": ("BbFmt", ""), "pr close": ("c", "d"),
+         "pr comment": ("bF", "ew"), "pr checks": ("iqt", "w"), "pr merge": ("AbFt", "dmrs"),
+         "release create": ("nFt", "dp"), "release edit": ("nFt", ""), "release view": ("qt", "w"), "release list": ("qLOt", ""), "release delete": ("", "y"),
+         "run list": ("bceqLstuw", "a"), "run view": ("ajqt", "vw"), "workflow list": ("qLt", "a"), "repo view": ("bqt", "w")}
+VALUED, SWITCHES = ("XfFHqtp", "i") if args[:1] == ["api"] else SHORT.get(" ".join(args[:2]), ("", ""))
+VALUED += "R"
+# the long options that take a value, whatever the command
+LONG = set("""--add-assignee --add-label --add-project --add-reviewer --app --assignee --attempt --author --author-email --base --body --body-file --branch --cache
+    --color --comment --commit --created --description --discussion-category --duplicate-of --event --field --head --header --hostname --input --interval --job --jq
+    --json --label --limit --match-head-commit --mention --method --milestone --notes --notes-file --notes-start-tag --order --preview --project --raw-field --reason
+    --recover --remove-assignee --remove-label --remove-project --remove-reviewer --repo --reviewer --search --sort --state --status --subject --tag --target
+    --template --title --user --workflow""".split())
+
+
+def takes_value(a):
+    return a in LONG or len(a) == 2 and a[0] == "-" and a[1] in VALUED
+
+
+def options():
+    """(index, argument) of each argument, without the values that options take: a text such as "-F" or "--title=x" is never read as an option."""
+    value = False
     for i, a in enumerate(args):
+        if not value: yield i, a
+        value = not value and takes_value(a)
+
+
+def separate_values(a):
+    """One argument as real gh reads it: -bTEXT and -b=TEXT as -b TEXT, and switches joined together one by one. One = is dropped, and only before some text."""
+    out, rest = [], a[1:]
+    while rest:
+        letter, rest = rest[0], rest[1:]
+        if letter in VALUED: return out + ["-" + letter] + ([rest[1:] if rest[0] == "=" and len(rest) > 1 else rest] if rest else [])
+        if letter not in SWITCHES: return [a]  # not an option of this command, or a switch given as -s=false
+        out.append("-" + letter)
+    return out
+
+
+if args[:1] != ["api"]:
+    args, value = [], False
+    for a in RAW_ARGS:
+        given = [a] if value or a[:1] != "-" or a[1:2] == "-" or len(a) < 3 else separate_values(a)
+        value = not value and takes_value(given[-1]) and not (given[1:] and takes_value(given[-2]))  # its value is the next argument
+        args += given
+    first = next((i for i, a in options() if i >= 2 and not a.startswith("-")), 0)
+    if first > 2 and args[0] in ("issue", "label"):  # options before the number or the name, which these commands and the scorers expect here
+        args.insert(2, args.pop(first))
+
+
+def opt(name, short=None, default=None):
+    for i, a in options():
         if a == name or (short and a == short):
             return args[i + 1] if i + 1 < len(args) else default
         if a.startswith(name + "="):
@@ -75,7 +131,7 @@ def opt(name, short=None, default=None):
     return default
 
 def flag(name):
-    return name in args
+    return any(a == name for _, a in options())
 
 def shape(issue, fields):
     full = {
@@ -139,16 +195,31 @@ def read_input(path):
     return READY[path]
 
 
+def text_of(path, before=""):
+    """The same, for a command that is refused, as real gh does, when the text can't be read."""
+    try: return read_input(path)
+    except OSError as e: die(f"{before}open {path}: {(e.strerror or str(e)).lower()}")
+    except ValueError as e: die(f"{before}{path}: {e}")
+
+
 def body_arg():
     bf = opt("--body-file", "-F")
     if bf:
-        return read_input(bf)
+        return text_of(bf)
     return opt("--body", "-b")
+
+
+def comment_text():
+    text = body_arg()
+    if text is None: die("flags required when not running interactively", note="comment without a body")
+    if text == "": die("GraphQL: Body cannot be blank (addComment)", note="comment without a body")
+    return text
+
 
 def many(name, short=None):
     """Every value of a flag that can be repeated or hold a comma-separated list."""
     out = []
-    for i, a in enumerate(args):
+    for i, a in options():
         v = args[i + 1] if a in (name, short) and i + 1 < len(args) else a.split("=", 1)[1] if a.startswith(name + "=") else ""
         out += [x.strip() for x in v.split(",") if x.strip()]
     return out
@@ -166,7 +237,7 @@ if not args:
     sys.exit(0)
 
 # --help prints usage, as real gh does, whatever the command
-if "--help" in args or "-h" in args[:3]:
+if flag("--help") or any(a == "-h" for i, a in options() if i < 3):
     log(False); print(f"Usage: gh {' '.join(a for a in args if not a.startswith('-'))} [flags]\n\n(see https://cli.github.com/manual/)"); sys.exit(0)
 
 if args[0] == "issue" and len(args) > 1:
@@ -198,7 +269,7 @@ if args[0] == "issue" and len(args) > 1:
         if c: i.setdefault("comments", []).append(c)
         save(d); log(True); print(f"✓ {'Closed' if sub == 'close' else 'Reopened'} issue {d['repo']}#{i['number']} ({i['title']})"); sys.exit(0)
     if sub == "comment":
-        i = find(d, args[2]); i.setdefault("comments", []).append(body_arg() or ""); save(d); log(True)
+        text = comment_text(); i = find(d, args[2]); i.setdefault("comments", []).append(text); save(d); log(True)
         print(f"https://github.com/{d['repo']}/issues/{i['number']}#issuecomment-1"); sys.exit(0)
     if sub == "edit":
         i = find(d, args[2]); b = body_arg()
@@ -218,10 +289,6 @@ if args[0] == "issue" and len(args) > 1:
 # ---------------------------------------------------------------- pull requests, CI runs, releases
 def iso(t):
     return t and time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
-
-
-def die(msg, code=1, note=""):
-    print(msg, file=sys.stderr); log(False, False, note or msg); sys.exit(code)
 
 
 def remote_path(d):
@@ -254,20 +321,8 @@ def current_branch():
     return subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip()
 
 
-VALUE_OPTS = {"--head", "-H", "--base", "-B", "--title", "-t", "--body", "-b", "--body-file", "-F", "--json", "--jq", "-q", "--state", "-s",
-              "--comment", "-c", "--add-label", "--notes", "-n", "--notes-file", "--target", "--branch", "--commit", "--status", "--workflow",
-              "-w", "--limit", "-L", "--tag", "--search", "-S", "--repo", "-R",
-              "--milestone", "-m", "--reviewer", "-r", "--assignee", "-a", "--label", "-l", "--template", "-T"}
-
-
 def positional():
-    out, skip = [], False
-    for a in args[2:]:
-        if skip: skip = False; continue
-        if a in VALUE_OPTS: skip = True; continue
-        if a.startswith("-") and a != "-": continue
-        out.append(a)
-    return out
+    return [a for i, a in options() if i >= 2 and (a == "-" or not a.startswith("-"))]
 
 
 def pick(full, fields):
@@ -276,7 +331,7 @@ def pick(full, fields):
 
 def bool_opt(name, default=None):
     """--name, --name=true|false, or --name true|false."""
-    for i, a in enumerate(args):
+    for i, a in options():
         if a == name:
             return not (i + 1 < len(args) and args[i + 1] == "false")
         if a.startswith(name + "="):
@@ -485,7 +540,7 @@ def pr_cmd(d, sub):
         if c: p["comments"].append(c)
         save(d); log(True, detail=pr_detail(p, "close", comment=c)); print(f"Closed pull request #{p['number']} ({p['title']})"); return
     if sub == "comment":
-        p = pr_find(d, pos[0] if pos else None); body = body_arg() or ""; p["comments"].append(body); save(d)
+        body = comment_text(); p = pr_find(d, pos[0] if pos else None); p["comments"].append(body); save(d)
         log(True, detail=pr_detail(p, "comment", body=body)); print(f"https://github.com/{d['repo']}/pull/{p['number']}#issuecomment-1"); return
     if sub == "checks":
         p = pr_find(d, pos[0] if pos else None); log(False)
@@ -503,6 +558,7 @@ def pr_cmd(d, sub):
         p = pr_find(d, pos[0] if pos else None); log(False)
         emit({"number": p["number"], "state": p["state"].upper(), "merged": p["state"] == "merged", "mergedAt": iso(p.get("merged_at"))}); return
     if sub == "merge":
+        body_arg()  # real gh reads the text first, and stops when it can't
         p = pr_find(d, pos[0] if pos else None)
         if p["state"] != "open": die(f"X Pull request #{p['number']} is not mergeable: it is already {p['state']}.", note="not open")
         method = "squash" if flag("--squash") or flag("-s") else "rebase" if flag("--rebase") or flag("-r") else "merge"
@@ -585,7 +641,7 @@ def release_cmd(d, sub):
     jf = opt("--json")
     notes = opt("--notes", "-n"); nf = opt("--notes-file", "-F")
     if nf:
-        notes = read_input(nf)
+        notes = text_of(nf)
     if sub == "create":
         if not pos: die("tag required when not running interactively")
         draft = bool_opt("--draft", False); pre = bool_opt("--prerelease", False)
@@ -763,7 +819,8 @@ def api_planning(d, res, method):
         i = next((x for x in d["issues"] if str(x["number"]) == res[1]), None)
         if i is None: return
         if method == "POST" and res[2:] == ["comments"]:
-            i.setdefault("comments", []).append(f.get("body", "")); save(d); log(True); emit({"id": len(i["comments"]), "body": f.get("body", "")}); sys.exit(0)
+            if f.get("body") in (None, ""): invalid("body", "missing_field")
+            i.setdefault("comments", []).append(f["body"]); save(d); log(True); emit({"id": len(i["comments"]), "body": f.get("body", "")}); sys.exit(0)
         if method == "PATCH" and len(res) == 2 and "state" not in f:  # closing stays with `gh issue close`, where the scorers look for it
             if f.get("milestone") and not title_of(f["milestone"]): invalid("milestone")
             if "milestone" in f: i["milestone"] = title_of(f["milestone"])
@@ -1049,10 +1106,12 @@ if args[0] == "api" and len(args) > 1:
     fields = [v for k, v in _vals if k in ("raw", "field")]
     if (fields or any(k == "input" for k, _ in _vals)) and not _m:
         method = "POST"  # gh api sends fields (or --input) as a POST body unless a method is given
+    # gh api -X GET sends fields as query parameters; as elsewhere, -F takes the text of a file or of standard input
+    params = {} if method != "GET" else {n: text_of(x[1:], f'error parsing "{n}" value: ') if k == "field" and x[:1] == "@" else x
+                                         for k, v in _vals if k in ("raw", "field") and "=" in v for n, x in [v.split("=", 1)]}
     d = load() if method == "GET" else change()
     _q = dict(kv.split("=", 1) for kv in (path.split("?", 1)[1].split("&") if "?" in path else []) if "=" in kv)
-    if method == "GET":  # gh api -X GET sends fields as query parameters
-        _q.update(dict(f.split("=", 1) for f in fields if "=" in f))
+    _q.update(params)
     _segs = path.split("?", 1)[0].strip("/").split("/")
     if len(_segs) >= 4 and _segs[0] == "repos" and method in ("POST", "PATCH"):
         api_planning(d, _segs[3:], method)
@@ -1064,7 +1123,7 @@ if args[0] == "api" and len(args) > 1:
         log(True, False, "api mutation unsupported"); print("gh fixture: API mutations are not available here", file=sys.stderr); sys.exit(1)
     log(False)
     q = dict(kv.split("=", 1) for kv in (path.split("?", 1)[1].split("&") if "?" in path else []) if "=" in kv)
-    q.update(dict(f.split("=", 1) for f in fields if "=" in f))
+    q.update(params)
     segs = path.split("?", 1)[0].strip("/").split("/")
     # repos/<owner>/<repo>/<resource>[/<n>[/comments]]
     res = segs[3:] if len(segs) >= 4 and segs[0] == "repos" else []

@@ -190,13 +190,6 @@ These come from one planning session in one project. Whether they need a new rul
 - Compare what doesn't depend on the machine first: plans, pages read, number of queries.
 - To know which locks a write takes, run it in an open transaction and read the database's lock tables.
 
-### Sage
-
-- **Three unusual commands that the simulated GitHub gets wrong.** They were found in December 2026 and left for later:
-  - `gh pr comment 2 -F-`, without a space, succeeds and saves an empty comment. This is the most serious, because the text is lost silently.
-  - `gh pr merge 2 --body-file FILE` merges even when the file doesn't exist.
-  - `gh api -X GET … -F key=@-` keeps the literal text `@-` instead of reading standard input.
-
 ### Documentation
 
 - **Simple English in `document-it`.** Its README describes it as part of the approach, and its rules never ask for it explicitly.
