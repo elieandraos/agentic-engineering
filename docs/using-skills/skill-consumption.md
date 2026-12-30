@@ -8,24 +8,33 @@ methodology](../developing-skills/development-methodology.md), and what it does 
 
 ## What happens when you install a skill?
 
-You get a copy.
+You get a copy, and a `skills-lock.json` that says what was installed and from where.
 
 ```text
- source repository                your project
+ source repository                your project, with Claude Code only
 
- skills/plan-it/    ──install──▶  .agents/skills/plan-it/    the real files
-                                          ▲
-                                          │ link
-                                  .claude/skills/plan-it     where Claude Code looks
-
-                                  skills-lock.json           what was installed, and from where
+ skills/plan-it/    ──install──▶  .claude/skills/plan-it/    the real files
+                                  skills-lock.json
 ```
 
 The copy doesn't follow the source: nothing changes in your project until you update it. This also means that **editing the
 copy doesn't improve the skill**. Your edit affects only this project, and the next update replaces it. If a skill needs to
 change, change it in its source repository, then update.
 
-`.agents/skills/` is a shared location that several coding agents can read. Links let each agent find the same files.
+### Where do the files go?
+
+It depends on the agents you install for. Claude Code looks in `.claude/skills/`. Others, such as Codex, read `.agents/skills/`, a
+location that several agents share.
+
+| You install for | The real files are in | Links |
+|---|---|---|
+| Claude Code only | `.claude/skills/` | None |
+| Codex only | `.agents/skills/` | None |
+| Claude Code and Codex | `.agents/skills/` | `.claude/skills/<name>` points to them |
+| Claude Code and Codex, with `--copy` | Both folders, one copy in each | None |
+
+This was checked with version 1.13.1 of the installer, in a project. Another version or another agent can differ, so look at what
+`git status` shows after installing.
 
 ## Which way of installing fits you?
 
@@ -54,7 +63,7 @@ GitHub, so you need the GitHub CLI, signed in (`gh auth status`). In the project
 
 ```bash
 npx skills add elieandraos/agentic-engineering --skill plan-it --skill implement-it --skill review-it --agent claude-code
-git status        # .agents/skills/, .claude/skills/ and skills-lock.json are new
+git status        # .claude/ and skills-lock.json are new
 ```
 
 Commit those files, open a new agent session, and ask for something small: *"Review my current changes."* If the agent loads
@@ -72,7 +81,8 @@ npx skills add <owner>/<repo>#<tag>                  # a fixed version
 ```
 
 Without a tag, branch or commit after `#`, you get what is on the default branch now. `--agent` chooses the agent, such as
-`claude-code`, and `--yes` skips the questions.
+`claude-code`; repeat it for several. Without it, the installer can choose for you, from your last choice or the agents it finds. `--yes`
+skips the questions.
 
 You don't need a release, an npm package or a plugin marketplace entry. Private GitHub repositories work too, with your
 GitHub access.
@@ -87,14 +97,14 @@ editing and asks you whether to continue.
 |---|---|
 | The `skills` tool, as a development dependency | Everyone uses the same version of the installer |
 | `skills-lock.json` | It records the source and a fingerprint of each skill and, with a recent installer, the exact commit |
-| `.agents/skills/<name>/` | The real files. After a fresh clone, the skills work without a network |
-| `.claude/skills/<name>` | The link your agent needs. Add links only for agents the project uses |
+| The real files, in [the folder your installation uses](#where-do-the-files-go) | After a fresh clone, the skills work without a network |
+| The links, if your installation made any | An agent that looks in another folder needs them. Install only for agents the project uses |
 
 The links are relative, so they work wherever the project is cloned. On Windows, Git creates them as links only if symbolic
 links are enabled (`git config core.symlinks`). Otherwise the agent finds a small text file instead of the skill.
 
 Keep the rest of `.claude/` out of Git: it holds personal settings and session files. This `.gitignore` allows only the
-skills you name:
+skills you name, whether they are real files or links:
 
 ```gitignore
 /.claude/*

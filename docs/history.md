@@ -20,8 +20,6 @@ notes](https://github.com/elieandraos/agentic-engineering/releases).
 | 30 November | 2.6 | The Laravel skill loads only the guidance a task needs |
 | December | 3.0 | The skills are tested, and simplified around what the tests show |
 
-Version 3.0 had not been released when this page was written. The latest release was 2.6.6.
-
 ## Version 1: from personal notes to shared skills
 
 It started with three personal skills: one to plan features, one for Git, one to study architecture. In August 2026 they
