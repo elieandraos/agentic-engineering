@@ -6,3 +6,6 @@
 [user]
 	# Without a name of its own, a test project fails to build instead of taking one from the computer
 	useConfigOnly = true
+[maintenance]
+	# Otherwise a commit leaves Git working in the background, which adds and removes files while a project is compared, copied or deleted
+	auto = false

@@ -107,4 +107,13 @@ for what, (project, seen) in session.items():
     it(isinstance(usual, dict) and project == usual[key]["project"], f"{what} on the hostile computer records the project that the usual one rebuilds", project)
     it(seen.get("env") == variables and [seen["branch"], seen["signing"], seen["program"]] == ["master", "true", "/usr/bin/false"], f"{what}: the session sees the computer's settings, and none of Sage's", seen)
 it(child.result()[0] == variables, "so does the process that `./sage run` starts, which sets them aside itself", child.result()[0])
+
+describe("Nothing keeps working on a test project once its command has ended")
+quiet = os.path.join(T, "quiet"); os.mkdir(quiet)
+for c in (["init", "-q"], ["init", "-q", "--bare", "remote.git"]): subprocess.run(["git", *c], cwd=quiet, check=True)
+tell = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=quiet, env={**os.environ, "GIT_TRACE": "1"}, check=True, capture_output=True, text=True).stderr
+said = {"a commit": tell("commit", "-q", "--allow-empty", "-m", "x"), "a fetch": tell("fetch", "-q", "."), "a push": tell("push", "-q", "remote.git", "HEAD:refs/heads/main")}
+loud = tell("-c", "maintenance.auto=true", "commit", "-q", "--allow-empty", "-m", "y")
+for what, trace in said.items(): it("trace:" in trace and "git maintenance" not in trace, f"{what} starts no maintenance in the background", trace)
+it("git maintenance" in loud, "it would with Git's usual setting", loud, kind="planted")
 shutil.rmtree(T, ignore_errors=True); finish()
