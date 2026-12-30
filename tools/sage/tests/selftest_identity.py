@@ -71,12 +71,14 @@ def states(ev=None, root=NOW):
 FINE = {ONE: "exact", OTHER: "exact", ASK: "exact"}
 
 describe("Preparing the same project twice gives the same identity")
-twice = {}; ALL_ = {sc: {"scenario": sc} for sc in ("e6-bulk", "s4-publish-mismatch", "s5-recover", "rl-slow", "at-push-none")}; ALL_["s3-push-fresh, last-issue"] = {"scenario": "s3-push-fresh", "setup": "last-issue"}
+twice, dated = {}, []; ALL_ = {sc: {"scenario": sc} for sc in ("e6-bulk", "s4-publish-mismatch", "s5-recover", "rl-slow", "at-push-none")}; ALL_["s3-push-fresh, last-issue"] = {"scenario": "s3-push-fresh", "setup": "last-issue"}
 for day in ("2026-01-02T03:04:05", "2027-02-03T04:05:06"):  # commits get other dates, and so other hashes
     os.environ.update(GIT_COMMITTER_DATE=day, GIT_AUTHOR_DATE=day)
     with cf.ThreadPoolExecutor(6) as ex:
         for sc, x in zip(ALL_, ex.map(I.rebuilt, ALL_.values())): twice.setdefault(sc, []).append(x)
+    probe.setup_fixture(ALL_["e6-bulk"], os.path.join(T, day, "repo"), os.path.join(T, day, "gh")); dated.append(I.git(os.path.join(T, day, "repo"), "log", "-1", "--format=%H %ad %cd", "--date=format:%Y-%m-%dT%H:%M:%S").split())
 for k in ("GIT_COMMITTER_DATE", "GIT_AUTHOR_DATE"): del os.environ[k]
+it([d[1:] for d in dated] == [["2026-01-02T03:04:05"] * 2, ["2027-02-03T04:05:06"] * 2] and dated[0][0] != dated[1][0], "the two days reach the commits, which get other hashes", dated)
 for sc, (a, b) in twice.items(): it(a and a == b, f"{sc}: the same, in another folder and on another day", (a, b))
 it(len({x[0]["project"] for x in twice.values()}) == len(twice), "and no two projects share one")
 base = os.path.join(T, "given"); probe.setup_fixture({"scenario": "e6-bulk"}, base + "/repo", base + "/gh"); e6 = {"scenario": "e6-bulk"}; whole = I.prepared(base, e6)["project"]

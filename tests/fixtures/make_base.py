@@ -8,6 +8,9 @@ Deterministic: same output every time.
 """
 import json, os, subprocess, sys, random, textwrap
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
+import git_env  # noqa: E402,F401
+
 dest = os.path.abspath(sys.argv[1])
 os.makedirs(dest, exist_ok=False)
 

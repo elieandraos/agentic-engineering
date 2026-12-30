@@ -12,6 +12,7 @@ They say nothing about the skills. The tests for those are in the [test suite](.
 | `selftest_cli.py` | What the commands print, and that help never starts anything |
 | `selftest_gh.py` | The simulated GitHub, and a session from start to end |
 | `selftest_concurrency.py` | That agents using the simulated GitHub at the same moment lose nothing |
+| `selftest_repositories.py` | That inherited Git variables never lead a command to another repository |
 | `selftest_usage.py` | That nothing starts unless the account's own usage is known and within the limits |
 | `selftest_probe.py` | Whether loading a skill is recognized |
 | `selftest_reads.py` | Whether reading a rule file is recognized |
