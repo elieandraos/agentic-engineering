@@ -90,6 +90,15 @@ def load(path=EVIDENCE):
     return {**json.loads(json.dumps(EMPTY)), **(json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {})}
 
 
+def project_outcome(recorded, rebuilt):
+    """(one of PROJECT, why it couldn't be built): the fingerprint a result recorded of its project, beside what came of building that project again."""
+    if not recorded: return "unrecorded", ""
+    if rebuilt.get("project") == recorded: return "matches", ""
+    if rebuilt.get("project"): return "changed", ""
+    if "missing" in rebuilt: return "missing", rebuilt["missing"]
+    return "failed", rebuilt.get("failed") or "the suite no longer has it"
+
+
 class Coverage:
     def __init__(self, ev=None, root=SKILLS):
         import activation, catalog, contracts
@@ -110,15 +119,15 @@ class Coverage:
         """What a result was obtained with, compared with the suite as it is now. `differs`: the question or the project, {name: (then, now)}. `lapsed`: the
         contracts whose promise or check changed. `regraded`, `rerouted`: whether the graders or the skills' descriptions changed. `project`: one of PROJECT,
         and `why` it couldn't be built. What the result doesn't record is never called changed."""
-        was, request = e.get("tested", {}), "request" in e; now, built = {}, {}
-        if spec and was:
-            built = self.prepared.get(identity.place(spec)) or {}
-            now = {"question": identity.question(spec), "project": built.get("project"), "descriptions": descriptions(self.root, spec.get("install")),
-                   "graders": identity.judged(identity.observer()) if request else identity.graders(spec, built.get("answers"))}
-        project = "unrecorded" if not was.get("project") else ("matches" if built["project"] == was["project"] else "changed") if built.get("project") else "missing" if "missing" in built else "failed"
-        new = {k for k in KEPT if was.get(k) and now.get(k) and was[k] != now[k]}
-        return {"differs": {k: (was[k], now[k]) for k in ("question", "project") if k in new}, "regraded": "graders" in new, "rerouted": "descriptions" in new, "project": project, "why": built.get(project) or ("the suite no longer has it" if project == "failed" else ""),
-                "lapsed": [c for c, h in was.get("contracts", {}).items() if h != identity.contract(c, e.get("scenario"))]}
+        recorded, current, rebuilt = e.get("tested", {}), {}, {}
+        if spec and recorded:
+            rebuilt = self.prepared.get(identity.place(spec)) or {}
+            current = {"question": identity.question(spec), "project": rebuilt.get("project"), "descriptions": descriptions(self.root, spec.get("install")),
+                       "graders": identity.judged(identity.observer()) if "request" in e else identity.graders(spec, rebuilt.get("answers"))}
+        changed = {k for k in KEPT if recorded.get(k) and current.get(k) and recorded[k] != current[k]}
+        project, why = project_outcome(recorded.get("project"), rebuilt)
+        return {"differs": {k: (recorded[k], current[k]) for k in ("question", "project") if k in changed}, "regraded": "graders" in changed, "rerouted": "descriptions" in changed,
+                "project": project, "why": why, "lapsed": [c for c, h in recorded.get("contracts", {}).items() if h != identity.contract(c, e.get("scenario"))]}
 
     def applies(self, e):
         """How far a result applies to the skills and the suite as they are now, whatever the result was."""

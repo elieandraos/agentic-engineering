@@ -78,14 +78,20 @@ def kinds(cv, query, chosen, asked):
 
 def verified(cv, some):
     """Of the results counted as current, how many were compared with the test project as it is now, and why the others were not."""
-    now = [e for e in some if e["runs"] and e["state"] != "older"]; n = collections.Counter(e["project"] for e in now); left = len(now) - n["matches"]
-    if not now: return
-    whole_ = f"these {ui.count(len(now), 'current result')}" if len(now) > 1 else "this current result"
-    if not left: ui.text(f"The test project of {whole_} was prepared again, and is the same.", 2, good); return ui.say()
-    ui.text((f"Only {n['matches']} of {whole_} {'was' if n['matches'] == 1 else 'were'}" if n["matches"] else f"None of {whole_} was" if len(now) > 1 else "This current result was not") + " verified against the test project as it is now. "
-            + ("The others count as current" if n["matches"] else "They count as current" if len(now) > 1 else "It counts as current") + ", but a change to that project would not show:", 2, warn)
-    for k, paint, sign, what in (("failed", bad, ui.NO, "preparing the project failed: a problem to correct, below"), ("missing", warn, "!", "this computer lacks something the project needs"), ("unrecorded", dim, "-", "the result recorded no fingerprint of its project")):
-        if n[k]: ui.item(paint(sign), f"{n[k]} not verified: {what}", indent=4)
+    current = [e for e in some if e["runs"] and e["state"] != "older"]
+    if not current: return
+    outcomes = collections.Counter(e["project"] for e in current); matching, several = outcomes["matches"], len(current) > 1
+    these = f"these {ui.count(len(current), 'current result')}" if several else "this current result"
+    if matching == len(current): ui.text(f"The test project of {these} was prepared again, and is the same.", 2, good); return ui.say()
+    if matching: finding, unverified = f"Only {matching} of {these} {'was' if matching == 1 else 'were'}", "The others count"
+    elif several: finding, unverified = f"None of {these} was", "They count"
+    else: finding, unverified = "This current result was not", "It counts"
+    ui.text(f"{finding} verified against the test project as it is now. {unverified} as current, but a change to that project would not show:", 2, warn)
+    reasons = (("failed", bad, ui.NO, "preparing the project failed: a problem to correct, below"),
+               ("missing", warn, "!", "this computer lacks something the project needs"),
+               ("unrecorded", dim, "-", "the result recorded no fingerprint of its project"))
+    for outcome, paint, sign, reason in reasons:
+        if outcomes[outcome]: ui.item(paint(sign), f"{outcomes[outcome]} not verified: {reason}", indent=4)
     ui.say()
 
 
