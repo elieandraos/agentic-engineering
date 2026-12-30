@@ -139,8 +139,7 @@ anything.
 State at the top of the written section that it is the source of truth for the subsequent
 `plan-it` pass. That statement marks the section's intended handoff role — it does not
 by itself prove approval. `plan-it` treats a plan as canonical only once the initiative
-matches and the user's explicit approval is established; see
-`plan-it/rules/plan-md-input.md` for the full recognition procedure.
+matches and the user's explicit approval is established.
 
 **Skill boundary.** This workflow ends at one of two points: a verified answer recommending
 `plan-it` directly, when no material decision remains, or an approved `plan.md` handed to `plan-it`,
@@ -189,5 +188,4 @@ Plan rules (apply to "Plan feature architecture"; full contract in
   visually and textually distinct — the locked-vs-open rule above all.
 - Never present an unresolved decision as settled without the user's explicit confirmation.
 
-Documentation non-negotiables live in `document-it/SKILL.md` and `document-it/rules/review.md` —
-not duplicated here.
+Documentation non-negotiables belong to `document-it`, not duplicated here.

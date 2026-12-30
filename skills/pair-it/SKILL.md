@@ -14,7 +14,7 @@ Use the active implementation workflow and applicable project and stack guidance
 This skill owns the interaction cadence, not scope discovery, architecture approval,
 implementation conventions, independent review, or delivery. When `implement-it` or
 another implementation skill applies, activate it through the agent's skill mechanism
-and preserve its requirements and approval gates. Otherwise use the agent's normal
+and preserve its requirements and human decisions. Otherwise use the agent's normal
 implementation workflow. Keep required lifecycle reports concise and avoid repeating
 them in the collaborative discussion. Pair programming is opt-in; an ordinary
 implementation request does not activate this skill.
@@ -111,4 +111,4 @@ imply that unfinished implementation is complete or authorize delivery.
 
 After the last checkpoint, return to the underlying workflow's final verification,
 review and delivery requirements. Checkpoint approval is not final implementation
-approval, commit authorization, or permission to publish. Do not bypass those gates.
+approval, commit authorization, or permission to publish. Do not bypass those decisions.

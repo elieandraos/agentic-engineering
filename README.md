@@ -1,96 +1,193 @@
-> A portable, evidence-driven engineering methodology for understanding, planning, implementing, reviewing, and shipping software — with an opinionated approach to Laravel engineering where it applies. Not a prompt collection for one repository or framework.
+# Agentic Engineering
 
-# Principles of agentic engineering
+**A framework for engineering reliable software and the agents that build it.**
 
-- **Evidence before assumptions.** Agents investigate the actual system before proposing or implementing changes.
-- **Human authority.** Agents investigate, execute and verify. Humans own material decisions and approvals.
-- **Separation of knowledge.** Engineering methodology, stack conventions and project context remain distinct.
-- **Simplicity by design.** Keep solutions and workflows as simple as the problem allows.
+Agentic Engineering turns human intent into well-defined engineering work, and gives coding agents a disciplined way to carry it
+out, from the first architectural question to the published release. Agents can work in parallel, each within clear boundaries.
+Verification and review gates stand between their work and its delivery, and the decisions that matter stay with you.
 
-# The lifecycle
+It is a **set of skills** your coding agent loads when the work needs them, and an **evaluation harness** that tests whether real agents
+follow them. That harness is [Sage](tools/sage/README.md), a command-line tool. What it shows is used to improve the skills.
+
+## Two dimensions, one discipline
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 250, "nodeSpacing": 26, "rankSpacing": 40}}}%%
+flowchart TB
+    subgraph A["ENGINEERING SOFTWARE WITH AI"]
+        direction LR
+        L["<b>Understand</b><br/>What exists, and what should change?"]
+        B["<b>Build</b><br/>Code, tests and review"]
+        S["<b>Deliver</b><br/>Pull request, CI, release"]
+        L --> B --> S
+    end
+    subgraph Z["ENGINEERING HOW AI WORKS"]
+        direction LR
+        P["<b>Promise</b><br/>What must an agent always respect?"]
+        T["<b>Experiment</b><br/>What does a real agent do?"]
+        E["<b>Evidence</b><br/>What held, and what broke?"]
+        P --> T --> E
+    end
+    A <-->|"real work shows problems, experiments bring better skills"| Z
+
+    classDef software fill:#dbe7f5,stroke:#5b7fa8,color:#1b2a3a
+    classDef agents fill:#f7e6c8,stroke:#b5853a,color:#3a2a10
+    classDef frame fill:none,stroke:#8b949e,stroke-dasharray:4 4
+    class L,B,S software
+    class P,T,E agents
+    class A,Z frame
+```
+
+## Engineering software with AI
+
+These composable skills guide your coding agent from understanding a problem to delivering a solution.
+
+### From idea to release
 
 **Lab → Plan → Implement → Review → Ship**
 
-| Stage | Purpose |
+| Skill | The question it answers |
 |---|---|
-| [`lab-it`](skills/lab-it/) | Investigate the system and establish verified architecture understanding, or produce an approved `plan.md`. |
-| [`plan-it`](skills/plan-it/) | Turn approved intent into implementation-ready GitHub issues. |
-| [`implement‑it`](skills/implement-it/) | Implement an approved issue using project context and the applicable stack companion. |
-| [`review-it`](skills/review-it/) | Independently assure the implementation against scope, architecture, conventions, tests, and regressions. |
-| [`ship-it`](skills/ship-it/) | Close the milestone, propose the milestone PR, and handle release once merged. |
+| [`lab-it`](skills/lab-it/) | What exists, and what should change? |
+| [`plan-it`](skills/plan-it/) | What work is needed? |
+| [`implement-it`](skills/implement-it/) | How do we build it, and deliver it correctly? |
+| [`review-it`](skills/review-it/) | Is the change sound? |
+| [`ship-it`](skills/ship-it/) | How does finished work reach its destination? |
 
-- **These skills do not assume a language, framework, or project layout.** The consuming project supplies those; each skill supplies the method.
-- **The lifecycle is composable, not mandatory end-to-end.** Use the skills independently or combine them into the workflow your project needs.
+Four more help when you need them, at any moment:
 
-# Beyond the delivery lifecycle.
-
-Complementary engineering capabilities that work independently or alongside the delivery lifecycle.
-
-| Skill | Purpose | Focus |
+| Skill | The question it answers | Try |
 |---|---|---|
-| [`pair-it`](skills/pair-it/) | Engineering together | Collaborative implementation, architectural reasoning and guided verification |
-| [`audit-it`](skills/audit-it/) | Assessing the system | Security, data integrity, performance and operational reliability |
-| [`document-it`](skills/document-it/) | Documenting the system | Creation, maintenance and review of technical documentation grounded in verified system understanding |
-| [`steward-it`](skills/steward-it/) | Investigating the engineering process itself | Retrospective investigation of agentic engineering sessions, identifying inefficiencies, recurring problems and evidence-driven improvements |
+| [`pair-it`](skills/pair-it/) | How do we build it together? | *“Implement issue #42 and pair-program with me.”* |
+| [`audit-it`](skills/audit-it/) | Is the existing system sound? | *“Audit the billing module for security and data-integrity risks.”* |
+| [`document-it`](skills/document-it/) | How do we keep what we understand? | *“Is the authentication guide still accurate?”* |
+| [`steward-it`](skills/steward-it/) | Why did that session go badly? | *“Why did this take so long?”* |
 
-# Laravel engineering, with a point of view.
+> **Independently callable, naturally composable, internally encapsulated.**
 
-[`laravel-inertia-stack`](skills/laravel-inertia-stack/) combines engineering philosophy, code conventions, architectural blueprints and testing practices for Laravel, InertiaJS, Vue 3 and Pest.
+The lifecycle isn't a mandatory path. Ask for a review of a branch somebody else wrote, or start from an issue you wrote by hand.
+Each skill reads the current state of your project, so none needs another to have run first. Together they form a complete
+workflow, and none depends on how another works inside.
 
-| Dimension | Purpose | Focus |
-|---|---|---|
-| Engineering philosophy | Making sound decisions | Simplicity, practical trade-offs and complexity justified by real needs |
-| Code style | Writing maintainable code | Clarity, consistency and expressive use of the framework |
-| Architecture | Organizing complexity | Well-defined responsibilities, deliberate boundaries and purposeful abstractions |
-| Implementation | Solving practical problems | Framework-native solutions, reusable patterns and proportionate safeguards |
-| Testing | Proving behavior | Behavioral correctness, test ownership and meaningful coverage |
+### Getting started
 
-It works alongside Laravel Boost — **extends** where Boost is silent, **specializes** where its guidance is general, and **deliberately overrides** where engineering positions differ.
-
-Established project conventions take precedence. The companion provides defaults where no convention exists.
-
-# Ten skills, ten distinct engineering questions
-
-| Skill | Responsibility |
-|---|---|
-| `lab-it` | What exists, and what should change? |
-| `plan-it` | What work should we perform? |
-| `implement-it` | How do we execute approved work? |
-| `review-it` | Is the implementation correct? |
-| `ship-it` | Is the work ready for delivery? |
-| `pair-it` | How do we engineer together? |
-| `audit-it` | Is the existing system sound? |
-| `document-it` | How do we preserve system understanding? |
-| `steward-it` | How do we improve the engineering process? |
-| `laravel-inertia-stack` | How do we engineer within this particular stack? |
-
-# Boring prompts. Serious engineering.
-
-State the goal, not the choreography. Investigation methods, planning checks, review checklists, and delivery rules already live in versioned, reviewable skills.
-
-```shell
-"Investigate how authentication works and prepare the change plan."  # lab-it
-"Turn the approved plan into GitHub issues."                         # plan-it
-"Implement issue #42."                                               # implement-it + laravel-inertia-stack when relevant
-"Implement issue #42 and pair-program with me."                      # implement-it + pair-it
-"Pair-program with me on this feature."                              # pair-it
-"Review this branch before I open a PR."                             # review-it
-"Create the milestone PR."                                           # ship-it
-"Audit the billing module for security and data-integrity risks."    # audit-it
-"Document how authentication and tenant isolation work."             # document-it
-"Steward this session. Tell me where the time, tokens, and workflow friction went."  # steward-it
-```
-
-The stages compose into a human workflow, but each prompt also works on its own. Each skill's own README describes its workflow in detail.
-
-# Getting started
-
-Install the skills you need, and choose which coding agent(s) should use them:
+You need a GitHub repository and the GitHub CLI, signed in. In your project's folder:
 
 ```shell
 npx skills add elieandraos/agentic-engineering
 ```
 
-The install target selects which agent reads the installed skills, not a set of subagent definitions this repository supplies. Install `laravel-inertia-stack` only in projects on that stack.
+Choose the skills you need and the coding agent that should use them. Only the skills are installed in your project; Sage and the test
+suite remain in this repository.
 
-* [Roadmap](roadmap.md) · [Skill-authoring methodology](docs/skill-authoring-methodology.md) · [License](LICENSE)
+### Boring prompts. Serious engineering.
+
+Say what you want, not how to do it. The method is already in the skills.
+
+| You say | What happens | ◆ You decide |
+|---|---|---|
+| *“Plan how invoice exports should fit into the system.”* | The agent reads the real code, then asks only what the code can't answer | What the system should become |
+| *“Turn the approved plan into GitHub issues.”* | It drafts issues that make sense on their own | Their content, then their creation |
+| *“Implement issue #42.”* | It writes the code and its tests, checks what depends on them, and gets the change reviewed | Whether to commit and push, then whether to close the issue |
+| *“Create the milestone PR.”* | It checks that the work is ready, and writes the pull request | Whether to merge |
+
+The [workflow guide](docs/using-skills/workflow-guide.md) follows this feature from idea to release.
+
+### Engineering principles
+
+- **Evidence before assumptions.** The agent reads the real system before proposing a change, and claims only what it verified.
+- **Human judgment.** The agent does the work, and you make the decisions that matter. A question isn't permission, and neither is a clean review.
+- **Proportionate verification.** Checks match what a change can affect. A result is reused while the content it covers stays the same, and what
+  changed is checked again.
+- **Separation of knowledge.** The method is portable, stack knowledge lives in its own skill, and your project's rules stay in your project, where
+  they win.
+
+### Shared guidance across the skills
+
+**Your project's decisions come first.** Before planning or delivering, the skills look in your project's own instructions, such as `CLAUDE.md`, for
+its branches, commit conventions and release process. If a decision that matters is missing, the agent asks once and offers to write
+the answer down.
+
+**Everything they write follows the same principles.** Start with what the reader needs, claim only what was verified, and keep each text to its
+own purpose, whether it is an issue, a commit, a pull request or a document. [More on shared guidance](shared/README.md)
+
+### Used in real projects, across stacks
+
+I've used Agentic Engineering in my own SaaS product, built with Laravel, Inertia and Vue; with my engineering team at work, using React
+and Nuxt; and on Sage's own Python codebase without a Python stack companion.
+
+The methodology is portable. Stack-specific knowledge stays separate.
+
+### Laravel, my stack of choice
+
+Laravel, Inertia, Vue and Pest are the stack I prefer to build with. Laravel Boost already gives agents good general advice for it. I made
+[`laravel-inertia-stack`](skills/laravel-inertia-stack/) to work alongside Boost and add my own conventions: where Boost is silent, where I want
+something more specific, and where I deliberately do it differently. The other skills load it when your project uses this stack, and your
+project's own conventions still win.
+
+The other nine skills don't depend on any stack.
+
+## Engineering how AI works
+
+### Why Sage exists
+
+An instruction can be clear, and an agent may still skip it. The only way to know is to watch a real agent work.
+
+### What it does
+
+**[Sage](tools/sage/README.md)** is a command-line tool that puts real agents in prepared situations and checks what they do. It helps develop new
+skills, maintain existing ones, investigate unexpected agent behavior, evaluate refinements and detect regressions.
+
+Sage is the harness: it runs the evaluations. What they test is defined in Agentic Engineering's own [behavioral test suite](tests/README.md):
+the contracts the skills must respect, the scenarios that test them, and the graders that check what happened.
+
+**Real work → Observed problem → Controlled evaluation → Evidence-backed refinement → Regression validation → Better workflow**
+
+### The evidence behind the skills
+
+| 2,599 | 1,537 | 1,771 | 80 / 80 | 88 / 88 |
+|:---:|:---:|:---:|:---:|:---:|
+| real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
+
+All contracts and scenarios have applicable behavioral evidence. Four known failures remain in the record. [How to read these
+figures](docs/sage/guide.md#what-does-coverage-tell-me)
+
+Two kinds of testing support the skills, and neither replaces the other:
+
+- **Deterministic verification** shows, without AI, that the files fit together and that the tests catch planted mistakes. It
+  can't show how an agent behaves.
+- **Controlled behavioral evaluations** show what real agents did in small, prepared projects. They can't show how the skills hold up in every
+  real project.
+
+## Documentation
+
+**Using the skills**
+
+| To | Read |
+|---|---|
+| Follow a feature from idea to release | [Workflow guide](docs/using-skills/workflow-guide.md) |
+| Install, share and update the skills | [Skill consumption](docs/using-skills/skill-consumption.md) |
+
+**Developing the skills**
+
+The development methodology guides you and your coding agent in developing, refining and maintaining skills. The agent follows it and uses Sage to
+evaluate behavior; you decide, based on the evidence.
+
+| To | Read |
+|---|---|
+| Develop, refine or maintain a skill | [Development methodology](docs/developing-skills/development-methodology.md) |
+| Write a rule, and decide where it belongs | [Skill authoring](docs/developing-skills/skill-authoring-methodology.md) |
+| Make a skill cheaper to use | [Skill optimization](docs/developing-skills/skill-optimization-methodology.md) |
+| Edit guidance that several skills share | [Shared guidance](shared/README.md) |
+
+**Sage and evaluations**
+
+| To | Read |
+|---|---|
+| Discover what Sage is | [Sage](tools/sage/README.md) |
+| Follow a first example, from a problem to recorded evidence | [Sage basics](docs/sage/basics.md) |
+| Run experiments and understand the results | [Sage guide](docs/sage/guide.md) |
+| Add or maintain tests and evidence | [Test suite](tests/README.md) |
+| Understand how evaluations work inside | [Evaluation architecture](docs/sage/architecture.md) |
+
+**The project itself**: [History](docs/history.md) · [Roadmap](roadmap.md) · [License](LICENSE)

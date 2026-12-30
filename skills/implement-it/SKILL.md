@@ -1,6 +1,6 @@
 ---
 name: implement-it
-description: "Implementation-stage skill in the Agentic Engineering pipeline. Takes any approved GitHub issue satisfying its entry contract — whether `plan-it` drafted it or it already existed some other way — and carries it through working-branch readiness, the implementation itself, verification, semantic commits, issue closure, and dependency-ready recalculation and recommendation of the next execution shape. Use when implementing, committing, verifying, or closing an approved issue, checking what's next in a milestone, or performing a human-authorized delivery correction handed back from `ship-it`. Performs the approved implementation itself, consulting the applicable stack companion for implementation knowledge and conventions — it does not own framework-specific conventions, decide what work should exist, or handle milestone PR readiness, PR creation, or release."
+description: "Implements approved GitHub issues and delivers their work: branch and dependency readiness, code, verification, engineering review, semantic commits, push and issue closure. Use to implement or start an issue, or several in parallel; to commit, push or close an issue's work, including work that already exists in a fresh session (uncommitted changes, or local commits to push) and a bare 'commit and push' when the conversation or the changes belong to an issue; to verify it; to see what's next in a milestone; or to make a human-authorized delivery correction handed back from `ship-it`. Also use to configure Agentic Engineering for this project or record project policy. Not for committing or pushing changes that belong to no issue, deciding what work should exist (`plan-it`), or pull requests, CI investigation, milestone closure and releases (`ship-it`). Framework conventions come from the stack companion it loads."
 ---
 
 # implement-it
@@ -21,23 +21,30 @@ exist at all (see "Delivery corrections" below).
 This skill intentionally begins only once an issue is approved, or a delivery correction is
 explicitly authorized — it never decides what work should exist. It hands off to `ship-it` once a
 milestone genuinely has zero open issues remaining, not merely an empty dependency-ready set (open
-issues can all be blocked without the milestone being done — `rules/sequencing.md`'s "When the ready
-set is empty"), or once it has performed a correction `ship-it` hands back.
+issues can all be blocked without the milestone being done — `rules/delivery.md`'s "What's next"), or
+once it has performed a correction `ship-it` hands back.
 
 ## What it owns
 
-- Working-branch readiness: the Backlog/hotfix-vs-milestone-branch decision, before implementation
-  starts.
+- Readiness, before the first edit: the branch the project's policy puts the issue on, its dependencies,
+  and pre-existing work in the checkout, which stays untouched.
 - Companion activation: determining which available stack, implementation, testing, and tooling skills apply before implementation begins, and activating all applicable companions rather than treating the first matching skill as sufficient.
 - Performing the approved implementation itself.
 - Applying project conventions and applicable implementation/testing/tooling skills, and loading an
   applicable custom stack companion when one is available.
-- Mandatory implementation approval and optional separate commit-plan review (**Review implementation** and **Commit plan**, internally
-  Gate 1 and Gate 2), invoking `review-it` only after the required verification decisions have been completed
-  and consuming its result as the implementation approval's third stop condition.
-- Verification, including the regression-baseline treatment of pre-existing lint/format/static debt.
-- Semantic commit planning and construction.
-- Authorized push and issue closure — intentionally before the milestone's PR merges.
+- Routing the engineering review: every changed path to `review-it` or `document-it`'s review, once
+  verification and the full-suite decision are settled, in this session or a fresh context.
+- The mandatory **implementation approval**, the human decision that also authorizes commit and push.
+- Commit planning, as an internal responsibility: shown to the human only on request or for a material
+  unresolved decision.
+- Evidence: binding verification, review and authorization to the content identity they apply to, reusing
+  what still holds and renewing only what doesn't.
+- Verification, including blast-radius checks and the regression-baseline treatment of pre-existing
+  lint/format/static debt.
+- Semantic commits built from the approved content, with the commit context kept while engineering.
+- Authorized push validated against the remote, and issue closure — intentionally before the milestone's
+  PR merges.
+- Consequences of the delivered work for other open issues, and authorized updates to them.
 - Dependency-ready recalculation and the next-execution recommendation.
 - The authorized fix itself for an in-flight delivery correction `ship-it` hands back (see
   "Delivery corrections" below), using the same lifecycle.
@@ -48,13 +55,12 @@ set is empty"), or once it has performed a correction `ship-it` hands back.
 - Defining or scoping milestones.
 - Application or framework implementation conventions — a stack companion, when one applies, owns
   those; this skill performs the work using them.
-- Milestone PR readiness, PR creation, and merge strategy.
 - Independent implementation review — `review-it` owns the checklist and the finding; this skill
   invokes it and fixes what it finds.
 - Investigating or explaining a delivery/CI failure, and securing the human's authorization for a
   correction (`ship-it`'s job) — this skill performs the correction only once that human
   authorization has actually been given and `ship-it` hands the fix off.
-- Post-merge authorization, release, and post-release milestone completion.
+- Pull requests, CI investigation, milestone closure and releases (`ship-it`).
 - Deployment automation.
 
 A custom stack companion is optional, used when available and not required for every
@@ -64,7 +70,7 @@ idioms — belongs entirely to that companion or to project instructions, never 
 ## Entry contract
 
 For ordinary implementation work, accept any GitHub issue that meets the structural and content
-quality bar `plan-it`'s `rules/issue-conventions.md` and `rules/review.md` define, and that carries
+quality bar `plan-it`'s issue conventions and issue review define, and that carries
 the human's approval to implement it — regardless of whether `plan-it` drafted it or it was authored
 some other way. What matters for entry is that it meets that bar and is approved, not who wrote it;
 do not recreate or replan an issue that already meets it merely because `plan-it` didn't produce it.
@@ -79,117 +85,147 @@ stays available whether or not an issue is open, or was ever created for that sc
 
 ## Milestone progression
 
-After each issue closes — or when the human asks what's next in a milestone — recompute the dependency-ready set (`rules/sequencing.md`) and recommend
-the next execution shape: normally one issue, or a safe concurrent subset when independence and expected value justify it. A recommendation is not authorization
-to continue — wait for the human's selection before implementing another issue. When the ready set is
-empty because every open issue remains blocked, report the blockers; only a genuinely empty milestone
-(zero open issues) hands off to `ship-it`'s milestone PR-readiness assessment.
+After each issue closes — or when the human asks what's next in a milestone — recompute the
+dependency-ready set and recommend the next execution shape (`rules/delivery.md`'s "What's next"). A
+recommendation is not authorization: wait for the human's selection before implementing another issue.
+Only a milestone with zero open issues leads to recommending `ship-it`'s next capability the project's
+policy puts there, normally the milestone's PR readiness.
 
 ## Delivery corrections
 
-When `ship-it` investigates a CI failure on an open milestone PR, determines a correction stays
-within already-approved scope, and the human explicitly authorizes it
-(`ship-it/rules/ci-failure-correction.md`'s "CI failure on an open milestone PR"), it hands the
-authorized fix to this skill. Accept this entry only once that human authorization actually
-accompanies the handoff — `ship-it`'s own determination that a fix stays in scope is necessary but
-never sufficient by itself; without the human's explicit authorization there is nothing yet for this
-skill to perform. Once accepted, perform the correction through this same lifecycle — targeted
-verification, the required full-suite decision, then Review implementation and Commit plan as applicable
-(invoking `review-it` only after verification is complete and the full-suite decision has been answered),
-commit construction, and authorized push (`rules/push-readiness.md`) — whether or not the original issue
-is still open. This route stays available without requiring an open issue to exist; it does not require
-reopening a closed issue, and it is separate from genuinely new scope, which still goes through
-`plan-it`'s discovered-work intake. Once the correction is verified and pushed, `ship-it` resumes the
-delivery workflow.
+When `ship-it` finds the root cause of a CI failure, proposes a bounded correction within
+already-approved scope, and the human explicitly authorizes it, `ship-it` hands the correction to this
+skill. Accept this entry only once that human authorization actually accompanies the handoff —
+`ship-it`'s own determination that a fix stays in scope is necessary but never sufficient by itself.
+Once accepted, perform the correction through this same lifecycle — targeted and blast-radius
+verification, the full-suite decision, the engineering review of the delta, commit construction, and
+push to the PR's branch (`rules/delivery.md`) — whether or not the original issue is still open. When
+the authorization covers commit and push, it is the implementation approval within its scope, and
+material scope expansion, a new decision, risk outside it or an unresolved assurance failure stops for
+the human (`rules/approval.md`'s "An authorized bounded delivery correction"). This route needs no open
+issue, never reopens a closed one, and is separate from genuinely new scope, which still goes through
+`plan-it`'s discovered-work intake. Once the correction is pushed, `ship-it` resumes monitoring CI.
 
 ## Composition
 
 - When the human requests pair programming, activate `pair-it` if available. Its collaborative
-  checkpoints supplement this lifecycle; they do not replace verification or review and delivery gates.
+  checkpoints supplement this lifecycle; they do not replace verification, review or the human decisions below.
 
 - Git and GitHub are intentional core substrate for this methodology, not an abstraction to be
   swapped out.
 - This skill composes with whatever implementation, testing, and tooling skills the consuming
   project's stack requires, loaded alongside it.
 - Stack-specific knowledge does not belong in this skill.
-- This skill invokes `review-it` standalone before Review implementation, and again before Review
-  implementation of an authorized delivery correction — the same independently callable capability at
-two trigger points, not a procedure this skill owns or duplicates. This skill fixes what `review-it` finds;
-  `review-it` never fixes anything itself.
+- This skill routes each change's engineering review to `review-it` and, for documentation, to
+  `document-it`'s review — independently callable capabilities, not procedures this skill duplicates. It
+  fixes what they find; they never fix anything themselves.
 
 ## Activation
 
 Trigger on requests shaped like:
 
 - `implement issue {xxx}`
-- `commit issue {xxx}`
+- `implement issues {xxx} and {yyy} in parallel`
+- `commit issue {xxx}` / `push issue {xxx}`
 - `close issue {xxx}`
 - `what's next in milestone {name}`
 - an authorized delivery correction handed back from `ship-it`
+- `configure Agentic Engineering for this project` / `record project policy` (`shared/project-policy.md`'s
+  "Optional onboarding")
+
+## Lifecycle
+
+```
+readiness: branch (policy) + dependencies + pre-existing work (rules/readiness.md)
+  → companion activation → implement, keeping the commit context (below); until stop 1 settles the full
+    suite, run only the tests of what changed and its consumers, by name, however fast the whole suite is
+  → read rules/verification.md and rules/evidence.md in full, before the first test run or the decision
+    that none is needed
+  → targeted + blast-radius verification
+  → stop 1: full-suite decision — only when the issue, project policy, the human or the change's reach
+    has not already settled it (rules/verification.md)
+  → full suite (if chosen) ‖ engineering review (rules/review.md)
+  → stop 2: implementation approval — approve the implementation, commit and push (rules/approval.md)
+  → commits → trailer checks → push → remote validation (rules/commits.md, rules/delivery.md)
+  → stop 3: closure decision → close and validate → consequences for other issues → what's next
+```
+
+Before each stop, commit, push and closure, recompute the content identity and reuse the evidence that
+still applies to it (`rules/evidence.md`). Only the three stops wait for the human: `review-it`'s report
+is input to stop 2, not a place to end the turn — consume it and continue in the same turn to the
+implementation approval, or to fixing its findings. Read each rule file in full when its point of need
+arrives — not an excerpt; a partial read can miss the step that governs the boundary being crossed.
+
+### Commit context
+
+While implementing, keep a short running record of the implementation decisions as you make them: for
+each, a one-sentence *why*, the paths it changes, the tests that prove it, and what it depends on; one
+line when the change is one decision. It lives in the session (and in a worker's handoff), never in a
+file, and after a compaction or in a fresh session it is rebuilt from the diff. Commits are built from it
+(`rules/commits.md`).
+
+### Starting from any point
+
+Each operation can be called on its own, in a fresh session or after an interruption. It starts from the
+current Git and GitHub state and the evidence recorded in the session, establishes what it needs, and
+never infers verification, review or approval from the work's existence, a commit message or remote
+presence:
+
+| Request | Establishes first | Then |
+|---|---|---|
+| implement #N | readiness | the whole lifecycle |
+| implement #N and #M in parallel, or continue such a wave | readiness; what each worktree already holds | the wave (`rules/parallel.md`) |
+| commit / push #N, work complete | readiness of the branch; then the verification and review the content lacks — read `rules/approval.md`'s "When the human already asked to deliver existing work" before the first check | delivers as requested; a change to the content needs the implementation approval (`rules/approval.md`) |
+| commit / push, no issue named | whether the work belongs to an issue: the conversation, the branch's policy, the changes against its open issues, `Refs` in unpushed commits | an issue's work: as the matching row, with the issue stated. No issue's work: an ordinary Git operation — do exactly what was asked, without this lifecycle, keeping the trailer check (`rules/commits.md`) |
+| push the commits for #N | the unpushed range and its range trailer check (`rules/delivery.md`; a failing commit through `rules/history-repair.md`) | pushes what is already committed, running no tests for it, and validates the remote; reports any verification or review not established |
+| close #N | the issue's commits on the remote | closes and validates, running no tests for it — the request is the closure decision — then consequences and what's next |
+| what's next | milestone state through REST | report and recommendation only |
 
 ## Rules
 
-- `companion-activation.md` — before touching any implementation surface, enumerate available
-  implementation, testing, tooling, and stack-companion skills; inspect their trigger descriptions;
-  activate every applicable skill through the consuming agent's skill mechanism; load the baseline files
-  an activated skill declares for this kind of work, and load task-specific files before the work that
-  needs them; complete and report the activation checkpoint, which lists baseline files only; and do not
-  begin implementation until that checkpoint is complete. Reading
-  a not-yet-activated skill's rules file is itself the trigger to activate it through the mechanism
-  first. Do not treat the first matching skill or a direct file read as sufficient.
-- `review-gates.md` — mandatory **Review implementation** and optional separate **Commit plan** approval,
-  explicit delegated commit-and-push authorization, how implementation approval consumes `review-it`'s
-  result, the approval-validity check
-  before Commit plan and before push, the requirement to state the exact decision and immediate next
-  action at each approval stop, and the conditions that always warrant a stop; consult once
-  implementation is ready to report, and again once a commit plan is ready to execute or propose.
-- [`review-it`](../review-it/) — independently callable implementation review; invoke standalone
-  against the completed working tree only after required targeted verification and the full-suite
-  run/skip decision are complete, before reporting at Review implementation (`review-gates.md`'s
-  "Consuming review-it's result").
-- `commit-boundaries.md` — how to turn an approved diff into semantic commits: boundary reasoning,
-  message content, the `Refs #N` reference line, and where a review correction lands; consult while
-  inspecting the diff and building the commit plan, after Review implementation. Includes the no-Git-
-  trailers policy (no exception) and the mechanical, command-based check required immediately after
-  every commit (and amend) — not a self-reported "inspect and verify" pass — to confirm no Git trailer
-  landed in the actual committed message.
-- `commit-reconstruction.md` — the unpublished-history reconstruction procedure
-  `commit-boundaries.md` hands off to; consult only for its one specific trigger — a review
-  correction belongs to a commit already committed locally but not yet pushed. Ordinary commit
-  building, and a correction found before anything is committed, never need it.
-- `verification.md` — verification scope: required targeted verification before Review implementation;
-  the human full-suite run/skip decision that must be surfaced and answered before `review-it` or Review
-  implementation; the completed-issue consequences of that choice; narrowest-reliable verification per
-  commit; cache/TIA/replay distinctions; when isolation escalation is warranted; preserving pre-existing
-  worktree changes using reliable provenance; and runtime-activation checks that route to the specialized
-  rules when required. Consult before reporting Review implementation and while building/ordering
-  commits.
-- `activation-ordering.md` — reordering commits when checking one against runtime activation
-  (configuration, a feature flag, environment-conditioned behavior) finds an effect; consult only
-  once that check finds one — ordinary dependency ordering never needs it.
-- `isolation-verification.md` — the per-commit full-suite escalation technique
-  `verification.md`'s "Isolation verification" section triggers; consult only once that section's own
-  criteria actually apply, or when `commit-reconstruction.md` mandates it for every rebuilt commit —
-  never merely because an issue has multiple commits.
-- `worktree-preservation.md` — the qualified stash-based procedure for temporarily setting aside
-  unrelated worktree content during a Git rewrite, shared by `isolation-verification.md` and
-  `commit-reconstruction.md`; consult only from within one of those two procedures, never directly
-  for ordinary work.
-- `push-readiness.md` — confirming a set of local commits is reachable on the correct remote branch,
-  and pushing them when it isn't: remote-branch identification, the unpushed-range determination, the
-  mechanical trailer re-check across the whole unpushed range as a second, independent gate, push
-  authorization, the push itself, and post-push reachability verification. Consult once commits exist
-  and the applicable verification has passed — before asking to close an issue (`issue-closure.md`'s
-  "Ask first"), before pushing an authorized delivery correction (no issue closure involved), from
-  `commit-reconstruction.md` to confirm a range is still unpublished, and from `review-gates.md`'s
-  approval-validity check.
-- `issue-closure.md` — whether and how to close an issue: asking first, the closing recipe, and
-  post-mutation validation; consult once `push-readiness.md` confirms the issue's commits are
-  reachable on the correct remote branch. Closure is intentional before a milestone's PR merges.
-- `sequencing.md` — branch readiness before starting an issue (Backlog/hotfix on the trunk branch vs.
-  a shared milestone branch, inspected/recommended/created only with human approval), and, after a
-  validated closure or when the human asks what's next in a milestone, recomputing the milestone's dependency-ready set and reporting/recommending the
-  next execution shape — normally one issue, or a safe concurrent subset for explicit human authorization — or handing off to `ship-it/rules/milestone-pr-readiness.md` when zero open issues
-  remain, as distinct from an empty ready set with blocked issues still open.
+- `readiness.md` — before the first edit: the branch from the project's policy (act when established, ask
+  when not, trunk only where allowed, never switch silently), dependency readiness, recording
+  pre-existing work so it stays untouched.
+- `evidence.md` — content identity (the working tree's Git tree, excluding pre-existing work, equal to the
+  final commit's tree when commits are built from verified content), what each kind of evidence applies
+  to, when it holds, when it is stale, approval after a material change, recovery after compaction or in a
+  fresh session, and why answered human decisions persist. Consult at the first verification result and
+  before every boundary.
+- `companion-activation.md` — before the first implementation edit: activate every applicable
+  implementation, testing, tooling and stack-companion skill through the skill mechanism, load the files
+  they declare for this work, and stop when an applicable skill can't be activated.
+- `verification.md` — verification scope: required targeted and blast-radius verification; the full-suite
+  decision, settled from the issue, project policy, the human or the change's reach before it is ever
+  asked; cache/TIA/replay distinctions; and runtime evidence. Consult once the implementation is complete.
+- `review.md` — the engineering review: routing every changed path by surface, invoking `review-it`, the
+  review context, consuming the result, and delta re-review after a change; consult once required
+  verification is complete.
+- `approval.md` — the **implementation approval**: when to ask, the report and the single question that
+  authorizes commit and push, a request to deliver existing work, when the commit plan is shown, approval
+  validity by identity before commit and push, and the conditions that always warrant a stop; consult
+  once the review is consumed.
+- `commits.md` — the commit plan built from the commit context (decisions, tests with behavior,
+  dependency and activation order), building commits (index-only by default, by path or hunk; unrelated
+  work untouched and the final tree equal to the approved identity, always), verifying intermediate commit
+  states in a temporary worktree, messages and `Refs #N`, the project's trailer convention and its
+  mechanical check after every commit. Consult after the implementation approval, before the first commit.
+- `history-repair.md` — only when a commit that already exists must change (a failed trailer check, a
+  correction that belongs in a local commit): confirming it is unpublished, amending the last commit's
+  message, rebuilding an earlier commit with its tree and author preserved, and what a published commit
+  gets instead.
+- `delivery.md` — authoritative GitHub reads, push (range trailer check, authorization, plain push,
+  validation against the remote), the closure decision and validated closure, consequences for other
+  issues and authorized updates, and what's next. Consult once commits exist, and for any close, push or
+  what's-next request.
+- `parallel.md` — several issues engineered at once on the human's request: eligibility and worktrees, the
+  worker contract and handoff, integrating into one candidate, wave-level decisions, per-issue delivery,
+  recovery and cleanup. Read before starting or continuing a wave, and by a worker before it starts.
+
+Shared guidance, identical in every skill that carries it:
+
+- `shared/project-policy.md` — what counts as project policy, where it lives, discovering it once and
+  reusing it, asking a missing material decision, recording it with approval, and optional onboarding.
+- `shared/writing.md` — the editorial philosophy and the purpose of each delivery artifact: commits,
+  closing comments, cross-issue technical notes.
 
 > Detailed operational behavior lives in `rules/*.md`.

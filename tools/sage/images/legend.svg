@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 30" width="624" height="30" role="img" aria-label="Legend: blue is test design, amber is agent execution, grey is automated checks, green is recorded evidence">
+<g font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle">
+<rect x="1" y="1" width="148" height="28" rx="4" fill="#dbe7f5" stroke="#5b7fa8"/><text x="75.0" y="19.5" fill="#1b2a3a">Test design</text>
+<rect x="159" y="1" width="148" height="28" rx="4" fill="#f7e6c8" stroke="#b5853a"/><text x="233.0" y="19.5" fill="#3a2a10">Agent execution</text>
+<rect x="317" y="1" width="148" height="28" rx="4" fill="#e6e6ea" stroke="#7d7d8a"/><text x="391.0" y="19.5" fill="#26262e">Automated checks</text>
+<rect x="475" y="1" width="148" height="28" rx="4" fill="#d9ecdd" stroke="#5c9169"/><text x="549.0" y="19.5" fill="#17301f">Recorded evidence</text>
+</g>
+</svg>

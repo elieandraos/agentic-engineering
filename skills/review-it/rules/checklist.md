@@ -2,9 +2,16 @@
 
 ## When to consult this file
 
-After `rules/scope.md` has established the target, baseline, intended scope, and available
-evidence — while inspecting the reviewed change itself. Read this file in full: each category
-decides its own applicability, so a partial read cannot support a category result.
+After `rules/scope.md` has established the target, scope, evidence and manifest — while inspecting
+the paths the manifest assigns to the checklist (code, tests, configuration, schema, build and data).
+Documentation paths take `document-it`'s review method instead, but requirements compliance, likely
+regressions and scope expansion still consider the whole change. Read this file in full: each
+category decides its own applicability, so a partial read cannot support a category result.
+
+Three categories screen for surfaces that need deeper checks: persisted or shared state (Data
+integrity), compatibility and deployment (Likely regressions), and test infrastructure (Test
+adequacy). When the change has any of them, read `rules/surfaces.md` in full and apply the sections
+for the surfaces it has.
 
 ## Philosophy
 
@@ -80,11 +87,10 @@ Skip only where the change touches none of these surfaces.
 
 ### Data integrity
 
-For a schema migration or data-shape change: confirm it is reversible, or that its irreversibility
-is deliberate and stated; check defaults and backfill against existing rows, not only new ones. For
-a concurrent-write or shared-state path: check for race conditions, a missing lock or transaction
-boundary, or a non-atomic read-modify-write where correctness requires atomicity. Confirm the change
-cannot silently drop, truncate, or overwrite existing data.
+Confirm the change cannot silently drop, truncate, or overwrite existing data, and that data
+written before the change still works with it. When the change touches persisted or shared state —
+a schema migration, a data-shape change, a concurrent-write or shared-state path — also apply
+`rules/surfaces.md`'s "Persisted and shared state".
 
 Skip when the change touches no persisted or shared state.
 
@@ -95,11 +101,10 @@ a shared code path, a caller outside the diff's own files, or a configuration or
 interaction whose meaning the change alters. A regression is existing behavior put at risk, not a
 new capability's own bug.
 
-Include compatibility and deployment consequences where the change creates them:
-
-- existing clients, persisted data, or public contracts that the change stops accepting or alters;
-- the order in which migrations, configuration, and code must reach an environment, and
-  environment configuration the change newly requires.
+Ask whether existing clients, stored data and the environments the change will run in still work
+with it. When the change alters a public contract or persisted data, or needs something new from an
+environment (a migration, a setting, a file), also apply `rules/surfaces.md`'s "Compatibility and
+deployment".
 
 State which existing callers or behaviors were checked, and which weren't reachable to verify.
 
@@ -135,7 +140,7 @@ navigation or maintenance overhead it imposes, or an adjacent change it makes ha
 
 Check the change against applicable project instructions and, where one is installed and
 applicable, the stack companion's rules — naming conventions, established idioms, and required
-patterns. `rules/scope.md`'s "Discover applicable conventions" owns how conventions are discovered,
+patterns. `rules/scope.md`'s "Conventions" owns how conventions are discovered,
 which base they come from when the change modifies them, and which sub-checks a missing companion
 skips. Never invent a companion rule from general knowledge and present it as the project's own.
 
@@ -164,18 +169,8 @@ testing technique. Where an applicable stack companion documents test-layer owne
 test-execution mechanics, apply it.
 
 When the change modifies test infrastructure — runner configuration, the base test case or global
-bootstrap, test scripts, coverage settings, or the CI test job — also verify the properties that
-specific change could affect, scaled to it:
-
-- **Execution completeness** — the run executes the complete suite, with no filtering, selection,
-  or replay, including when an environment variable could switch selection on. A matching test
-  count is not sufficient proof: a replayed or impact-selected run can report the full count.
-  Confirm from the runner's own output and configuration that every test executed.
-- **Isolation** — state the change introduces (a cached snapshot, a static resolver, a shared
-  directory) cannot carry from one test into another, in one process or across parallel processes.
-- **Coverage enforcement** — a changed coverage minimum is proven to fail below its threshold, not
-  only to pass above it.
-- **Assertion preservation** — no test was deleted, skipped, or weakened to make the change pass.
+bootstrap, test scripts, coverage settings, or the CI test job — the suite must still run and
+enforce everything it did before; apply `rules/surfaces.md`'s "Test infrastructure".
 
 ### Accidental scope expansion
 

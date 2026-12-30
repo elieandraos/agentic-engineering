@@ -11,8 +11,7 @@ already covers it.
 ## What each checkpoint should ask for
 
 What a verification step should ask for after each group is a portable authoring question, distinct
-from how deeply `implement-it` actually executes verification once implementation starts
-(`implement-it/rules/verification.md` owns that).
+from how deeply verification is executed once implementation starts, which `implement-it` owns.
 
 - **State what each intermediate checkpoint needs to prove, not a fixed command to run.** A checkpoint
   after a frontend-only group needs to prove the frontend surface is sound; it does not automatically
@@ -28,12 +27,11 @@ from how deeply `implement-it` actually executes verification once implementatio
   change results in files nobody touched) may legitimately warrant a broader check — justify the
   broader ask by what that specific group could actually affect, not by habit.
 - **Reserve a full regression run for the issue's own completion, not every intermediate group.**
-  `implement-it/rules/verification.md` already owns exactly this run, at the completed-issue
-  boundary, once all of the issue's commits exist — an issue's own Tasks/Tests should not duplicate
-  that requirement at every checkpoint along the way. Ask for a full regression run at an intermediate
-  checkpoint only when that specific intermediate state genuinely needs broader proof (for example, a
-  reconstructed or reordered intermediate state whose own correctness must independently be shown) —
-  not as the default per-checkpoint instruction.
+  `implement-it` settles once per issue whether the full suite runs, after targeted verification and
+  before the review. An issue that needs that run says so once, for its completion; that settles the
+  decision. Ask for a full run at an intermediate checkpoint only when that state genuinely needs broader
+  proof (for example, a reconstructed or reordered intermediate state whose own correctness must
+  independently be shown), not as the default per-checkpoint instruction.
 - **A concrete project command may appear when current repository evidence makes it material** — e.g.
   naming the one aggregate command a project actually exposes, when no narrower one exists yet — but
   state it as evidence for this issue's own wording, not as a portable checkpoint methodology. A
@@ -42,7 +40,6 @@ from how deeply `implement-it` actually executes verification once implementatio
 
 ## Relationship to implement-it's execution
 
-This file governs what an issue's own Tasks/Tests ask for. It does not change what `implement-it`
-actually runs once implementation starts — that remains
-`implement-it/rules/verification.md`'s default narrowest-reliable-scope-per-commit model, with a
-full regression run reserved for the completed-issue boundary.
+This file governs what an issue's own Tasks/Tests ask for. `implement-it` decides what actually runs:
+targeted and blast-radius verification always, and the full suite when the issue, project policy, the
+human or the change's reach calls for it.

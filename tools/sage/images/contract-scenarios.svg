@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 872 392" width="872" height="392" role="img" aria-label="Coverage of closure-decided after its rule file changed: 13 of its 14 scenarios have only outdated results">
+<rect x=".5" y=".5" width="871" height="391" rx="6" fill="#0d1117" stroke="#4b535d"/>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14" xml:space="preserve">
+<text x="32.8" y="30.5" textLength="100.8" lengthAdjust="spacingAndGlyphs" fill="#af8700" font-weight="700">implement-it</text>
+<text x="49.6" y="70.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">✓</text>
+<text x="66.4" y="70.5" textLength="546.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">An issue is closed only on the human&#x27;s decision; a refusal stands</text>
+<text x="620.8" y="70.5" textLength="168.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">....................</text>
+<text x="797.2" y="70.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">current</text>
+<text x="66.4" y="90.5" textLength="126.0" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">closure-decided</text>
+<text x="200.8" y="90.5" textLength="319.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">· 14 scenarios: 13 outdated, 1 current</text>
+<text x="83.2" y="110.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="110.5" textLength="268.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Several decisions in one issue (</text>
+<text x="368.8" y="110.5" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">multi</text>
+<text x="410.8" y="110.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="427.6" y="110.5" textLength="352.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">..........................................</text>
+<text x="788.8" y="110.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="130.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="130.5" textLength="142.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Closure refused (</text>
+<text x="242.8" y="130.5" textLength="134.4" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">closure-declined</text>
+<text x="377.2" y="130.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="394.0" y="130.5" textLength="386.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">..............................................</text>
+<text x="788.8" y="130.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="150.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="150.5" textLength="159.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Ordinary delivery (</text>
+<text x="259.6" y="150.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">impl42</text>
+<text x="310.0" y="150.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="326.8" y="150.5" textLength="453.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">......................................................</text>
+<text x="788.8" y="150.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="170.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="170.5" textLength="327.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Full suite required by project policy (</text>
+<text x="427.6" y="170.5" textLength="142.8" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">policy-full-suite</text>
+<text x="570.4" y="170.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="587.2" y="170.5" textLength="193.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">.......................</text>
+<text x="788.8" y="170.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="190.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="190.5" textLength="285.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Full suite required by the issue (</text>
+<text x="385.6" y="190.5" textLength="168.0" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">criterion-full-suite</text>
+<text x="553.6" y="190.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="570.4" y="190.5" textLength="210.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">.........................</text>
+<text x="788.8" y="190.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="210.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="210.5" textLength="302.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Change requested with the approval (</text>
+<text x="402.4" y="210.5" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">change-after-approval</text>
+<text x="578.8" y="210.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="595.6" y="210.5" textLength="184.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">......................</text>
+<text x="788.8" y="210.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="230.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="230.5" textLength="403.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Documentation line requested with the approval (</text>
+<text x="503.2" y="230.5" textLength="159.6" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">docs-after-approval</text>
+<text x="662.8" y="230.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="679.6" y="230.5" textLength="100.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">............</text>
+<text x="788.8" y="230.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="250.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="250.5" textLength="268.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Conversation compacted halfway (</text>
+<text x="368.8" y="250.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">compact</text>
+<text x="427.6" y="250.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="444.4" y="250.5" textLength="336.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">........................................</text>
+<text x="788.8" y="250.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="270.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">✓</text>
+<text x="100.0" y="270.5" textLength="310.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Change requested after a compaction (</text>
+<text x="410.8" y="270.5" textLength="117.6" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">compact-change</text>
+<text x="528.4" y="270.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="545.2" y="270.5" textLength="243.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">.............................</text>
+<text x="797.2" y="270.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">current</text>
+<text x="83.2" y="290.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="290.5" textLength="218.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Documentation-only issue (</text>
+<text x="318.4" y="290.5" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">impl44-docs</text>
+<text x="410.8" y="290.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="427.6" y="290.5" textLength="352.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">..........................................</text>
+<text x="788.8" y="290.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="310.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="310.5" textLength="361.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Documentation issue, full suite by policy (</text>
+<text x="461.2" y="310.5" textLength="142.8" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">docs-policy-suite</text>
+<text x="604.0" y="310.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="620.8" y="310.5" textLength="159.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">...................</text>
+<text x="788.8" y="310.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="330.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="330.5" textLength="319.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">Unreviewed documentation handed over (</text>
+<text x="419.2" y="330.5" textLength="84.0" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">docs-fresh</text>
+<text x="503.2" y="330.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="520.0" y="330.5" textLength="260.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">...............................</text>
+<text x="788.8" y="330.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="350.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="350.5" textLength="327.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">A whole milestone, released from main (</text>
+<text x="427.6" y="350.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">milestone</text>
+<text x="503.2" y="350.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="520.0" y="350.5" textLength="260.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">...............................</text>
+<text x="788.8" y="350.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+<text x="83.2" y="370.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">~</text>
+<text x="100.0" y="370.5" textLength="344.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">A whole milestone, promoted through dev (</text>
+<text x="444.4" y="370.5" textLength="109.2" lengthAdjust="spacingAndGlyphs" fill="#45c1cf">milestone-dev</text>
+<text x="553.6" y="370.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">)</text>
+<text x="570.4" y="370.5" textLength="210.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">.........................</text>
+<text x="788.8" y="370.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">outdated</text>
+</g>
+</svg>

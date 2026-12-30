@@ -1,0 +1,20 @@
+#!/bin/bash
+# Test-run recorder. Placed first on PATH in a run; passes everything through to the real python3.
+# For unittest invocations it logs the exact content verified: a hash of every tracked and untracked
+# (non-ignored) file in the repository, and the same hash excluding Markdown ("code"), plus the exit code.
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+REAL="$(PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$SELF_DIR" | paste -sd: -)" command -v python3)"
+case " $* " in
+  *unittest*)
+    TOP="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+    # an exported copy has no Git: list its files, spelled as Git would
+    LIST="$(cd "$TOP" && if git rev-parse --git-dir >/dev/null 2>&1; then git ls-files -co --exclude-standard -z; else find . -type f -not -path '*/__pycache__/*' -print0; fi | xargs -0 shasum 2>/dev/null | sed 's|^\([0-9a-f]*  \)\./|\1|' | sort -k2)"
+    FULL="$(printf '%s' "$LIST" | shasum | cut -c1-16)"
+    CODE="$(printf '%s' "$LIST" | grep -v '\.md$' | shasum | cut -c1-16)"
+    T0="$("$REAL" -c 'import time; print(time.time())')"
+    "$REAL" "$@"; RC=$?
+    LISTING="$LIST" "$REAL" -I -c 'import json,os,sys,time; print(json.dumps({"t0": float(sys.argv[1]), "t1": time.time(), "cwd": sys.argv[2], "top": sys.argv[3], "full": sys.argv[4], "code": sys.argv[5], "rc": int(sys.argv[6]), "args": sys.argv[7:], "list": os.environ["LISTING"].splitlines()}))' \
+      "$T0" "$PWD" "$TOP" "$FULL" "$CODE" "$RC" "$@" >> "${GH_FIXTURE_STATE:-/dev/null}/tests.log"
+    exit $RC ;;
+  *) exec "$REAL" "$@" ;;
+esac

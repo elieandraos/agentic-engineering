@@ -1,53 +1,73 @@
 # review-it
 
-Independently callable implementation review for a worktree, branch, or PR — a clean result,
-verified findings, or an inconclusive result with explicit limitations, never a fix applied on the
-spot.
+Check a change before you rely on it. It reports what it finds, and fixes nothing.
 
 ## When to use it
 
-- A branch, PR, or set of local changes needs an implementation-assurance review.
-- [`implement-it`](../implement-it/) needs a clean-or-resolved review before it can stop at Gate 1.
-- `implement-it` is performing a human-authorized delivery correction and needs the same review
-  before that correction's own gates.
+- Before you open or merge a pull request.
+- To check your own uncommitted work.
+- On a branch someone else wrote. It needs no issue and no earlier session.
 
-No prior `implement-it` session and no `plan-it`-authored issue are required — a standalone branch
-or PR opened outside this ecosystem is a valid, ordinary target.
+[`implement-it`](../implement-it/) also calls it before asking for your approval.
 
-## Boring prompts
+## What to ask
 
-```shell
+```text
+"Review my current changes."
 "Review this branch before I open a PR."
 "Review PR #42."
-"Review my current uncommitted changes."
 ```
 
-## What normally happens
+## How it works
 
-1. Establish the review target, comparison baseline, intended scope, and available evidence —
-   asking the human only when an unresolved ambiguity would materially change the review.
-2. Discover applicable project instructions and, where installed and relevant, a stack companion —
-   never required; its absence skips only its own custom rules, not applicable framework checks
-   otherwise supported by project instructions, configuration, or established usage.
-3. Run the ten-category checklist (requirements compliance, correctness and edge cases, security,
-   data integrity, likely regressions, architectural fit, maintainability, project/stack convention
-   compliance, test adequacy, accidental scope expansion), skipping only what genuinely doesn't
-   apply.
-4. Verify every candidate finding against concrete evidence — source inspection, or a diagnostic
-   command's actual output — before reporting it. A defect the change introduces, exposes, or
-   worsens is a finding; an unrelated older defect is a brief observation.
-5. Report the outcome (`Clean`, `Findings remain`, or `Inconclusive`), the reviewed target and its
-   precise state, confirmed findings ordered by consequence, what was actually verified versus
-   supplied by others, and the material limitations.
+```text
+ what is being reviewed, against what, and what was it meant to do?
+        │
+ list every changed file, and how each will be checked
+        │
+        ├── code, tests, configuration ──▶  the checklist
+        │                                     └─ stored data, public interfaces or test tools?
+        │                                        deeper checks for those
+        └── documents ───────────────────▶  document-it's review, unless it was already done
+        │
+ prove each finding in the code, or drop it
+        │
+ Clean   ·   Findings remain   ·   Inconclusive
+```
 
-## Ownership
+The checklist covers what the issue asked for, correctness, security, data, regressions, architecture, maintainability,
+conventions, tests, and changes nobody asked for.
 
-Owns independently callable implementation review against the checklist above. Implementing a
-correction stays with [`implement-it`](../implement-it/), through its own entry contract; guide
-review stays with [`document-it`](../document-it/); issue-definition and dependency review stay with
-[`plan-it`](../plan-it/); investigation discipline and plan-synthesis review stay with
-[`lab-it`](../lab-it/); commit-plan review (Gate 2) stays with `implement-it`. A `review-it` result
-never grants authorization by itself — every gate it feeds stays a human approval.
+After a fix, it reviews only the fix and what it can affect, not everything again.
+
+## Reading the result
+
+| Result | Meaning |
+|---|---|
+| **Clean** | Everything was inspected, and nothing needs fixing |
+| **Findings remain** | Each problem is listed, the most serious first, with its proof |
+| **Inconclusive** | Something prevented a real answer, and the report says what |
+
+The report also says:
+
+- **What was inspected**: the files, and the exact content they had. If that content changes, the review no longer covers the change.
+- **Who was looking**: a **fresh** session, or the **same session** that wrote the code. For an independent opinion, open a new session.
+
+A problem that was already there before the change is mentioned briefly. It isn't counted against the change.
+
+## Who does what?
+
+| The agent | You |
+|---|---|
+| Inspects and reports | Decide what to do with the findings |
+| Asks only when a doubt would change the review | Answer |
+
+**A clean review isn't an approval.** It informs your decision.
+
+## Where it stops
+
+It never edits, commits, approves or merges, even when the fix is obvious. `implement-it` makes corrections. To check a system as it
+runs today, use [`audit-it`](../audit-it/).
 
 ## Install
 
@@ -55,4 +75,5 @@ never grants authorization by itself — every gate it feeds stays a human appro
 npx skills add elieandraos/agentic-engineering --skill review-it
 ```
 
-See [`SKILL.md`](SKILL.md) for the complete operational contract.
+How it works with the other skills: [workflow guide](https://github.com/elieandraos/agentic-engineering/blob/main/docs/using-skills/workflow-guide.md).
+The complete rules: [`SKILL.md`](SKILL.md).

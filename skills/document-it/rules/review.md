@@ -11,7 +11,15 @@ review, and a document with rougher prose can pass it. This file never edits the
   fix needs its own authorized scope, through `rules/maintenance.md`.
 - **Review pass inside authoring or maintenance** — `rules/authoring.md` or `rules/maintenance.md`
   runs this review on the document it just wrote or updated. This file still only evaluates and
-  reports; the calling workflow owns acting on the findings.
+  reports; the calling workflow owns acting on the findings. When the document is part of a change
+  that `implement-it` will commit, the pass is that change's documentation review: return the compact
+  result below.
+
+- **Documentation review of a change** — `implement-it` or `review-it` names documentation paths in a
+  change, with the change's scope and content identity. Scale the review to the change: check every
+  material claim the change adds or alters against the reviewed code, the scope and the neighbouring
+  documents that state the same facts; don't re-review untouched sections. A pass already run by
+  authoring or maintenance on the same content is this review — cite it instead of repeating it.
 
 Not while a document is still being drafted — this is a review of a finished document or of the
 exact draft being proposed, not a drafting aid.
@@ -178,6 +186,18 @@ make.
 - Report checks that could not be performed, such as rendering that tooling did not permit.
 - If there are no material findings, say the document passes. Don't invent improvements to avoid
   returning a clean review.
+- For a documentation review of a change, return it compactly to the caller:
+
+  ```
+  Outcome: Clean | Findings remain | Inconclusive
+  Reviewed: <paths> at <identity>
+  Coverage: <inspected>/<named> paths[; limitation: <path> — <reason>]
+  Findings: …   (omit when none)
+  ```
+
+  `Reviewed` names the paths this review inspected as saved, and the change's content identity taken
+  after that inspection, before any further edit. A path edited after the identity was taken is not
+  covered by this result.
 
 ## What this review does not flag
 

@@ -16,7 +16,7 @@ how this is enforced; this file doesn't restate that mechanism.
 approved them and the GitHub issues eventually created from them — is explicitly deferred, not
 resolved.** No `issue-plan.md`-equivalent file, approval registry, or other persistence mechanism is
 introduced by this methodology. Recovery from an interrupted batch relies on the simpler procedure in
-`rules/sequencing.md`'s "Resuming an interrupted batch creation": query GitHub for what already
+`rules/creation.md`'s "Resuming an interrupted batch creation": query GitHub for what already
 exists, continue only from canonical definitions, scope, and approval that are actually still
 available, and ask the human rather than guessing when they aren't.
 
@@ -156,16 +156,18 @@ the user.
 - Distinguish a scoped delivery milestone from a persistent catch-all/backlog-style milestone by
   purpose, not by name — a project may name either one anything.
 - Don't default unclear work into a catch-all milestone; ask when placement materially affects scope.
+- Read the project's delivery policy (`shared/project-policy.md`) before placing an issue in a delivery
+  milestone, a catch-all milestone or none: placement decides the branch the work lands on and how it
+  ships. Never propose a placement the policy rules out (for example Backlog work on the trunk when the
+  policy forbids direct-to-trunk work); ask when the policy leaves a material placement open.
 - Milestone creation requires the metadata approval in §5, same as any other field.
 
 Milestone lifecycle beyond this point is not this rule's job. This rule's responsibility stops at
-classifying and defining a milestone's scope during planning — milestone PR-readiness belongs to
-`ship-it`'s `rules/milestone-pr-readiness.md`, and closure belongs to its
-`rules/milestone-completion.md`, whose current contracts govern when a milestone is ready for a PR
-and when it's eligible to close, independently of when its release publishes. A scoped delivery
-milestone and a persistent catch-all milestone stay structurally distinct through that downstream
-lifecycle too, since it treats them differently. Always consult those rules' current contracts
-directly rather than restating them here.
+classifying and defining a milestone's scope during planning — milestone PR readiness and closure
+belong to `ship-it`, which decides when a milestone is ready for a PR and when it can close,
+independently of when its release publishes. A scoped delivery milestone and a persistent catch-all
+milestone stay structurally distinct through that downstream lifecycle too, since it treats them
+differently.
 
 ### Milestone descriptions
 
@@ -252,8 +254,8 @@ it can actually be satisfied at the point this issue is expected to close under 
 project's own delivery workflow.
 
 `plan-it` does not own that delivery workflow, and this section does not redesign it — see
-`SKILL.md`'s "Handoff" and `ship-it/rules/milestone-pr-readiness.md`'s current contract for how
-and when a milestone issue actually closes relative to its milestone's PR. What this section owns is
+`SKILL.md`'s "Handoff" and the project's delivery policy for how and when a milestone issue actually
+closes relative to its milestone's PR (normally before it, by `implement-it`). What this section owns is
 narrower: an issue's own stated completion bar must not describe proof that structurally cannot exist
 yet at that issue's own closure boundary.
 
