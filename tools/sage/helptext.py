@@ -14,6 +14,7 @@ COMMANDS = {
                ("--quick", "only the suite's checks on the skills, contracts and recorded evidence: seconds, not minutes"), ("--verbose, -v", "every case")],
               [("./sage check", "on the final content, before an issue is delivered"), ("./sage check engine", "while you change Sage"), ("./sage check suite", "while you change the skills or their tests"),
                ("./sage check --verbose", "every case, and what a pass means")],
+              "Exit status: 0 when every check you asked for ran and passed, also for one part or --quick; 1 when a check failed, or the command was refused; 2 when none failed but one could not run, for example without PHP; 130 when you stop it. "
               "One part never stands for the complete check. A result is reused while the content it checked is unchanged. It tests the skills' files, the tool, the test projects and the scorers. Where an agent is needed, a script plays it. It cannot show how an AI agent behaves."),
     "list": ("find a scenario, contract by contract if you like", "./sage list [QUERY...|activation] [--verbose]",
              [QUERY, ("activation", "the everyday requests of ./sage activation instead"), ("--verbose, -v", "every contract, the request and the test project of each scenario")],

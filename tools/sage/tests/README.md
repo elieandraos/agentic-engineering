@@ -26,7 +26,8 @@ They say nothing about the skills. The tests for those are in the [test suite](.
 
 ## When do I change it?
 
-When you change Sage. A new test file must also be listed in `engine()`, in [`check.py`](../check.py), or it never runs.
+When you change Sage. A new test file must also be listed in `engine()`, in [`check.py`](../check.py), or it never runs. If it
+starts a program that not every system has, such as `jq`, add it to `NEEDS` there: without it, the check then says that it couldn't run.
 
 ## An example
 

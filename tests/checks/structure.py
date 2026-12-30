@@ -1,6 +1,6 @@
 """What the deterministic checks prove about the skills, the documents and the scenarios. `./sage check` runs them; no AI model is called.
 Each check returns a list of problems. The self-tests listed here cover the fixtures, scenarios and scorers; Sage's own are in tools/sage/tests."""
-import concurrent.futures as cf, os, re, subprocess
+import concurrent.futures as cf, os, re, shutil, subprocess
 
 from describe import Check
 from paths import CHECKS, REPO, SKILL_NAMES, SKILLS
@@ -96,8 +96,10 @@ def sections():
 
 
 def shared_copies():
+    """The script prints a copy that differs, but says on stderr why it stopped early: any status other than 0 is a problem, whatever it printed."""
+    if gone := [t for t in ("dirname", "basename", "cmp", "cut", "grep") if not shutil.which(t)]: raise Skipped(f"shared/sync.sh needs {', '.join(gone)}")
     r = subprocess.run([os.path.join(REPO, "shared", "sync.sh"), "--check"], capture_output=True, text=True)
-    return [] if r.returncode == 0 else r.stdout.strip().splitlines()
+    return [] if r.returncode == 0 else (r.stdout + r.stderr).strip().splitlines() or [f"shared/sync.sh --check stopped with status {r.returncode} and said nothing"]
 
 
 def identity_command():

@@ -14,7 +14,7 @@ OWNERS = {*SKILL_NAMES, "Across skills", "Shared by several skills", "shared pro
 ANSI = re.compile(r"\033\[[\d;]*m")
 COMMAND = re.compile(r"(\./sage(?: list activation| [a-z]+)?|--[a-z][\w-]*|(?<!/)\b(?:AE_\w+|[A-Z]{2,}(?:[_-][A-Z]+)+|[A-Z]{3,})\b)")
 KINDS = {"deterministic": ("No AI", "36"), "recorded": ("Recorded", "36"),
-         "writes": ("Writes", "33"), "live": ("Live AI", "33"), "pass": ("PASS", "32"), "fail": ("FAIL", "31"), "stopped": ("INTERRUPTED", "33"),
+         "writes": ("Writes", "33"), "live": ("Live AI", "33"), "pass": ("PASS", "32"), "fail": ("FAIL", "31"), "incomplete": ("INCOMPLETE", "33"), "stopped": ("INTERRUPTED", "33"),
          "review": ("NEEDS REVIEW", "33"), "none": ("NOTHING TESTED", "33")}
 
 
