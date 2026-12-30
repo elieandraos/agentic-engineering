@@ -115,7 +115,7 @@ def place(spec):
 def projects(specs):
     """{place(spec): rebuilt(spec)}, for the scenarios and requests given. Building one takes up to seconds, so the fingerprints are kept until something that
     prepares a project changes."""
-    made = [sys.version, git(SAGE, "--version")] + [digest(open(p, "rb").read()) for p in [*sorted(os.path.join(FIXTURES, f) for f in os.listdir(FIXTURES) if f.endswith((".py", ".json"))), *(os.path.join(SAGE, f) for f in ("gh_state.py", "identity.py", "probe.py"))]]
+    made = [sys.version, git(SAGE, "--version")] + [digest(open(p, "rb").read()) for p in [*sorted(os.path.join(FIXTURES, f) for f in os.listdir(FIXTURES) if f.endswith((".py", ".json"))), *(os.path.join(SAGE, f) for f in ("gh_state.py", "git_env.py", "gitconfig", "identity.py", "probe.py"))]]
     made, specs = digest(made), {place(s): s for s in specs}
     if not specs: return {}
     try: kept = json.load(open(CACHE))

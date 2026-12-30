@@ -1,0 +1,8 @@
+# The only Git configuration Sage uses for its own commands; git_env.py explains why.
+[core]
+	# Otherwise Git reads ~/.config/git/ignore and ~/.config/git/attributes, also without any other configuration
+	excludesFile = /dev/null
+	attributesFile = /dev/null
+[user]
+	# Without a name of its own, a test project fails to build instead of taking one from the computer
+	useConfigOnly = true

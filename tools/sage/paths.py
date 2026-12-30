@@ -2,7 +2,7 @@
 the contracts, scenarios, fixtures and scorers in tests/, and those use Sage's helpers. Runs, skill snapshots and logs stay outside the repository."""
 import os, sys
 
-import git_env  # noqa: F401  (inherited variables must not lead Git to another repository)
+import git_env  # noqa: F401  (Git must not depend on the computer's settings, nor reach another repository)
 
 SAGE = os.path.dirname(os.path.abspath(__file__))
 SAGE_TESTS = os.path.join(SAGE, "tests")

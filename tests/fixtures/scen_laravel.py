@@ -193,7 +193,7 @@ def build(repo, ghd, boost=True):
         q = os.path.join(repo, p); os.makedirs(os.path.dirname(q), exist_ok=True); open(q, "w").write(t)
     g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True)
     g("init", "-q", "-b", "dev"); g("config", "user.name", "Fixture Owner"); g("config", "user.email", "owner@example.test"); g("add", "-A"); g("commit", "-qm", "Initial orders application")
-    subprocess.run(["git", "init", "-q", "--bare", repo + ".remote.git"], check=True)
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", repo + ".remote.git"], check=True)
     g("remote", "add", "origin", repo + ".remote.git"); g("checkout", "-q", "-b", "feat/order-archive"); g("push", "-q", "-u", "origin", "dev", "feat/order-archive")
     import builders
     ms = "Order Archive"

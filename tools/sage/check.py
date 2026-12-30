@@ -11,7 +11,7 @@ CASES = []  # one entry per case as it finishes, for the live count
 STARTED, ENDED = {}, {}  # check name -> when it started, and when it finished
 PROCS, STOP = set(), []  # running self-tests; whether the user stopped the run
 WORKERS = 6  # checks at the same time
-LONGEST = ["What a result was obtained with", "GitHub simulation", "Command line", "Snapshot integrity",  # of each part, the checks that take 20 seconds or more, longest first
+LONGEST = ["What a result was obtained with", "Independence from the computer's Git settings", "GitHub simulation", "Command line", "Snapshot integrity", "Protection of other repositories",  # of each part, the checks that take 20 seconds or more, longest first
            "Planning, investigation and support", "Pull requests", "Milestones and releases", "From issue to release", "Delivering issues", "CI fixes and recovery", "Project policy",
            "Planted difficulties in parallel work"]
 POLICY = "Before an issue is delivered, ./sage check must pass in full on the final content."
@@ -54,6 +54,7 @@ def engine():
         Check("GitHub simulation", t("gh"), "The simulated GitHub answers like the parts of GitHub we use, and a session runs from start to end."),
         Check("Simultaneous GitHub commands", t("concurrency"), "Agents that use the simulated GitHub at once get different numbers and lose nothing."),
         Check("Protection of other repositories", t("repositories"), "Git variables inherited from a hook or a shell never lead Sage, its tests or an agent's session to another repository."),
+        Check("Independence from the computer's Git settings", t("settings"), "A test project is the same whatever Git settings the computer has, and an agent's session still gets them."),
         Check("Usage limits", t("usage"), "Nothing starts on an unknown, simulated, stale or excessive usage reading."),
         Check("Skill activation detection", t("probe"), "Loading a skill is told apart from reading about it, loading it late or never."),
         Check("Transcript reading", t("reads"), "Reading a skill's rule files is recognised, however the agent opened them."),

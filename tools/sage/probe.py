@@ -11,7 +11,7 @@ Spec: {"id","scenario","prompt","mode":"initial|target|edit|end","expect":[..],"
 """
 import concurrent.futures as cf, json, os, re, shutil, signal, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import runner as R, ui
+import git_env, runner as R, ui
 H = R.H
 CAP_CALLS = 30
 LIVE = set()  # process groups of the sessions running now
@@ -192,7 +192,7 @@ def one(sp, skills):
         if not n.startswith("_"):
             shutil.copytree(os.path.join(sk, n), os.path.join(repo, ".claude", "skills", n))
     used = R.skills_hash(sk)  # now, not at the end: the snapshot can change during the session
-    env = dict(os.environ, PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git")
+    env = dict(git_env.given(), PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git")
     sid, loaded, turns = None, [], []
     steps = [{"prompt": b, "mode": "end"} for b in sp.get("before", [])] + [sp] + ([sp["then"]] if sp.get("then") else [])
     for k, st in enumerate(steps, 1):

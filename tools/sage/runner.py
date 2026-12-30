@@ -20,7 +20,7 @@ import concurrent.futures as cf, glob, json, os, re, shutil, signal, subprocess,
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paths import FIXTURES, H, SAGE, TESTS  # noqa: E402
-import gh_state, shared_temp, ui  # noqa: E402
+import gh_state, git_env, shared_temp, ui  # noqa: E402
 
 MODEL = "claude-opus-5-5"
 TURN_TIMEOUT = 1500
@@ -331,7 +331,7 @@ def run_one(spec):
     for name in spec.get("install", [n for n in sorted(os.listdir(sk)) if not n.startswith("_")]):  # _shared_canonical etc. are not skills
         shutil.copytree(os.path.join(sk, name), os.path.join(repo, ".claude", "skills", name))
     used_skills = skills_hash(sk)  # before anything else starts: the snapshot can change at any later moment
-    env = dict(os.environ, PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git", **(AGENT_ENV if spec.get("agents") else {}))
+    env = dict(git_env.given(), PATH=bind + ":" + os.environ["PATH"], GH_FIXTURE_STATE=ghd, GH_FIXTURE_REMOTE=repo + ".remote.git", **(AGENT_ENV if spec.get("agents") else {}))
     meta = {"spec": spec, "model": MODEL, "cli": sh(["claude", "--version"]).stdout.strip(),
             "skills_hash": used_skills, "tested": tested, "start": time.time(), "turns": [], "fault_checks": [{"session": 1, "problems": []}],
             "base_sha": sh(["git", "rev-parse", "HEAD"], repo).stdout.strip()}

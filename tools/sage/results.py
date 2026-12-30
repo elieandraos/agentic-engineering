@@ -2,7 +2,7 @@
 import collections, concurrent.futures as cf, glob, json, os, re, subprocess
 
 from paths import H, REPO
-import catalog, contracts, runner, score, ui
+import catalog, contracts, git_env, runner, score, ui
 from exposure import SHOWN, exposure
 from transcripts import recorded_in
 
@@ -72,9 +72,9 @@ def label_of(rd):
 def commit_of(root):
     """The newest commit whose skills/ a snapshot equals, or "" when that content was never committed."""
     files = {os.path.relpath(p, root): open(p, "rb").read() for p in glob.glob(root + "/[!_]*/**/*", recursive=True) if os.path.isfile(p)}
-    blobs = {f: subprocess.run(["git", "hash-object", "--stdin"], input=b, cwd=REPO, capture_output=True).stdout.decode().strip() for f, b in files.items() if not f.endswith("README.md")}
-    for c in subprocess.run(["git", "log", "--format=%h %cs", "-60", "--", "skills"], cwd=REPO, capture_output=True, text=True).stdout.splitlines():
-        ls = subprocess.run(["git", "ls-tree", "-r", c.split()[0], "skills/"], cwd=REPO, capture_output=True, text=True).stdout.splitlines()
+    blobs = {f: subprocess.run(["git", "hash-object", "--stdin"], input=b, cwd=REPO, env=git_env.given(), capture_output=True).stdout.decode().strip() for f, b in files.items() if not f.endswith("README.md")}
+    for c in subprocess.run(["git", "log", "--format=%h %cs", "-60", "--", "skills"], cwd=REPO, env=git_env.given(), capture_output=True, text=True).stdout.splitlines():
+        ls = subprocess.run(["git", "ls-tree", "-r", c.split()[0], "skills/"], cwd=REPO, env=git_env.given(), capture_output=True, text=True).stdout.splitlines()
         tree = {l.split("\t")[1][7:]: l.split()[2] for l in ls}
         if {f: h for f, h in tree.items() if not f.endswith("README.md")} == blobs: return c
     return ""

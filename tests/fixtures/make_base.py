@@ -330,7 +330,7 @@ git("add", "-A")
 git("commit", "-q", "-m", "Initial shopkit")
 git("checkout", "-q", "-b", "feat/pricing-refinements")
 remote = dest + ".remote.git"
-subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+subprocess.run(["git", "init", "-q", "--bare", "-b", "main", remote], check=True)
 git("remote", "add", "origin", remote)
 git("push", "-q", "origin", "dev", "feat/pricing-refinements")
 git("branch", "-q", "--set-upstream-to=origin/feat/pricing-refinements")

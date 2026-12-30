@@ -10,8 +10,8 @@ import git_env  # noqa: E402
 from describe import describe, finish, it  # noqa: E402
 
 BARE = os.path.join(T, "bare"); shutil.copytree(REPO, BARE, ignore=lambda d, names: [n for n in names if n in ("__pycache__", ".claude") or d == REPO and n not in ("sage", "tools", "tests", "skills", "shared")])
-p = os.path.join(BARE, "tools", "sage", "git_env.py"); text = open(p).read(); assert text.count("os.environ.pop(_v, None)") == 1
-open(p, "w").write(text.replace("os.environ.pop(_v, None)", "pass"))
+p = os.path.join(BARE, "tools", "sage", "git_env.py"); text = open(p).read(); assert text.count("ASIDE = isolate()") == 1
+open(p, "w").write(text.replace("ASIDE = isolate()", "ASIDE = {}"))
 
 
 def write(p, text, mode=0o644):
