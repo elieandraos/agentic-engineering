@@ -162,6 +162,17 @@ These come from one planning session in one project. Whether they need a new rul
   - *Open:* four runs can't show how often this happens. The owner accepted that one run as a known limitation.
 - **A suggested fix can be wrong although the finding is right.** In the same runs, three reviews with the earlier rules named two ways a test could
   fail and proposed a fix that ends only one. The current rules ask that a fix covers every failure named. No check judges it.
+- **A failed identity command looks like a success.** `implement-it` and `review-it` name the exact content they checked with the same Git command, in
+  `implement-it/rules/evidence.md` and `review-it/rules/scope.md`. It ends with a cleanup that always succeeds.
+  - *Evidence:* when Git fails, the command still returns 0 and prints no identity. Two failures compare as equal, because both are empty.
+  - *Historical observation, 31 December 2026:* in the runs then stored, 2,961 different shell commands contained `write-tree`, and the output of 18
+    held a Git error. That search was broad. It also counted other uses of `write-tree`, and some of the errors came from another part of the same
+    command. So these numbers don't say how often the identity command failed.
+  - *At least three failures were seen:* in two runs of `wave-recover` and one of `wave-compact`, a variant of the command was given a wrong path.
+    It failed and gave an empty identity, and the shell still reported success.
+  - *Limits:* Git's own message still appears, and no harm is confirmed.
+  - *Why it waits:* many results depend on these two files. Correcting them would lower coverage to 51 of 80 contracts and 47 of 88 scenarios, until the
+    owner accepts reusing those results or the scenarios run again. The correction belongs with the next change to these files.
 - **Who undoes a closure?** Issues close before the milestone's pull request merges. If that pull request is rejected, no skill owns
   reopening them.
 - **Are `implement-it`'s checks proportionate?** The question concerns loading companion skills and validating commit messages, across
@@ -189,13 +200,6 @@ These come from one planning session in one project. Whether they need a new rul
   many rows.
 - Compare what doesn't depend on the machine first: plans, pages read, number of queries.
 - To know which locks a write takes, run it in an open transaction and read the database's lock tables.
-
-### Sage
-
-- **Three unusual commands that the simulated GitHub gets wrong.** They were found in December 2026 and left for later:
-  - `gh pr comment 2 -F-`, without a space, succeeds and saves an empty comment. This is the most serious, because the text is lost silently.
-  - `gh pr merge 2 --body-file FILE` merges even when the file doesn't exist.
-  - `gh api -X GET … -F key=@-` keeps the literal text `@-` instead of reading standard input.
 
 ### Documentation
 

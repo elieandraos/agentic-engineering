@@ -2,7 +2,7 @@
 import glob, json, os, re, shutil, signal, subprocess, sys, tempfile
 
 from paths import H, REPO, SAGE
-import activation as A, contracts, runner, ui
+import activation as A, contracts, git_env, runner, ui
 
 
 def take(args, flag, n=1, default=None):
@@ -22,7 +22,7 @@ def snapshot(name):
     tmp = tempfile.mkdtemp(prefix="skills-")
     try:
         if name:
-            p = subprocess.run(["git", "archive", name, "skills"], cwd=REPO, capture_output=True)
+            p = subprocess.run(["git", "archive", name, "skills"], cwd=REPO, env=git_env.given(), capture_output=True)
             if p.returncode:
                 raise SystemExit(f"{name}: neither a snapshot in {H}/skills nor a Git ref")
             subprocess.run(["tar", "-x", "-C", tmp], input=p.stdout, check=True)
@@ -70,7 +70,7 @@ def start(title, preflight, about, rows, idle=False):
 
 def child(cmd):
     """Run the runner or the probes in their own process. An interruption is passed on, and they get a moment to end their sessions."""
-    p = subprocess.Popen(cmd)
+    p = subprocess.Popen(cmd, env=git_env.given())
     try:
         rc = p.wait()
         if rc == 130: raise KeyboardInterrupt  # it was interrupted, and this process was not: a job started in the background ignores Ctrl-C

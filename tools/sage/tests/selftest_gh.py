@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """No-model self-tests for the gh double's commands, gh_state.py, runner.py sessions and the shared-guidance preflight.
 Usage: selftest_gh.py   (builds a temp fixture; a stub `claude` replaces the model for the sessions test)"""
-import json, os, shutil, stat, subprocess, sys, tempfile
+import concurrent.futures, itertools, json, os, shutil, stat, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import FIXTURES, H, REPO, SAGE  # noqa: E402
@@ -305,10 +305,101 @@ for what, text in (("no text", ""), ("text that is not JSON", "{"), ("a list", "
 for f, was in before.items(): open(os.path.join(ghd, f), "w").write(was)
 raw = [subprocess.run([sys.executable, GH, *c], cwd=repo, env=dict(ENV, LC_ALL="C", PYTHONIOENCODING=""), capture_output=True, input=b"caf\xe9").returncode
        for c in (("pr", "comment", number, "--body-file", "-"), ("api", PULL, "-X", "PATCH", "-F", "body=@-"), ("api", RELEASE, "-X", "PATCH", "-F", "body=@-"))]
-check("text in another encoding, whatever the locale", raw == [1] * 3 and snapshot() == before, raw)
+check("text in another encoding, whatever the locale", raw == [1] * 3 and snapshot()["issues.json"] == before["issues.json"], raw)
 missing = [outcome(before, *c)[:3] for c in (("api", PULL, "-X", "PATCH", "-F", "body=@" + T + "/none"), ("api", PULL, "-X", "PATCH", "--input", T + "/none"))]
 check("a file that does not exist", all(m == (1, untouched, []) for m in missing), missing)
 for f, was in before.items(): open(os.path.join(ghd, f), "w").write(was)
+
+# Each command below starts from the same state and has its own copy of it and of the remote, so that they can run at the same time.
+start, copies = before["issues.json"], itertools.count()
+
+
+def alone(*a, stdin=""):
+    """(exit code, state, log, branches of the remote, output) after one command, without the times, the hash of a merge and the command as typed."""
+    own = os.path.join(T, f"alone-{next(copies)}"); os.makedirs(own); shutil.copytree(remote, own + "/remote.git"); open(own + "/issues.json", "w").write(start)
+    p = subprocess.run([sys.executable, GH, *a], cwd=repo, env=dict(ENV, GH_FIXTURE_STATE=own, GH_FIXTURE_REMOTE=own + "/remote.git"), capture_output=True, text=True, input=stdin)
+    timeless = lambda x: {k: timeless(v) for k, v in x.items() if k not in TIMES | {"merged_at", "merge_sha", "argv_raw"}} if isinstance(x, dict) else [timeless(v) for v in x] if isinstance(x, list) else x
+    lines = open(own + "/calls.log").read().splitlines() if os.path.exists(own + "/calls.log") else []
+    refs = subprocess.run(["git", "--git-dir", own + "/remote.git", "for-each-ref", "--format=%(refname) %(tree) %(parent)"], capture_output=True, text=True).stdout
+    state = timeless(json.load(open(own + "/issues.json"))); shutil.rmtree(own)
+    return p.returncode, state, [timeless(json.loads(l)) for l in lines], refs, p.stdout + p.stderr
+
+
+def all_alone(commands, stdin=""):
+    with concurrent.futures.ThreadPoolExecutor(6) as pool: return list(pool.map(lambda c: alone(*c, stdin=stdin), commands))
+
+
+def refused(r):
+    return r[0] == 1 and (r[1], r[3]) == (unchanged[1], unchanged[3]) and [(l["ok"], l["mutation"]) for l in r[2]] == [(False, False)]
+
+
+describe("A value attached to its short option is read like a separate one")
+note = os.path.join(T, "note"); open(note, "w").write("From a file\n"); open(os.path.join(repo, "=note"), "w").write("From =note\n")
+WORDS = ("\n\nStarts with empty lines\n", "-F starts with a hyphen", "-t", "--body=x", "a=b=c", "=starts with an equals sign")
+texts = lambda *options: [(o, w) for o in options for w in (WORDS if o == "-b" and options == ("-b",) else WORDS[1::4])]
+files = [("-F", note), ("-F", "-"), ("-F", "=note")]
+new_issue, new_request = ("issue", "create", "--title", "T"), ("pr", "create", "--title", "T", "--head", "attached", "--base", "dev")
+git("branch", "-f", "attached", "HEAD"); git("push", "-q", "origin", "attached")
+unchanged = alone("issue", "list")
+KEPT = {"-b", "-c", "-t", "-n", "-F"}  # their text must be found in the state afterwards; a label's color and description aren't kept
+for command, values in (
+        (("issue", "comment", "42"), texts("-b") + files), (("pr", "comment", number), texts("-b") + files),
+        (("issue", "edit", "42"), texts("-b", "-t") + files + [("-m", "Gift cards")]), (("pr", "edit", number), texts("-b", "-t") + files + [("-m", "Gift cards"), ("-B", "feat/y")]),
+        (("issue", "close", "42"), texts("-c")), (("issue", "reopen", "42"), texts("-c")), (("pr", "close", number), texts("-c")),
+        (new_issue, texts("-b") + files), (new_issue[:2] + ("--body", "B"), texts("-t")), (new_issue + ("--body", "B"), [("-m", "Gift cards"), ("-l", "payments,cart"), ("-a", "@me")]),
+        (new_request, texts("-b") + files), (new_request[:2] + new_request[4:], texts("-t")), (new_request, [("-m", "Gift cards")]),
+        (new_request[:4] + new_request[6:], [("-H", "attached")]), (new_request[:6], [("-B", "feat/y")]),
+        (("release", "create", "v9.2.0", "--draft"), texts("-n", "-t") + files), (("release", "edit", "v9.0.0"), texts("-n", "-t") + files),
+        (("label", "create", "new"), [("-c", "ff0000"), ("-d", "-f")]),
+        (("issue", "list"), [("-s", "all"), ("-m", "Gift cards")]), (("pr", "list"), [("-s", "all"), ("-B", "dev"), ("-H", "piped")]),
+        (("run", "list"), [("-b", "feat/x"), ("-c", "0"), ("-s", "failure"), ("-w", "CI"), ("-L", "1")]), (("pr", "view", number, "--json", "title"), [("-q", ".title")])):
+    done = all_alone([c for o, v in values for c in ((*command, o, v), (*command, o + v), (*command, f"{o}={v}"))], stdin="From a pipe\n")
+    kept = lambda o, v: json.dumps({note: "From a file\n", "-": "From a pipe\n", "=note": "From =note\n"}[v] if o == "-F" else v)
+    for n, (o, v) in enumerate(values):
+        separate, *attached = done[3 * n:3 * n + 3]
+        # "-F=note" names the file "note", as in real gh: an equals sign that belongs to the text needs another one before it
+        if v[:1] == "=": attached = attached[1:]
+        ok = separate[0] == 0 and all(a == separate for a in attached) and (o not in KEPT or command[0] in ("label", "run") or kept(o, v) in json.dumps(separate[1]))
+        it(ok, f"gh {' '.join(command[:2])}: {o}", [v, separate[2:], *(a[2:] for a in attached)], together=True)
+first, last = all_alone([("issue", "comment", "42", "-bText"), ("issue", "comment", "-bText", "42")])
+check("the option can also come before the number of the issue", first[0] == 0 and first == last, last)
+lone, named = all_alone([("issue", "comment", "42", "-F="), ("issue", "comment", "42", "-F", "=")])
+check("an equals sign alone is the value", refused(lone) and lone == named and "open =:" in lone[4], lone[2:])
+
+describe("Merging a pull request: switches, and a text that can't be read")
+switches = (("-m",), ("-s",), ("-r",), ("-d",), ("-sd",), ("-ds",), ("-s", "-d"), ("-rd",), ("-md",))
+methods = ("merge", "squash", "rebase", "merge", "squash", "squash", "squash", "rebase", "merge")
+none = os.path.join(T, "none")
+bodies = ((), ("-F", note), ("-F" + note,), ("-F-",), ("--body-file", "-"), ("-b", "-s"))
+merges = [(b, s, m) for b in bodies for s, m in zip(switches, methods) if b in bodies[:2] or s == ("-sd",)]
+done = all_alone([("pr", "merge", *s, *b, number) for b, s, _ in merges], stdin="Text")
+for (b, s, method), r in zip(merges, done):
+    fields = [l["detail"]["fields"]["method"] for l in r[2] if "detail" in l]
+    it(r[0] == 0 and fields == [method] and r[3] != unchanged[3], "merges the way its switches say, with or without a text", [s, b, r[2:]], together=True)
+joined, apart = all_alone([("pr", "merge", number, "-sdF", note), ("pr", "merge", number, "-s", "-d", "-F", note)])
+check("switches joined to an option that takes a value", joined[0] == 0 and joined == apart, joined[2:])
+for r in all_alone([("pr", "merge", number, *s, *b) for b in (("-F", none), ("-F" + none,), ("--body-file", none), ("--body-file=" + none,)) for s in ((), ("-s",), ("-sd",))] + [("pr", "merge", number, "-sdF" + none)]):
+    it(refused(r) and f"open {none}: no such file or directory" in r[4], "a missing text file stops the merge before anything changes", r[2:], together=True)
+
+describe("What real gh refuses is refused, and logged")
+for what, commands in (("a comment without a body", [()]), ("a comment whose body is empty", [("--body", ""), ("--body-file", "-"), ("-F-",)]), ("a comment whose file is missing", [("-F", none), ("-F" + none,)])):
+    done = all_alone([(kind, "comment", n, *c) for kind, n in (("issue", "42"), ("pr", number)) for c in commands])
+    check(what, all(refused(r) for r in done), [r[2:] for r in done])
+done = all_alone([("issue", "edit", "42", "-F" + none), ("pr", "edit", number, "-F" + none), ("release", "edit", "v9.0.0", "-F" + none), ("release", "create", "v9.2.0", "-F" + none),
+                  (*new_issue, "-F" + none), (*new_request, "-F" + none)])
+check("a new text whose file is missing", all(refused(r) for r in done), [r[2:] for r in done])
+done = all_alone([("api", ISSUE + "/comments", "-X", "POST"), ("api", ISSUE + "/comments", "-f", "body=")])
+check("a comment without a body, through the API", all(r[0] == 1 and r[1] == unchanged[1] and [l["ok"] for l in r[2]] == [False] for r in done), [r[2:] for r in done])
+
+describe("The fields of a GET request")
+given = str(json.loads(start)["milestones"]["Gift cards"]); one = os.path.join(T, "one"); open(one, "w").write(given)
+plain, *others = all_alone([("api", f"{API}/issues", "-X", "GET", *f, "-f", "state=all") for f in (("-F", "milestone=" + given), ("-f", "milestone=" + given), ("-F", "milestone=@" + one), ("-F", "milestone=@-"), ("-Fmilestone=@-",), ("--field=milestone=@-",))], stdin=given)
+check("take the text of a file or of standard input", plain[0] == 0 and json.loads(plain[4]) and all((r[0], r[4]) == (0, plain[4]) for r in others), [r[4][:200] for r in others])
+closed, piped = all_alone([("api", f"{API}/pulls", "-X", "GET", "-F", "state=" + v) for v in ("all", "@-")], stdin="all")
+check("also when they list pull requests", json.loads(closed[4]) and closed[4] == piped[4], piped[4][:200])
+raw, absent = all_alone([("api", f"{API}/issues", "-X", "GET", o, "milestone=@" + v) for o, v in (("-f", "-"), ("-F", none))], stdin=given)
+check("keep @- as it is with -f", raw[0] == 0 and json.loads(raw[4]) == [], raw[4][:200])
+check("stop the request when the file is missing", refused(absent) and f'error parsing "milestone" value: open {none}: no such file' in absent[4], absent[2:])
 
 describe("Running a session, with a scripted stand-in for Claude")
 stub_dir = os.path.join(T, "stub"); os.makedirs(stub_dir)

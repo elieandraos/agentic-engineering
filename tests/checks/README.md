@@ -19,6 +19,9 @@ They can't show how a real agent behaves. Only an experiment can.
 Whenever you add or change a scorer or a planted problem. Give it **a correct agent that must pass and a wrong one that must be
 caught**. A check that never fails proves nothing.
 
+A new self-test must be listed in `structure.py`, or it never runs. If it starts a program that not every system has, such as `jq`, also add it to
+`NEEDS` in [`check.py`](../../tools/sage/check.py). Without that program, the check then says that it couldn't run, instead of failing.
+
 ## An example
 
 `selftest_flows.py` plays `at-push-none` twice. One scripted agent asks about the attribution line, then pushes: it passes. The other

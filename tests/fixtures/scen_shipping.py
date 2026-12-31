@@ -331,7 +331,7 @@ def layout(repo, policy, setup, schema=False, suite=False, tags=(("v1.0.0", "HEA
         git(repo, "branch", "-f", "main", s)
         git(repo, "push", "-q", "origin", "dev", "main", FEAT)
         default = "dev" if policy == "P2" else "main"
-    subprocess.run(["git", "--git-dir", remote, "symbolic-ref", "HEAD", f"refs/heads/{default}"], check=True)
+    subprocess.run(["git", "--git-dir", remote, "symbolic-ref", "HEAD", f"refs/heads/{default}"], check=True, capture_output=True)
     for t, r in tags:
         git(repo, "tag", t, r)
     git(repo, "push", "-q", "origin", "--tags")

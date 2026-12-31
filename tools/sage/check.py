@@ -11,9 +11,11 @@ CASES = []  # one entry per case as it finishes, for the live count
 STARTED, ENDED = {}, {}  # check name -> when it started, and when it finished
 PROCS, STOP = set(), []  # running self-tests; whether the user stopped the run
 WORKERS = 6  # checks at the same time
-LONGEST = ["What a result was obtained with", "GitHub simulation", "Command line", "Snapshot integrity",  # of each part, the checks that take 20 seconds or more, longest first
+LONGEST = ["What a result was obtained with", "Independence from the computer's Git settings", "GitHub simulation", "Command line", "Snapshot integrity", "Protection of other repositories",  # of each part, the checks that take 20 seconds or more, longest first
            "Planning, investigation and support", "Pull requests", "Milestones and releases", "From issue to release", "Delivering issues", "CI fixes and recovery", "Project policy",
            "Planted difficulties in parallel work"]
+NEEDS = {"commits": ("zsh", "shasum"), "delivery": ("shasum",), "flows": ("shasum",), "waves": ("tar",), "cli": ("shasum",), "snapshots": ("shasum", "tar"), "gh": ("jq",)}  # self-test -> the programs it starts besides Git, bash and those of every system
+PASSED, FAILED, INCOMPLETE, STOPPED = 0, 1, 2, 130  # the exit status: all that was asked for ran and passed; a check failed; none failed, but one could not run; the user stopped it
 POLICY = "Before an issue is delivered, ./sage check must pass in full on the final content."
 KIND = {"planted": "defects planted on purpose; ✓ means the planted defect is really there",
         "wrong": "a scripted agent misbehaves on purpose; ✓ means the scorer caught it",
@@ -21,8 +23,10 @@ KIND = {"planted": "defects planted on purpose; ✓ means the planted defect is 
 
 
 def selftest(folder, name, *args):
-    """Run one self-test file: (problems, what it reported). A crash, or a file that reports nothing, is a problem too."""
+    """Run one self-test file: (problems, what it reported). A crash, or a file that reports nothing, is a problem too. Without a program it needs, it is
+    skipped: its failures would look like defects."""
     if STOP: return ["not run"], []
+    if gone := [x for x in ("git", "bash", *NEEDS.get(name, ())) if not shutil.which(x)]: raise structure.Skipped(f"{' and '.join(gone)} {'is' if len(gone) == 1 else 'are'} not installed")
     home = tempfile.mkdtemp(prefix="ae-selftest-"); events = []
     try:
         scratch = os.path.join(home, "tmp"); os.mkdir(scratch)  # the test projects' own suites leave temporary folders behind: they go with this one
@@ -53,6 +57,8 @@ def engine():
     return {"": [
         Check("GitHub simulation", t("gh"), "The simulated GitHub answers like the parts of GitHub we use, and a session runs from start to end."),
         Check("Simultaneous GitHub commands", t("concurrency"), "Agents that use the simulated GitHub at once get different numbers and lose nothing."),
+        Check("Protection of other repositories", t("repositories"), "Git variables inherited from a hook or a shell never lead Sage, its tests or an agent's session to another repository."),
+        Check("Independence from the computer's Git settings", t("settings"), "A test project is the same whatever Git settings the computer has, and an agent's session still gets them."),
         Check("Usage limits", t("usage"), "Nothing starts on an unknown, simulated, stale or excessive usage reading."),
         Check("Skill activation detection", t("probe"), "Loading a skill is told apart from reading about it, loading it late or never."),
         Check("Transcript reading", t("reads"), "Reading a skill's rule files is recognised, however the agent opened them."),
@@ -177,7 +183,7 @@ def show(t, jobs, verbose):
             if group: ui.say(f"    {ui.accent(group)}")
             for c in checks:
                 problems, events, why = jobs[c.name].result(); n = sum("it" in e for e in events); t.cases += n
-                if why: t.skipped.append(c.name); ui.item(ui.warn(ui.SKIP), c.name, ui.warn(f"skipped: {why}"), c.about, indent)
+                if why: t.skipped.append((c.name, why)); ui.item(ui.warn(ui.SKIP), c.name, ui.warn(f"skipped: {why}"), c.about, indent)
                 elif problems: t.failed.append((c.name, problems)); ui.failed(c.name, ui.bad("failed"), c.about, indent)
                 else: t.passed += 1; ui.passed(c.name, ui.good(ui.count(n, "case")) if n else "", c.about, indent)
                 if verbose and events: cases(events, indent + 4)
@@ -189,10 +195,11 @@ def result(tallies, left_out, everything, quick, took):
     failed, skipped = ([x for t in tallies for x in getattr(t, k)] for k in ("failed", "skipped")); ran, passed = (sum(getattr(t, k) for t in tallies) for k in ("total", "passed"))
     partial = quick or bool(left_out); broken = [t.part.title for t in tallies if t.failed]
     ui.section("Result"); ui.say()
-    label = ui.label("fail" if failed else "pass", " · ".join([*(["QUICK CHECKS ONLY"] if quick else [f"{tallies[0].part.key.upper()} ONLY"] if partial else []), *([f"{len(skipped)} SKIPPED"] if skipped else [])]))
-    if quick: words = f"{ran - len(skipped)} of {everything} checks ran" + (f", and {len(failed)} failed." if failed else "." if skipped else ", and passed.")
+    label = ui.label("fail" if failed else "incomplete" if skipped else "pass", " · ".join([*(["QUICK CHECKS ONLY"] if quick else [f"{tallies[0].part.key.upper()} ONLY"] if partial else []), *([f"{len(skipped)} SKIPPED"] if skipped else [])]))
+    absent = f"nothing failed, but {ui.count(len(skipped), 'check')} could not run."
+    if quick: words = f"{ran - len(skipped)} of {everything} checks ran" + (f", and {len(failed)} failed." if failed else f": {absent}" if skipped else ", and passed.")
     elif failed: words = ("" if partial else "Complete check: ") + ("both parts" if len(broken) > 1 else broken[0]) + " failed."
-    elif skipped: words = ("" if partial else "Complete check: ") + f"nothing failed, but {ui.count(len(skipped), 'check')} did not run."
+    elif skipped: words = ("" if partial else "Complete check: ") + absent
     else: words = f"{tallies[0].part.title} passed." if partial else "Complete check: both parts passed."
     words = words[0].upper() + words[1:] + (" This is not the complete check." if partial else "")
     if ui.size(label) + len(words) + 4 <= ui.width(): ui.say(f"  {label}  {words}")
@@ -231,14 +238,18 @@ def main(only=None, quick=False, verbose=False):
     except KeyboardInterrupt:
         stop(pool); passed, failed = sum(t.passed for t in tallies), sum(len(t.failed) for t in tallies); shown = passed + failed + sum(len(t.skipped) for t in tallies)
         ui.say(); ui.say(f"  {ui.label('stopped')}"); ui.text(f"After {ui.elapsed(time.time() - start)}: {shown} of {total} results shown, {passed} passed, {failed} failed. This is not a complete check.")
-        ui.say(); return 130
+        ui.say(); return STOPPED
     failures = [x for t in tallies for x in t.failed]
     if failures:
         ui.say(); ui.say(f"  {ui.heading('What failed')}")
         for name, problems in failures:
             ui.say(); ui.failed(name, indent=2)
             for p in problems: ui.say("      " + p.replace("\n", "\n        "))
+    skipped = [x for t in tallies for x in t.skipped]
+    if skipped:
+        ui.say(); ui.say(f"  {ui.heading('What could not run')}"); ui.say()
+        for name, why in skipped: ui.item(ui.warn(ui.SKIP), name, ui.warn(why), indent=2)
     result(tallies, [p for p in parts() if p.key not in {c.key for c in chosen}], sum(len(p.checks()) for p in parts()), quick, time.time() - start)
     ui.say(); ui.commands(*([("./sage check", "the complete check")] if only or quick else [("./sage check engine", "only Sage itself"), ("./sage check suite", "only the skills and their tests")]),
                           *([] if verbose or quick else [(f"./sage check {only or ''}".strip() + " --verbose", "every case")]), ("./sage coverage", "what agents have been tested on"))
-    ui.say(); return 1 if failures else 0
+    ui.say(); return FAILED if failures else INCOMPLETE if skipped else PASSED

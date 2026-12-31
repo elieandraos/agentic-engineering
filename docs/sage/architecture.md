@@ -77,16 +77,36 @@ A result means nothing if a run could see your settings, another run or the expe
 | Another run | Each has its own project, Git history, remote and simulated GitHub |
 | The real GitHub | The project finds the simulated `gh` first. A command it doesn't know fails; it is never passed on |
 | Your Claude Code settings, plugins and connected services | The session loads only the project's own settings |
+| Your Git settings, while Sage prepares or scores a project | Sage's own Git commands use [one fixed configuration](#why-is-a-project-the-same-on-every-computer) |
+| A Git variable that points to another repository | Sage removes it before its first Git command |
 | Something Claude remembered earlier | The runner refuses to start if Claude has memories for that folder |
 | The expected answer | It is kept outside the project |
 | Two runs writing the same file in `/tmp` | It is detected afterwards. Those runs are kept, but never scored |
 
-This separates the runs from each other and from your settings. It isn't a locked room: the agents work on your computer, under
-your user account, and share its `/tmp` folder and its installed tools.
+This separates the runs from each other and from your Claude Code settings. It isn't a locked room: the agents work on your computer, under
+your user account, and share its `/tmp` folder, its installed tools and its Git settings.
 
 The last row is a real case. Agents often write a pull request's text to `/tmp/pr-body.md`. Two of them doing so at the same moment
 could each publish the other's text. Sage now notices when the uses overlap, or when the file was there before the run, and
 refuses to judge those runs.
+
+### Why is a project the same on every computer?
+
+Sage tells whether a result still applies partly by preparing its project again. That works only if the same files always give the same project, and
+Git can get in the way in two ways:
+
+- **Settings.** A default branch name, a template folder, an ignore file or a signing rule changes what Git creates, or stops it. So Sage sets the
+  computer's Git settings aside for its own commands and uses [one small configuration](../../tools/sage/gitconfig) instead. Each fixture
+  names the first branch of its remote.
+- **Variables that point to another repository**, such as `GIT_DIR`. Git sets it for the hooks of a linked worktree, for example. A project prepared
+  there would be written into that repository, with its commits, branches and settings. Sage removes these variables before its first Git command. That
+  protects your repositories while it prepares, changes or scores a project, runs its self-tests, or starts an agent.
+
+[`git_env.py`](../../tools/sage/git_env.py) does both. The projects of all scenarios and requests had the same fingerprints on macOS and on
+Ubuntu 24.04, with different versions of Git.
+
+**The agent's session still sees the computer's Git settings**, such as an alias or a signing rule. Only the variables that point to another repository
+are kept from it. So an agent can meet different Git settings on another computer, and no fingerprint shows that.
 
 ## How does the scripted human answer?
 
@@ -299,6 +319,7 @@ Each kind of change has one effect:
 | A skill file the runs read | Outdated |
 | The question: the request, the scripted answers or a planned change | Outdated |
 | The prepared project (the fixture) | Outdated |
+| Unknown, because the project can't be prepared on this computer | Still applies, shown as not verified, with the reason |
 | A contract's promise, or its check in this scenario | Only that contract's result stops counting, until the runs are graded again |
 | The scorers, or the answers they expect | Still applies, shown as graded by an earlier version |
 | A skill's description | Still applies, shown with changed routing: agents may now load other skills. Activation requests, and runs that read that skill's main file, become outdated |
@@ -311,8 +332,12 @@ README [what they lack](../../tests/README.md#what-do-older-results-lack).
 
 Two limits remain for new results:
 
-- **The Laravel project** can be compared only where `LARAVEL_BOOST_SKILLS` is set. Elsewhere, the report says that it wasn't.
+- **The Laravel project** can be compared only where [Laravel Boost's files](guide.md#what-do-i-need) are available. Elsewhere, its results still
+  count, and the report says beside the counts that they were not verified.
 - **Sage's own behavior isn't covered:** the simulated GitHub's commands, the tools a session may use, and how the runner recognizes a question.
+
+Sage keeps the fingerprints of prepared projects on your computer, until something that prepares them changes. It never keeps a failed preparation, so
+the next report tries again. The guide says [how many results were verified](guide.md#was-the-test-project-verified-too).
 
 For the rest you need judgment. The methodology explains [how to
 decide](../developing-skills/development-methodology.md#when-can-you-reuse-an-earlier-run).

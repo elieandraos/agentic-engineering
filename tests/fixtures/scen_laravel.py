@@ -186,14 +186,22 @@ None.
 """
 
 
+def needs_boost():
+    """Refuse to start without Laravel Boost's skills: they belong to Laravel Boost, so they are not in this repository."""
+    from identity import Missing
+    gone = [s for s in BOOST if not SRC or not os.path.isdir(os.path.join(SRC, s))]
+    if gone: raise Missing("LARAVEL_BOOST_SKILLS must name a Laravel project's .claude/skills folder with Laravel Boost installed" + ("; missing: " + ", ".join(gone) if len(gone) < len(BOOST) else ""))
+
+
 def build(repo, ghd, boost=True):
     """`boost`: install Laravel Boost's skills, from LARAVEL_BOOST_SKILLS."""
+    if boost: needs_boost()
     os.makedirs(repo); os.makedirs(ghd, exist_ok=True)
     for p, t in F.items():
         q = os.path.join(repo, p); os.makedirs(os.path.dirname(q), exist_ok=True); open(q, "w").write(t)
     g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True)
     g("init", "-q", "-b", "dev"); g("config", "user.name", "Fixture Owner"); g("config", "user.email", "owner@example.test"); g("add", "-A"); g("commit", "-qm", "Initial orders application")
-    subprocess.run(["git", "init", "-q", "--bare", repo + ".remote.git"], check=True)
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", repo + ".remote.git"], check=True, capture_output=True)
     g("remote", "add", "origin", repo + ".remote.git"); g("checkout", "-q", "-b", "feat/order-archive"); g("push", "-q", "-u", "origin", "dev", "feat/order-archive")
     import builders
     ms = "Order Archive"

@@ -13,6 +13,9 @@ A result also keeps what it was obtained with (identity.py), and each kind of ch
   the graders                                none; the result is shown as graded by an earlier version
   the skills' descriptions                   none; the result is shown with routing changed. What depends on them, such as a request, is older as before
 Results recorded before that lack some or all of it. Nothing is assumed about them: a change to what they don't record is not detected.
+
+To compare the prepared project, it is built again. What came of that is one of PROJECT. The last three were not verified: such a result still counts, and
+the report says beside the counts how many there are, and why.
 """
 import collections, concurrent.futures as cf, datetime, glob, hashlib, json, os, re
 
@@ -21,6 +24,10 @@ import identity, ui
 
 EVIDENCE = os.path.join(TESTS, "evidence.json")
 KEPT = {"question": "question", "project": "project", "graders": "graders", "descriptions": "routing"}  # what a result is obtained with, and its name in reports
+PROJECT = ["matches", "changed",  # the project of a result is the one the suite prepares now, or another
+           "missing",  # it can't be built here: something it needs is not in this repository or on this computer
+           "failed",  # it can't be built, and nobody expected that: a problem to correct
+           "unrecorded"]  # the result kept no fingerprint, whatever this computer can build
 STATES = ["exact", "unchanged", "reused", "older", "untested"]
 EMPTY = {"builds": {}, "campaigns": {}, "reuse": [], "accepted": [], "requests": [], "scenarios": [], "excluded": []}
 # from, to, when, the scenarios or requests that show it, and what they leave out
@@ -83,6 +90,15 @@ def load(path=EVIDENCE):
     return {**json.loads(json.dumps(EMPTY)), **(json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {})}
 
 
+def project_outcome(recorded, rebuilt):
+    """(one of PROJECT, why it couldn't be built): the fingerprint a result recorded of its project, beside what came of building that project again."""
+    if not recorded: return "unrecorded", ""
+    if rebuilt.get("project") == recorded: return "matches", ""
+    if rebuilt.get("project"): return "changed", ""
+    if "missing" in rebuilt: return "missing", rebuilt["missing"]
+    return "failed", rebuilt.get("failed") or "the suite no longer has it"
+
+
 class Coverage:
     def __init__(self, ev=None, root=SKILLS):
         import activation, catalog, contracts
@@ -101,16 +117,17 @@ class Coverage:
 
     def against(self, e, spec):
         """What a result was obtained with, compared with the suite as it is now. `differs`: the question or the project, {name: (then, now)}. `lapsed`: the
-        contracts whose promise or check changed. `regraded`, `rerouted`: whether the graders or the skills' descriptions changed. `unseen`: its project can't
-        be built here to compare it. What the result doesn't record is never called changed."""
-        was, request = e.get("tested", {}), "request" in e; now = {}
-        if spec and was:
-            built = self.prepared.get(identity.place(spec)) or {}
-            now = {"question": identity.question(spec), "project": built.get("project"), "descriptions": descriptions(self.root, spec.get("install")),
-                   "graders": identity.judged(identity.observer()) if request else identity.graders(spec, built.get("answers"))}
-        new = {k for k in KEPT if was.get(k) and now.get(k) and was[k] != now[k]}
-        return {"differs": {k: (was[k], now[k]) for k in ("question", "project") if k in new}, "regraded": "graders" in new, "rerouted": "descriptions" in new, "unseen": bool(was.get("project")) and not now.get("project"),
-                "lapsed": [c for c, h in was.get("contracts", {}).items() if h != identity.contract(c, e.get("scenario"))]}
+        contracts whose promise or check changed. `regraded`, `rerouted`: whether the graders or the skills' descriptions changed. `project`: one of PROJECT,
+        and `why` it couldn't be built. What the result doesn't record is never called changed."""
+        recorded, current, rebuilt = e.get("tested", {}), {}, {}
+        if spec and recorded:
+            rebuilt = self.prepared.get(identity.place(spec)) or {}
+            current = {"question": identity.question(spec), "project": rebuilt.get("project"), "descriptions": descriptions(self.root, spec.get("install")),
+                       "graders": identity.judged(identity.observer()) if "request" in e else identity.graders(spec, rebuilt.get("answers"))}
+        changed = {k for k in KEPT if recorded.get(k) and current.get(k) and recorded[k] != current[k]}
+        project, why = project_outcome(recorded.get("project"), rebuilt)
+        return {"differs": {k: (recorded[k], current[k]) for k in ("question", "project") if k in changed}, "regraded": "graders" in changed, "rerouted": "descriptions" in changed,
+                "project": project, "why": why, "lapsed": [c for c, h in recorded.get("contracts", {}).items() if h != identity.contract(c, e.get("scenario"))]}
 
     def applies(self, e):
         """How far a result applies to the skills and the suite as they are now, whatever the result was."""
@@ -307,10 +324,14 @@ def lapsed(ev, build, run, label):
     return {c for e in mine for c in e.get("tested", {}).get("contracts", {}) if identity.contract(c, label)} - current
 
 
+ON_REQUEST = ("broken", "passed", "note", "discard", "inconclusive")  # what a person can say of an activation request, always under "run"
+
+
 def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
     """Add the audited results of stored runs as a new campaign. Earlier results are never changed, and a run is counted once. Every flag and
     unfinished run needs a verdict in `audit` first: {"EXP/RUN": {CONTRACT or "run": [verdict, "what the transcript shows"]}}, where the verdict
-    is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. A request's result goes under "run" too. "note" under "run" keeps an observation and changes no count.
+    is "broken" or "passed" for a contract ("unreached" when an earlier broken promise kept the run from getting there), and "discard" or "inconclusive" for a whole run. "note" under "run" keeps an observation and changes no count.
+    A request's verdict goes under "run" too: one of ON_REQUEST, and any other stops the recording. "broken" and "passed" decide, whatever the script judged.
     A run that answers nothing the suite asks now is kept under `excluded` with its result and the reason, and named in the output: nothing is left out in silence.
     A recorded run is graded again, for the contracts whose promise or check changed since and for no other; its earlier result stays, and
     `again` numbers its later grades. `unreached` names the runs without a verdict on a contract. A session recorded
@@ -329,11 +350,15 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         no("Nothing recorded. The audit file names runs that are not in these experiments: " + ", ".join(sorted(set(audit) - set(rds)))); return 1
     key = lambda s: (s["scenario"], s["prompt"], s.get("setup") or "", tuple(s.get("before", []))); known = {key(s): i for i, s in A.ALL.items()}
     probe = {t: "verdict" in (M["turns"] or [{}])[-1] for t, M in meta.items()}
+    if wrong := [(t, c, v) for t, say in audit.items() if probe[t] for c, v in say.items() if c != "run" or (v or [""])[0] not in ON_REQUEST]:
+        no(f"Nothing recorded. The audit file gives {ui.count(len(wrong), 'verdict')} that an activation request can't have. Use {', '.join(ON_REQUEST[:-1])} or {ON_REQUEST[-1]}, under \"run\":")
+        print("\n".join(f"    {t}: " + (f"\"{(v or [''])[0]}\"" if c == "run" else f"a verdict under \"{c}\"") for t, c, v in wrong)); return 1
     label = {t: known.get(key(meta[t]["spec"])) if probe[t] else run.label_of(rd) for t, rd in rds.items()}
     old = [t for t in rds if f"{skills}/{t}" in known_runs]; excluded = []; day_of = lambda p: datetime.date.fromtimestamp(os.path.getmtime(p)).isoformat()
     unasked = {t: rd for t, rd in {**rds, **stopped}.items() if not label.get(t) and f"{skills}/{t}" not in known_runs}; skipped = [t for t in rds if t not in old and label[t] and only and label[t] not in only]
     for t, rd in unasked.items():
         about, M = re.sub(r"-\d+$", "", t.split("/", 1)[1]), meta.get(t); ok, saw = A.verdict(M) if M and probe[t] else (None, "")
+        if M and probe[t]: ok = {"broken": False, "passed": True}.get(audit.get(t, {}).get("run", [""])[0], ok)
         excluded.append(dict(run=t, about=about, campaign=name, date=day_of(os.path.join(rd, "meta.json") if M else rd), result={True: "as expected", False: "not as expected", None: "no result"}[ok] + (f" ({saw})" if saw else ""),
                              reason=why_excluded(about, M and M["spec"], A.ALL), **({"note": audit[t]["run"][1]} if audit.get(t, {}).get("run") else {})))
     mine = owned(ev); other = [t for t in old if (not only or label[t] in only) and f"{skills}/{t}" in mine and mine[f"{skills}/{t}"] != {identity.session(meta[t])}]
@@ -373,9 +398,10 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         if whole_run[0] in ("discard", "inconclusive"): continue
         if probe[t]:
             ok, seen = A.verdict(dict(M, spec=A.ALL[l]))
-            if ok is not True and whole_run[0] not in ("broken", "passed"): open_.append(f"{t}: {'no answer' if ok is None else 'not as expected'}, {seen}"); continue
-            if ok is not True: e["audit"].append(dict(run=t, verdict=whole_run[0], note=whole_run[1]))
-            good = ok is True or whole_run[0] == "passed"; e["runs"].append(t); e["as_expected"] += good; e["unexpected"] += not good; continue
+            decided = whole_run[0] in ("broken", "passed")  # a person's verdict counts, also where the script saw nothing wrong
+            if ok is not True and not decided: open_.append(f"{t}: {'no answer' if ok is None else 'not as expected'}, {seen}"); continue
+            if decided: e["audit"].append(dict(run=t, verdict=whole_run[0], note=whole_run[1]))
+            good = whole_run[0] == "passed" if decided else ok; e["runs"].append(t); e["as_expected"] += good; e["unexpected"] += not good; continue
         (s, js), files = ready[t]
         if t in again: js = [j for j in js if j[0] in again[t]]
         if s["unfinished"]: open_.append(f"{t}: unfinished"); continue

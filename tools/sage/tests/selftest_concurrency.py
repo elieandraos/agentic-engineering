@@ -6,7 +6,7 @@ the second runs as far as it can, that is until it ends or asks for the lock, an
 import concurrent.futures as cf, json, os, shutil, subprocess, sys, tempfile, time
 
 SAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, SAGE)
-import gh_state  # noqa: E402
+import gh_state, git_env  # noqa: E402,F401
 from describe import describe, finish, it  # noqa: E402
 
 T = os.path.realpath(tempfile.mkdtemp(prefix="concurrency-"))

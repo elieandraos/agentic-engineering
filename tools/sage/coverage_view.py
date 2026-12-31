@@ -36,11 +36,15 @@ def failing(cv, c, l=None):
 def beside(e):
     """What changed since a result without making it outdated, in a few words, or ""."""
     return "; ".join(x for x in ("graded by an earlier version of the graders" if e["regraded"] else "", "routing changed: the skills' descriptions are not those of these runs" if e["rerouted"] else "",
-                                 "its project can't be prepared on this computer, so a change to it would not show" if e["unseen"] else "") if x)
+                                 {"matches": "its test project is the same as now", "missing": f"its test project was not verified: {e['why']}", "failed": f"its test project was not verified, because preparing it failed: {e['why']}"}.get(e["project"], "")) if x)
 def results(cv, query=None, chosen=(), asked=()):
     """The recorded results behind a view: all of them, or those of a query."""
     if not query: return [e for l in (*cv.runs.values(), *cv.requests.values()) for e in l]
     return [e for l in dict.fromkeys(l for c in chosen for l in ([query] if query in cv.scenarios else c[3])) for e in cv.runs.get(l, [])] + [e for i in asked for e in cv.requests.get(i, [])]
+def counted(cv, query, chosen, asked):
+    """Every result that the counts of a view rest on: results(), and those behind its handoffs, which other skills' scenarios may show."""
+    more = [e for h in passes(query) for l in h[3] for e in cv.runs.get(l, []) + cv.requests.get(l, [])] if query else []
+    return list({id(e): e for e in results(cv, query, chosen, asked) + more}.values())
 def question(n, numbered): ui.section(f"{n}. {QUESTIONS[n - 1]}" if numbered else QUESTIONS[n - 1]); ui.say()
 
 
@@ -72,14 +76,34 @@ def kinds(cv, query, chosen, asked):
     return [(k, states) for k, states in all_ if states]
 
 
+def verified(cv, some):
+    """Of the results counted as current, how many were compared with the test project as it is now, and why the others were not."""
+    current = [e for e in some if e["runs"] and e["state"] != "older"]
+    if not current: return
+    outcomes = collections.Counter(e["project"] for e in current); matching, several = outcomes["matches"], len(current) > 1
+    these = f"these {ui.count(len(current), 'current result')}" if several else "this current result"
+    if matching == len(current): ui.text(f"The test project of {these} was prepared again, and is the same.", 2, good); return ui.say()
+    if matching: finding, unverified = f"Only {matching} of {these} {'was' if matching == 1 else 'were'}", "The others count"
+    elif several: finding, unverified = f"None of {these} was", "They count"
+    else: finding, unverified = "This current result was not", "It counts"
+    ui.text(f"{finding} verified against the test project as it is now. {unverified} as current, but a change to that project would not show:", 2, warn)
+    reasons = (("failed", bad, ui.NO, "preparing the project failed: a problem to correct, below"),
+               ("missing", warn, "!", "this computer lacks something the project needs"),
+               ("unrecorded", dim, "-", "the result recorded no fingerprint of its project"))
+    for outcome, paint, sign, reason in reasons:
+        if outcomes[outcome]: ui.item(paint(sign), f"{outcomes[outcome]} not verified: {reason}", indent=4)
+    ui.say()
+
+
 def tested(cv, query, chosen, asked):
     rows = kinds(cv, query, chosen, asked); question(1, not query)
     table(["", "Total", "Tested & current", "Outdated", "Never tested"], [[k, str(len(s)), *split(s)] for k, s in rows]); ui.say()
+    verified(cv, counted(cv, query, chosen, asked))
     ui.text("Current: a recorded result still applies to the skills as they are now. It doesn't mean that every run went well; failures are counted separately, below.", 2, dim)
     combinations(cv, query, chosen)
     if not query:
         short = sum(s not in CURRENT for k, states in rows if k in ("Contracts", "Scenarios") for s in states)
-        ui.text("Release objective: current evidence for every contract and scenario. " + (f"Not reached: {short} missing." if short else "Reached."), 2, dim)
+        ui.text("Release objective: current evidence for every contract and scenario. " + (f"Not reached: {short} missing." if short else "Reached" + (", counting results that were not verified, as shown above." if any(e["runs"] and e["state"] != "older" and e["project"] != "matches" for e in results(cv)) else ".")), 2, dim)
 
 
 def pairs(cv, query, chosen): return [(c, l, s) for c in chosen for l, s in cv.within(c).items() if query not in cv.scenarios or l == query]
@@ -162,14 +186,21 @@ def attention(cv, query, chosen, asked):
     proposed = [r for r in cv.ev["reuse"] if not r["accepted"] and any(l in r["scenarios"] for c in chosen for l in c[3])]
     weak = [i for i in still if cv.reliability(i) != "reached"]; fine = [i for i in still if i not in weak]
     held = sum(e["contracts"][c][1] - cv.unresolved(c, e) for c, l, n, e in now); now = [x for x in now if cv.unresolved(x[0], x[3])]
+    stuck = collections.defaultdict(list)  # (test project, why it can't be prepared) -> the scenarios and requests whose results need it
+    for e in counted(cv, query, chosen, asked):
+        if e["runs"] and e["project"] == "failed": l = e.get("scenario") or e["request"]; stuck[(cv.scenarios.get(l) or cv.asked.get(l) or {"scenario": l})["scenario"], e["why"]].append(l)
     question(4, not query)
     if held and not now: ui.item(good(ui.YES), f"no unresolved contract failure; {ui.count(held, 'accepted one')} {'is' if held == 1 else 'are'} described {'below' if query else 'under question 5'}")
-    elif not (now or weak or unseen or never or old or stale or dated or silent or unproven or lost or proposed): ui.say(f"    {good(ui.YES)} nothing is unresolved, outdated or never tested")
+    elif not (now or weak or unseen or never or old or stale or dated or silent or unproven or lost or proposed or stuck): ui.say(f"    {good(ui.YES)} nothing is unresolved, outdated or never tested")
     first = not held or bool(now)
     def group(title):
         nonlocal first
         if not first: ui.say()
         first = False; ui.say(f"    {accent(title)}")
+    if stuck:
+        group(f"Problems to correct: test projects that can't be prepared ({len(stuck)})")
+        for (fixture, why), where_ in stuck.items(): ui.failed(f"Test project {fixture}", bad("preparation failed"), f"{why} · needed by {', '.join(dict.fromkeys(where_))}", 6)
+        ui.text("Until this is corrected, nothing tells whether these projects are still those of the recorded results.", 6, dim)
     if now:
         group(f"Unresolved: contracts with failures ({len({x[0] for x in now})})")
         for c, l, n, e in now:
@@ -215,13 +246,17 @@ def effect(cv, _):
     return f"Accepting every open proposal would make {ui.count(moved, 'outdated contract')} current."
 
 
-def remarks(cv, some, verbose=False, indent=6):
-    """What the results that still apply don't show by themselves: graders or descriptions that changed, and what was never recorded. Notes, not warnings."""
+def remarks(cv, some, verbose=False, indent=6, behind=None):
+    """What the results that still apply don't show by themselves: graders or descriptions that changed, and what was never recorded. Notes, not warnings.
+    `behind`: counted(), where it holds more than `some`."""
     now = [e for e in some if e["runs"] and e["state"] != "older"]; lack = cv.lacking(some); say = lambda x: ui.item("-", x, indent=indent)
-    for k, what in (("regraded", "graded by an earlier version of the graders. The result stands; ./sage score shows what today's graders say"), ("rerouted", "obtained with other skill descriptions, so which skills load may differ now"),
-                    ("unseen", "obtained in a project that can't be prepared on this computer, so a change to it would not show")):
+    for k, what in (("regraded", "graded by an earlier version of the graders. The result stands; ./sage score shows what today's graders say"), ("rerouted", "obtained with other skill descriptions, so which skills load may differ now")):
         n = sum(e[k] for e in now)
         if n: say(f"{ui.count(n, 'current result')} {'was' if n == 1 else 'were'} {what}." + ("" if verbose else " --verbose names them."))
+    lost = [e for e in behind or some if e["runs"] and e["state"] != "older" and e["project"] == "missing"]
+    for why in dict.fromkeys(e["why"] for e in lost):
+        them = [e.get("scenario") or e["request"] for e in lost if e["why"] == why]; n = len(them)
+        say(f"{ui.count(n, 'current result')} {'was' if n == 1 else 'were'} obtained in a test project that can't be prepared on this computer, so a change to it or to its graders would not show: {', '.join(dict.fromkeys(them))}. {why}.")
     if lack:
         names = [KEPT[k] + (" (scenarios only)" if k == "descriptions" and any("request" in e for e in some) else "") for k in KEPT if any(k in no for _, no in lack)]; all_ = sum(bool(e["runs"]) for e in some)
         whom = f"any of the {all_} results" if len(lack) == all_ > 1 else f"{len(lack)} of {ui.count(all_, 'result')}"; what = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]
@@ -291,7 +326,7 @@ def summary(cv, query, chosen, asked):
         result(s, c[0] in failed, c[1], brief(s) + failing(cv, c[0]), f"{c[0]} · " + (f"{ui.count(len(best), 'scenario')}: " + ", ".join(f"{v} {k}" for k, v in n.items()) if len(best) > 1 else next(iter(best))))
         if not skill:  # few enough to name
             for l, k in best.items(): x = (c[0], l) in hurt; ui.item(bad(ui.NO) if x else mark(k), f"{names.NAME[l][0]} ({l})", brief(k) + failing(cv, c[0], l), indent=8, paint=lambda t, x=x: ui.named(t, bad if x else str))
-    reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen); ui.say(); remarks(cv, results(cv, query, chosen, asked), indent=2)
+    reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen); ui.say(); remarks(cv, results(cv, query, chosen, asked), indent=2, behind=counted(cv, query, chosen, asked))
     ui.say(); ui.commands((f"./sage coverage {query} --verbose", "every result, version and audit note"), (f"./sage list {query}" if chosen else "./sage list activation", "its scenarios" if chosen else "the requests"),
                           (f"./sage run {query}" if chosen else f"./sage activation {' '.join(asked[:1])}", "test it again, on your account", "ai")); ui.say()
 
@@ -373,5 +408,5 @@ def details(cv, query, chosen, asked):
     if reuse:
         ui.section("Reusing earlier results"); ui.say()
         for r in reuse: ui.item("-", f"{r['campaign']}: {r['reason']} " + (f"Accepted by {r['accepted']}." if r["accepted"] else "Proposed, not accepted."), note=", ".join(r["scenarios"]))
-    if query: reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen); ui.say(); remarks(cv, results(cv, query, chosen, asked), True, 2)
+    if query: reliable(cv, query, asked); attention(cv, query, chosen, asked); limits(cv, chosen); ui.say(); remarks(cv, results(cv, query, chosen, asked), True, 2, counted(cv, query, chosen, asked))
     ui.say()

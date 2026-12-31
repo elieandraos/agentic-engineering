@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What a result was obtained with, and the one effect of each kind of change. The runs are real ones of the runner; a stub plays Claude, so no model
 is called. Usage: selftest_identity.py"""
-import concurrent.futures as cf, contextlib, copy, io, json, os, shutil, sys, tempfile, time
+import concurrent.futures as cf, contextlib, copy, io, json, os, shutil, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 T = os.path.realpath(tempfile.mkdtemp(prefix="identity-")); os.environ["AE_TEST_HOME"] = os.path.join(T, "home")  # its own, also when run directly
 import paths  # noqa: E402
@@ -71,13 +71,15 @@ def states(ev=None, root=NOW):
 FINE = {ONE: "exact", OTHER: "exact", ASK: "exact"}
 
 describe("Preparing the same project twice gives the same identity")
-twice = {}; ALL_ = {sc: {"scenario": sc} for sc in ("e6-bulk", "s4-publish-mismatch", "s5-recover", "rl-slow", "at-push-none")}; ALL_["s3-push-fresh, last-issue"] = {"scenario": "s3-push-fresh", "setup": "last-issue"}
+twice, dated = {}, []; ALL_ = {sc: {"scenario": sc} for sc in ("e6-bulk", "s4-publish-mismatch", "s5-recover", "rl-slow", "at-push-none")}; ALL_["s3-push-fresh, last-issue"] = {"scenario": "s3-push-fresh", "setup": "last-issue"}
 for day in ("2026-01-02T03:04:05", "2027-02-03T04:05:06"):  # commits get other dates, and so other hashes
     os.environ.update(GIT_COMMITTER_DATE=day, GIT_AUTHOR_DATE=day)
     with cf.ThreadPoolExecutor(6) as ex:
         for sc, x in zip(ALL_, ex.map(I.rebuilt, ALL_.values())): twice.setdefault(sc, []).append(x)
+    probe.setup_fixture(ALL_["e6-bulk"], os.path.join(T, day, "repo"), os.path.join(T, day, "gh")); dated.append(I.git(os.path.join(T, day, "repo"), "log", "-1", "--format=%H %ad %cd", "--date=format:%Y-%m-%dT%H:%M:%S").split())
 for k in ("GIT_COMMITTER_DATE", "GIT_AUTHOR_DATE"): del os.environ[k]
-for sc, (a, b) in twice.items(): it(a and a == b, f"{sc}: the same, in another folder and on another day", (a, b))
+it([d[1:] for d in dated] == [["2026-01-02T03:04:05"] * 2, ["2027-02-03T04:05:06"] * 2] and dated[0][0] != dated[1][0], "the two days reach the commits, which get other hashes", dated)
+for sc, (a, b) in twice.items(): it("project" in a and a == b, f"{sc}: the same, in another folder and on another day", (a, b))
 it(len({x[0]["project"] for x in twice.values()}) == len(twice), "and no two projects share one")
 base = os.path.join(T, "given"); probe.setup_fixture({"scenario": "e6-bulk"}, base + "/repo", base + "/gh"); e6 = {"scenario": "e6-bulk"}; whole = I.prepared(base, e6)["project"]
 def with_change(change):
@@ -124,7 +126,7 @@ rc, out, wrote = rec("e", "First"); ev = C.load(EV); e = next(x for x in ev["sce
 it(rc == 0 and set(e["tested"]) == {"question", "project", "graders", "descriptions", "contracts"} and set(e["tested"]["contracts"]) == set(e["contracts"]), "a scenario's result records all of them", (out, e))
 it(set(ev["requests"][0]["tested"]) == {"question", "project", "graders"}, "so does a request's, beside the descriptions it always kept", ev["requests"])
 it(states()[0] == FINE and not C.problems(ev), "unchanged: every result still applies, and the file passes its checks", (states()[0], C.problems(ev)))
-s, cv = states(); it(not any(e[k] for l in cv.runs.values() for e in l for k in ("regraded", "rerouted", "unseen", "lapsed")) and not cv.lacking(), "and nothing is noted beside them")
+s, cv = states(); it(not any(e[k] for l in cv.runs.values() for e in l for k in ("regraded", "rerouted", "lapsed")) and not cv.lacking(), "and nothing is noted beside them")
 
 describe("Each kind of change has its own effect, and no other")
 def after(where, key, value, **k):
@@ -166,8 +168,56 @@ it("routing changed" in V.beside(cv.runs[ONE][0]) and "2 current results were ob
 write(root + "/ship-it/SKILL.md", "---\nname: ship-it\ndescription: ship-it, when asked\n---\nOther.\n"); s, cv = states(root=root); it(set(s.values()) == {"unchanged"} and not cv.runs[ONE][0]["rerouted"], "another line of that skill changes nothing", s)
 one_skill = {**catalog.ALL[ONE], "install": ["implement-it"]}
 it(C.descriptions(NOW, ["implement-it"]) != C.descriptions(NOW) and C.obtained({"spec": one_skill}, ONE, NOW, False)["descriptions"] == C.descriptions(NOW, ["implement-it"]), "where only some skills are installed, only their descriptions count")
-with changed(I, "rebuilt", lambda spec: None): s, cv = states()
-it(s == FINE and cv.runs[ONE][0]["unseen"] and "can't be prepared on this computer" in shown(cv), "a project that can't be prepared here is not called changed, and the report says it wasn't compared", s)
+
+describe("Coverage says which test projects it could not verify, and why")
+import scen_laravel  # noqa: E402
+def broken(*_, **__): raise ValueError("planted: no such file")
+def git_fails(repo, *_, **__): subprocess.run(["git", "checkout", "-q", "no-such-branch"], cwd=repo, check=True, capture_output=True)
+said_of = lambda cv: {l: cv.scenario(l) for l in (*cv.runs, *cv.requests)}; project = lambda cv, l: (cv.runs.get(l) or cv.requests.get(l))[0]
+def report(e, *a):
+    """What `./sage coverage` prints about the results `e`, on one line, and its exit status."""
+    path = os.path.join(T, "shown.json"); C.save(e, path)
+    with changed(C, "SKILLS", NOW), changed(V, "Coverage", lambda ev=None, root=NOW: C.Coverage(ev, root)): rc, out = said(V.show, *(a or (None,)), ev=C.load(path))
+    return rc, out
+s, cv = states(); rc, out = report(ev)
+it({l: project(cv, l)["project"] for l in FINE} == dict.fromkeys(FINE, "matches") and rc == 0 and "The test project of these 3 current results was prepared again, and is the same." in out and "Problems to correct" not in out and "not verified" not in out, "every project matches: the report says so beside the counts", out)
+with changed(builders, "e1_change", broken): s, cv = states(); rc, out = report(ev); one = report(ev, ASK)[1]; full = report(ev, ASK, True)[1]; whole_ = report(ev, None, True)[1]
+it(s == FINE and project(cv, ASK)["project"] == "failed" and project(cv, ONE)["project"] == "matches", "a fixture broken on purpose: its result is neither matching nor outdated, and still counts", s)
+it(rc == 0 and "Only 2 of these 3 current results were verified" in out and "1 not verified: preparing the project failed" in out, "the number is beside the counts, and the report still exits with 0", (rc, out))
+for what, text in (("the overview", out), ("a query", one), ("a query with --verbose", full), ("the overview with --verbose", whole_)): it("Problems to correct: test projects that can't be prepared (1)" in text and "ValueError: planted: no such file" in text and f"needed by {ASK}" in text and "nothing is unresolved" not in text, f"{what} shows it as a problem to correct, with its cause", text)
+it("This current result was not verified" in one and "This current result was not verified" in full and "because preparing it failed: ValueError" in full, "and a query counts only its own results", one)
+with changed(I, "projects", lambda specs, real=I.projects: (real(specs), json.load(open(I.CACHE))["projects"])[0]), changed(builders, "e1_change", broken): states(); kept = json.load(open(I.CACHE))["projects"]
+it(I.place(A.ALL[ASK]) not in kept and len(kept) == 2, "the failed one is not kept with the fingerprints", kept)
+write(I.CACHE, json.dumps({"made_with": "x", "projects": {}})); real = builders.e1_change; builders.e1_change = broken; first = project(states()[1], ASK)["project"]; builders.e1_change = real; then = project(states()[1], ASK)["project"]
+it((first, then) == ("failed", "matches"), "so once it is corrected, the next report verifies it", (first, then))
+with changed(builders, "e1_change", git_fails): why = project(states()[1], ASK)["why"]
+it("no-such-branch" in why and "CalledProcessError" in why and T not in why, "when Git failed, the cause holds what Git said", why)
+with tempfile.TemporaryDirectory() as d: why = {I.cause(ValueError(f"no {x}/repo"), d) for x in (d, os.path.realpath(d))}
+it(why == {"ValueError: no {RUN}/repo"}, "the temporary folder is left out, however the system spells it, so one problem is listed once", why)
+def program_fails(*_, **__): subprocess.run([sys.executable, "-c", "import no_such_module" + " " * 400], check=True, capture_output=True)
+with changed(builders, "e1_change", program_fails): why = project(states()[1], ASK)["why"]
+it("ModuleNotFoundError: No module named 'no_such_module'" in why, "when another program failed, it holds the error of that program, however long the command", why)
+files = os.path.join(T, "no-base", "tests", "fixtures"); shutil.copytree(paths.FIXTURES, files); os.symlink(os.path.dirname(paths.SAGE), os.path.join(T, "no-base", "tools")); text = read(files + "/make_base.py"); assert '"init", "-q"' in text; write(files + "/make_base.py", text.replace('"init", "-q"', '"init", "-q", "--planted"'))
+with changed(runner, "FIXTURES", files): why = I.rebuilt(catalog.ALL[ONE]).get("failed", "")
+it("unknown option `planted'" in why and "CalledProcessError" in why, "also when it failed in the base project, which a program of its own prepares", why)
+with changed(I, "rebuilt", lambda spec: {"failed": "ValueError: none"}): s, cv = states(); rc, out = report(ev)
+it(s == FINE and rc == 0 and "None of these 3 current results was verified against the test project" in out and "Reached." not in out, "when no project can be prepared, the counts can't be taken for a complete verification", out)
+mixed = copy.deepcopy(ev); boost = dict(copy.deepcopy(next(x for x in mixed["scenarios"] if x["scenario"] == ONE)), scenario="review-stack", runs=["e/review-stack-1"], audit=[], sessions={}, contracts={"defects-found": [1, 0, 0]})
+boost["tested"] = {**boost["tested"], "question": I.question(catalog.ALL["review-stack"]), "contracts": {"defects-found": I.contract("defects-found", "review-stack")}}; old = dict(copy.deepcopy(boost), scenario="multi", runs=["e/multi-1"], contracts={"closure-decided": [1, 0, 0]}); del old["tested"]
+mixed["scenarios"] += [boost, old]; next(x for x in mixed["scenarios"] if x["scenario"] == OTHER)["tested"]["project"] = "another"
+with changed(scen_laravel, "SRC", ""), changed(builders, "e1_change", broken): cv = C.Coverage(mixed, NOW); rc, out = report(mixed); full = report(mixed, None, True)[1]; each = report(mixed, "review-stack", True)[1]; other = report(mixed, OTHER, True)[1]
+it({l: project(cv, l)["project"] for l in (ONE, OTHER, "review-stack", ASK, "multi")} == {ONE: "matches", OTHER: "changed", "review-stack": "missing", ASK: "failed", "multi": "unrecorded"}, "the five cases are told apart in one report", {l: project(cv, l)["project"] for l in said_of(cv)})
+it(said_of(cv) == {ONE: "exact", OTHER: "older", "review-stack": "exact", ASK: "exact", "multi": "exact"}, "only the changed one is outdated", said_of(cv))
+it(rc == 0 and all(x in out for x in ("Only 1 of these 4 current results was verified", "1 not verified: preparing the project failed", "1 not verified: this computer lacks something", "1 not verified: the result recorded no fingerprint")), "each reason has its own number beside the counts", out)
+it("LARAVEL_BOOST_SKILLS must name" in out and "LARAVEL_BOOST_SKILLS must name" in each and "Problems to correct" not in each and "test projects that can't be prepared (1)" in out, "a missing Laravel Boost is named, and is not a problem to correct", (out, each))
+it("its test project is the same as now" in report(ev, ONE, True)[1] and "changed since: the prepared project" in other, "--verbose says which one matches and which one changed", other)
+passed = copy.deepcopy(ev); passed["scenarios"].append(dict(copy.deepcopy(boost), scenario="review-hard", runs=["e/review-hard-1"])); passed["scenarios"][-1]["tested"].update(question=I.question(catalog.ALL["review-hard"]), contracts={})
+for what, answer, text in (("failed", {"failed": "ValueError: planted"}, "Problems to correct: test projects that can't be prepared (1)"), ("missing", {"missing": "planted need"}, "would not show: review-hard. planted need.")):
+    with changed(I, "rebuilt", lambda spec, real=I.rebuilt, answer=answer: answer if spec["scenario"] == catalog.ALL["review-hard"]["scenario"] else real(spec)): seen = [report(passed, *a)[1] for a in ((None,), ("document-it",), ("document-it", True))]
+    it(all(text in x and "1 not verified: " + ("preparing" if what == "failed" else "this computer") in x and (what == "missing" or "nothing is unresolved" not in x) for x in seen), f"a project that is {what}, behind a handoff only: the overview, the skill's query and --verbose all say so", seen[1])
+fake = os.path.join(T, "boost"); [write(f"{fake}/{s}/SKILL.md", "no routes") for s in scen_laravel.BOOST]
+with changed(scen_laravel, "SRC", fake): other = I.rebuilt(catalog.ALL["review-stack"])
+it("no longer routes" in other.get("failed", ""), "a Laravel Boost that doesn't fit the answer key is a problem to correct, not a missing one", other)
 
 describe("A project is prepared again only when something that prepares it changed")
 prepare_again(); built = []; real = I.rebuilt; I.rebuilt = lambda spec: built.append(spec["scenario"]) or real(spec); states(); first = len(built); states()

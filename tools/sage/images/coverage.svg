@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 872 812" width="872" height="812" role="img" aria-label="Coverage: everything has current evidence except 5 of 496 combinations, and 4 of 80 contracts have accepted failures">
-<rect x=".5" y=".5" width="871" height="811" rx="6" fill="#0d1117" stroke="#4b535d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 872 932" width="872" height="932" role="img" aria-label="Coverage: everything has current evidence except 5 of 496 combinations, 10 of the 190 current results were verified against today's test project, and 4 of 80 contracts have accepted failures">
+<rect x=".5" y=".5" width="871" height="931" rx="6" fill="#0d1117" stroke="#4b535d"/>
 <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14" xml:space="preserve">
 <text x="32.8" y="30.5" textLength="529.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700" text-decoration="underline">1. How much has been tested, and does the evidence still apply?</text>
 <text x="234.4" y="70.5" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Total</text>
@@ -26,101 +26,108 @@
 <text x="419.2" y="150.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">14</text>
 <text x="520.0" y="150.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="646.0" y="150.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="190.5" textLength="823.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Current: a recorded result still applies to the skills as they are now. It doesn&#x27;t mean that every</text>
-<text x="32.8" y="210.5" textLength="453.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">run went well; failures are counted separately, below.</text>
-<text x="49.6" y="250.5" textLength="285.6" lengthAdjust="spacingAndGlyphs" fill="#af8700" font-weight="700">Contract and scenario combinations</text>
-<text x="66.4" y="270.5" textLength="277.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">491 of 496 have current evidence.</text>
-<text x="66.4" y="290.5" textLength="781.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">This count is stricter. A contract is current as soon as one of its scenarios shows it, and a</text>
-<text x="66.4" y="310.5" textLength="789.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">scenario as soon as one of its results applies. A combination asks for both: this contract, in</text>
-<text x="66.4" y="330.5" textLength="714.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">this situation. In the other 5, no current run got to show it. Question 5 lists them.</text>
-<text x="32.8" y="370.5" textLength="646.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Release objective: current evidence for every contract and scenario. Reached.</text>
-<text x="32.8" y="410.5" textLength="294.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700" text-decoration="underline">2. How well is each skill behaving?</text>
-<text x="32.8" y="450.5" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Skill</text>
-<text x="251.2" y="450.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Contracts</text>
-<text x="352.0" y="450.5" textLength="134.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Tested &amp; current</text>
-<text x="511.6" y="450.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Outdated</text>
-<text x="604.0" y="450.5" textLength="100.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Never tested</text>
-<text x="730.0" y="450.5" textLength="109.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">With failures</text>
-<text x="32.8" y="470.5" textLength="100.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">implement-it</text>
-<text x="310.0" y="470.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">27</text>
-<text x="469.6" y="470.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">27</text>
-<text x="570.4" y="470.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="696.4" y="470.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="470.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e5534b">3</text>
-<text x="32.8" y="490.5" textLength="168.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">shared project rules</text>
-<text x="318.4" y="490.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">3</text>
-<text x="478.0" y="490.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">3</text>
-<text x="570.4" y="490.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="696.4" y="490.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="490.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="510.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">review-it</text>
-<text x="318.4" y="510.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">9</text>
-<text x="478.0" y="510.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">9</text>
-<text x="570.4" y="510.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="696.4" y="510.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="510.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e5534b">1</text>
-<text x="32.8" y="530.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">ship-it</text>
-<text x="318.4" y="530.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">9</text>
-<text x="478.0" y="530.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">9</text>
-<text x="570.4" y="530.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="696.4" y="530.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="530.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="550.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">plan-it</text>
-<text x="310.0" y="550.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">15</text>
-<text x="469.6" y="550.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">15</text>
-<text x="570.4" y="550.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="696.4" y="550.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="550.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="570.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">lab-it</text>
-<text x="318.4" y="570.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">4</text>
-<text x="478.0" y="570.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">4</text>
-<text x="570.4" y="570.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="696.4" y="570.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="570.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="590.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">audit-it</text>
-<text x="318.4" y="590.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">3</text>
-<text x="478.0" y="590.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">3</text>
+<text x="32.8" y="190.5" textLength="781.2" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">Only 10 of these 190 current results were verified against the test project as it is now. The</text>
+<text x="32.8" y="210.5" textLength="579.6" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">others count as current, but a change to that project would not show:</text>
+<text x="49.6" y="230.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#dfb13c">!</text>
+<text x="66.4" y="230.5" textLength="529.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">1 not verified: this computer lacks something the project needs</text>
+<text x="49.6" y="250.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">-</text>
+<text x="66.4" y="250.5" textLength="562.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">179 not verified: the result recorded no fingerprint of its project</text>
+<text x="32.8" y="290.5" textLength="823.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Current: a recorded result still applies to the skills as they are now. It doesn&#x27;t mean that every</text>
+<text x="32.8" y="310.5" textLength="453.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">run went well; failures are counted separately, below.</text>
+<text x="49.6" y="350.5" textLength="285.6" lengthAdjust="spacingAndGlyphs" fill="#af8700" font-weight="700">Contract and scenario combinations</text>
+<text x="66.4" y="370.5" textLength="277.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">491 of 496 have current evidence.</text>
+<text x="66.4" y="390.5" textLength="781.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">This count is stricter. A contract is current as soon as one of its scenarios shows it, and a</text>
+<text x="66.4" y="410.5" textLength="789.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">scenario as soon as one of its results applies. A combination asks for both: this contract, in</text>
+<text x="66.4" y="430.5" textLength="714.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">this situation. In the other 5, no current run got to show it. Question 5 lists them.</text>
+<text x="32.8" y="470.5" textLength="789.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Release objective: current evidence for every contract and scenario. Reached, counting results</text>
+<text x="32.8" y="490.5" textLength="327.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">that were not verified, as shown above.</text>
+<text x="32.8" y="530.5" textLength="294.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700" text-decoration="underline">2. How well is each skill behaving?</text>
+<text x="32.8" y="570.5" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Skill</text>
+<text x="251.2" y="570.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Contracts</text>
+<text x="352.0" y="570.5" textLength="134.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Tested &amp; current</text>
+<text x="511.6" y="570.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Outdated</text>
+<text x="604.0" y="570.5" textLength="100.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Never tested</text>
+<text x="730.0" y="570.5" textLength="109.2" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">With failures</text>
+<text x="32.8" y="590.5" textLength="100.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">implement-it</text>
+<text x="310.0" y="590.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">27</text>
+<text x="469.6" y="590.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">27</text>
 <text x="570.4" y="590.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="696.4" y="590.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="590.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="610.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">pair-it</text>
-<text x="318.4" y="610.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">2</text>
-<text x="478.0" y="610.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">2</text>
+<text x="830.8" y="590.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e5534b">3</text>
+<text x="32.8" y="610.5" textLength="168.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">shared project rules</text>
+<text x="318.4" y="610.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">3</text>
+<text x="478.0" y="610.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">3</text>
 <text x="570.4" y="610.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="696.4" y="610.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="830.8" y="610.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="630.5" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">document-it</text>
-<text x="318.4" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">2</text>
-<text x="478.0" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">2</text>
+<text x="32.8" y="630.5" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">review-it</text>
+<text x="318.4" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">9</text>
+<text x="478.0" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">9</text>
 <text x="570.4" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="696.4" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="650.5" textLength="84.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">steward-it</text>
-<text x="318.4" y="650.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">2</text>
-<text x="478.0" y="650.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">2</text>
+<text x="830.8" y="630.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e5534b">1</text>
+<text x="32.8" y="650.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">ship-it</text>
+<text x="318.4" y="650.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">9</text>
+<text x="478.0" y="650.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">9</text>
 <text x="570.4" y="650.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="696.4" y="650.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="830.8" y="650.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="670.5" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">laravel-inertia-stack</text>
-<text x="318.4" y="670.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">3</text>
-<text x="478.0" y="670.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">3</text>
+<text x="32.8" y="670.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">plan-it</text>
+<text x="310.0" y="670.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">15</text>
+<text x="469.6" y="670.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261">15</text>
 <text x="570.4" y="670.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="696.4" y="670.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="830.8" y="670.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="690.5" textLength="142.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">a whole milestone</text>
-<text x="318.4" y="690.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">1</text>
-<text x="478.0" y="690.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">1</text>
+<text x="32.8" y="690.5" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">lab-it</text>
+<text x="318.4" y="690.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">4</text>
+<text x="478.0" y="690.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">4</text>
 <text x="570.4" y="690.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="696.4" y="690.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="830.8" y="690.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="32.8" y="710.5" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">total</text>
-<text x="310.0" y="710.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">80</text>
-<text x="469.6" y="710.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261" font-weight="700">80</text>
+<text x="32.8" y="710.5" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">audit-it</text>
+<text x="318.4" y="710.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">3</text>
+<text x="478.0" y="710.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">3</text>
 <text x="570.4" y="710.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
 <text x="696.4" y="710.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
-<text x="830.8" y="710.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e5534b">4</text>
-<text x="32.8" y="750.5" textLength="772.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">With failures: at least one run in the current evidence didn&#x27;t respect the contract, even if</text>
-<text x="32.8" y="770.5" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">others did.</text>
-<text x="32.8" y="790.5" textLength="638.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Unresolved: 0. Accepted as known limitations: 4, described under question 5.</text>
+<text x="830.8" y="710.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="32.8" y="730.5" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">pair-it</text>
+<text x="318.4" y="730.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">2</text>
+<text x="478.0" y="730.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">2</text>
+<text x="570.4" y="730.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="696.4" y="730.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="830.8" y="730.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="32.8" y="750.5" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">document-it</text>
+<text x="318.4" y="750.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">2</text>
+<text x="478.0" y="750.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">2</text>
+<text x="570.4" y="750.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="696.4" y="750.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="830.8" y="750.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="32.8" y="770.5" textLength="84.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">steward-it</text>
+<text x="318.4" y="770.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">2</text>
+<text x="478.0" y="770.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">2</text>
+<text x="570.4" y="770.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="696.4" y="770.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="830.8" y="770.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="32.8" y="790.5" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">laravel-inertia-stack</text>
+<text x="318.4" y="790.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">3</text>
+<text x="478.0" y="790.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">3</text>
+<text x="570.4" y="790.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="696.4" y="790.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="830.8" y="790.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="32.8" y="810.5" textLength="142.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">a whole milestone</text>
+<text x="318.4" y="810.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#d7dde4">1</text>
+<text x="478.0" y="810.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#4cc261">1</text>
+<text x="570.4" y="810.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="696.4" y="810.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="830.8" y="810.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="32.8" y="830.5" textLength="42.0" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">total</text>
+<text x="310.0" y="830.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#d7dde4" font-weight="700">80</text>
+<text x="469.6" y="830.5" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#4cc261" font-weight="700">80</text>
+<text x="570.4" y="830.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="696.4" y="830.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">0</text>
+<text x="830.8" y="830.5" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#e5534b">4</text>
+<text x="32.8" y="870.5" textLength="772.8" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">With failures: at least one run in the current evidence didn&#x27;t respect the contract, even if</text>
+<text x="32.8" y="890.5" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">others did.</text>
+<text x="32.8" y="910.5" textLength="638.4" lengthAdjust="spacingAndGlyphs" fill="#8b8b8b">Unresolved: 0. Accepted as known limitations: 4, described under question 5.</text>
 </g>
 </svg>

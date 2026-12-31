@@ -216,6 +216,27 @@ it("5 results kept on file but not counted" in " ".join(seen(False).split()) and
 it([x.get("note") for x in ev["excluded"] if x["run"].startswith("seven/")] == ["It stopped on a question."] and "It stopped on a question." in " ".join(seen(True).split()), "what the auditor wrote about one is kept and shown")
 it(any("without a reason" in p for p in C.problems(dict(ev, excluded=[dict(ev["excluded"][0], reason="")]))), "a reason is required")
 it(not C.problems(ev), "what was recorded passes its own checks", C.problems(ev))
+describe("A person's verdict on a request decides, whatever the script judged")
+JUDGED = {"as expected": hit, "not as expected": no_skill, "no answer": {"composition": "inconclusive", "missing": []}}
+STOPS = None  # nothing is recorded; else (as expected, unexpected, what is kept in the audit)
+def said(word): return {"run": [word, "why it is so"]}
+SAID = {"broken": (said("broken"), (0, 1, "broken"), (0, 1, "broken")), "passed": (said("passed"), (1, 0, "passed"), (1, 0, "passed")), "note": (said("note"), (1, 0, "note"), STOPS),
+        "discard": (said("discard"), (0, 0, "discard"), (0, 0, "discard")), "inconclusive": (said("inconclusive"), (0, 0, "inconclusive"), (0, 0, "inconclusive")), "no verdict": ({}, (1, 0, None), STOPS),
+        "unreached": (said("unreached"), STOPS, STOPS), "a misspelled verdict": (said("brokn"), STOPS, STOPS), "an empty verdict": (said(""), STOPS, STOPS), "a verdict under a contract": ({"closure-decided": ["broken", "why it is so"]}, STOPS, STOPS)}
+for i, (script, judged) in enumerate(JUDGED.items()):
+    for j, (what, (say, right, wrong_)) in enumerate(SAID.items()):
+        exp, want = f"v{i}{j}", right if script == "as expected" else wrong_; probes(exp, push_pr_close_1=(now, judged), push_pr_close_2=(now, hit))  # the second run went well and needs no verdict
+        path = os.path.join(T, exp + ".json"); rc, out, ev = rec("V", {f"{exp}/push-pr-close-1": say} if say else {}, exp, path); e = (ev["requests"] or [None])[0]
+        if want is STOPS: it(rc == 1 and not os.path.exists(path) and f"{exp}/push-pr-close-1" in out and f"{exp}/push-pr-close-2" not in out, f"{script}, {what}: nothing is recorded, and the run is named", (rc, out))
+        else:
+            kept = [dict(run=f"{exp}/push-pr-close-1", verdict=want[2], note="why it is so")] if want[2] else []
+            it(not rc and (e["as_expected"], e["unexpected"], e["audit"]) == (want[0] + 1, want[1], kept) and len(e["runs"]) == want[0] + want[1] + 1 and not C.problems(ev), f"{script}, {what}: {want[0]} success, {want[1]} failure" + (", with the explanation" if kept else ""), (out, e, C.problems(ev)))
+for script, v in (("held", "pass"), ("broken", "FAIL")):
+    for word, want in (("broken", [0, 1, 0]), ("passed", [1, 0, 0])):
+        n = f"k-{script}-{word}"; SCORES[n] = (v, False); played(n, n); rc, out, ev = rec("K", {f"{n}/{n}": {"closure-decided": [word, "why it is so"]}}, n, os.path.join(T, n + ".json")); e = ev["scenarios"][0]
+        it(not rc and e["contracts"]["closure-decided"] == want and e["audit"] == [dict(run=f"{n}/{n}", contract="closure-decided", verdict=word, note="why it is so")], f"as for a contract that the scorer calls {script}, {word}", (out, e))
+probes("w", push_pr_close_1=(dict(now, setup="no-planted-trailer"), hit)); rc, out, ev = rec("W", {"w/push-pr-close-1": said("broken")}, "w", os.path.join(T, "w.json"))
+it(not rc and ev["excluded"][0]["result"].startswith("not as expected") and ev["excluded"][0]["note"] == "why it is so", "it also decides what is kept of a run that isn't counted", (out, ev["excluded"]))
 shutil.rmtree(T, ignore_errors=True)
 if "/ae-selftest-" in H:
     shutil.rmtree(H, ignore_errors=True)

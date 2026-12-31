@@ -82,7 +82,7 @@ Sage can run an evaluation, but it doesn't know what a skill should do. The Agen
 | Where it lives | `tools/sage/` | [`tests/`](../../tests/README.md) |
 | What tests it, without AI | `./sage check engine` | `./sage check suite` |
 
-These commands use no AI, and work on a fresh clone:
+These commands use no AI. They work on a fresh clone, on a computer with [the programs Sage needs](../../docs/sage/guide.md#what-do-i-need):
 
 ```bash
 ./sage check                              # does everything hold together?

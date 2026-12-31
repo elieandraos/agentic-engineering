@@ -211,6 +211,8 @@ answer doesn't hold up the others.
 
 The full test suite is one question for the whole group, not one per issue.
 
+Combining the issues needs Git 2.45 or later.
+
 **You can try the result before approving it.** The combined work sits uncommitted in your checkout, so you can open the
 application and use it.
 

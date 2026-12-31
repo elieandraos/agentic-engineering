@@ -244,8 +244,40 @@ for side, title, rest in (("ENGINE", "Sage Engine", "suite"), ("SUITE", "Agentic
     bad_ = f"{side}[:] = [job('Broken', ['it broke'])]"; whole_, alone, spared = paired(change=bad_), paired(side.lower(), change=bad_), paired(rest, change=bad_)
     it(whole_[0] == 1 and f"[FAIL]  Complete check: {title} failed." in whole_[1] and "PASS" not in whole_[1] and re.search(rf"✗ {title}: \d of \d checks passed, 1 failed", whole_[1]), f"a failure in the {side.lower()} fails the complete check", whole_)
     it(alone[0] == 1 and f"[FAIL · {side} ONLY]" in alone[1] and spared[0] == 0, "it fails that part alone, and not the other", (alone, spared[0]))
-rc, out, _ = paired(change="def no(): raise structure.Skipped('no PHP here')\nSUITE[:] = [Check('Php', no)]"); it(rc == 0 and "[PASS · 1 SKIPPED]" in out and "1 check did not run" in out and "both parts passed" not in out and "- Agentic Engineering Suite: 1 of 2 checks passed, 1 skipped" in out and "every check must run" in out and "This result holds" not in out and "This result holds" in both[1], "a check that was skipped is not counted as passed, and such a result is not one to reuse", out)
-rc, out, _ = paired("--quick", change="def no(): raise structure.Skipped('no PHP here')\nstructure.skills = lambda: {'G': [Check('Quick', lambda: []), Check('Php', no)]}"); it(rc == 0 and "1 of 4 checks ran." in out and "[PASS · QUICK CHECKS ONLY · 1 SKIPPED]" in out, "nor as one that ran", out)
+NO = "def no(): raise structure.Skipped('no PHP here')\nstructure.skills = lambda: {'G': [Check('Quick', lambda: [])"
+SKIPS = NO + ", Check('Php', no)]}\n"; FAILS = "structure.skills = lambda: {'G': [Check('Quick', lambda: ['it broke'])]}\nENGINE[:] = [job('Tool', ['it broke'])]\n"
+MIXED = NO.replace("lambda: []", "lambda: ['it broke']") + ", Check('Php', no)]}\n"; TOOL = "def no(): raise structure.Skipped('no PHP here')\n"; ONLY = {"": "", "engine": "ENGINE ONLY", "suite": "SUITE ONLY", "--quick": "QUICK CHECKS ONLY", "suite --quick": "QUICK CHECKS ONLY"}
+for words, only in ONLY.items():
+    for what, status, kind, change in (("passed", 0, "PASS", ""), ("failed", 1, "FAIL", FAILS), ("skipped", 2, "INCOMPLETE", TOOL + "ENGINE.append(Check('Php', no))" if words == "engine" else SKIPS),
+                                       ("failed and skipped", 1, "FAIL", TOOL + "ENGINE[:] = [job('Tool', ['it broke']), Check('Php', no)]" if words == "engine" else MIXED)):
+        rc, out, err = paired(*words.split(), change=change); skips = "skipped" in what; label = " · ".join(x for x in (kind, only, "1 SKIPPED" if skips else "") if x)
+        it(rc == status and f"[{label}]" in out and ("PASS" in out) == (status == 0) and ("What could not run" in out) == skips and bool(re.search(r"- Php \.+ no PHP here", out)) == skips and ("This is not the complete check." in out) == bool(only) and not err,
+           f"{f'check {words}'.strip()}, {what}: status {status}, and the label {label}", (rc, out, err))
+rc, out, _ = paired(change=SKIPS); it("Complete check: nothing failed, but 1 check could not run." in out and "both parts passed" not in out and "- Agentic Engineering Suite: 2 of 3 checks passed, 1 skipped" in out and "every check must run" in out and "This result holds" not in out and "This result holds" in both[1], "a check that was skipped is not counted as passed, and such a result is not one to reuse", out)
+rc, out, _ = paired("--quick", change=SKIPS); it("1 of 4 checks ran: nothing failed, but 1 check could not run." in " ".join(out.split()), "nor as one that ran", out)
+bare = os.path.join(T, "no-php"); os.makedirs(bare)
+TOOLS = ("dirname", "basename", "cmp", "cut", "grep")  # what shared/sync.sh needs
+for name in ("git", "python3", *TOOLS): os.symlink(sys.executable if name == "python3" else shutil.which(name), os.path.join(bare, name))
+rc, out, _ = sage("check", "--quick", PATH=bare); it(rc == 2 and "[INCOMPLETE · QUICK CHECKS ONLY · 1 SKIPPED]" in out and "PHP is not installed" in out, "the real command, on a computer without PHP, says that PHP is missing", (rc, out[-1500:]))
+for name in TOOLS: os.remove(os.path.join(bare, name))
+rc, out, _ = sage("check", "--quick", PATH=bare); it(rc == 2 and "2 SKIPPED]" in out and "shared/sync.sh needs dirname, basename, cmp, cut, grep" in " ".join(out.split()) and "✓ Every copy of the shared guidance" not in out, "without the programs that compare the shared guidance, that check is not a pass either", (rc, out[-1500:]))
+home = os.path.join(T, "copies"); os.makedirs(os.path.join(home, "shared")); script = os.path.join(home, "shared", "sync.sh"); own, check.structure.REPO = check.structure.REPO, home
+for what, body, want in (("stops early and explains it only on stderr", "echo 'unknown consumer: x' >&2; exit 1", ["unknown consumer: x"]), ("stops without a word", "exit 3", ["shared/sync.sh --check stopped with status 3 and said nothing"]),
+                         ("finds a copy that differs", "echo 'drift: x'; exit 1", ["drift: x"]), ("finds nothing", "echo identical", [])):
+    open(script, "w").write("#!/bin/sh\n" + body + "\n"); os.chmod(script, 0o755); found = check.structure.shared_copies(); it(found == want, f"when the comparison of the shared guidance {what}, the check {'fails with those words' if want else 'passes'}", found)
+check.structure.REPO = own
+def missing(name, *gone):
+    """Why that self-test is skipped where those programs are missing, or "" when it is started."""
+    real, start = shutil.which, subprocess.Popen; shutil.which = lambda x, *a, **k: None if x in gone else f"/bin/{x}"
+    def started(*a, **k): raise OSError("started")
+    subprocess.Popen = started
+    try: check.selftest(check.SAGE_TESTS, name)
+    except check.structure.Skipped as e: return str(e)
+    except OSError: return ""
+    finally: shutil.which, subprocess.Popen = real, start
+it([missing("commits", "zsh"), missing("commits", "zsh", "shasum"), missing("usage", "git"), missing("usage", "zsh"), missing("commits")] == ["zsh is not installed", "zsh and shasum are not installed", "git is not installed", "", ""], "a self-test without a program it needs is skipped and names it, and the others still start", missing("commits", "zsh"))
+it(set(check.NEEDS) <= files, "every self-test with needs of its own exists", set(check.NEEDS) - files)
+said_ = " ".join(sage("help", "check")[1].split()); it(all(x in said_ for x in ("Exit status: 0 when every check you asked for ran and passed", "1 when a check failed", "2 when none failed but one could not run", "130 when you stop it")), "the help explains each status", said_)
 rc, out, _ = paired(change="ENGINE[:] = [job(f'E{i}', secs=1) for i in range(12)]; SUITE[:] = [job('Scorer', secs=1)]\nstructure.skills = lambda: {}"); times = [float(x) for x in re.findall(r"^  (?:Sage Engine|Agentic Engineering Suite|complete check) .* ([\d.]+)s$", out, re.M)]
 it(rc == 0 and len(times) == 3 and 2 <= times[0] < 6 and 1 <= times[1] < 2.5 and times[2] > times[0] + .5, "a part's time runs from its first check starting to its last one finishing, without the wait before it or the sum of its checks", times)
 for words in (["engin"], ["engine", "--quick"], ["engine", "suite"], ["--quik"], ["suite", "all"]):

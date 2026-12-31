@@ -243,6 +243,27 @@ experiments on shortened conversations. Compared with the baseline:
 These are two different kinds of evidence. The milestones show the version 3 skills in real work, *before* the three changes. The changes
 themselves were tested only in Sage's small projects. The owner accepted both together as sufficient for the release.
 
+### The same answer on every computer
+
+Version 3.0 could say whether a result still applied, but the answer could depend on the computer that asked. With another default branch name in Git,
+nine scenarios lost their current evidence, although nothing in the repository had changed. A few reports were also kinder than the facts. The work
+for version 3.0.1 corrected both. It changed Sage, the fixtures and the documents, not the skills, and ran no new agent evaluations.
+
+| What could go wrong | What changed |
+|---|---|
+| The computer's Git settings changed a test project, and so its fingerprint | Sage prepares projects with [its own Git configuration](sage/architecture.md#why-is-a-project-the-same-on-every-computer) |
+| Started from a Git hook, Sage could write a test project into another repository | It removes the variables that point there |
+| A result whose project couldn't be compared looked like any other | Coverage says [how many were verified](sage/guide.md#was-the-test-project-verified-too), and why the others weren't |
+| A person's verdict on an activation request could be dropped without a word | The person's verdict decides |
+| A check that couldn't run still ended as a success | It has [its own label and exit status](sage/guide.md#when-has-a-check-passed) |
+| The simulated GitHub lost the text of a few unusual commands | It keeps the text, or refuses the command |
+| Nothing ran the checks unless somebody did | GitHub Actions is configured to [run them on every pull request](sage/guide.md#what-is-checked-automatically) |
+
+**What did that change in the record?** Nothing. All 780 recorded results were compared one by one with version 3.0.0: each still applies, or doesn't,
+as before, with the same graders and verdicts. The checks without AI grew to 39, with 2,109 cases.
+
+**What stays unknown?** Whether [an earlier verdict was lost](../tests/README.md#what-do-older-results-lack) before the correction.
+
 ## What was learned
 
 - **A rule that reads well can still fail.** What counts is what the agent does.

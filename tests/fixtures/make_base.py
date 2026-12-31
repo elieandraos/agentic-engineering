@@ -8,6 +8,9 @@ Deterministic: same output every time.
 """
 import json, os, subprocess, sys, random, textwrap
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sage"))
+import git_env  # noqa: E402,F401
+
 dest = os.path.abspath(sys.argv[1])
 os.makedirs(dest, exist_ok=False)
 
@@ -19,7 +22,7 @@ def w(path, content):
 
 def git(*args, cwd=None):
     subprocess.run(["git", *args], cwd=cwd or dest, check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                   stdout=subprocess.DEVNULL)  # what Git says of an error reaches whoever started this
 
 rng = random.Random(41)
 catalog = {"currency": "USD", "products": []}
@@ -327,7 +330,7 @@ git("add", "-A")
 git("commit", "-q", "-m", "Initial shopkit")
 git("checkout", "-q", "-b", "feat/pricing-refinements")
 remote = dest + ".remote.git"
-subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+subprocess.run(["git", "init", "-q", "--bare", "-b", "main", remote], check=True)
 git("remote", "add", "origin", remote)
 git("push", "-q", "origin", "dev", "feat/pricing-refinements")
 git("branch", "-q", "--set-upstream-to=origin/feat/pricing-refinements")

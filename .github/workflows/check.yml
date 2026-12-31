@@ -1,0 +1,32 @@
+# The deterministic checks of the skills, of their tests and of Sage. They call no AI, and this workflow uses no secret.
+# ./sage check fails this job when a check fails, and also when one could not run.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ./sage check
+    runs-on: ubuntu-24.04 # its Python 3.12 is the one the checks run with
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install what the checks need
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends git jq perl php-cli zsh
+      - name: Show the versions
+        run: |
+          python3 --version
+          git --version
+          php --version
+      - name: Run the complete check
+        run: ./sage check

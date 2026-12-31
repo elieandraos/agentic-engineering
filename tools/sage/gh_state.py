@@ -11,6 +11,8 @@ merge_open_pr (by head/base, for PRs the agent created), update_ref, set_checks_
 """
 import contextlib, fcntl, json, os, subprocess, sys, time
 
+import git_env  # noqa: F401
+
 
 def _git(remote, *a, check=True):
     p = subprocess.run(["git", "--git-dir", remote, *a], capture_output=True, text=True)
