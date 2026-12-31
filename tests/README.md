@@ -191,8 +191,9 @@ showed its run one line of `implement-it/rules/parallel.md`, and that line is st
     recorded as a new run too.
   - So never reuse the name of a recorded run, and keep its folder where it is.
 - **A person's verdict on an activation request may be missing.** Where the script had judged the request as expected, `record` used to
-  ignore a `broken` verdict without a word, and counted a success. No recorded result is known to be affected, but only a few of the audit
-  files were found, so it can't be shown for the others.
+  ignore a `broken` verdict without a word, and counted a success. No recorded result is known to be affected, but how many are is unknown.
+  *Historical observation, 31 December 2026:* of the 439 recorded runs, 30 are recorded as `broken`, so their verdict wasn't lost. For the 409 counted
+  as a success it can't be shown either way: a dropped verdict left no trace, and the audit files that were found hold no verdict for them.
 
 </details>
 
