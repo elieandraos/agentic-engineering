@@ -145,12 +145,15 @@ the contracts the skills must respect, the scenarios that test them, and the gra
 
 ### The evidence behind the skills
 
-| 2,599 | 1,537 | 1,771 | 80 / 80 | 88 / 88 |
+| 2,599 | 1,537 | 2,109 | 80 / 80 | 88 / 88 |
 |:---:|:---:|:---:|:---:|:---:|
 | real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
 
 All contracts and scenarios have applicable behavioral evidence. Four known failures remain in the record. [How to read these
 figures](docs/sage/guide.md#what-does-coverage-tell-me)
+
+**Applicable doesn't mean that the test project was verified.** For most of these results, Sage can't tell whether the project the agent worked in
+is still the same. [How many were verified](docs/sage/guide.md#was-the-test-project-verified-too)
 
 Two kinds of testing support the skills, and neither replaces the other:
 

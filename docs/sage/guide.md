@@ -209,7 +209,7 @@ How much you know about the skills you have now, and what you learned. `./sage c
 
 This is example output for the first two, from the skills in this repository:
 
-![Coverage, questions 1 and 2. All 80 contracts, 88 scenarios, 45 activation requests and 14 handoffs are tested and current, and so are 491 of 496 contract and scenario combinations. The table by skill shows implement-it with 27 contracts, all current, 3 of them with failures, and review-it with 9, 1 of them with failures. No other skill has a contract with failures.](../../tools/sage/images/coverage.svg)
+![Coverage, questions 1 and 2. All 80 contracts, 88 scenarios, 45 activation requests and 14 handoffs are tested and current, and so are 491 of 496 contract and scenario combinations. Only 10 of the 190 current results were verified against the test project as it is now: 1 needs something this computer lacks, and 179 recorded no fingerprint of their project. The table by skill shows implement-it with 27 contracts, all current, 3 of them with failures, and review-it with 9, 1 of them with failures. No other skill has a contract with failures.](../../tools/sage/images/coverage.svg)
 
 | Column | What it tells you |
 |---|---|
@@ -231,6 +231,23 @@ are [accepted limitations](#what-is-an-accepted-limitation), and stay in the cou
 
 For example, a run can end before it reaches the moment a contract is about. The report names the five combinations. For one contract,
 `./sage coverage closure-decided` shows each of its scenarios.
+
+### Was the test project verified too?
+
+For most results, no. **Current**, or applicable, means that the skill files those runs read are still the same, or that the owner accepted the change,
+and that Sage found no change in what was asked or prepared. To verify the test project, Sage prepares it again and compares its
+fingerprint with the recorded one. That is possible only where one was recorded. Of the 190 current results in this repository:
+
+| Results | Was the project verified? |
+|:---:|---|
+| 10 | **Yes.** It is the same as in those runs |
+| 1 | **Only with Laravel Boost.** This is `review-stack`, on the Laravel project. Without Boost's files, as in the image, it isn't verified. With them, it was compared and is the same |
+| 179 | **No, on any computer.** These results never recorded a fingerprint of their project |
+
+All 190 count as current. Where the project wasn't verified, a change to it would go unnoticed, so the report says so right below the counts.
+
+If a project can't be prepared for a reason nobody expected, question 4 lists it as a problem to correct, with its cause. `./sage coverage` is a
+report, so its exit status is 0 even then.
 
 ### How reliable are the skills?
 
