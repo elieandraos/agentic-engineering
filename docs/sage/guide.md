@@ -18,11 +18,35 @@ Ask four questions. The first two need no AI, the third puts a real agent to wor
 | **How much current evidence is there?** | `./sage coverage` | The recorded results, compared with the skills you have now | No |
 
 `./sage check` runs the first two together. While you work, run the part you are changing. Before an issue is delivered, the complete
-check must pass on its final content. A check that can't run on your computer, for example without PHP, is not a pass: the result says
-`INCOMPLETE` and names what is missing. `./sage help check` explains the exit statuses.
+check must pass on its final content.
 
 One answer never replaces another. A passing `check` says nothing yet about an agent. Only a run can show whether an agent respects its
 contracts, and only coverage tells you whether earlier runs still count.
+
+### When has a check passed?
+
+Only when everything you asked for ran and passed. The label and the exit status say the same thing:
+
+| Label | Exit status | What happened |
+|---|:---:|---|
+| `PASS` | 0 | Every check you asked for ran and passed |
+| `FAIL` | 1 | At least one check failed, even if others could not run |
+| `INCOMPLETE` | 2 | None failed, but at least one could not run, for example without PHP. The result names what is missing |
+| `INTERRUPTED` | 130 | You stopped it |
+
+A command that Sage refuses, such as one with a misspelled part, also gives 1. Asking for less is not a problem: `engine`, `suite` or `--quick` alone
+gives 0 when all of it passed, and the result says that it isn't the complete check.
+
+### What is checked automatically?
+
+GitHub Actions is configured to run the complete `./sage check` on every pull request and on every push to `main`, on Ubuntu 24.04. The
+[workflow](../../.github/workflows/check.yml) can only read the repository, uses no secret and calls no AI. It installs what the checks need, PHP
+included, because a check that can't run fails the job.
+
+- **Its first run on GitHub is still pending.** It will happen on the pull request that brings this workflow to `main`. Until then, the same commands
+  have passed only in an Ubuntu 24.04 container.
+- **It isn't a required status check.** GitHub shows the result, and doesn't block a merge because of it.
+- **It never replaces an evaluation.** It shows that Sage, the skills' files and the tests hold together, not how a real agent behaves.
 
 ### Why are there two kinds of tests?
 
@@ -39,7 +63,19 @@ Because an experiment is only as good as the test behind it. **Deterministic tes
 ## Using Sage
 
 Type `./sage` at the root of the repository to list every command. `./sage help COMMAND` explains one, and never starts anything.
-There is nothing to install, but experiments need the `claude` command.
+
+### What do I need?
+
+Sage runs from the repository, on macOS or Linux. It needs no installation and no Python package, only these programs:
+
+| For | You need |
+|---|---|
+| Every command | Python 3.12 or later, Git 2.45 or later, and `bash` |
+| The complete `./sage check` | Also PHP, `jq`, `zsh`, `tar` and `shasum`, which comes with Perl |
+| Experiments with real agents | Also the `claude` command and your Claude account |
+| Scenarios and requests on the Laravel project | Also `LARAVEL_BOOST_SKILLS`, set to the `.claude/skills` folder of a project with Laravel Boost installed |
+
+Python 3.12 and Git 2.45.0 are the lowest versions on which the complete check has passed. It fails with Python 3.11 and with Git 2.44.
 
 ### How do the commands fit together?
 

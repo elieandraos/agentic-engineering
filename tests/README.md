@@ -70,8 +70,7 @@ should stay out. Run them after changing a
 skill's description: `./sage activation start c-typo` runs two of them, and `./sage activation` runs all. A session stops as soon as its
 question is settled, and one cut short counts as neither result.
 
-The requests on the Laravel project need `LARAVEL_BOOST_SKILLS`, the `.claude/skills` directory of a project with Laravel Boost
-installed. Without it they are listed as not run.
+The requests on the Laravel project need [Laravel Boost's skills](../docs/sage/guide.md#what-do-i-need). Without them they are listed as not run.
 
 ## How do I know that a grader is right?
 
@@ -212,7 +211,8 @@ Git brings back everything needed to keep developing. The runs themselves stay o
 | Running again on a test build that was never committed | No | ✓ |
 | `./sage affected`, and recording or continuing old experiments | No | ✓ |
 
-To restore a backup, put the folder back and point `AE_TEST_HOME` at it. Agent runs also need the `claude` command and your account.
+To restore a backup, put the folder back and point `AE_TEST_HOME` at it. The [Sage guide](../docs/sage/guide.md#what-do-i-need) lists the
+programs a new computer needs.
 
 <details>
 <summary>What to back up, and why a restored run may be refused</summary>

@@ -64,7 +64,6 @@ needs a separate orchestrator. It starts from the [first research](docs/research
 
 - **Keep the evidence, lose the weight.** Clean up old experiments safely, without losing what a recorded result depends on.
 - **Compare models.** Do the same promises hold with another model? Today's results belong to one.
-- **Check every change automatically.** Run the checks that need no AI in CI, on each pull request.
 - **Test more than skills.** A project's own agent instructions and workflows make promises too. Could Sage show whether they are kept?
 
 ## 7. Consumer-side Agent
