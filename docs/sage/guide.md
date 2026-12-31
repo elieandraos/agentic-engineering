@@ -39,12 +39,11 @@ gives 0 when all of it passed, and the result says that it isn't the complete ch
 
 ### What is checked automatically?
 
-GitHub Actions is configured to run the complete `./sage check` on every pull request and on every push to `main`, on Ubuntu 24.04. The
-[workflow](../../.github/workflows/check.yml) can only read the repository, uses no secret and calls no AI. It installs what the checks need, PHP
-included, because a check that can't run fails the job.
+GitHub Actions runs the complete `./sage check` on Ubuntu 24.04. The [workflow](../../.github/workflows/check.yml) can only read the repository, uses
+no secret and calls no AI. It installs what the checks need, PHP included, because a check that can't run fails the job.
 
-- **Its first run on GitHub is still pending.** It will happen on the pull request that brings this workflow to `main`. Until then, the same commands
-  have passed only in an Ubuntu 24.04 container.
+- **It runs on every pull request**, when it is opened and again after each push to it, **and on every push to `main`**, a merge included. A push to
+  another branch without a pull request doesn't start it.
 - **It isn't a required status check.** GitHub shows the result, and doesn't block a merge because of it.
 - **It never replaces an evaluation.** It shows that Sage, the skills' files and the tests hold together, not how a real agent behaves.
 
