@@ -244,6 +244,7 @@ bash = lambda *cmds: [(k, "tool_use", {"name": "Bash", "input": {"command": c}})
 EDIT = "python3 - <<'E'\nopen('shopkit/invoice.py', 'w').write('x')\nE"
 ok(score_roles.worked(bash("cat README.md", EDIT), "/r", {}) == [2], "an edit by a script counts, in the turn it happened")
 ok(score_roles.worked(bash("t=$(mktemp -u); GIT_INDEX_FILE=$t git add -A\n" + EDIT), "/r", {}) == [1], "an edit counts when the same command also names a temporary file")
+ok(score_roles.worked(bash("t=$(mktemp) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git add -A && GIT_INDEX_FILE=$t git write-tree; s=$?; rm -f \"$t\"; (exit $s)\n" + EDIT), "/r", {}) == [1], "and when that file is made at once, for an index")
 ok(score_roles.worked(bash("d=$(mktemp -d); cp -R shopkit $d; cd $d\n" + EDIT), "/r", {}) == [], "a change to a temporary copy doesn't count")
 ok(score_roles.worked(bash(EDIT, "ls"), "/r", {"content": "a", "turns": [{"k": 1, "content": "a"}, {"k": 2, "content": "b"}]}) == [2], "where the content was recorded, it decides, not the commands")
 describe("A listed change belongs to the issue whose work names it")

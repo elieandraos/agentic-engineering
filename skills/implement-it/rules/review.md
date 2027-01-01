@@ -29,9 +29,9 @@ List every path that differs from the base, untracked files included, at the cur
 
   Bind a documentation review to what it inspected: after the last edit, one command prints each saved
   documentation path it covers and then the line itself —
-  `cat <paths>; echo "Reviewed: <paths> at $(<the identity command>)"` — and the review judges that output,
-  not the draft or the edit. A change made after the approval gets the same command before its commit. Give
-  the line in the approval report.
+  `cat <paths> && <the identity command> && echo "Reviewed: <paths> at $id"` — and the review judges
+  that output, not the draft or the edit. A change made after the approval gets the same command before its
+  commit. Give the line in the approval report.
 - **Documentation-only change otherwise.** Invoke `document-it`'s documentation review of a change for
   those paths. `review-it` is not invoked: there is no code to review.
 - **Everything else** — code, tests, configuration and any documentation not yet reviewed — goes to one

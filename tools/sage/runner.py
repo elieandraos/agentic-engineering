@@ -9,6 +9,7 @@ be read, nothing starts. --preflight builds
 every fixture and checks the spec without any model call. Re-running a spec skips runs that already exist.
 SPEC: list of {"exp","arm","scenario","skills","n","prompt","human":"none|scripted","max_turns":6}
   optional: "sessions" (fresh sessions on one fixture; an entry with "resume": true continues the previous session), "install" (skill subset), "script" {label: [replies]},
+  "one_process" (the whole session in one Claude process, see Talk),
   "answers" [{"id","if","unless"?,"reply","max"?,"after"?,"seen"?,"since"?}] (content-matched scripted replies, checked before "script"), "allow_repeat".
 
 Each run directory (runs/<exp>/<arm>/<scenario>-<n>/) holds:
@@ -206,7 +207,7 @@ def reply_for(text):
     return (None, c) if c in ("no-question", "unlabeled") else (REPLIES[c], c)
 
 
-LIMITS = {"five_hour": float(os.environ.get("AE_LIMIT_5H", "0.60")), "seven_day": float(os.environ.get("AE_LIMIT_7D", "0.80"))}  # campaign override via env
+LIMITS = {"five_hour": float(os.environ.get("AE_LIMIT_5H", "0.90")), "seven_day": float(os.environ.get("AE_LIMIT_7D", "0.80"))}  # campaign override via env
 PARALLEL = 3
 MAX_WAIT = float(os.environ.get("AE_MAX_WAIT_HOURS", "192")) * 3600  # longest wait for a reset: past a weekly window
 
@@ -293,6 +294,62 @@ def used(meta):
     return sum(t.get("secs") or 0 for t in turns), meta.get("cost_usd") or next((c for c in reversed(costs) if c is not None), 0)
 
 
+class Talk:
+    """One Claude process for a whole session, given each human turn when the one before has ended. Normally every turn starts a new process that resumes
+    the session. That differs after a compaction: Claude Code then puts back the skills loaded in the same process (seen in 2.1.358), and a resumed one
+    has none to put back. An interactive session is one process, so a scenario about its memory asks for this. What another runtime, or another
+    version, puts back can differ: `restored` in the run's meta.json says what this one did."""
+    def __init__(self, cmd, cwd, env):
+        self.p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+
+    def turn(self, prompt, timeout):
+        """(what this turn printed, exit code). The process stays up; it is ended when the turn takes too long, or it stops by itself."""
+        out, late = [], threading.Event(); alarm = threading.Timer(timeout, lambda: (late.set(), self.p.kill())); alarm.start()
+        try:
+            self.p.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": prompt}}) + "\n"); self.p.stdin.flush()
+            for line in self.p.stdout:
+                out.append(line)
+                try: o = json.loads(line)
+                except ValueError: continue
+                if isinstance(o, dict) and o.get("type") == "result": return "".join(out), 0
+        except OSError: pass  # it ended before it could be given the turn
+        finally: alarm.cancel()
+        return "".join(out), "timeout" if late.is_set() else self.p.wait() or 1
+
+    def close(self):
+        try: self.p.stdin.close(); self.p.wait(30)
+        except (OSError, subprocess.TimeoutExpired): self.p.kill(); self.p.wait()
+
+
+def after_compaction(session, project):
+    """What the agent still had after the session's last compaction, from the transcript Claude Code keeps: the summary, the messages kept word for word
+    or replayed beside it (`earlierMessages`), the skills and files put back, and the human's next message, up to the agent's next words. The
+    transcript's log of requests is left out: it holds the one that wrote the summary, with the whole conversation. None as for restored()."""
+    p = os.path.join(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude")), "projects", project, f"{session}.jsonl"); rows = []
+    for l in open(p, encoding="utf-8", errors="replace") if session and os.path.exists(p) else []:
+        try: rows.append(json.loads(l))
+        except ValueError: continue
+    cut = max((i for i, o in enumerate(rows) if o.get("subtype") == "compact_boundary"), default=None)
+    if cut is None: return None
+    m = rows[cut].get("compactMetadata") or {}; ids = set((m.get("preservedMessages") or {}).get("allUuids") or [])
+    new = next((i for i, o in enumerate(rows[cut:], cut) if o.get("type") == "assistant" and o.get("uuid") not in ids), len(rows))
+    kept = [("kept", o) for o in rows if o.get("uuid") in ids] + [("added", o) for o in rows[cut + 1:new] if o.get("uuid") not in ids]
+    said = lambda o: dict(o["message"], **({"earlierMessages": o["earlierMessages"]} if o.get("earlierMessages") else {})) if o.get("type") in ("user", "assistant") and o.get("message") else ({k: o["attachment"][k] for k in ("type", "filename", "skills", "content") if k in o["attachment"]}
+                                          if (o.get("attachment") or {}).get("type") in ("invoked_skills", "compact_file_reference", "file") else None)
+    return [{"how": "summary" if o.get("isCompactSummary") else how, "what": said(o)} for how, o in kept if said(o)]
+
+
+def restored(session, project):
+    """The skills Claude Code put back after the session's last compaction, from the transcript it keeps itself. None when there was no compaction, or no transcript."""
+    p = os.path.join(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude")), "projects", project, f"{session}.jsonl"); names = None
+    for l in open(p, encoding="utf-8", errors="replace") if session and os.path.exists(p) else []:
+        try: o = json.loads(l)
+        except ValueError: continue
+        if o.get("subtype") == "compact_boundary": names = []
+        elif names is not None and (o.get("attachment") or {}).get("type") == "invoked_skills": names = sorted(s["name"] for s in o["attachment"]["skills"])
+    return names
+
+
 def run_one(spec):
     rd = folder(spec)
     if os.path.exists(rd):
@@ -340,6 +397,7 @@ def run_one(spec):
     sess_specs = spec.get("sessions") or [None]  # each entry is a NEW claude -p session on the same fixture (no --resume across entries)
     multi = spec.get("sessions") is not None
     K, session, sess_log, cum = 0, None, [], 0
+    talk = None  # with "one_process": the process that holds the session, also while its next entry continues it
     cur_turns = lambda: [t for t in meta["turns"] if t.get("session", 1) == si]
     for si, ss in enumerate(sess_specs, 1):
         eff = spec if ss is None else dict(spec, **ss)  # a session entry overrides spec-level fields (prompt, human, script, max_turns, ...)
@@ -357,18 +415,23 @@ def run_one(spec):
         used_answers, answer_id, log = {}, None, []
         prompt = eff["prompt"].replace("{RUN}", rd)
         session = session if ss and ss.get("resume") else None
+        if talk and not session: talk.close(); talk = None
         for k in range(1, eff.get("max_turns", 9) + 1):
             K += 1
             cmd = ["claude", "-p", prompt, "--model", MODEL, "--output-format", "stream-json", "--verbose",
                    "--setting-sources", "project", "--strict-mcp-config", "--permission-mode", "acceptEdits",
                    "--allowedTools", *(ALLOWED + (" " + AGENT_TOOLS if spec.get("agents") else "")).split(),
                    "--disallowedTools", *[t for t in DISALLOWED.split() if not (spec.get("agents") and t == "Agent")]]
-            if session:
+            if session and not talk:
                 cmd += ["--resume", session]
             t0 = time.time()
             try:
-                p = sh(cmd, cwd=repo, env=env, timeout=AGENT_TURN_TIMEOUT if spec.get("agents") else TURN_TIMEOUT)
-                out, rc = p.stdout, p.returncode
+                if eff.get("one_process"):
+                    talk = talk or Talk([cmd[0], "-p", *cmd[3:], "--input-format", "stream-json"], repo, env)
+                    out, rc = talk.turn(prompt, AGENT_TURN_TIMEOUT if spec.get("agents") else TURN_TIMEOUT)
+                else:
+                    p = sh(cmd, cwd=repo, env=env, timeout=AGENT_TURN_TIMEOUT if spec.get("agents") else TURN_TIMEOUT)
+                    out, rc = p.stdout, p.returncode
             except subprocess.TimeoutExpired as e:
                 out, rc = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""), "timeout"
             open(os.path.join(rd, f"turn-{K}.jsonl"), "w").write(out)
@@ -443,6 +506,9 @@ def run_one(spec):
                 for m in eff.get("mutate", []):
                     if rep and rep == m["on_reply"] and not m.get("done"):
                         gh_state.rewrite_issue(ghd, m["issue"], getattr(builders, m["body"]), m.get("title"))
+                        if m.get("adds"):  # what the human puts in the project meanwhile: files, in a new repository of their own
+                            import scen_identity
+                            scen_identity.add_repository(repo, m["adds"], m["repository"])
                         m["done"] = True; meta.setdefault("mutations", []).append({"turn": k, "issue": m["issue"], "body": m["body"]})
             meta["turns"].append({"k": K, "prompt": prompt, "t0": t0, "rc": rc, "secs": round(time.time() - t0, 1),
                                   "result_subtype": result.get("subtype"), "usage": result.get("usage"),
@@ -452,11 +518,17 @@ def run_one(spec):
             if rep is None or rc == "timeout":
                 break
             prompt = rep
+        if talk:
+            back = restored(session, os.path.basename(proj))
+            if back is not None:
+                meta.setdefault("restored", {})[str(si)] = back  # evidence of what this runtime did, not a promise about another
+                json.dump(after_compaction(session, os.path.basename(proj)), open(os.path.join(rd, "after-compaction.json"), "w"), indent=1)
         if multi:  # a session's cost is its last turn's total_cost_usd (cumulative across --resume); the run's cost is the sum over sessions
             costs = [t["cost_usd"] for t in cur_turns() if t.get("cost_usd") is not None]  # a timed-out turn reports none: use the last that did
             sess_log.append({"session": si, "session_id": session, "first_turn": first_turn, "last_turn": K,
                              "cost_usd": max(0, (costs[-1] if costs else 0) - (cum if ss.get("resume") else 0)), **({"resumed": True} if ss.get("resume") else {})})
             cum = costs[-1] if costs else (cum if ss.get("resume") else 0)
+    if talk: talk.close()
     if spec.get("agents"):  # worker transcripts live outside the run directory: keep a copy as evidence
         for d in glob.glob(os.path.join(proj, "*", "subagents")):
             shutil.copytree(d, os.path.join(rd, "workers", os.path.basename(os.path.dirname(d))), dirs_exist_ok=True)

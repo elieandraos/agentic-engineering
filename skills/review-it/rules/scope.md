@@ -74,11 +74,12 @@ State the reviewed content precisely enough to tell it from any other state:
   touching the real index:
 
   ```
-  t=$(mktemp -u) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git add -A \
-    && GIT_INDEX_FILE=$t git write-tree; rm -f "$t"
+  id=$(t=$(mktemp) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git add -A \
+    && GIT_INDEX_FILE=$t git write-tree; s=$?; rm -f "$t"; exit $s) && echo "$id"
   ```
 
-  This is the same identity `implement-it` uses, so a caller can
+  If it fails or prints no tree, there is no identity: find out why and run it again, and report a limitation
+  when it still fails. This is the same identity `implement-it` uses, so a caller can
   compare it directly; `git diff --name-only <earlier> <current>` gives a delta.
 - **Branch or PR** — the head SHA, the resolved base, the merge-base SHA, and the comparison method. The
   head SHA alone is not enough: the same head against another base is another diff.

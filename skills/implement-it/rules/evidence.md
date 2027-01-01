@@ -16,9 +16,13 @@ The identity of the working content is the Git tree of the working tree, untrack
 computed without touching the real index:
 
 ```
-t=$(mktemp -u) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git add -A \
-  && GIT_INDEX_FILE=$t git write-tree; rm -f "$t"
+id=$(t=$(mktemp) && GIT_INDEX_FILE=$t git read-tree HEAD && GIT_INDEX_FILE=$t git add -A \
+  && GIT_INDEX_FILE=$t git write-tree; s=$?; rm -f "$t"; exit $s) && echo "$id"
 ```
+
+A command that fails or prints no tree gives no identity: find out why and run it again. A missing identity
+equals nothing, another missing one included, and `git diff` with an empty one can hide a changed file. To use
+the result in the same call, continue with `&&` and `"$id"`: anything after `;` also runs when it failed.
 
 When the checkout holds pre-existing work that is not this issue's (`rules/readiness.md`), leave those
 paths at `HEAD` in the identity: replace `git add -A` with `git add -A -- . ':(exclude)<path>' ...` for each

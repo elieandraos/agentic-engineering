@@ -14,7 +14,7 @@ WORKERS = 6  # checks at the same time
 LONGEST = ["What a result was obtained with", "Independence from the computer's Git settings", "GitHub simulation", "Command line", "Snapshot integrity", "Protection of other repositories",  # of each part, the checks that take 20 seconds or more, longest first
            "Planning, investigation and support", "Pull requests", "Milestones and releases", "From issue to release", "Delivering issues", "CI fixes and recovery", "Project policy",
            "Planted difficulties in parallel work"]
-NEEDS = {"commits": ("zsh", "shasum"), "delivery": ("shasum",), "flows": ("shasum",), "waves": ("tar",), "cli": ("shasum",), "snapshots": ("shasum", "tar"), "gh": ("jq",)}  # self-test -> the programs it starts besides Git, bash and those of every system
+NEEDS = {"commits": ("zsh", "shasum"), "content": ("zsh",), "delivery": ("shasum",), "flows": ("shasum",), "waves": ("tar",), "cli": ("shasum",), "snapshots": ("shasum", "tar"), "gh": ("jq",)}  # self-test -> the programs it starts besides Git, bash and those of every system
 PASSED, FAILED, INCOMPLETE, STOPPED = 0, 1, 2, 130  # the exit status: all that was asked for ran and passed; a check failed; none failed, but one could not run; the user stopped it
 POLICY = "Before an issue is delivered, ./sage check must pass in full on the final content."
 KIND = {"planted": "defects planted on purpose; ✓ means the planted defect is really there",
@@ -60,6 +60,7 @@ def engine():
         Check("Protection of other repositories", t("repositories"), "Git variables inherited from a hook or a shell never lead Sage, its tests or an agent's session to another repository."),
         Check("Independence from the computer's Git settings", t("settings"), "A test project is the same whatever Git settings the computer has, and an agent's session still gets them."),
         Check("Usage limits", t("usage"), "Nothing starts on an unknown, simulated, stale or excessive usage reading."),
+        Check("One process for a whole session", t("talk"), "A session kept in one Claude process gets its turns in order, ends on time, and says which skills came back after a compaction."),
         Check("Skill activation detection", t("probe"), "Loading a skill is told apart from reading about it, loading it late or never."),
         Check("Transcript reading", t("reads"), "Reading a skill's rule files is recognised, however the agent opened them."),
         Check("Skill file exposure", t("exposure"), "A skill file counts as shown only when a tool or a loaded skill delivered it, and doubt is marked."),
