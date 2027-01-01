@@ -120,13 +120,13 @@ candidate without it.
 - **Implementation approval:** asked once, when every issue that isn't blocked is integrated, verified and
   reviewed, or earlier when the human asks. A blocked issue never holds up the others: put its question to
   the human as soon as it arrives, and list it as not included. The report (`rules/approval.md`) gives each
-  issue its own outcome, verification and review, and the question names the issues, so each can be approved,
-  changed or rejected on its own. An unqualified approval covers the issues the question names. A change the
-  human asks for instead goes to the issue's worker, and `review-it` reviews its delta before you ask again,
-  however small it is and also after a compaction; checking it yourself is not that review. End the question
-  with that promise, because after a compaction it can be all that is left of this file: "If you ask for a
-  change instead, however small, I'll send it to that issue's worker and run `review-it` on it before asking
-  again."
+  issue its own outcome, verification, review and the `Reviewed` line of each of its reviews, copied from
+  the reviewer's result, and the question names the issues, so each can be approved, changed or rejected on
+  its own. An unqualified approval covers the issues the question names. A change the human asks for instead
+  goes to the issue's worker, and `review-it` reviews its delta before you ask again, however small it is
+  and also after a compaction; checking it yourself is not that review. End the question with that promise,
+  because after a compaction it can be all that is left of this file: "If you ask for a change instead,
+  however small, I'll send it to that issue's worker and run `review-it` on it before asking again."
 - **Closure:** asked once the commits are on the remote, naming each issue; each is decided separately.
 
 ## Delivering
