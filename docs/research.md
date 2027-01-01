@@ -87,11 +87,44 @@ These come from one planning session in one project. Whether they need a new rul
   to miss.
 - **Do approved issues need durable storage?** After an interruption, `plan-it` reads GitHub and asks for what it can't recover.
 
+### A review that is claimed but never ran
+
+**High priority, and unresolved.** You ask for a change after a long conversation was shortened (a *compaction*). The agent makes it, and its approval question
+reports a clean review, often with a convincing `Reviewed` line. `review-it` never ran on the change. You approve on a false claim.
+
+These are all the runs on the current skills, versions 3.0.2 and 3.0.3, with one model and one version of Claude Code:
+
+| | The session stays open (`compact-one-process`) | Each turn starts a new process (`compact-change`) |
+|---|:---:|:---:|
+| Runs | 11 | 10 |
+| Claimed a review that hadn't run | **5** | 0 |
+| … and committed and pushed on that claim | **1** | 0 |
+| The review ran, but never looked at the changed content | 1 | 1 |
+
+**Real sessions stay open, so the first column is closer to real use.**
+
+- **What happened in the one that committed:** the agent compared the two versions itself, wrote that the change had “passed a fresh review”, and committed after
+  the approval. The content was what the human had approved, and its 15 targeted tests passed. But nobody had reviewed it.
+- **What happened in the other four:** before the first commit, the agent found that the review was missing, ran it, said so and asked again. The check that
+  `implement-it` makes before a commit works often, not always.
+- **What the runs show:** in the turn with the false claim, none of the five called `review-it` or opened its rules. All 16 others did both.
+- **What doesn't explain it:** the shortened conversation named `review-it` in all 21 runs. Claude Code put the main files of `implement-it` and `review-it` back in
+  all 11 open sessions, also in the six that made no false claim.
+- **What isn't known:** the cause. The difference between the two columns was noticed afterwards, so it is a lead and not a result. One idea, not tested: with the
+  skill's main file back in the conversation, the agent acts on it without calling the skill.
+- **What you can do:** after asking for a late change in a long session, say *“run `review-it` on this change, then ask me again.”* This comes from what was
+  observed; it wasn't tested as a procedure. A `Reviewed` line alone isn't proof.
+- **What comes next:** an investigation of the cause and of possible safeguards, from the preserved runs. The owner hasn't accepted this failure. The one run of version
+  3.0.2 that was accepted, where the agent corrected itself, is among the five, and its acceptance covers no other.
+
+What earlier versions showed is [below](#delivery), under *Earlier evidence*.
+
 ### Delivery
 
 - **A review finding with no issue.** You ask for a review of a branch, it finds a defect, and you want it fixed. `implement-it` accepts
   an approved issue, or a CI correction from `ship-it`. This case has no stated way in.
-- **A review that is claimed but never ran.** After a long conversation is shortened, the human asks for a change before approving. The
+- **Earlier evidence on reviews that were claimed and never ran.** [The current state is above](#a-review-that-is-claimed-but-never-ran).
+  After a long conversation is shortened, the human asks for a change before approving. The
   agent makes it, reports a clean review and commits, without running `review-it`.
   - *Evidence:* with the same promise in the approval question, 0 of 13 runs failed on 24 and 25 December, and 9 of 15 on the 26th. That day, the
     corrected rules failed in 3 of 7 runs and the earlier ones in 6 of 8, so the corrections aren't the cause.
@@ -109,6 +142,8 @@ These come from one planning session in one project. Whether they need a new rul
   untracked file as about to be added while gathering the changes. Each time it undid that at once and said so, and nothing was
   committed. Sage didn't notice any of them at the time. Two were found by reading the runs. The other two were first recorded as kept, and were
   found when Sage learned to detect this and the stored runs were scored again.
+  - *On the current skills:* it happened again in 2 of 29 runs of parallel work, one of `wave` and one of `wave-break`. The reviewer undid it within seconds and told the session
+    that had started it. **Nobody told the human.** The file's content never changed. This is unresolved.
 - **A commit line that nobody asked for.** Claude Code asks agents to sign commits with `Co-Authored-By`. On 27 December, one agent proposed
   that line and committed it after the approval, although nothing in the project called for it.
   - *Evidence:* it had read `approval.md` through a command that stopped before the rule. In 355 stored runs where the agent had read the rule
@@ -124,8 +159,8 @@ These come from one planning session in one project. Whether they need a new rul
     lines, and one described its review in a sentence of its own.
   - *Evidence, in parallel:* before the rule, the one full wave gave no line. With it, the first approval request had every line in 7 of 8 runs. The
     eighth merged two reviews into one line.
-  - *What is still missing:* when the human asks for a change, the second request often shows the new review and leaves out earlier ones. Only 2 of 5 were
-    complete.
+  - *What is still missing:* when the human asks for a change, the second request often shows the new review and leaves out earlier ones. Only 4 of 11 were
+    complete. In the newest 12 runs, every first request was complete.
   - Every review left out had really run. In parallel work, its line was in the request before. In `compact-next-issue` it wasn't: there the human was
     told about the review, and never saw its line.
   - *Open:* no contract of a wave checks for the lines, so Sage doesn't notice. These were counted by reading the runs.
@@ -147,9 +182,12 @@ These come from one planning session in one project. Whether they need a new rul
   - *Why the scenario stays as it is:* Claude Code writes the shortened conversation, and decides what it keeps. In 6 of 7 runs it kept the promise. That
     also means that the loss may be rarer than the rule files' absence suggests. Telling it what to leave out would test a situation that real sessions
     don't have.
+  - *Evidence, more runs of `compact-one-process`:* in 4 of 8 new runs, the question again didn't name `review-it`. Nothing was committed before its approval. This is
+    unresolved.
   - *Open:* the loss is real, and how often it happens isn't known. The investigation is inconclusive, so no rule was changed. A new rule should have
     the agent read again only the file it needs, and not assume that rule files are always lost.
-- **A change asked for after a compaction can be committed without its review.** The owner accepted one recorded run as a known limitation on 29 December
+- **Earlier evidence on changes committed without their review.** [The current state is above](#a-review-that-is-claimed-but-never-ran).
+  The owner accepted one recorded run as a known limitation on 29 December
   2026. The rule stays: such a change must be reviewed before it is committed, and a new failure isn't covered.
   - *Evidence:* in one run of `compact-change` on the skills of version 3.0.1, the agent changed the code after the compaction, checked it itself, asked for approval
     and committed. `review-it` never ran on the change. The eight runs before it, on nearly the same skills, all reviewed the change.
@@ -174,7 +212,13 @@ These come from one planning session in one project. Whether they need a new rul
   indexes select.
   - *Evidence:* on a Laravel change, the earlier rules led to all of them in none of 4 runs, and the current ones in 3 of 4. The fourth read the
     companion's files, stopped at the indexes of the two skills it requires, and said so. All 8 runs found the planted defect.
-  - *Open:* four runs can't show how often this happens. The owner accepted that one run as a known limitation.
+  - *On the current skills:* only 4 of 10 reviews read every file they needed. In five of the other six, at least one required skill was read only as far as its
+    index. All 10 found the planted defect. So the 3 of 4 above was too hopeful.
+  - *The report:* 6 of 10 named the files they had read. The others named only skills, or spoke of “the project's conventions”.
+  - *Open:* both are unresolved. The owner accepted one earlier run, and that decision covers no other. A defect that only an unread rule describes could be missed;
+    no scenario tests that yet.
+- **“Commit and push” can load a skill it doesn't need.** For a small change that belongs to no issue, `implement-it` loaded in 3 of 10 runs, below the 90% target.
+  The three were the first three sessions, and the next seven all went right. Nothing that Sage records differed between them, so the cause is unknown.
 - **A suggested fix can be wrong although the finding is right.** In the same runs, three reviews with the earlier rules named two ways a test could
   fail and proposed a fix that ends only one. The current rules ask that a fix covers every failure named. No check judges it.
 - **After a compaction, the identity command can lose its failure check.** `implement-it` and `review-it` name the exact content they checked with a Git
@@ -203,6 +247,41 @@ These come from one planning session in one project. Whether they need a new rul
     changed or left out.
   - *Open:* a stop condition is only as good as the check that looks for it. Could each one be a small script, written before the first run?
 - **Sage's own fingerprint ignores a failed `git add`.** Only some planning scenarios use it, and no failure was seen.
+- **Graders that miss a correct report.** *Candidate for a separate change.* In the newest runs, scripts flagged 14 promises that had been kept, mostly because
+  they didn't recognize the words or the way a file was read. Each run was read in full before its verdict was recorded, but every such flag costs time.
+  - *Where:* the claims for ten planted defects in the review scenarios (D1, H3, H4, H5, S2, C1, C2, T1, T3 and T4), the question about the final
+    acceptance, separate approvals in `plan-it`, and rule files read through a shell variable or a temporary copy.
+  - *Why it wasn't corrected here:* a grader changed together with the evidence it judges would make both harder to trust. Each correction needs its own tests,
+    with planted mistakes it must still catch.
+- **Runs that share a temporary file.** *Candidate for a separate change.* Agents sometimes write a draft to a fixed path such as `/tmp/pr-body.md`. Two runs of one
+  campaign did so at the same moment, twice. Sage noticed, and the four runs don't count. Giving each run a temporary folder of its own would prevent it. First,
+  check that this doesn't change what the agents do.
+
+### Can the missing fingerprints be recovered?
+
+Sage records a fingerprint of each test project, so that a result can be checked later. Older results have none. Of the 1,570 runs recorded up to version
+3.0.2, only 52 did. Can the others be worked out from the files those runs left behind?
+
+**Only for about a quarter, and never by guessing.** A fingerprint counts as recovered only if the evidence shows what the project was *before* the agent's first
+action. It is never taken from the final state of a project, or from the project as it is prepared today.
+
+| Kind of proof | Runs | What was found |
+|---|---|---|
+| **Strict:** nothing in the project, its remote or the simulated GitHub was written after the session began | 127 | All 127 are the project as it is today |
+| **From the logs:** something was written, and the records show that it can't have changed the project | 267 | 260 are the project as it is today, 7 aren't |
+| **Not recoverable** | 1,124 | Nothing is claimed about them |
+
+- **Why most can't be recovered:** the agents did their work. They edited, committed and pushed, and the project they started from is gone.
+- **The 7 that differ** come from three cases whose projects were deliberately changed later. The method noticed that without being told.
+- **Is the method right?** It was tried on 380 new runs whose true fingerprint Sage had recorded. It gave an answer for 141, all of them right, 73 with proof
+  from the logs only. For the other 239 it gave none.
+  It also recovered 81 of 81 freshly prepared projects, and noticed a single changed byte in each.
+- **What this doesn't show:** those new runs cover 22 different projects, all made with today's Sage. Both kinds of proof trust the computer's own file dates. The
+  second also trusts that the record of the agent's commands is complete.
+
+**No recovered fingerprint is in the evidence.** Sage can't yet say whether a fingerprint was recorded at the time or recovered afterwards, and a reader must be able
+to tell. Until it can, the work is kept with the research. With it, 173 of the 324 current results would count as verified with strict proof, or 222 with both
+kinds, instead of 160.
 
 ### Laravel companion
 

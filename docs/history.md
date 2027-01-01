@@ -299,6 +299,45 @@ campaign also missed one of its own stop conditions. The details are in [researc
 
 Sage now waits at 90% of the five-hour usage limit instead of 60%.
 
+### Evidence that can be checked
+
+Version 3.0.2 had evidence for every promise, but much of it was hard to check. Most results didn't say which test project they came from, and eight
+contracts rested only on earlier results that the owner had agreed to reuse. The work for version 3.0.3 asked one question: *does it still hold when we test
+it again?* **No skill, contract, scenario or grader was changed.** All 45 activation requests and 89 of the 93
+scenarios were run again, with exactly the skills of version 3.0.2. The other four already had runs on those skills.
+
+The rows about verified projects need the files of Laravel Boost:
+
+| | Version 3.0.2 | With this work |
+|---|---|---|
+| Real agent runs, in all of version 3 | 2,643 | 3,025 |
+| Recorded as evidence | 1,570 | 1,948 |
+| Contracts with a run on a verified project | 40 of 81 | 81 of 81 |
+| Scenarios with a run on a verified project | 25 of 93 | 93 of 93 |
+| Activation requests with a run on a verified project | 0 of 45 | 45 of 45 |
+| Current results whose project was verified | 25 of 189 | 160 of 324 |
+| Contracts that rest only on reused results | 8 | 0 |
+| Scenarios with at least three current runs | 32 of 93 | 90 of 93 |
+| Contract and scenario combinations with applicable evidence | 504 of 510 | 507 of 510 |
+| **Contracts with unresolved failures** | **0** | **5** |
+| Accepted failures that count in the current evidence | 3 | 3 |
+| Checks without AI | 43, with 2,182 cases | the same |
+
+**The last numbers matter most.** More runs made the evidence stronger, and showed that some promises are kept less often than it had seemed. The skills didn't
+get worse: they are the same. Before, three single failures had been accepted, in three of these five contracts,
+and few runs had looked for more.
+
+- **After a shortened conversation, an agent can claim a review that never ran.** One committed and pushed on that claim. This is now the [most important open
+  problem](research.md#a-review-that-is-claimed-but-never-ran), and the next one to be investigated.
+- **Reviews of Laravel changes often skip a rule file they need.** They still found the planted defect every time.
+- **Most of the rest held.** In the other eight skills, every contract held in every new run.
+
+Of the 382 new runs, 378 were recorded, with their failures. The other four are kept, and don't count: each time, two runs had written the same temporary file
+at the same moment, so neither could be trusted. Their scenarios were run again.
+
+**Could the old results be made checkable too?** Partly. [The missing fingerprint could be worked out for 394 of 1,518 runs](research.md#can-the-missing-fingerprints-be-recovered).
+They were left out of the evidence, because Sage can't yet tell a recovered fingerprint from a recorded one.
+
 ## What was learned
 
 - **A rule that reads well can still fail.** What counts is what the agent does.
@@ -307,6 +346,7 @@ Sage now waits at 90% of the five-hour usage limit instead of 60%.
   can replace several.
 - **Removing text is a change like any other.** It needs the same proof.
 - **A test needs testing too.** Many of the first warnings were mistakes of the test, and some real failures raised none.
+- **Few failures can mean few tests.** Running the same scenarios again showed weaknesses that one or two runs had missed.
 - **A failure is worth keeping.** Recorded results are never replaced by better ones, so anyone can still see what went wrong.
 
 ## How did the way of working change?

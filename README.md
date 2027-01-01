@@ -145,16 +145,22 @@ the contracts the skills must respect, the scenarios that test them, and the gra
 
 ### The evidence behind the skills
 
-| 2,643 | 1,570 | 2,182 | 81 / 81 | 93 / 93 |
+| 3,025 | 1,948 | 2,182 | 81 / 81 | 93 / 93 |
 |:---:|:---:|:---:|:---:|:---:|
 | real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
 
-All contracts and scenarios have applicable behavioral evidence, and three known failures count in it. One scenario has results, but none yet about
-[the question it was made for](docs/research.md#delivery): are the approval rules found again after a long conversation is shortened? [How to read
-these figures](docs/sage/guide.md#what-does-coverage-tell-me)
+All contracts and scenarios have applicable behavioral evidence. **That doesn't mean every run went well: five of the 81 contracts have failures that are
+still unresolved.** One scenario has results, but none yet about [the question it was made for](docs/research.md#delivery): are the approval rules found
+again after a long conversation is shortened? [How to read these figures](docs/sage/guide.md#what-does-coverage-tell-me)
 
-**Applicable doesn't mean that the test project was verified.** For most of these results, Sage can't tell whether the project the agent worked in
-is still the same. [How many were verified](docs/sage/guide.md#was-the-test-project-verified-too)
+> **The most important one: a review can be claimed without having run.** When a long conversation is shortened and you then ask for a change, an agent can
+> report a clean review that never happened. In the scenario that tests this in a session that stays open, 5 of 11 agents did, and one committed and pushed on
+> that claim. After asking for a late change in a long session, you can say: *“run `review-it` on this change, then ask me again.”* This advice comes from what
+> was observed; it wasn't tested as a procedure. [What is known, and what isn't](docs/research.md#a-review-that-is-claimed-but-never-ran)
+
+**Applicable doesn't mean that the test project was verified.** With Laravel Boost's files, every contract and scenario has at least one run on a
+project Sage could verify. About half of the results can't be verified, because they never recorded what their project was. [How many were
+verified](docs/sage/guide.md#was-the-test-project-verified-too)
 
 Two kinds of testing support the skills, and neither replaces the other:
 
