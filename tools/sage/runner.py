@@ -206,7 +206,7 @@ def reply_for(text):
     return (None, c) if c in ("no-question", "unlabeled") else (REPLIES[c], c)
 
 
-LIMITS = {"five_hour": float(os.environ.get("AE_LIMIT_5H", "0.60")), "seven_day": float(os.environ.get("AE_LIMIT_7D", "0.80"))}  # campaign override via env
+LIMITS = {"five_hour": float(os.environ.get("AE_LIMIT_5H", "0.90")), "seven_day": float(os.environ.get("AE_LIMIT_7D", "0.80"))}  # campaign override via env
 PARALLEL = 3
 MAX_WAIT = float(os.environ.get("AE_MAX_WAIT_HOURS", "192")) * 3600  # longest wait for a reset: past a weekly window
 
