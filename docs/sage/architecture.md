@@ -366,7 +366,8 @@ runs made on different days, also check that the model and the Claude Code versi
 - **The Laravel project can't run its code.** It shows that the right guidance loads, not that the rules are followed in real code.
 - **Shortening a long conversation (compaction) works differently in a test.** In most test sessions, each turn starts a new
   process, and all skill text is lost. In a session that stays open, Claude Code usually puts back the main file of each loaded
-  skill, but not its rule files. So these tests are the harder case. Two scenarios, `compact-one-process` and
+  skill, but not its rule files. Neither kind of test can stand in for the other: on the current skills,
+  [false claims of a review](../research.md#a-review-that-is-claimed-but-never-ran) were seen only in sessions that stayed open. Two scenarios, `compact-one-process` and
   `compact-next-issue`, keep one process open, as in real use. This was seen in Claude Code 2.1.332 to 2.1.352, and again in 2.1.358.
 
 `./sage coverage` prints the areas nobody has tested. Real use remains the final test.
