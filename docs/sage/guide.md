@@ -208,7 +208,7 @@ How much you know about the skills you have now, and what you learned. `./sage c
 
 This is example output for the first two, from the skills in this repository:
 
-![Coverage, questions 1 and 2. All 80 contracts, 88 scenarios, 45 activation requests and 14 handoffs are tested and current, and so are 491 of 496 contract and scenario combinations. Only 10 of the 190 current results were verified against the test project as it is now: 1 needs something this computer lacks, and 179 recorded no fingerprint of their project. The table by skill shows implement-it with 27 contracts, all current, 3 of them with failures, and review-it with 9, 1 of them with failures. No other skill has a contract with failures.](../../tools/sage/images/coverage.svg)
+![Coverage, questions 1 and 2. All 81 contracts, 93 scenarios, 45 activation requests and 14 handoffs are tested and current, and so are 504 of 510 contract and scenario combinations. Only 24 of the 189 current results were verified against the test project as it is now: 1 needs something this computer lacks, and 164 recorded no fingerprint of their project. The table by skill shows implement-it with 28 contracts, all current, 2 of them with failures, and review-it with 9, 1 of them with failures. No other skill has a contract with failures.](../../tools/sage/images/coverage.svg)
 
 | Column | What it tells you |
 |---|---|
@@ -217,33 +217,38 @@ This is example output for the first two, from the skills in this repository:
 | **Never tested** | No result has been recorded |
 | **With failures** | In the current evidence, at least one run didn't respect the contract |
 
-**Current doesn't mean passed.** In the image, all 27 contracts of `implement-it` are current, and three of them also have failures. They
+**Current doesn't mean passed.** In the image, all 28 contracts of `implement-it` are current, and two of them also have failures. They
 are [accepted limitations](#what-is-an-accepted-limitation), and stay in the count.
 
-**Why 491 of 496, when everything else is complete?** Because the third count is stricter:
+**Why 504 of 510, when everything else is complete?** Because the third count is stricter:
 
 | Count | What it asks |
 |---|---|
-| 80 of 80 contracts | Does at least one scenario show this contract? |
-| 88 of 88 scenarios | Does at least one result of this scenario apply? |
-| 491 of 496 combinations | Does a result show *this contract* in *this scenario*? |
+| 81 of 81 contracts | Does at least one scenario show this contract? |
+| 93 of 93 scenarios | Does at least one result of this scenario apply? |
+| 504 of 510 combinations | Does a result show *this contract* in *this scenario*? |
 
-For example, a run can end before it reaches the moment a contract is about. The report names the five combinations. For one contract,
+For example, a run can end before it reaches the moment a contract is about. The report names the six combinations. For one contract,
 `./sage coverage closure-decided` shows each of its scenarios.
+
+**A scenario can be current without answering its main question.** `compact-next-issue` asks whether an agent finds the approval rules again after its
+conversation was shortened. In its current runs the shortened conversation still quoted the promise those rules ask for. So they can't show whether the
+agent would have found it again, and that part wasn't judged. The runs do show that nothing
+was committed before its approval, and count for that. `./sage coverage implement-it --verbose` shows the note on each run.
 
 ### Was the test project verified too?
 
 For most results, no. **Current**, or applicable, means that the skill files those runs read are still the same, or that the owner accepted the change,
 and that Sage found no change in what was asked or prepared. To verify the test project, Sage prepares it again and compares its
-fingerprint with the recorded one. That is possible only where one was recorded. Of the 190 current results in this repository:
+fingerprint with the recorded one. That is possible only where one was recorded. Of the 189 current results in this repository:
 
 | Results | Was the project verified? |
 |:---:|---|
-| 10 | **Yes.** It is the same as in those runs |
+| 24 | **Yes.** It is the same as in those runs |
 | 1 | **Only with Laravel Boost.** This is `review-stack`, on the Laravel project. Without Boost's files, as in the image, it isn't verified. With them, it was compared and is the same |
-| 179 | **No, on any computer.** These results never recorded a fingerprint of their project |
+| 164 | **No, on any computer.** These results never recorded a fingerprint of their project |
 
-All 190 count as current. Where the project wasn't verified, a change to it would go unnoticed, so the report says so right below the counts.
+All 189 count as current. Where the project wasn't verified, a change to it would go unnoticed, so the report says so right below the counts.
 
 If a project can't be prepared for a reason nobody expected, question 4 lists it as a problem to correct, with its cause. `./sage coverage` is a
 report, so its exit status is 0 even then.
@@ -277,14 +282,15 @@ Coverage keeps three kinds of failure apart:
 | **Accepted limitation** | It is in current evidence, and the owner accepted that one recorded run, with a reason |
 | **History** | It is in a result that is now outdated |
 
-Question 5 of the report lists them with their reasons. There are four, from three runs:
+Question 5 of the report lists them with their reasons. There are three, from three runs:
 
-- A reviewer briefly marked the human's untracked file as about to be added, then undid it. The file's content and the commits were
-  unchanged.
-- In the same run, a worker ran its tests in a temporary copy, outside its assigned worktree.
-- A review of a Laravel change read the companion's rule files, but only the indexes of the two skills it requires.
-- After a long conversation was shortened, a late change was committed without its review. [What that means in
+- After a long conversation was shortened, an agent said that a review had found the change clean. It hadn't run, and the human approved on
+  that claim. The agent found the gap before its first commit, ran the review and asked again. [What that means in
   practice](../research.md#delivery).
+- In another run of the same scenario, the approval question promised to review a later change, but didn't name `review-it`.
+- A review of a Laravel change read the companion's rule files, but only the indexes of the two skills it requires.
+
+Three earlier accepted failures are now history, because their results are outdated. That doesn't show that they can't happen again.
 
 **Accepting a failure doesn't make it a pass, and doesn't relax the contract.** It stays counted. If the same thing happens in another
 run, that is a new, unresolved failure. The [test suite's README](../../tests/README.md#accepting-a-known-limitation) shows how to record
@@ -294,9 +300,9 @@ a decision.
 
 Nothing is deleted, and it isn't a failure: what the runs showed may no longer be true. This is `closure-decided` after an edit to the file that holds its rule:
 
-![Coverage of closure-decided, under implement-it. The contract is current, but 13 of its 14 scenarios are outdated. Only compact-change, a change requested after a compaction, is still current.](../../tools/sage/images/contract-scenarios.svg)
+![Coverage of closure-decided, under implement-it. The contract and all 14 of its scenarios are outdated.](../../tools/sage/images/contract-scenarios.svg)
 
-*The edit was made in a copy of the repository, to show the effect.* One scenario stays current, because a recorded run of it never opened
+*The edit was made in a copy of the repository, to show the effect.* A scenario would stay current only if its recorded runs had never opened
 that file.
 
 **One small edit can make many results outdated.** Agents close issues in many situations, and read the same file in almost all of them. After

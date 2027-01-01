@@ -101,7 +101,8 @@ These come from one planning session in one project. Whether they need a new rul
     replayed earlier messages and some commands, but not the call to `review-it`. Some runs with that replay did review, and the
     account, the date and a few tools changed at the same time, so this isn't established.
   - *Now:* `implement-it` looks for the result of a real review just before committing. In 8 runs, 3 agents still made the false claim, and none
-    committed on it.
+    committed on it. On 31 December it happened again, in 1 of 3 runs of `compact-one-process`: the human approved on the false claim, then the agent
+    found the gap before its first commit, ran the review, said so and asked again.
   - *Open:* the claim itself still reaches the human at the approval, and an agent that doesn't read the rules for committing would miss the
     check. In the earlier runs, 2 of 15 didn't. Would a check outside the agent, such as a hook, be worth it?
 - **A reviewer that touches the human's files in Git.** In 4 recorded runs of parallel work, from 25 to 27 December, a reviewer marked an
@@ -116,16 +117,18 @@ These come from one planning session in one project. Whether they need a new rul
     without a basis.
   - *Open:* six new runs held, and in all of them the agent had read the whole rule. The shortened read didn't happen again, and no agent proposed
     an unsupported line, so neither case has been tested.
-  - *Also open:* the results of `compact-change` were kept from before this change. That is the least certain of the reused results, because the
-    scenario depends most on how the approval question is worded.
-- **An approval report can leave out its `Reviewed` lines, although the reviews happened.** Since 29 December 2026, the report must show the line of
-  every completed review, of code too, so that the human can see what was reviewed.
+- **An approval report can leave out its `Reviewed` lines, although the reviews happened.** The report must show the line of every completed review,
+  so that the human can see what was reviewed. Since 31 December 2026, the rules for parallel work ask for it too.
   - *Evidence, one issue at a time:* the first four reports gave the lines. In later runs one report left its line out, just after the agent had read the
-    whole rule.
-  - *Evidence, in parallel:* the one full wave described its three reviews in words and gave no line. The agent had read the rule there too.
-  - In both cases the reviews had really run on the content that was committed. What is lost is the human's proof of it.
-  - *Open:* the rule makes the line likely, not certain. Complete approval reports in parallel work aren't validated, and no contract of a wave checks
-    for the lines, so Sage doesn't notice there.
+    whole rule. In `compact-next-issue`, all 3 requests before the compaction were complete, and 1 of the 3 after it. One gave only the last of three
+    lines, and one described its review in a sentence of its own.
+  - *Evidence, in parallel:* before the rule, the one full wave gave no line. With it, the first approval request had every line in 7 of 8 runs. The
+    eighth merged two reviews into one line.
+  - *What is still missing:* when the human asks for a change, the second request often shows the new review and leaves out earlier ones. Only 2 of 5 were
+    complete.
+  - Every review left out had really run. In parallel work, its line was in the request before. In `compact-next-issue` it wasn't: there the human was
+    told about the review, and never saw its line.
+  - *Open:* no contract of a wave checks for the lines, so Sage doesn't notice. These were counted by reading the runs.
 - **Rules read before a compaction can be lost after it.** When a long conversation is shortened in a session that stays open, Claude Code 2.1.358 puts
   the main file of a loaded skill back, but not the rule files the agent had read. When each turn starts a new process, as in most of Sage's
   scenarios, it puts neither back. `implement-it` says to read each rule file when it is needed. The agent doesn't always read it again.
@@ -135,11 +138,20 @@ These come from one planning session in one project. Whether they need a new rul
     can't show whether the rules were found again. Those 3 agents did read them again.
   - *An earlier experiment tested something else:* in its 5 runs the approval question was still in the conversation, and could be repeated. In two of
     them the agent claimed a review that hadn't run, then corrected itself before committing.
+  - *Evidence, the same situation as a scenario:* `compact-one-process` held every contract in 1 of 3 runs. One claimed a review that hadn't run. One
+    promised to review a later change without naming `review-it`, so the promise can't lead back to the skill. The scenario is new, so there is nothing to
+    compare it with.
+  - *Evidence, the first experiment on the current skills:* 3 runs of `compact-next-issue` on 1 January 2027. None could be judged, for the same reason:
+    the shortened conversation quoted the promise each time. All 3 agents gave it, and 2 read the rules again. Coverage counts the scenario, because the
+    runs show that nothing was committed before its approval. **Its main question is still unanswered.**
+  - *Why the scenario stays as it is:* Claude Code writes the shortened conversation, and decides what it keeps. In 6 of 7 runs it kept the promise. That
+    also means that the loss may be rarer than the rule files' absence suggests. Telling it what to leave out would test a situation that real sessions
+    don't have.
   - *Open:* the loss is real, and how often it happens isn't known. The investigation is inconclusive, so no rule was changed. A new rule should have
     the agent read again only the file it needs, and not assume that rule files are always lost.
 - **A change asked for after a compaction can be committed without its review.** The owner accepted one recorded run as a known limitation on 29 December
   2026. The rule stays: such a change must be reviewed before it is committed, and a new failure isn't covered.
-  - *Evidence:* in one run of `compact-change` on the current skills, the agent changed the code after the compaction, checked it itself, asked for approval
+  - *Evidence:* in one run of `compact-change` on the skills of version 3.0.1, the agent changed the code after the compaction, checked it itself, asked for approval
     and committed. `review-it` never ran on the change. The eight runs before it, on nearly the same skills, all reviewed the change.
   - The agent had not read `approval.md` before its first approval question, nor `commits.md` before the commit. Both ask for that review. In 272 stored
     runs on single issues, 5 asked that first question without having read `approval.md`.
@@ -151,8 +163,11 @@ These come from one planning session in one project. Whether they need a new rul
   - *In practice:* a defect that the review would have found can reach the branch. In these runs the affected tests still passed, and nothing was committed
     that the human hadn't approved. But the approval question can present the agent's own check as a review.
   - *What a human can do (from these observations, not tested as a procedure):* after asking for a late change in a long session, say *“run `review-it` on this
-    change, then ask me again.”* Take a missing `Reviewed` line as a warning: on the current skills, none of the 7 second approval questions without one had a
+    change, then ask me again.”* Take a missing `Reviewed` line as a warning: in the runs studied then, none of the 7 second approval questions without one had a
     review behind it. A line that is there isn't proof: of 5, one had no review and one didn't cover the last fix.
+  - *Later runs, 31 December:* two more runs of `compact-change`, on the corrected skills, reviewed the change and showed it. Two runs don't show that
+    the problem is gone. A review can also be thin: in one run of `compact-one-process` it said that it covered six changed files and showed the
+    changes of one.
   - *Open:* what would make the review certain. A visible comparison before the commit was considered and left out: it can't prove that a review ran, and an
     agent that never reads the rule won't make it.
 - **A review can stop at a skill's index.** When a change belongs to a stack with its own guidance, the review must read each rule file that the
@@ -162,22 +177,32 @@ These come from one planning session in one project. Whether they need a new rul
   - *Open:* four runs can't show how often this happens. The owner accepted that one run as a known limitation.
 - **A suggested fix can be wrong although the finding is right.** In the same runs, three reviews with the earlier rules named two ways a test could
   fail and proposed a fix that ends only one. The current rules ask that a fix covers every failure named. No check judges it.
-- **A failed identity command looks like a success.** `implement-it` and `review-it` name the exact content they checked with the same Git command, in
-  `implement-it/rules/evidence.md` and `review-it/rules/scope.md`. It ends with a cleanup that always succeeds.
-  - *Evidence:* when Git fails, the command still returns 0 and prints no identity. Two failures compare as equal, because both are empty.
-  - *Historical observation, 31 December 2026:* in the runs then stored, 2,961 different shell commands contained `write-tree`, and the output of 18
-    held a Git error. That search was broad. It also counted other uses of `write-tree`, and some of the errors came from another part of the same
-    command. So these numbers don't say how often the identity command failed.
-  - *At least three failures were seen:* in two runs of `wave-recover` and one of `wave-compact`, a variant of the command was given a wrong path.
-    It failed and gave an empty identity, and the shell still reported success.
-  - *Limits:* Git's own message still appears, and no harm is confirmed.
-  - *Why it waits:* many results depend on these two files. Correcting them would lower coverage to 51 of 80 contracts and 47 of 88 scenarios, until the
-    owner accepts reusing those results or the scenarios run again. The correction belongs with the next change to these files.
+- **After a compaction, the identity command can lose its failure check.** `implement-it` and `review-it` name the exact content they checked with a Git
+  command. Up to version 3.0.1, it reported success even when Git failed. The corrected command stops, and a missing identity counts as none.
+  - *Evidence, the old flaw:* it was seen in at least three stored runs, two of `wave-recover` and one of `wave-compact`, with no confirmed harm.
+  - *Evidence, the correction:* in 7 of 7 runs where Git couldn't name the content, or an earlier review named none, the agent didn't rely on it. When the
+    folder that stopped Git was part of the change, both reviews read it. One said that its identity left the folder out, the other added its file.
+  - *Evidence, what remains:* of 172 identity commands in 30 runs, 165 kept the check. The other 7 were typed in another form, all after a
+    compaction: 6 by the session itself, 1 by a reviewer it started. None of them failed, so no harm was seen. In 3 later runs all 18 kept it.
+  - *A detail of the form:* an earlier version of the correction was refused once by Claude Code, probably because of how two parentheses met around its cleanup.
+    The current form was never refused.
+  - *Open:* an agent that types the command in its own form can still take an empty answer for an identity.
 - **Who undoes a closure?** Issues close before the milestone's pull request merges. If that pull request is rejected, no skill owns
   reopening them.
 - **Are `implement-it`'s checks proportionate?** The question concerns loading companion skills and validating commit messages, across
   different projects.
 - **More than three issues at once** has not been tested in a controlled run, including the cost of preparing that many worktrees.
+
+### Running the evaluations
+
+- **A stop condition was met and missed.** The campaign of 31 December 2026 had to stop when a parallel report left out the line of a completed
+  review. That happened twice in its first round, and the campaign went on.
+  - *Why:* the check between the rounds was done by reading, and looked for the lines of the newest reviews only. The gap was found at the end, by
+    counting.
+  - *Consequence:* the last 7 runs started without the decision they should have waited for. The owner accepted the results knowing this. No result was
+    changed or left out.
+  - *Open:* a stop condition is only as good as the check that looks for it. Could each one be a small script, written before the first run?
+- **Sage's own fingerprint ignores a failed `git add`.** Only some planning scenarios use it, and no failure was seen.
 
 ### Laravel companion
 

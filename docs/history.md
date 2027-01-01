@@ -264,6 +264,41 @@ as before, with the same graders and verdicts. The checks without AI grew to 39,
 
 **What stays unknown?** Whether [an earlier verdict was lost](../tests/README.md#what-do-older-results-lack) before the correction.
 
+### An identity that can fail
+
+The skills name the exact content they tested and reviewed, so that an approval covers that content and nothing else. The command behind that name had
+a flaw: when Git failed, it still reported success and gave no name. Two failures then looked like the same content. The work for version 3.0.2
+corrected it, and asked parallel work to show the proof of each review.
+
+| What could go wrong | What changed |
+|---|---|
+| A failed identity looked like a success | The command stops, and a missing identity counts as none |
+| A document's review could be tied to an empty identity | Its line is written only when every step worked |
+| The approval report of parallel work described its reviews without their proof | The rules now ask for the `Reviewed` line of each review. Agents don't always give them all |
+
+**The first two versions didn't survive testing.** A rule asking agents to write down a review's result at once was ignored in five of six reviews, and
+was dropped. The first form of the new command was refused once by Claude Code, and was rewritten. The final version was then tested in 33 runs, 7 of
+them in projects where the identity fails or is missing. Those 7 all held. The owner also accepted earlier results of 28 scenarios, where the changed
+text doesn't touch what they show. Eight contracts rest on such results alone. Compared with version 3.0.1:
+
+| | Version 3.0.1 | With this work |
+|---|---|---|
+| Real agent runs, in all of version 3 | 2,599 | 2,643 |
+| Recorded as evidence | 1,537 | 1,570 |
+| Contracts, all with applicable evidence | 80 | 81 |
+| Scenarios, all with applicable evidence | 88 | 93 |
+| Contract and scenario combinations with applicable evidence | 491 of 496 | 504 of 510 |
+| Accepted failures that count in the current evidence | 4 | 3 |
+| Checks without AI | 39, with 2,109 cases | 43, with 2,182 cases |
+
+The fall from 4 accepted failures to 3 isn't an improvement. Two are new, and three earlier ones left the count because their results are outdated.
+
+**What didn't get better is on record.** Reviews after a shortened conversation remain a weak point: two of three runs of one scenario broke a promise. In
+parallel work, a second approval request can leave out earlier lines. One of the 93 scenarios has results, but none yet about its main question. The
+campaign also missed one of its own stop conditions. The details are in [research](research.md#delivery).
+
+Sage now waits at 90% of the five-hour usage limit instead of 60%.
+
 ## What was learned
 
 - **A rule that reads well can still fail.** What counts is what the agent does.
