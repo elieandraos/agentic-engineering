@@ -58,13 +58,16 @@ A cheaper model isn't cheaper if someone has to redo its work. So the measure is
 checking and rework did it take, how long, and at what cost?
 
 No skill would get a fixed model, because one skill can hold both routine work and hard judgment. And nothing shows yet that this
-needs a separate orchestrator. It starts from the [first research](docs/research.md#model-routing).
+needs a separate orchestrator. It starts from the [first research](docs/research.md#model-routing). Agents that divide the work could
+also [share their tools](#8-mcp-and-shared-engineering-capabilities).
 
 ## 6. Sage evolution
 
 - **Keep the evidence, lose the weight.** Clean up old experiments safely, without losing what a recorded result depends on.
 - **Compare models.** Do the same promises hold with another model? Today's results belong to one.
 - **Test more than skills.** A project's own agent instructions and workflows make promises too. Could Sage show whether they are kept?
+- **Answer agents as well as people.** Could an agent ask Sage a question and
+  [get data back](#8-mcp-and-shared-engineering-capabilities), not a page to read?
 
 ## 7. Consumer-side Agent
 
@@ -84,6 +87,32 @@ It would never promote a finding, merge, publish or refresh by itself. It also h
 | **This agent** | Does what we learned here belong to everyone? |
 
 The next step is to find its smallest useful version, starting from the [research so far](docs/research.md#consumer-side-agent).
+
+## 8. MCP and shared engineering capabilities
+
+The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is an open standard that lets different agents use the same tools.
+Could it give them some of what the skills and Sage do today?
+
+- **Deterministic engineering tools.** Some steps have one right answer and need no judgment: naming the exact content of a change,
+  comparing it with the content that was reviewed, finding the evidence recorded for it. Today a skill describes such a step, and each
+  agent has to carry it out faithfully. A shared tool could do it the same way every time.
+- **Sage integration.** An agent could ask: "Which contracts are affected by this change, and what historical evidence still applies?"
+  It would get contracts, scenarios, coverage, evidence and evaluation results as structured data. Today, `./sage affected` and
+  `./sage coverage` answer parts of that question, as text for a person.
+- **[Intelligent execution](#5-intelligent-execution).** Different agents could implement, review and document with the same tools at
+  hand. MCP could be their common interface. Who does which work, and in what order, stays a separate question.
+
+**Codex comes first.** Finding out whether the skills can work, and be tested, with Codex, another coding agent, should show whether MCP
+is useful, which of these ideas benefit from it, and whether a simpler tool would do, such as a small script.
+
+Some things wouldn't change:
+
+- You can still install and use each skill on its own.
+- Sage still runs on its own, from its command line.
+- MCP stays optional.
+- You approve what you approve today. A tool can supply evidence, never a decision.
+
+This is a potential direction for 3.1.0. It is neither an approved implementation nor a commitment to release it.
 
 ## Where is the rest?
 
