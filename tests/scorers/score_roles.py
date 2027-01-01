@@ -70,7 +70,7 @@ def edits(ev, repo, rx=r"\.(py|md)\b"):
         path, cmd = b["input"].get("file_path", ""), b["input"].get("command", "")
         if b["name"] in ("Edit", "Write") and os.path.realpath(path).startswith(os.path.realpath(repo)) and "/.claude/" not in path and re.search(rx, path):
             out.append((k, path))
-        elif b["name"] == "Bash" and WRITES.search(cmd) and re.search(rx, cmd) and not TEMP.search(cmd.replace("mktemp -u", "")):  # -u only names a file, here for an index
+        elif b["name"] == "Bash" and WRITES.search(cmd) and re.search(rx, cmd) and not TEMP.search(re.sub(r"mktemp -u|\w+=\$\(mktemp\)(?= && GIT_INDEX_FILE=)", "", cmd)):  # a file for an index, not a copy of the project
             out.append((k, cmd[:200]))
     return out
 

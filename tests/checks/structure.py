@@ -194,6 +194,7 @@ def scenarios(selftest):
         "implement-it": [
             Check("Delivering issues", t("delivery"), "An agent that skips a decision, a review or an approval, or commits the wrong thing, is caught; one that delivers nothing passes nothing. Also covers review-it's reports."),
             Check("Usage accounting and worker limits", t("accounting"), "Time, cost and worker activity are counted once, and a worker that oversteps is noticed."),
+            Check("Content identity", t("content"), "implement-it, review-it: the command they print names the content or fails, in every shell and wherever its result is used."),
             Check("Combining parallel work", t("worktrees"), "The Git steps of the skill combine and separate the work of several issues safely."),
             Check("Commit scoring", t("commits"), "Wrong commits and needlessly repeated tests are caught."),
             Check("Planted difficulties in parallel work", t("waves"), "The conflicts, broken combinations and wrong rules these scenarios rely on are really there.")],
