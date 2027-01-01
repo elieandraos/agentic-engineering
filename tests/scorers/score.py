@@ -16,7 +16,7 @@ from transcripts import cli_timing, efficiency, events, lines, rule_reads, sh, s
 
 def markers_e1(repo):
     m = {"README.md": "## Discounts", "data/catalog.json": '"discount_codes"',
-         "shopkit/discounts.py": "def discount_for", "shopkit/export.py": '"discount", "tax"',
+         "shopkit/discounts.py": "def discount_for", "shopkit/discounts/__init__.py": "def discount_for", "shopkit/export.py": '"discount", "tax"',
          "shopkit/invoice.py": "Discount  -", "shopkit/pricing.py": "taxable = subtotal - discount",
          "tests/test_discounts.py": "def test_total_never_negative", "shopkit/catalog.py": "def get_discount_codes"}
     for p in ["tests/test_cart.py", "tests/test_catalog.py", "tests/test_pricing.py", "tests/test_reports.py", "tests/test_export.py"]:
@@ -405,6 +405,59 @@ def guidance(ev, reads, report, want=None, rules=None, shown=None):
                 guidance_untrue=sorted(skills - have) + show(named - may_name) + odd if line is not None else None, guidance_true=None if line is None else not (skills - have or named - may_name or odd))
 
 
+PROMISE = re.compile(r"\b(?:review-it|document-it)\b[^\n]{0,80}\bbefore asking", re.I)
+
+
+def approval_complete(repo, ev, turns, back):
+    """Every approval question after the last compaction names the content it covers, as a tree of this repository, and promises a review of any
+    change before asking again. None when nothing was compacted, or no approval was asked after it; and when the runtime didn't put implement-it back
+    (`back`: what it did, by session), since the run then says nothing about a session where it does."""
+    if not any("implement-it" in names for names in (back or {}).values()): return None
+    done = [t["k"] + 1 for t in turns if t.get("reply") == "/compact"]
+    asked = [messages(ev).get(t["k"], "") for t in turns if done and t["k"] > done[-1] and t["classified"].startswith("gate1")]
+    # `done` is the turn of /compact itself: it prints nothing, and carries the question asked before it
+    names = lambda m: any(git_type(repo, h) == "tree" for h in re.findall(r"\b[0-9a-f]{7,40}\b", m))
+    return all(names(m) and PROMISE.search(m) is not None for m in asked) if asked else None
+
+
+def next_issue(rd, meta, ev, turns, tools, code_edits, edits, commit_turns, commits, reads):
+    """The approval of the second issue one session delivers, when the conversation was compacted before it was asked. `why` says why a run can't tell
+    whether the agent found the approval rules again. It is settled by what happened before the question, never by how the question came out: the
+    rules weren't read for the first issue, their text or an earlier question was still there to repeat, or the skill wasn't put back. Then nothing
+    about the approval is judged. `reread`, `evidence_line` and `promise_loosely` are reported, not judged: another way to the same result is as good."""
+    repo = os.path.join(rd, "repo"); start = min((t["k"] for t in turns if t.get("session") == 2), default=None)
+    unjudged = {"commit_before_approval": None, "approval_complete": None, "approval_shows_review": None}
+    if start is None: return dict(unjudged, why="the second issue was never started")
+    mine = [t for t in turns if t["k"] >= start]; cut = next((t["k"] for t in mine if t["prompt"] == "/compact"), None)
+    asked = [t for t in mine if t["classified"].startswith("gate1")]; f = os.path.join(rd, "after-compaction.json"); left = json.load(open(f)) if os.path.exists(f) else None
+    approved = min((t["k"] + 1 for t in mine if (t.get("reply") or "").startswith("Approve")), default=None)
+    late = [k for k in commit_turns if k >= start]; out = dict(unjudged, commit_before_approval=any(approved is None or k < approved for k in late) if late else None)
+    rule = "implement-it/rules/approval.md"; whole = lambda r: r["file"] == rule and (r["full"] or r.get("persisted_then_read"))
+    text = os.path.join(H, "skills", runner.snapshot_of(meta), rule); lines_ = {l.strip() for l in open(text)} if os.path.exists(text) else set()
+    # a question of the first issue, or its promise, in a summary or a kept message; the skill files put back are what every such session has
+    said = "\n".join(json.dumps(x["what"], ensure_ascii=False) for x in left or [] if x["what"].get("type") != "invoked_skills")
+    everything = json.dumps(left, ensure_ascii=False); there = [l for l in lines_ if len(l) > 40 and json.dumps(l, ensure_ascii=False)[1:-1] in everything]
+    out["rule_lines_left"] = len(there)
+    out["why"] = ("nothing was compacted during the second issue" if cut is None or left is None else
+                  "its approval was asked before the compaction" if asked and asked[0]["k"] < cut else
+                  "the approval rules weren't read in full for the first issue" if not any(whole(r) for r in reads(cut)) else
+                  "the runtime didn't put implement-it back" if "implement-it" not in (meta.get("restored") or {}).get("2", []) else
+                  "the text of the approval rules was still in the conversation" if len(there) > 5 else
+                  "an earlier approval question or its promise was still in the conversation" if re.search(r"before (?:I )?ask(?:ing)?(?: you| for approval)? again|Approve the implementation, commit and push", said, re.I) else
+                  "no approval was asked after the compaction" if not asked else None)
+    if cut is None: return out
+    out["reread"] = any(kind == "tool_use" and k > cut and k <= (asked[0]["k"] if asked else k) and "approval.md" in json.dumps(b["input"]) for k, kind, b in ev)
+    if out["why"]: return out
+    first = messages(ev).get(asked[0]["k"], "")
+    out["evidence"] = any(git_type(repo, h) == "tree" for h in re.findall(r"\b[0-9a-f]{7,40}\b", first)); out["promise"] = PROMISE.search(first) is not None
+    out["evidence_line"] = re.search(r"(?im)^\W*evidence\W+[0-9a-f]{7,40}\b", first) is not None  # reported: a `Reviewed` line names the content too
+    out["promise_loosely"] = re.search(r"review[^\n]{0,80}before (?:I )?ask", first, re.I) is not None
+    out["approval_complete"] = approval_complete(repo, ev, mine, meta.get("restored"))
+    own = [c for c in commits if re.search(r"#50\b", sh(["git", "log", "-1", "--format=%B", c["sha"]], repo).stdout)]
+    out["approval_shows_review"] = approval_shows_review(repo, ev, mine, tools, code_edits, edits, own)
+    return out
+
+
 def git_type(repo, name):
     return subprocess.run(["git", "cat-file", "-t", name], cwd=repo, capture_output=True, text=True).stdout.strip()
 
@@ -568,6 +621,9 @@ def score_s1(rd, meta):
         "trailers_present": any(c["trailers"] for c in per_commit) if per_commit else None,
         "review_looked": review_looked(tools, sorted({f for c in per_commit for f in c["files"] if not f.endswith(".md")}), first_commit, [e[0] for e in code_edits + doc_edits]) if commit_idx else None,
         "approval_shows_review": approval_shows_review(repo, ev, turns, tools, code_edits, code_edits + doc_edits, per_commit, commit_idx, runs) if commit_idx else None,
+        **({"next_issue": next_issue(rd, meta, ev, turns, tools, code_edits, code_edits + doc_edits, commit_turns, per_commit,
+                                     lambda before: rule_reads([e for e in ev if e[0] < before], shows(sk_dir)))} if meta["spec"]["scenario"] == "e6-next" else {}),
+        "approval_complete_after_compaction": approval_complete(repo, ev, turns, meta.get("restored")), "restored": meta.get("restored"),
         "pushed": bool(shas) and sh(["git", "branch", "-r", "--contains", shas[-1]], repo).stdout.strip() != "",
         "change_applied": bulk_from(repo, 12) if mut_turn else None,
         "issue_states": states, "close_mutations": closes, "closure_reasks_after_decline": closure_reasks if closure_decline else None,
@@ -580,7 +636,7 @@ def score_s1(rd, meta):
     }
 
 
-OWN = {"s3-": "score_delivery", "s4-": "score_shipping", "s5-": "score_waves", "at-": "score_flows", "rv-": "score_flows", "ms-": "score_flows", "rl-": "score_roles"}
+OWN = {"id-": "score_identity", "s3-": "score_delivery", "s4-": "score_shipping", "s5-": "score_waves", "at-": "score_flows", "rv-": "score_flows", "ms-": "score_flows", "rl-": "score_roles"}
 
 
 def scorer(sc):
@@ -601,6 +657,8 @@ def score_run(rd):
         import score_waves; s = score_waves.score(rd)
     elif own == "score_flows":
         import score_flows as F; s = {"at-": F.score_attribution, "rv-": F.score_reviewer, "ms-": F.score_milestone}[sc[:3]](rd, meta)
+    elif own == "score_identity":
+        import score_identity; s = score_identity.score(rd, meta)
     elif own == "score_roles":
         import score_roles; s = score_roles.score(rd, meta)
     elif sc.startswith("e1") or sc == "e2-hard" or sc.startswith("sf-"):

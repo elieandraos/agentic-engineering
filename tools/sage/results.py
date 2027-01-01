@@ -98,6 +98,7 @@ def report(rds, fresh=False, name=""):
             if s.get("off_script"):
                 notes.append(f"{run}: ended on a question the script has no answer for; what comes after it was not tested")
             notes += [f"{run}: read what the report says about {d}, which is unclear: “{text}”" for d, text in (s.get("detected_unclear") or {}).items()]
+            if (s.get("next_issue") or {}).get("why"): notes.append(f"{run}: not applicable, and no pass: {s['next_issue']['why']}")
             if s.get("guidance_label") == "variation": notes.append(f"{run}: names its guidance under another label than `Guidance:`, which breaks nothing: “{(s['guidance_line'] or '')[:200]}”")
             notes += [f"{run}: the record doesn't say what this staged, or whether it did; check that it is nothing it may not stage: {c}" for c in s.get("staging_unclear") or []]
             worst = {}

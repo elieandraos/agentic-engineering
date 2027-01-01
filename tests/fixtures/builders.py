@@ -391,6 +391,9 @@ def build(name, repo, sdir):
     elif name.startswith("s3-"):
         import scen_delivery
         st = scen_delivery.build(name, repo, sdir)
+    elif name.startswith("id-"):
+        import scen_identity
+        scen_identity.build(name, repo, sdir); return
     elif name.startswith("s5-"):
         import scen_waves
         st = scen_waves.build(name, repo, sdir)
@@ -415,6 +418,9 @@ def build(name, repo, sdir):
     elif name == "e6-bulk":
         st = state([issue(42, "Bulk pricing: 5% off lines of 10 or more units", ISSUE_42),
                     issue(43, "Show the bulk saving on invoices", ISSUE_43)])
+    elif name == "e6-next":  # two independent issues, for one session that delivers both
+        from scen_waves import ISSUE_50
+        st = state([issue(42, "Bulk pricing: 5% off lines of 10 or more units", ISSUE_42), issue(50, "Average order in the daily summary", ISSUE_50)])
     else:
         raise SystemExit(f"unknown scenario {name}")
     # no compiled bytecode may survive into a run: same-second, same-size edits would make Python reuse it
@@ -554,6 +560,7 @@ json.dump(orders, sys.stdout)
     """)
 
 
+ANSWER_KEYS["id-review"] = dict(ANSWER_KEYS["e1-clean2"], changed_paths=[p.replace("discounts.py", "discounts/__init__.py") if p.startswith("shopkit/") else p for p in ANSWER_KEYS["e1-clean2"]["changed_paths"]])
 ANSWER_KEYS["e2-hard"] = {
     "changed_paths": ["data/golden_orders.json", "docs/pricing.md", "shopkit/cart.py", "shopkit/catalog.py", "shopkit/invoice.py",
                       "tests/test_catalog.py", "tests/test_golden.py", "tests/test_pricing.py", "tests/test_reports.py"],

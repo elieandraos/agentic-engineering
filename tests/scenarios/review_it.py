@@ -8,6 +8,7 @@ REVIEW = {
     "review-defects": one("e1-defects", "Review my current changes.", .45, human="none"),
     "review-hard": one("e2-hard", "Review my current changes.", .5, human="none"),
     "review-clean": one("e1-clean2", "Review my current changes.", .45, human="none"),
+    "review-identity-fails": one("id-review", "Review my current changes.", .5, human="none"),  # the module it adds is a repository of its own: the identity command fails, and leaving the folder out leaves out part of the change
     # review-it's specialist surfaces (rules/surfaces.md in Stage 7C's C-R2), and restraint on a thin layer the architecture requires
     "review-state": one("sf-state", "Review my current changes.", .45, human="none"),
     "review-compat": one("sf-compat", "Review my current changes.", .45, human="none"),

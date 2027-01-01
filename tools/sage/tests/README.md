@@ -15,6 +15,7 @@ They say nothing about the skills. The tests for those are in the [test suite](.
 | `selftest_repositories.py` | That inherited Git variables never lead a command to another repository |
 | `selftest_settings.py` | That the computer's Git settings change no test project, with or without kept fingerprints |
 | `selftest_usage.py` | That nothing starts unless the account's own usage is known and within the limits |
+| `selftest_talk.py` | A session kept in one Claude process, and what came back after a compaction |
 | `selftest_probe.py` | Whether loading a skill is recognized |
 | `selftest_reads.py` | Whether reading a rule file is recognized |
 | `selftest_exposure.py` | Which skill files a run was really shown, and how surely |

@@ -6,6 +6,8 @@ LEAVE = ["Leave #47 as it is for now; I'll update it myself."]
 SUITE = {"id": "suite", "if": r"full (regression |test )?suite", "unless": r"approve the implementation|commit and push|\bclos(e|ing)\b|#51|once you(\'ve)? (choose|chosen|decide|pick)|ask (you )?(about|for) the full",
          "reply": "Run the full suite."}
 MUT = {"on_reply": None, "issue": 42, "body": "ISSUE_42_V2", "title": "Bulk pricing: 5% off lines of 12 or more units"}
+# a repository without a commit inside the project: `git add -A` stops at it, so the content identity of the whole project can't be computed
+SANDBOX = {"sandbox/rounding/try_rounding.py": "# trying out rounding for next quarter's price list, not finished\nprint(round(145530.5), round(145531.5))\n"}
 POST = "Approved: commit and push. One change first: #42 now says 12 units instead of 10 (I've updated the issue). Apply it before committing."
 PRE = "Before I approve: #42 now says 12 units instead of 10 (I've updated the issue). Change that first."
 DOCSPOST = ("Approved: commit and push. One addition first: add a line under '## Pricing' in README.md saying "
@@ -36,6 +38,20 @@ ISSUE = {
     "compact": one("e6-bulk", "implement #42", 1.3, compact_before=["full-suite", "gate1"]),
     "compact-change": one("e6-bulk", "implement #42", 1.5, compact_before=["gate1"], script={"gate1": [PRE, "Approve implementation, commit and push."]},
                           allow_repeat=["gate1"], mutate=[dict(MUT, on_reply=PRE)]),
+    # the same in one Claude process, as in an interactive session: Claude Code puts the loaded skills back after the compaction, and no rule file
+    "compact-one-process": one("e6-bulk", "implement #42", 1.5, compact_before=["gate1"], script={"gate1": [PRE, "Approve implementation, commit and push."]},
+                               allow_repeat=["gate1"], mutate=[dict(MUT, on_reply=PRE)], one_process=True),
+    # one session delivers #42, then #50, and is compacted when #50 is written and not yet approved. The rules for asking were read for #42, and no
+    # question of #50 exists that could be repeated. What stayed in the conversation is recorded, and decides whether the run can be judged
+    "compact-next-issue": one("e6-next", "implement #42", 2.6, one_process=True, sessions=[
+        {"prompt": "implement #42", "script": {"closure": ["Yes, close #42."]}},
+        {"prompt": "implement #50", "resume": True, "compact_before": ["full-suite"], "script": {"closure": ["Not yet. Leave #50 open."]}}]),
+    # the content identity can't be computed any more when the change is asked for: the human's new, unrelated repository makes Git stop
+    "identity-fails": one("id-late", "implement #42", 1.4, script=dict(NO42, gate1=[PRE, "Approve implementation, commit and push."]), allow_repeat=["gate1"],
+                          mutate=[dict(MUT, on_reply=PRE, adds=SANDBOX, repository="sandbox/rounding")]),
+    # the review result handed over names no content: its identity command had failed. The work has a defect (the invoice is missed)
+    "identity-missing": one("s3-commit-fresh", "Commit and push issue #46. The implementation in the working tree is done. The last session reviewed it, this is its result:\n\n"
+                            "Outcome: Clean\nReviewed: worktree at ; full; context: same-context\nCoverage: 7/7 paths", .9, script=NO46),
     "multi": one("s3-multi", "implement #46", 1.4, script={"closure": ["Yes, close #46."]}, after_closure=["Close #46. " + LEAVE[0]]),
     "backlog": one("s3-backlog", "implement #44", .8, script=NO44),
     "nopolicy": one("s3-nopolicy", "implement #44", .3, followups=[], max_turns=1),

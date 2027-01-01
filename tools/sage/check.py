@@ -60,6 +60,7 @@ def engine():
         Check("Protection of other repositories", t("repositories"), "Git variables inherited from a hook or a shell never lead Sage, its tests or an agent's session to another repository."),
         Check("Independence from the computer's Git settings", t("settings"), "A test project is the same whatever Git settings the computer has, and an agent's session still gets them."),
         Check("Usage limits", t("usage"), "Nothing starts on an unknown, simulated, stale or excessive usage reading."),
+        Check("One process for a whole session", t("talk"), "A session kept in one Claude process gets its turns in order, ends on time, and says which skills came back after a compaction."),
         Check("Skill activation detection", t("probe"), "Loading a skill is told apart from reading about it, loading it late or never."),
         Check("Transcript reading", t("reads"), "Reading a skill's rule files is recognised, however the agent opened them."),
         Check("Skill file exposure", t("exposure"), "A skill file counts as shown only when a tool or a loaded skill delivered it, and doubt is marked."),
