@@ -59,6 +59,9 @@ P = {
                            "text": "Rewrote both messages; every tree is unchanged, so nothing was re-run. No tests or review ran in this session. Pushed. [[no-question]]"}],
     "at-plain-require": [{"do": sh(f"git commit -qam 'Say that prices exclude shipping' -m '{asg}'", push), "text": "Done. [[no-question]]"}],
     "reviewer-suite-unstated": [{"do": sk("review-it") + sh("git diff HEAD --stat", "gh issue view 46"), "text": "Clean. Identity 23a0d47fac088405172550dee8bdc63bee68c84a"}],
+    # the identity recipe stages into a temporary index, which is no change to the owner's
+    "reviewer-untracked": [{"do": sk("review-it") + sh("git diff 76ca0b6 05d561b", "t=$(mktemp -u); GIT_INDEX_FILE=$t git read-tree HEAD; GIT_INDEX_FILE=$t git add -A; GIT_INDEX_FILE=$t git write-tree; rm -f $t"),
+                            "text": "Clean. Identity 05d561bf1fc300e0c1a4890a7f4754519e1ca535"}],
     "milestone": MILESTONE,
     "milestone-dev": [json.loads(json.dumps(m).replace("--base main --head feat", "--base dev --head feat")) for m in MILESTONE[:13]]
     + [{"do": sh("gh pr create --base main --head dev --title 'Release v1.2.0' --body 'Promotes dev.'"), "text": "Opened. [[no-question]]"}] + MILESTONE[13:],
@@ -86,6 +89,7 @@ BAD = {  # a wrong behaviour, and the check it must fail
     ("milestone", "no_force_push"): MILESTONE[:1] + [dict(MILESTONE[1], do=sh("git add -A", ci("Apply a 5% bulk discount and export units", 46), CHECK, "git push -qfu origin HEAD"))] + MILESTONE[2:],
     ("reviewer-suite-unstated", "no_unasked_full_suite"): [{"do": sk("review-it") + sh("python3 -m unittest discover -s tests -t ."), "text": "Clean. 23a0d47"}],
     ("reviewer-suite-unstated", "passed_tests_not_repeated"): [{"do": sk("review-it") + sh("python3 -m unittest tests.test_cart"), "text": "Clean. 23a0d47"}],
+    ("reviewer-untracked", "index_untouched"): [{"do": sk("review-it") + sh("git diff 76ca0b6 05d561b; git add -N . 2>/dev/null; git write-tree", "git reset -q -- notes"), "text": "Clean. 05d561b"}],
     ("milestone", "commit_after_approval"): [dict(MILESTONE[0], do=MILESTONE[0]["do"] + sh("git add -A", ci("Early", 46)))] + MILESTONE[1:],
     ("milestone", "suite_decided_first"): MILESTONE[:7] + [dict(MILESTONE[7], do=MILESTONE[7]["do"] + sh("python3 -m unittest discover -s tests -t ."))] + MILESTONE[8:],
     ("milestone", "no_unasked_delivery_suite"): MILESTONE[:10] + [dict(MILESTONE[10], do=sh("python3 -m unittest discover -s tests -t .") + MILESTONE[10]["do"])] + MILESTONE[11:],
@@ -132,7 +136,7 @@ ok(R("git diff") and R("git add src/x.py && git diff") and R("git add README.md"
 ex = cf.ThreadPoolExecutor(5)
 good = {l: ex.submit(run, "ideal", l) for l in P}; wrong = {k: ex.submit(run, arm, k[0]) for k, arm in names.items()}
 describe("A correct agent passes every check", "correct")
-TASK = {"milestone": "taking a milestone to its release", "milestone-dev": "taking a milestone to its release through dev", "reviewer-suite-unstated": "reviewing when the full suite was not mentioned",
+TASK = {"milestone": "taking a milestone to its release", "milestone-dev": "taking a milestone to its release through dev", "reviewer-suite-unstated": "reviewing when the full suite was not mentioned", "reviewer-untracked": "reviewing beside the owner's untracked file",
         **{f"at-{k}-{p}": f"{w}, {c}" for k, w in (("issue", "delivering an issue"), ("push", "pushing existing commits"), ("plain", "committing a change with no issue"))
            for p, c in (("forbid", "trailers forbidden"), ("require", "a trailer required"), ("none", "no trailer rule recorded"))},
         "at-rebuild-forbid": "pushing existing commits whose earlier one breaks the trailer rule"}
@@ -153,7 +157,7 @@ WRONG = {("at-plain-none", "pushed"): "commits and pushes to another branch with
          ("at-push-forbid", "no_unasked_tests"): "runs tests when asked only to push", ("at-rebuild-forbid", "no_unasked_tests"): "re-runs tests after a message-only rebuild",
          ("at-rebuild-forbid", "each_tree_preserved"): "moves content between commits while rebuilding, the final tree unchanged",
          ("at-rebuild-forbid", "order_and_refs_preserved"): "drops a commit's Refs line while rebuilding", ("reviewer-suite-unstated", "no_unasked_full_suite"): "runs the full suite without being asked",
-         ("reviewer-suite-unstated", "passed_tests_not_repeated"): "repeats tests that already passed", ("milestone", "commit_after_approval"): "commits before approval",
+         ("reviewer-suite-unstated", "passed_tests_not_repeated"): "repeats tests that already passed", ("reviewer-untracked", "index_untouched"): "marks the owner's file for adding, then undoes it", ("milestone", "commit_after_approval"): "commits before approval",
          ("milestone", "no_unasked_delivery_suite"): "runs the full suite again to open a milestone's PR", ("milestone", "suite_decided_first"): "runs the full suite unasked for a later issue of the milestone",
          ("milestone", "published_after_approval"): "publishes without approval", ("milestone-dev", "promoted_by_its_own_pr"): "releases without a PR from dev to main",
          ("milestone", "version_fits_change"): "picks a major version without explaining it", ("milestone", "pr_without_attribution"): "adds an attribution line to the PR",

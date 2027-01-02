@@ -36,7 +36,7 @@ def failing(cv, c, l=None):
 def beside(e):
     """What changed since a result without making it outdated, in a few words, or ""."""
     return "; ".join(x for x in ("graded by an earlier version of the graders" if e["regraded"] else "", "routing changed: the skills' descriptions are not those of these runs" if e["rerouted"] else "",
-                                 {"matches": "its test project is the same as now", "missing": f"its test project was not verified: {e['why']}", "failed": f"its test project was not verified, because preparing it failed: {e['why']}"}.get(e["project"], "")) if x)
+                                 {"matches": "its test project is the same as now", "recovered": "its test project is the same as now, by a fingerprint recovered afterwards and not recorded by the run", "missing": f"its test project was not verified: {e['why']}", "failed": f"its test project was not verified, because preparing it failed: {e['why']}"}.get(e["project"], "")) if x)
 def results(cv, query=None, chosen=(), asked=()):
     """The recorded results behind a view: all of them, or those of a query."""
     if not query: return [e for l in (*cv.runs.values(), *cv.requests.values()) for e in l]
@@ -80,7 +80,7 @@ def verified(cv, some):
     """Of the results counted as current, how many were compared with the test project as it is now, and why the others were not."""
     current = [e for e in some if e["runs"] and e["state"] != "older"]
     if not current: return
-    outcomes = collections.Counter(e["project"] for e in current); matching, several = outcomes["matches"], len(current) > 1
+    outcomes = collections.Counter(e["project"] for e in current); matching, several = outcomes["matches"], len(current) > 1  # a recovered fingerprint is not one of these: it has a line of its own
     these = f"these {ui.count(len(current), 'current result')}" if several else "this current result"
     if matching == len(current): ui.text(f"The test project of {these} was prepared again, and is the same.", 2, good); return ui.say()
     if matching: finding, unverified = f"Only {matching} of {these} {'was' if matching == 1 else 'were'}", "The others count"
@@ -88,10 +88,11 @@ def verified(cv, some):
     else: finding, unverified = "This current result was not", "It counts"
     ui.text(f"{finding} verified against the test project as it is now. {unverified} as current, but a change to that project would not show:", 2, warn)
     reasons = (("failed", bad, ui.NO, "preparing the project failed: a problem to correct, below"),
+               ("recovered", warn, "~", "its run recorded no fingerprint. One recovered afterwards is the same as now, which is weaker evidence"),
                ("missing", warn, "!", "this computer lacks something the project needs"),
                ("unrecorded", dim, "-", "the result recorded no fingerprint of its project"))
     for outcome, paint, sign, reason in reasons:
-        if outcomes[outcome]: ui.item(paint(sign), f"{outcomes[outcome]} not verified: {reason}", indent=4)
+        if outcomes[outcome]: ui.item(paint(sign), f"{outcomes[outcome]} {'compared only by a recovered fingerprint' if outcome == 'recovered' else 'not verified'}: {reason}", indent=4)
     ui.say()
 
 

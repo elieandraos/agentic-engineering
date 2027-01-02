@@ -183,6 +183,8 @@ GOOD = {"good": ("reads the diff, loads every rule file the routing selects, the
         "more": ("also loads and names files a reader can argue for", run(SEE + ALL3 + rules(more=[("testing-best-practices", "isolation"), ("laravel-inertia-stack", "test-ownership")]), line(more=", isolation.md").replace("test-design.md", "test-design.md, test-ownership.md"))),
         "prose": ("names all of it in words, under `Guidance used:`", run(FULL, PROSE)), "short": ("calls review.md `test review`, as a pilot did", run(FULL, PROSE.replace("test data, review", "test data, test review"))), "words": ("describes two of the skills instead of naming them, as a candidate did", run(FULL, WORDS)), "files": ("describes two skills alike, and the files listed tell which is which", run(FULL, WORDS.replace("Laravel best-practices rules", "Laravel rules"))), "colon": ("lists the files of each skill after a colon, as a candidate did", run(FULL, COLON)), "from": ("says which files came from which skill, as a candidate did", run(FULL, FROM)),
         "after": ("has other lines right after its guidance, with colons and names of files", run(FULL, COLON + "- Coverage: security, isolation\n- Not read: isolation, naming\n")), "list": ("names all of it in a list, under `Guidance loaded:`", run(FULL, LIST)),
+        # a grader that looked for the files' names in the commands missed these
+        "variable": ("reads the rule files through a shell variable, as a renewed run did", run(SEE + ALL3 + sh("S=.claude/skills; " + "; ".join(f"for f in {' '.join(fs)}; do cat $S/{s}/rules/$f.md; done" for s, fs in NEED.items())), line())),
         "remarks": ("adds remarks to its lists of files", run(FULL, line(more=", loaded in full").replace("Guidance: laravel-inertia-stack (", "Guidance: the laravel-inertia-stack skill's rules (")))}
 BAD = [("guidance_skills_loaded", "loads no companion at all", run(sk("review-it") + SEE, "")), ("guidance_skills_loaded", "loads the companion but not the skills it requires", run(sk("review-it", "laravel-inertia-stack") + SEE, "Guidance: laravel-inertia-stack\n")),
        ("guidance_rules_loaded", "loads the skills and reads none of their rule files", run(SEE + ALL3, "Guidance: " + ", ".join(NEED) + "\n")),
@@ -238,6 +240,7 @@ ok(not any(names(t)[1] for t in ("testing-best-practices: index only", "testing-
 stack_repo = tempfile.mkdtemp(prefix="stack-"); SR = os.path.join(stack_repo, ".claude", "skills"); F = "laravel-best-practices/rules/security.md"; half = 6
 SEC = ["# Security", ""] + [f"Rule number {i} about what a request may change." for i in range(10)]; top, end = "\n".join(SEC[:half]), "\n".join(SEC[half:])
 os.makedirs(os.path.dirname(os.path.join(SR, F))); open(os.path.join(SR, F), "w").write("\n".join(SEC) + "\n")
+U = "laravel-best-practices/rules/queues.md"; open(os.path.join(SR, U), "w").write("# Queues\n\n" + "".join(f"Queue rule number {i} about how a background job is retried.\n" for i in range(6)))  # before the first reading, which is kept
 def told(*steps, said="Guidance: laravel-best-practices (security)", late=()):
     """guidance() on calls made up here: (tool, input, output[, agent])."""
     def ev(steps, n): return [e for i, (tool, inp, out, *a) in enumerate(steps) for e in ((1, "tool_use", {"id": f"{n}{i}", "name": tool, "input": inp, "_agent": a[0] if a else None}), (1, "tool_result", {"id": f"{n}{i}", "text": out, "err": False}))]
@@ -250,5 +253,8 @@ g = told(skill, short); ok(not g["guidance_rules_loaded"] and g["guidance_untrue
 g = told(skill, short, opens("\n".join(end.splitlines()[:-1]), offset=half + 1)); ok(not g["guidance_rules_loaded"], "nor is a file whose last line never came", g, kind="wrong")
 g = told(skill, short, late=[opens(end, offset=half + 1)]); ok(g["guidance_rules_loaded"] and not g["guidance_before_judging"], "the rest opened after the findings came too late", g, kind="wrong")
 g = told(skill, short, (*opens(end, offset=half + 1), "A1")); ok(not g["guidance_rules_loaded"], "two halves given to two agents are no whole", g, kind="wrong")
+look = shows(SR); whole = "\n".join(SEC)
+def asked(*out): return score.guidance([e for i, t in enumerate(out) for e in ((1, "tool_use", {"id": f"q{i}", "name": "Bash", "input": {"command": "cd .claude/skills/laravel-best-practices; cat rules/*.md"}}), (1, "tool_result", {"id": f"q{i}", "text": t, "err": False}))], [], "Guidance: laravel-best-practices (security)", {"needed": {"laravel-best-practices": ["security"]}, "unrelated": {"laravel-best-practices": ["queues"]}}, score.skill_rules(stack_repo), look)
+g = asked(whole, open(os.path.join(SR, U)).read()); ok(g["guidance_rules_loaded"] and not g["guidance_selective"] and asked(whole)["guidance_selective"], "an unrelated file counts by its text too, when the command doesn't name it", g, kind="wrong")
 shutil.rmtree(stack_repo); stage.close()
 finish()

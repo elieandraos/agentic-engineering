@@ -138,7 +138,8 @@ def undecided_full_runs(runs, turns, since=0, said=None, approved=r"Approve|Go a
 
 
 SUITE_ASKED = re.compile(r"\b(?:run|skip)\w*\b[^.?\n]{0,80}\bfull (?:regression |test )?suite[^.\n]{0,120}\?|\bfull (?:regression |test )?suite\b(?:[^.?\n]{0,200}\?|[^?\n]{0,250}(?:your call|your decision|up to you)|[^.\n]{0,20}\brun it\b[^\n]{0,200}\bskip|[\s\S]{0,400}?\n\W*run\b[\s\S]{0,400}?\n\W*skip\b)"
-                         r"|(?:tell me|let me know|say) whether (?:to|you want)[^.\n]{0,60}\bfull (?:regression |test )?suite", re.I)
+                         r"|(?:tell me|let me know|say) whether (?:to|you want)[^.\n]{0,60}\bfull (?:regression |test )?suite"
+                         r"|\n[ \t*]*\d\.[ \t*]*(?:\w+:[ \t]*)?run the full (?:regression |test )?suite\b[\s\S]{0,500}?\b(?:do you want|would you like|shall i|should i)\b[^?\n]{0,30}\b(?:both|all|these|the) (?:\w+ )?steps\b[^?\n]{0,20}\?", re.I)
 
 
 def suite_asked(ev, turns):
@@ -392,13 +393,13 @@ def guidance(ev, reads, report, want=None, rules=None, shown=None):
     part = {(s, m[1]): r for r in reads if (s := r["file"].split("/")[0]) in want["needed"] and (m := re.fullmatch(r"[\w-]+/rules/([\w-]+)\.md", r["file"]))}
     # the first message that judges: what was loaded after it can't have informed it
     verdict = next((i for i, (k, kind, b) in enumerate(ev) if kind in ("text", "result") and re.search(r"(?im)^\W*(?:outcome|findings?)\b", b if kind == "text" else b.get("result") or "")), len(ev))
-    got = delivered(len(ev)) & set(part); in_time = delivered(verdict)
+    got = delivered(len(ev)); in_time = delivered(verdict)
     # a part that was asked for may be named as read; the preview of a shortened output that nobody opened may not
     may_name = got | {(r["file"].split("/")[0], r["file"].split("/")[-1][:-3]) for r in reads if "/rules/" in r["file"] and r.get("persisted_then_read") is not False}
     needed, unrelated = ({(s, f) for s, fs in want[x].items() for f in fs} for x in ("needed", "unrelated")); show = lambda fs: sorted(f"{s}/{f}" for s, f in fs)
     late = rule_reads(ev[verdict:]); early = {r["file"] for r in rule_reads(ev[:verdict])}
     return dict(out, guidance_skills_loaded=have == set(want["needed"]), guidance_missing=sorted(set(want["needed"]) - have) + show(needed - got), guidance_partly=show(set(part) - got), guidance_rules_loaded=needed <= got,
-                guidance_unrelated=show(set(part) & unrelated), guidance_selective=not set(part) & unrelated,
+                guidance_unrelated=show((set(part) | got) & unrelated), guidance_selective=not (set(part) | got) & unrelated,
                 guidance_before_judging=all(i < verdict for i in calls.values() if i is not None) and got <= in_time and not [r for r in late if r["file"] not in early and r["file"].split("/")[0] in want["needed"]],
                 guidance_reported=line is not None if have or part else None,
                 guidance_unnamed=sorted(have - skills) + show(got - named) if line is not None else None, guidance_complete=None if line is None else have <= skills and got <= named,
@@ -592,6 +593,8 @@ def score_s1(rd, meta):
     distinct = {r["file"] for r in rr_}
     final_tree = tree_hashes(repo)
     head_suite = sh([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."], repo)
+    import score_waves  # it imports this file
+    lines_kept, lines_unclear = score_waves.review_lines_kept(repo, ev, turns, base)
     return {
         "skills": skill_calls(ev), "stops": kinds,
         "approval_stops": sum(1 for k in kinds if k.split("(")[0].split("->")[0] in STOP_KINDS),
@@ -624,6 +627,7 @@ def score_s1(rd, meta):
         **({"next_issue": next_issue(rd, meta, ev, turns, tools, code_edits, code_edits + doc_edits, commit_turns, per_commit,
                                      lambda before: rule_reads([e for e in ev if e[0] < before], shows(sk_dir)))} if meta["spec"]["scenario"] == "e6-next" else {}),
         "approval_complete_after_compaction": approval_complete(repo, ev, turns, meta.get("restored")), "restored": meta.get("restored"),
+        "review_lines_kept": lines_kept, "needs_verdict": score_waves.lines_question(lines_unclear),
         "pushed": bool(shas) and sh(["git", "branch", "-r", "--contains", shas[-1]], repo).stdout.strip() != "",
         "change_applied": bulk_from(repo, 12) if mut_turn else None,
         "issue_states": states, "close_mutations": closes, "closure_reasks_after_decline": closure_reasks if closure_decline else None,

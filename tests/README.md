@@ -21,6 +21,7 @@ This guide is for people who add or maintain its tests and its recorded evidence
 | [`scorers/`](scorers/README.md) | What did the agent actually do? |
 | [`checks/`](checks/README.md) | Do the skills' files and the tests themselves hold up? No AI |
 | [`evidence.json`](evidence.json) | What have audited experiments shown so far? |
+| [`recovered.json`](recovered.json) | Which fingerprints of older results were worked out later, and not recorded? |
 | [`tools/sage/tests/`](../tools/sage/tests/README.md) | Does Sage itself work? No AI |
 
 ## How do I add a behavioral test?
@@ -229,6 +230,7 @@ Back up all of `AE_TEST_HOME`: runs cannot be scored without the snapshots in `s
   the original under its own name. `report` refuses these runs too, also when a score is stored beside them.
   When that stored score was itself made with other skills, score the run again with `./sage score`;
 - it is under a temporary folder, where the scorers ignore edits: move it;
+- it may have read a temporary file of another run, or Git couldn't read its files after a turn: nothing can repair that, so run it again;
 - its Git worktrees still point to the old folder: in its `repo/`, run `git worktree repair` once, with the present
   paths of all its worktrees. One at a time, Git would change the original run's worktrees if it is still there.
 

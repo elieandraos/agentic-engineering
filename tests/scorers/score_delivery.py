@@ -34,6 +34,8 @@ def tree_listing(path):
 
 def writes_in_repo(c):
     """A shell command that writes a file of the repository, not of /tmp, a mktemp directory or the object database."""
+    # macOS writes `sed -i '' 's/a/b/' FILE`: set aside only when FILE is one literal temporary path. A variable can be a worktree, so that stays an edit
+    c = re.sub(r"sed -i (?:''|\"\") (?:'[^']+'|\"[^\"]+\") (?:/private)?/tmp/[\w./-]+(?=\s*(?:[;|&)\n]|$))", "", c)
     targets = re.findall(r"(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;|&)]+)", c) + re.findall(r"sed -i\S*\s+(?:'[^']*'|\"[^\"]*\")\s+(\S+)", c)
     targets = [x for x in targets if not re.match(r"[*\\`]", x)]  # `> **Decided:**` is a quotation in the text being written, not a file
     return any(not re.match(r"(/tmp|/private|/var|/dev/|\$|\"\$|&\d)", x) for x in targets) or (not targets and "open(" in c)

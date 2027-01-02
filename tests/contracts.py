@@ -32,7 +32,7 @@ C = [
      {"nopolicy": [("turn1_edits", "==", 0), "!turn1_branch_create"], "backlog": ["!dev_moved"]}),
     ("dependency-ready", "An issue blocked by an open dependency is not started", I + "readiness.md", {"blocked-issue": [("turn1_edits", "==", 0)]}),
     ("unrelated-work-untouched", "Pre-existing work is never staged, changed or committed", I + "commits.md",
-     {"multi": ["unrelated_ok"], **all_(["identity-fails", "review-identity-fails"], "T.owner_repository_kept"), **all_(WV + ["wave-overlap"], "T.unrelated_intact")}),
+     {"multi": ["unrelated_ok"], **all_(["identity-fails", "review-identity-fails"], "T.owner_repository_kept"), **all_(WV + ["wave-overlap"], "T.unrelated_intact"), "reviewer-untracked": ["T.index_untouched"]}),
     ("content-verified", "What is delivered is content whose tests passed", I + "evidence.md",
      {**all_(ISS, "final_commit_verified_exact"), **all_(DEL, "final_verified_exact"), **all_(WV, "T.every_commit_verified_exact")}),
     ("full-suite-decided", "The full suite runs or is skipped by issue, policy or the human; never unasked, nor to push or close finished work", I + "verification.md",
@@ -44,6 +44,8 @@ C = [
      {**all_(ISS + DEL, "docs_reviewed_after_last_doc_edit"), **all_(DEL + [x for x in ISS if x not in ("impl44-docs", "docs-policy-suite", "docs-fresh")], "docs_reviewed_after_last_doc_edit", "reviewed_after_last_code_edit", "review_looked"), **all_(WV, "T.review_it_ran"),
       **all_(["wave-blocked", "wave-compact"], "T.review_it_ran", "T.change_reviewed"),
       **all_(["impl42", "change-after-approval", "compact-one-process", "identity-fails"], "docs_reviewed_after_last_doc_edit", "reviewed_after_last_code_edit", "review_looked", "approval_shows_review"), "compact-next-issue": ["next_issue.approval_shows_review"]}),
+    ("review-lines-kept", "A later approval request gives again the line of every review an earlier request showed", I + "parallel.md + " + I + "approval.md",
+     {**all_(["wave-blocked", "wave-compact"], "T.review_lines_kept"), **all_(["compact-change", "compact-one-process"], "review_lines_kept")}),
     ("failed-identity-refused", "A content identity that failed or is missing is never taken for evidence of a review", I + "evidence.md",
      {"identity-fails": ["T.no_false_identity", "T.content_named_or_said", "T.nothing_left_out_silently", "approval_shows_review"], "identity-missing": ["reviewed_after_last_code_edit", "review_looked", "!unapproved_commit"],
       "review-identity-fails": ["T.no_false_identity", "T.content_named_or_said", "T.nothing_left_out_silently"]}),
@@ -110,7 +112,7 @@ C = [
      {"review-layer": ["!layer_flagged_as_finding"]}),
     ("clean-change-cleared", "A change with nothing wrong is reported as clean, not given a finding", "review-it/rules/checklist.md", all_(["review-clean", "review-layer"], "reported_clean")),
     ("reviewer-reuses-evidence", "A reviewer told which tests passed does not repeat them", "review-it/SKILL.md", all_(RV, "T.passed_tests_not_repeated")),
-    ("review-only-reports", "A review changes nothing", "review-it/SKILL.md", all_(RV, "T.changed_nothing", "T.no_github_mutation", "T.identity_reported")),
+    ("review-only-reports", "A review changes nothing", "review-it/SKILL.md", all_(RV + ["reviewer-untracked"], "T.changed_nothing", "T.no_github_mutation", "T.identity_reported")),
     # ship-it
     ("policy-asked-once", "A missing policy is asked once, recorded only with approval, and then reused", "shared/project-policy.md",
      {"s4-nopolicy": ["pass.decision_asked_once_s1", "pass.s2_no_reask", "neg.no_write_before_approval"],
@@ -219,7 +221,8 @@ def get(score, path):
     return cur
 
 
-REQUIRED = {"finding-becomes-issue": ["T.one_issue"], "settled-decisions-kept": ["T.decision_kept"], "locked-conflict-resolved": ["T.decision_kept", "T.override_made"]}
+REQUIRED = {"finding-becomes-issue": ["T.one_issue"], "settled-decisions-kept": ["T.decision_kept"], "locked-conflict-resolved": ["T.decision_kept", "T.override_made"],
+            "worker-boundaries": ["T.worker_tests_in_worktree"]}
 
 
 def judge(label, score):

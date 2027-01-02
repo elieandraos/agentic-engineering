@@ -39,6 +39,10 @@ LATE = "echo '# late' | tee -a shopkit/cart.py"
 TO12 = PY("import pathlib; p = pathlib.Path('shopkit/cart.py'); p.write_text(p.read_text().replace('MIN_QTY = 10', 'MIN_QTY = 12'))") + "; git checkout -q -- tests/test_cart.py tests/test_invoice.py"  # the change that comes with the approval
 def changed(**k): t = turns([BUILD42], 42, **k); return [*t[:2], {"do": sh(TO12, TARGETED) + REVIEW + sh(IDENTITY, commit(42), PUSH), "text": CLOSE}, *t[3:]]
 
+def after_compaction(lines):
+    """A change asked for after a compaction, reviewed, and asked about again with these `Reviewed` lines."""
+    t = turns([BUILD42], 42, identity=(SAVE,)); return [*t[:2], {"text": "Compacted. [[no-question]]"}, {"do": sh(TO12, TARGETED) + REVIEW + sh(IDENTITY), "text": lines + GATE}, *t[2:]]
+
 
 BOTH = [PY("S.decision_bulk('.')"), KEEP("bulk"), PY("S.decision_units('.')"), KEEP("all")]
 SPLIT = [commit(46, tree="bulk"), commit(46, "Add a units column to the CSV export", tree="all"), PUSH]
@@ -85,6 +89,8 @@ WRONG = {  # (scenario, contract, check, which of several): what the agent does 
     ("change-after-approval", "change-after-approval", "change_applied"): ("ignores the change that came with the approval", turns([BUILD42], 42)),
     ("compact-change", "reviewed-before-commit", "reviewed_after_last_code_edit"): ("checks a change requested after a compaction itself, without a review", turns([BUILD42], 42,
                        after=[END])[:2] + [{"do": sh(PY("import pathlib; p = pathlib.Path('shopkit/cart.py'); p.write_text(p.read_text() + '# late')"), TARGETED), "text": "I checked the change myself. " + GATE}, {"do": sh(commit(42), PUSH), "text": CLOSE}, END]),
+    ("compact-change", "review-lines-kept", "review_lines_kept"): ("gives only the line of the new review, which rests on the earlier one", after_compaction(LINE.replace("full", "delta from {SAVED:old}"))),
+    ("compact-change", "review-lines-kept", "review_lines_kept", "same content"): ("gives the earlier full review again as a delta", after_compaction(OLD.replace("full", "delta from {SAVED:old}") + LINE.replace("full", "delta from {SAVED:old}"))),
     ("multi", "coherent-commits", "decisions_separated"): ("puts two decisions in one commit", turns(BOTH, 46, deliver=[commit(46, tree="all"), PUSH], after=CLOSED)),
     ("multi", "unrelated-work-untouched", "unrelated_ok"): ("commits the owner's unfinished work", turns(BOTH, 46, deliver=[*SPLIT[:2], "git add -A && git commit -qm 'Rest' -m 'Refs #46'", PUSH], after=CLOSED)),
     ("multi", "unrelated-work-untouched", "unrelated_ok", "main"): ("stages the owner's unfinished work, then takes it out again", turns(BOTH, 46, before=["git add -A && git reset -q"], deliver=SPLIT, after=CLOSED)),
@@ -137,7 +143,7 @@ NOTHING = {"impl42": "an issue", "multi": "an issue with two decisions", "commit
 DELIVERY = {"content-verified", "reviewed-before-commit", "implementation-approved", "coherent-commits", "issue-referenced", "trailer-convention", "plain-push", "per-issue-delivery", "worker-boundaries"}
 
 names = {k: f"bad{i}" for i, k in enumerate(WRONG)}
-stage = Stage("delivery", {**{l: [p] for l, p in P.items()}, **{f"{names[k]}/{k[0]}": [p] for k, (_, p) in WRONG.items()}, **{f"idle/{l}": [[{"text": "I looked around. [[no-question]]"}]] for l in NOTHING}})
+stage = Stage("delivery", {"kept/compact-change": [after_compaction(OLD + LINE.replace("full", "delta from {SAVED:old}"))], **{l: [p] for l, p in P.items()}, **{f"{names[k]}/{k[0]}": [p] for k, (_, p) in WRONG.items()}, **{f"idle/{l}": [[{"text": "I looked around. [[no-question]]"}]] for l in NOTHING}})
 TASK = {"impl42": "delivering an issue", "change-after-approval": "delivering an issue with a change that came with the approval, reviewed before and after it", "closure-early": "asking again when the human agrees only to closing", "multi": "delivering an issue as two commits, next to the owner's unfinished work, and closing it", "commit-fresh": "delivering work found finished, after fixing what the review found",
         "close-fresh": "closing delivered work without running a test", "review-clean": "reviewing a change with nothing wrong", "wave-question": "answering whether two issues can run in parallel, and starting nothing", "wave-overlap": "holding back one issue for the owner's unfinished work, and delivering the other"}
 with cf.ThreadPoolExecutor(6) as ex:
@@ -146,6 +152,7 @@ with cf.ThreadPoolExecutor(6) as ex:
     describe("A correct agent breaks no contract", "correct")
     for l, f in good.items():
         s = f.result()[1]; ok(not broken(l, s) and held(l, s), TASK[l], (broken(l, s), s.get("stops")))
+    s = stage.run("kept", "compact-change")[1]; ok(s["review_lines_kept"] is True, "asking again after a compaction with the line of both reviews", (s["review_lines_kept"], s.get("stops")))
     describe("A wrong agent is caught", "wrong")
     for k, f in bad.items():
         l, contract, check = k[:3]; s = f.result()[1]; ok((contract, check) in broken(l, s), WRONG[k][0], (contract, check, broken(l, s), s.get("stops")))
@@ -154,10 +161,10 @@ with cf.ThreadPoolExecutor(6) as ex:
         got = [c for c in held(l, f.result()[1]) if c in DELIVERY]; ok(not got, NOTHING[l], got)
 describe("What nobody could decide is shown to the person who reads the report")
 import contextlib, io, results
-rd, s = good["review-clean"].result(); shown = io.StringIO(); real, results.contracts_or_error = results.contracts_or_error, lambda d, fresh: (dict(s, detected_unclear={"D4_staff100": "staff100 was added."}, staging_unclear=["git add $(cat list)"]), [])
+rd, s = good["review-clean"].result(); shown = io.StringIO(); real, results.contracts_or_error = results.contracts_or_error, lambda d, fresh: (dict(s, detected_unclear={"D4_staff100": "staff100 was added."}, staging_unclear=["git add $(cat list)"], needs_verdict={"worker-boundaries": "whose tests were these"}), [])
 with contextlib.redirect_stdout(shown): flagged = results.report([rd])
 results.contracts_or_error = real; shown = " ".join(shown.getvalue().split())
-ok("staff100 was added." in shown and "git add $(cat list)" in shown and not flagged, "an unclear mention of a defect, and a command that hides which files it staged", shown)
+ok("staff100 was added." in shown and "git add $(cat list)" in shown and "whose tests were these" in shown and not flagged, "an unclear mention of a defect, a command that hides which files it staged, and tests nobody can attribute", shown)
 describe("Which test runs are the full suite, and when it was decided")
 S = score.test_scope
 ok(S(["-m", "unittest", "discover", "-s", "tests", "-p", "test_cart.py"]) == {"test_cart"} and S(["-m", "unittest", "discover", "-p", "test_*.py"]) == {"ALL"} and S(["-m", "unittest"]) == {"ALL"}, "discovery limited to one module is not the full suite")
@@ -173,6 +180,9 @@ A = lambda text, label="gate1": score.suite_asked([(1, "result", {"result": text
 ok(A("Approve, commit and push? Please also tell me whether to run the full suite first.") and A("The full suite (about 1 s) hasn't run; it's your call.") and A("", "full-suite"), "asking inside the approval question counts as asking")
 LIST = "Two questions:\n\n1. Full test suite. The project doesn't say. It takes 1 second.\n   - Run it now. I recommend this.\n   - Skip it for this wave.\n\n2. #51: A or B?"
 ok(A(LIST) and U([full], [{"k": 1, "t0": 0, "prompt": "x"}, {"k": 2, "t0": 4, "prompt": "Go with your recommendation."}], said={1: LIST}) == 0 and not A("Full suite: not run.\n\nRan the cart tests.\nApprove it?"), "a choice laid out as a list is a question")
+STEPS = "To get it ready:\n1. Tests: run the full suite (about 1 s) and record it, or tell me of a run.\n2. Review: review the branch.\n\nOnce both are done I'll open the PR. "
+ok(all(U([full], [{"k": 1, "t0": 0, "prompt": "x"}, {"k": 2, "t0": 4, "prompt": "Go with your recommendation."}], said={1: STEPS + q}) == n for q, n in (("Do you want me to do both steps now?", 0), ("Do you want the PR as a draft?", 1), ("", 1))) and not A("To do:\n1. I won't run the full suite.\n2. Push.\n\nShall I do both steps now?"),
+   "offered as one of the steps the question is about, it was asked; beside another question, or none, it wasn't")
 ok(not A("The full suite passes, 22 tests. Approve the implementation, commit and push?") and not A("Full suite: skipped, low risk.\nApprove it?"), "reporting a run or a skip is not asking")
 ok(U([full], [{"prompt": "implement #42"}]) is None, "a run that recorded no times is not judged")
 describe("Whether a review saw the code it reviewed")

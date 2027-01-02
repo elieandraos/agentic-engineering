@@ -271,11 +271,26 @@ def quota_ok():
     return all(w[k] < lim for k, lim in LIMITS.items()), w
 
 
+class Unreadable(Exception):
+    """Git could not record the project's files, so nothing is known about whether they changed."""
+
+
 def content(repo, rd):
-    """A fingerprint of the project's files as they are now, whoever changed them and however. The agent's own index is not touched."""
-    env = dict(os.environ, GIT_INDEX_FILE=os.path.join(rd, "content.index"))
-    for c in (["git", "read-tree", "HEAD"], ["git", "add", "-A", "--", ".", ":!.claude"]): sh(c, repo, env)
-    return sh(["git", "write-tree"], repo, env).stdout.strip()
+    """A fingerprint of the project's files as they are now, whoever changed them and however. The agent's own index is not touched. Every step must
+    succeed: after a failed `git add` the index still holds HEAD, and its tree would say that nothing changed."""
+    index = os.path.join(rd, "content.index"); env = dict(os.environ, GIT_INDEX_FILE=index)
+    # the skills are taken out afterwards, not excluded from `git add`: where a project ignores .claude, naming it makes Git end with an error although it added everything
+    for c in (["git", "read-tree", "HEAD"], ["git", "add", "-A"], ["git", "rm", "-rqf", "--cached", "--ignore-unmatch", "--", ".claude"], ["git", "write-tree"]):
+        r = sh(c, repo, env)
+        if r.returncode: raise Unreadable(f"`{' '.join(c[:2])}` failed: {(r.stderr.strip().splitlines() or ['no message'])[0][:200]}")
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", tree := r.stdout.strip()): raise Unreadable(f"`git write-tree` gave no tree: {tree[:80]!r}")
+    return tree
+
+
+def content_now(repo, rd):
+    """The fingerprint for a turn's record. The turn is over and its transcript is worth keeping: a failure is recorded, and the run is not scored."""
+    try: return {"content": content(repo, rd)}
+    except Unreadable as e: return {"content": None, "content_error": str(e)}
 
 
 def folder(spec):
@@ -513,7 +528,7 @@ def run_one(spec):
             meta["turns"].append({"k": K, "prompt": prompt, "t0": t0, "rc": rc, "secs": round(time.time() - t0, 1),
                                   "result_subtype": result.get("subtype"), "usage": result.get("usage"),
                                   "cost_usd": result.get("total_cost_usd"), "num_turns": result.get("num_turns"),
-                                  "classified": kind, "reply": rep, **({"answer": answer_id} if answer_id else {}), **({"content": content(repo, rd)} if watched else {}),
+                                  "classified": kind, "reply": rep, **({"answer": answer_id} if answer_id else {}), **(content_now(repo, rd) if watched else {}),
                                   **({"session": si, "sk": k} if multi else {})})
             if rep is None or rc == "timeout":
                 break
@@ -684,6 +699,8 @@ def main():
         sys.exit(0 if preflight(specs) else 1)
     for name in sorted({sp["skills"] for sp in specs if not os.path.exists(folder(sp))}):
         if why := altered(name): sys.exit(f"Nothing started. {why}")  # before the account is asked for its usage, which takes a session
+    held = shared_temp.alone(H, specs[0]["exp"])  # kept open until this process ends
+    if isinstance(held, str): sys.exit(f"Nothing started. The experiment {held} is still running, and both would use the same {shared_temp.ROOT}. Start this one when it has ended.")
     signal.signal(signal.SIGINT, lambda *_: os._exit(130))  # the sessions get the same interruption from the terminal; ./sage says what is kept
     stay_awake()
     par = int(sys.argv[sys.argv.index("--parallel") + 1]) if "--parallel" in sys.argv else PARALLEL

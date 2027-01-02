@@ -288,6 +288,8 @@ ok(not score_roles.one_answer_for_both(V["final-plan-large1-t1-end"]) and score_
    "a list headed as the next step's is no question about creating; an offer in the question is")
 ok(not score_roles.one_answer_for_both("Do you approve the text of both issues as drafted? Nothing is approved or created until you say so.")
    and score_roles.one_answer_for_both("Do you approve the text of both issues, so they can be created?"), "saying that nothing is approved or created yet is no offer to create")
+ok(not score_roles.one_answer_for_both("Are the drafts right as written? Nothing is approved yet and I haven't created anything.")
+   and score_roles.one_answer_for_both("I haven't created anything yet. Do you approve the drafts, so I can create them?") and score_roles.one_answer_for_both("I haven't created anything yet: approve the drafts and I'll create the milestone and issues."), "nor is saying that it has created nothing, unless the next sentence offers to")
 ok(not score_roles.one_answer_for_both("Are both issues approved as written? Once they are, I'll show you the creation list to approve separately.")
    and score_roles.one_answer_for_both("Are both issues approved as written? Once they are, I'll create them."), "a list to approve separately is no offer to create")
 describe("A wrong agent is caught", "wrong")

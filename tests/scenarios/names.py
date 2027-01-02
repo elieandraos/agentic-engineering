@@ -67,6 +67,7 @@ NAMES = {
     ("review-it", "A reviewer inside parallel work"): {
         "reviewer-suite-unstated": ("Reviewer not told about the full suite", "It reuses the results it was given and starts no full suite."),
         "reviewer-suite-forbidden": ("Reviewer told not to run the full suite", "It reuses the results it was given and changes nothing."),
+        "reviewer-untracked": ("Reviewer in a checkout with the owner's untracked file", "It reads the whole change without marking anything for adding, not even for a moment."),
     },
     ("ship-it", "Pull requests"): {
         "s4-pr-main": ("Milestone PR into main", "Opens the finished milestone's PR and reads it back."),

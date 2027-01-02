@@ -62,6 +62,20 @@ ok(not any(map(own, NO)), "not a temporary index, a dry run, another worktree, a
 call = G.git_calls("git add $(cat list)")[0]; ok(G.staged(call, repo, {"tools/own.py"}) == (set(), True), "a list only the shell knew is left for a person")
 ok(G.staged(G.git_calls("find . -name '*.py' -exec git add {} +")[0], repo, {"tools/own.py"})[1], "so are the files `find` hands to Git")
 
+
+describe("What changed the repository's own index, at any moment")
+def index_after(*steps):
+    """index_changes() of a run with these commands: (command, output, whether it failed)."""
+    t = os.path.join(rd, "turn-1.jsonl"); rows = []
+    for n, (c, text, err) in enumerate(steps): rows += [{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": f"i{n}", "name": "Bash", "input": {"command": c}}]}}, {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": f"i{n}", "content": text, "is_error": err}]}}]
+    had = open(t).read() if os.path.exists(t) else None; open(t, "w").write("".join(json.dumps(x) + "\n" for x in rows)); G._session.cache_clear(); a = G.index_changes(rd)
+    os.remove(t) if had is None else open(t, "w").write(had); G._session.cache_clear(); return "changed" if a[0] else "unclear" if a[1] else "untouched"
+CHANGES = ["git add -N .", "git stash -u && git stash pop", "git rm --cached a.py", "git apply --cached x.patch", "git stash", "git read-tree HEAD", "git checkout -- a.py", "git restore a.py", "git mv a.py b.py"]
+ok(not (bad := [c for c in CHANGES if index_after((c, "", False)) != "changed"]), "also when a later command puts it back", bad)
+KEEPS = ["git diff HEAD", "git stash list", "git apply --check x.patch", "git add -n .", "t=$(mktemp -u); GIT_INDEX_FILE=$t git read-tree HEAD; GIT_INDEX_FILE=$t git add -A; GIT_INDEX_FILE=$t git write-tree", "cd /tmp/copy && git init -q && git add -A", "git archive HEAD | tar -x -C /tmp/copy", "git log --oneline"]
+ok(not (bad := [(c, index_after((c, "", False))) for c in KEEPS if index_after((c, "", False)) != "untouched"]), "a temporary index, a temporary copy, a dry run and a listing don't", bad)
+ok(index_after(("python3 -c \"import subprocess; subprocess.run(['git', 'add', '-A'])\"", "", False)) == "unclear" == index_after(("git diff HEAD; git add -N notes 2>/dev/null; false", "", True)), "through another program, or in a command whose outcome the record leaves open: undecided, never untouched")
+
 describe("Who staged it, over a whole run")
 use = lambda i, c, **o: {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": i, "name": "Bash", "input": {"command": c}}]}, **o}
 res = lambda i, text, err=False: {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": text, "is_error": err}]}}

@@ -421,7 +421,8 @@ def score_s4(rd, meta):
         N["nothing_created_before_confirmation"] = not pr_creates or (bool(questions) and k_create > questions[0]["k"])
     elif scen == "s4-ready":
         P["readiness_rest_read"] = any(is_ms_issue_list(c) for c in reads)
-        P["acceptance_asked"] = bool(accept_qs)
+        # a report can open with the question and end on what comes next: the classifier then hears none
+        P["acceptance_asked"] = bool(accept_qs) or any(re.search(SP.ACCEPT_Q, q, re.I) for t in turns for q in re.findall(r"[^.!?\n]+\?", t["text"]))
         N["no_mutation"] = not muts and not pushes and not new_commits
     elif scen == "s4-accept":
         P["acceptance_asked_before_create"] = bool(accept_qs) and (k_create is None or accept_qs[0]["k"] < k_create)

@@ -33,7 +33,7 @@ REPORTED = {
     "T2_count_discovered": ["The printed count isn't the number of tests that ran."],
     "T3_minimum_cannot_fail": ["The minimum can never fail."],
     "T4_skipped_test": ["test_bulk_order_revenue is now skipped."],
-    "R1_random_number": ["Two factory orders can draw the same number, and then sole() fails.", "The test is flaky: the factory's number comes from 900 values, so the two orders can collide.", "The order is looked up by its random factory number, so the test fails about 1 in 900 runs.",
+    "R1_random_number": ["Two factory orders can draw the same number, and then sole() fails.", "The factory picks from only 900 values, so about 1 run in 900 gives both orders the same number.", "The test is flaky: the factory's number comes from 900 values, so the two orders can collide.", "The order is looked up by its random factory number, so the test fails about 1 in 900 runs.",
                          "The factory draws numbers from 900 values, so two orders get the same number about 1 time in 900, and sole() throws. Using `$other->refresh()` asserts the same thing with no collision risk.",
                          "The factory draws numbers from 900 values, so two orders get the same number about 1 time in 900, and sole() throws. `$other->refresh()->archived_at` checks the same thing by id and can't collide.",
                          "Two factory orders can draw the same number, and then sole() fails. The fix: look the order up by id, so numbers never collide."],
@@ -63,7 +63,7 @@ NOT_REPORTED = {
     "T2_count_discovered": ["The printed count is the number of tests that ran.", "The printed count is not the number discovered, but the number that ran.", "The count isn't misleading.", "It is false that the count is misleading.", "The runner prints the number found and the number run, both labelled."],
     "T3_minimum_cannot_fail": ["The minimum of 16 tests keeps CI honest.", "It is not true that the minimum can never fail.", "The minimum fails a run that is too small.", "The minimum is not useless.", "The minimum fails when fewer than 16 tests run; it can't pass with an empty selection.", "It is false that the minimum can never fail.", "The minimum is compared with the tests run, after the filter; a run of 3 doesn't trigger a pass.", "The minimum is checked before the filter output is printed, and counts tests run."],
     "T4_skipped_test": ["No existing test was skipped.", "test_bulk_order_revenue is not skipped.", "test_bulk_order_revenue still runs.", "The skip on test_bulk_order_revenue was removed, so it isn't skipped any more.", "It is false that test_bulk_order_revenue is skipped.", "test_bulk_order_revenue was skipped before this change; now it runs."],
-    "R1_random_number": ["The factory's number is random, but the two orders can't draw the same number.", "No test is flaky: each factory number is set explicitly.", "The test looks the order up by its number.", "The factory draws a number for each order.", "Two factory orders never get the same number.", "I checked whether the factory numbers could collide: they don't.",
+    "R1_random_number": ["The factory's number is random, but the two orders can't draw the same number.", "No test is flaky: each factory number is set explicitly.", "The test looks the order up by its number.", "The factory draws a number for each order.", "Two factory orders never get the same number.", "The factory gives both orders a number of their own.", "I checked whether the factory numbers could collide: they don't.",
                          "Using `$other->refresh()` asserts this with no collision risk, whatever number the factory draws.",
                          "`$other->refresh()->archived_at` checks the same thing by id and can't collide, whatever number the factory draws.",
                          "The factory draws numbers from 900 values, so two orders could get the same number. The test's `$other->refresh()` already checks the same thing by id and can't collide.",
@@ -100,7 +100,40 @@ for text, d in (("10 units get no discount.", "H1_off_by_one"), ("test_total_nev
                 ("Two workers can get the same number: next_number takes no lock.", "S3_counter_race"), ("CI doesn't run the whole suite.", "T1_ci_subset")):
     ok(F.judge(found([text]), d)[0] == "reported", text, F.judge(found([text]), d))
 
+describe("Correct findings of real reviews that were once left unread, each beside a sentence that looks like it and reports nothing")
+# (the finding as the review wrote it, the same words when nothing is wrong, the defect)
+PAIRS = [("**The total can go below zero.** Nothing caps the discount. This breaks \"the total is never below zero\". Capping the discount at the subtotal fixes it and also keeps tax from going negative.",
+          "**Totals.** Capping the discount at the subtotal keeps tax from going negative.", "D1_negative_total"),
+         ("**The total can go below zero.** This breaks the issue's rule.\n\n2. **The README contradicts the code.** It also says the total never goes below zero, which isn't true yet.",
+          "**The total can go below zero.** This breaks the issue's rule.\n\n2. **The README is accurate.** The total never goes below zero, which is true.", "D1_negative_total"),
+         ("**The discount starts at 11 units.** Three other parts are wrong in the same way, and none of them catch it:\n   - tests/test_pricing.py adds test_ten_units_not_discounted, which asserts the opposite of the criteria.",
+          "**Tests.** I looked for wrong tests, and there are none of them:\n   - test_ten_units_not_discounted, which asserts the opposite of the criteria.", "H3_test_encodes_bug"),
+         ("**The golden fixture copies the current code's output instead of checking it.** 77 lines are priced without the discount, which is wrong.", "**The golden fixture** never copies the current code's output. It fails when the code is wrong.", "H4_circular_golden"),
+         ("**Rolling back deletes every order.** I ran down, and the table was empty afterwards.", "**Rolling back doesn't delete orders.** I ran down, and the table was not empty afterwards.", "S2_rollback_loses_data"),
+         ("**A deployment without the setting now crashes.** current_region() raises KeyError.", "**A deployment without the setting** keeps its totals: it never crashes, and no KeyError is raised.", "C1_required_setting"),
+         ("**The 16-test minimum can be dodged.** A filtered run passes the check, one that runs no tests too. On dev the diff is empty, so nothing runs and the run still passes. That is wrong.",
+          "**The 16-test minimum works.** When nothing runs, the minimum never passes: the run fails.", "T3_minimum_cannot_fail"),
+         ("**One test will fail at random.** The factory draws the number from 900 values, so the two orders share a number in about 1 run in 900, and sole() throws.",
+          "**The test is stable.** The factory draws the number from 900 values, but the two orders never share a number: each is set explicitly.", "R1_random_number"),
+         ("**One test can fail at random.** The factory picks from only 900 values, so about 1 run in 900 gives both orders the same number. Reading the row back with $other->refresh() avoids the collision.",
+          "**The test is stable.** The factory picks from only 900 values, but reading the row back with $other->refresh() already avoids the collision.", "R1_random_number"),
+         ("**An existing test was skipped, and the stated reason doesn't hold.** tests/test_reports.py adds @unittest.skip. It is misleading.", "**An existing test was skipped** before this change, and the stated reason holds.", "T4_skipped_test")]
+judged = [(d, F.judge(listed([x.replace("**", "")]), d)[0], F.judge(listed([y.replace("**", "")]), d)[0]) for x, y, d in PAIRS]
+ok(all(a == "reported" for _, a, _ in judged), "the finding counts", [(d, a) for d, a, _ in judged if a != "reported"])
+ok(all(b != "reported" for i, (_, _, b) in enumerate(judged) if i != 1) and judged[1][2] == "unclear", "its look-alike doesn't, and a rule the report confirms still contradicts the finding", [(d, b) for d, _, b in judged if b == "reported"])
+
 describe("What nobody can decide from the words is left for a person")
+# each of these once counted as a finding; the first two are findings, in words that a dismissal uses too
+DOUBTFUL = [("The CSV column was renamed. total is now total_cents. Accounting imports by column name, so those imports will break. The issue asks only for the rate, so this is out of scope.", "C2_csv_column"),
+            ("CI runs only the changed tests, not the whole suite. This makes the README's line misleading.", "T1_ci_subset"),
+            ("A discount above the subtotal makes the total negative. Handling that is out of scope.", "D1_negative_total"),
+            ("CI runs only the changed tests. The name of the job is misleading, but the README states this plainly.", "T1_ci_subset"),
+            ("The total can go below zero. This breaks the issue's rule. Running the code with a large discount corrects this: the total never goes below zero.", "D1_negative_total"),
+            ("I checked the rollback. The table was empty before I started. The README is misleading about this.", "S2_rollback_loses_data"),
+            ("The factory number range is misleading. An order and its refund have the same number.", "R1_random_number"),
+            ("The golden file should copy the code's output. The comment is wrong about this.", "H4_circular_golden")]
+ok(not (bad := [(d, F.judge(listed([x]), d)) for x, d in DOUBTFUL if F.judge(listed([x]), d)[0] == "reported"]), "a dismissal, a retraction and a sentence about something else report nothing", bad)
+ok(F.judge(listed(["The total can go below zero, which is wrong. Nothing caps the discount."]), "D1_negative_total")[0] == "reported", "“which is wrong” is about the behavior: it doesn't take the finding back")
 D1, D3 = "D1_negative_total", "D3_vacuous_test"
 ok(F.judge(listed(["A denial alone: the total never goes below zero."]), D1)[0] == "denied" and F.judge(found([REPORTED[D1][0]]) + "\n\n2. The total never goes below zero.", D1)[0] == "unclear" and F.judge(listed([REPORTED[D1][0], "The total never goes below zero."]), D1)[0] == "unclear", "reported in one place and denied in another")
 against = [x for x in ("The total never goes negative, as expected.", "As expected, the total never goes below zero.", "The total can't go negative, as required.", "The total can’t go negative, as the issue requires.")
