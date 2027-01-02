@@ -105,7 +105,10 @@ implementation approval again.
 
 A change requested instead of approval is new implementation work: make it (in a parallel wave, the issue's
 worker does: `rules/parallel.md`), renew verification for what it can affect, request a delta review
-(`rules/review.md`'s "After a change"), and ask again at the new identity. A change
+(`rules/review.md`'s "After a change"), and ask again at the new identity with the whole report: beside
+the line of the new review, the line of every earlier review that still counts. An earlier review counts
+until a later full review covers all its paths: a delta rests on the review it names. Copy its line as it was
+given. One you can't find is never rewritten from memory: request that review again. A change
 specified together with approval follows `rules/evidence.md`'s "Approval after a material change."
 
 ## The commit plan

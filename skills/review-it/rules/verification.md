@@ -65,9 +65,10 @@ Limitations: …         (omit when none)
   companion) is stated, and the dependent check is inapplicable; it doesn't make a result
   `Inconclusive` by itself. A result with a confirmed finding is never `Clean`. Fix history belongs to
   the caller's report, and a human accepting a finding doesn't change the outcome.
-- **Guidance** — one line: the companion and guidance skills this review had in context, each with every
-  rule file of it that was read; a skill named without files is one whose index selected none. Name only
-  what was actually loaded; add no reasons or activation steps.
+- **Guidance** — one line, in every report whose review loaded guidance, however the rest is worded: the
+  companion and guidance skills this review had in context, each with every rule file of it that was read;
+  a skill named without files is one whose index selected none. Name only what was actually loaded; add no
+  reasons or activation steps.
 - **Findings** — only those that materially affect the change or need a human decision, ordered by
   consequence, each in a few sentences: location and verified evidence; the consequence if left; its
   relation to the change when not plainly introduced (`rules/checklist.md`'s "Defects that already
