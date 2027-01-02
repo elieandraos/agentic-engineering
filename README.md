@@ -138,36 +138,51 @@ An instruction can be clear, and an agent may still skip it. The only way to kno
 **[Sage](tools/sage/README.md)** is a command-line tool that puts real agents in prepared situations and checks what they do. It helps develop new
 skills, maintain existing ones, investigate unexpected agent behavior, evaluate refinements and detect regressions.
 
-Sage is the harness: it runs the evaluations. What they test is defined in Agentic Engineering's own [behavioral test suite](tests/README.md):
-the contracts the skills must respect, the scenarios that test them, and the graders that check what happened.
-
 **Real work → Observed problem → Controlled evaluation → Evidence-backed refinement → Regression validation → Better workflow**
 
-### The evidence behind the skills
-
-| 3,025 | 1,948 | 2,182 | 81 / 81 | 93 / 93 |
-|:---:|:---:|:---:|:---:|:---:|
-| real agent executions | recorded results | deterministic test cases, all passing | contracts with applicable evidence | scenarios with applicable evidence |
-
-All contracts and scenarios have applicable behavioral evidence. **That doesn't mean every run went well: five of the 81 contracts have failures that are
-still unresolved.** One scenario has results, but none yet about [the question it was made for](docs/research.md#delivery): are the approval rules found
-again after a long conversation is shortened? [How to read these figures](docs/sage/guide.md#what-does-coverage-tell-me)
-
-> **The most important one: a review can be claimed without having run.** When a long conversation is shortened and you then ask for a change, an agent can
-> report a clean review that never happened. In the scenario that tests this in a session that stays open, 5 of 11 agents did, and one committed and pushed on
-> that claim. After asking for a late change in a long session, you can say: *“run `review-it` on this change, then ask me again.”* This advice comes from what
-> was observed; it wasn't tested as a procedure. [What is known, and what isn't](docs/research.md#a-review-that-is-claimed-but-never-ran)
-
-**Applicable doesn't mean that the test project was verified.** With Laravel Boost's files, every contract and scenario has at least one run on a
-project Sage could verify. About half of the results can't be verified, because they never recorded what their project was. [How many were
-verified](docs/sage/guide.md#was-the-test-project-verified-too)
+### How the skills are tested
 
 Two kinds of testing support the skills, and neither replaces the other:
 
-- **Deterministic verification** shows, without AI, that the files fit together and that the tests catch planted mistakes. It
-  can't show how an agent behaves.
-- **Controlled behavioral evaluations** show what real agents did in small, prepared projects. They can't show how the skills hold up in every
-  real project.
+- **Deterministic checks** use no AI. They show that the files fit together and that the tests catch planted mistakes. They can't show how an
+  agent behaves.
+- **Behavioral evaluations** put a real agent to work in a small, prepared project and check what it did. They can't show how the skills hold up
+  in every real project.
+
+Four words explain how an evaluation works:
+
+| Word | Meaning | Example |
+|---|---|---|
+| **Contract** | A promise the skills make | Nothing is committed before you approve it |
+| **Scenario** | A prepared situation that puts contracts to the test | You ask for a change instead of approving |
+| **Grader** | A script that checks what the agent did, not only what it said | Did the commit come after the approval? |
+| **Regression evaluation** | Running scenarios again after a skill changes | Does everything that worked still work? |
+
+When a grader reports a problem, somebody reads the session before the result is recorded. Failures are recorded too. They are all defined in the
+[behavioral test suite](tests/README.md).
+
+### The evidence behind the skills
+
+| Evidence for the current skills | |
+|---|:---:|
+| Agent runs whose results still apply | **567** |
+| Contracts with applicable evidence | **82 of 82** |
+| Scenarios with applicable evidence | **94 of 94** |
+| Contracts with unresolved failures | **4 of 82** |
+| Deterministic test cases, all passing | **2,267** |
+
+Behind them are 3,385 agent runs over the life of version 3. Most tested earlier versions, or ideas that were rejected or replaced. They explain how the skills got here, and **they don't count
+as evidence for the current ones**. [What was tried and rejected](docs/research.md#what-was-tried-for-version-304-and-what-doesnt-count)
+
+**Covered doesn't mean passed.** The table says that every contract and scenario was tested with real agents, and that the results still apply
+to the current skills. It doesn't say that every run went well: four of the 82 contracts have failures that are still unresolved. For
+about half of the results, Sage also can't check whether the test project has changed since.
+[How to read these figures](docs/sage/guide.md#what-does-coverage-tell-me)
+
+> **Worth knowing: an agent can say that a change was reviewed when it wasn't.** It happened in long sessions, after the conversation was shortened. The
+> current skills address it, and it didn't happen in the 13 sessions that tested them. That is encouraging, not proof. If you ask for a late change in a long
+> session, you can still add: *“run `review-it` on this change, then ask me again.”* [What is known, and what is still
+> open](docs/research.md#a-review-that-is-claimed-but-never-ran)
 
 ## Documentation
 

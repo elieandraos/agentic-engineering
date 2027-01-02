@@ -17,9 +17,10 @@ target remains, or there are no changes and nothing was named.
 ## Baseline
 
 - **Uncommitted changes** compare against `HEAD`: staged, unstaged and untracked content that belongs
-  to the work. A diff never shows an untracked file — list untracked files separately
-  (`git ls-files --others --exclude-standard`) and read them directly. Never stage, or otherwise change
-  the index or worktree, to bring a file into a diff.
+  to the work. `git diff HEAD` leaves out untracked files: list them
+  (`git ls-files --others --exclude-standard`), and read them directly or with `git diff HEAD <identity>`, whose
+  tree holds them ("Identity" below). A staged file that Git ignores is missing from that tree: `git diff
+  --name-only HEAD` shows it. Never change the index or worktree to bring a file into a diff.
 - **A branch or PR** needs two answers: which base it integrates into, and where the diff starts.
   - Base, by reliability: (1) a comparison stated in the request; (2) the associated PR's declared base,
     read from GitHub; (3) other reliable evidence — a documented branching convention, an explicit
@@ -93,10 +94,18 @@ stack companion's rules from the repository itself: instructions, configuration 
 **Before judging a surface, load the guidance that covers it.** List the changed paths and read the diff
 first, to see which surfaces there are. Then activate, through the skill mechanism, each installed
 companion or guidance skill that covers them and each skill it requires. Activation loads only a skill's
-index: before the first finding, compare the index of each one with the changed surfaces and read every
-rule file it selects, and no others. A companion that extends another skill doesn't replace that skill's
-own files. A session that didn't write the change has loaded none of it; one that did loads only what is
-missing from its context.
+index. Before you open any of their rule files, write one line for each of these skills, the required ones
+included:
+
+```
+<skill>: <every rule file its index selects for the changed surfaces>
+```
+
+An index that speaks of writing or editing selects the same files for a review. Then read every file on the
+list, and no others, before the first finding. A companion that extends another skill doesn't replace that
+skill's own files. A session that didn't write the change has loaded none of it; one that did loads only what
+is missing from its context. The files of the list now in your context are the report's `Guidance` line. One
+you didn't read is never just dropped from the list: read it, or report it as a limitation.
 
 - **A change that modifies a convention** (project instructions, a rule file, lint or test
   configuration): take the existing convention from the base, review the change itself against the

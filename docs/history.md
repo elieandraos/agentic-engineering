@@ -338,6 +338,49 @@ at the same moment, so neither could be trusted. Their scenarios were run again.
 **Could the old results be made checkable too?** Partly. [The missing fingerprint could be worked out for 394 of 1,518 runs](research.md#can-the-missing-fingerprints-be-recovered).
 They were left out of the evidence, because Sage can't yet tell a recovered fingerprint from a recorded one.
 
+### Reviews that really run
+
+Version 3.0.3 left one failure at the top of the list: after a long conversation was shortened, an agent could report a review that never ran. The work for version
+3.0.4 looked for the cause in the stored runs first, then tried each change alone before putting them together.
+
+| What could go wrong | What changed |
+|---|---|
+| The text of `review-it`, put back into a shortened conversation, was taken for a review | A review starts with a call. The text alone is not one |
+| A reviewer skipped rule files of a companion skill, and didn't say so | It lists the files each index selects, reads them, and reports any it couldn't read |
+| A reviewer could change your Git index before reading the rule against it | The rule now comes first, with a way to see new files without it |
+| A later approval request left out earlier reviews | It gives the whole report again, with the line of every review that still counts. So far this works only in parallel work |
+
+**What the runs showed.** Side by side, the old rules led to a false claim in 5 of 10 runs, and the first change alone in none of 10. The final version made none in 13. The
+second change did better than earlier runs of the old rules. So did the fourth in parallel work, but [not for one issue at a time](research.md#delivery). The third is a precaution: the failure is too rare to measure.
+
+**Two ideas were rejected.** A hook that blocks a commit without a review would have blocked correct ones too. And the first change, worded as an instruction, made some agents stop
+after the review. Independent reviews then found mistakes in the combined text, twice, and each time after a full campaign. It was corrected and tested again from the start both times. The
+[methodology](developing-skills/development-methodology.md#why-review-before-the-campaign-and-not-after) now puts that review before the campaign.
+
+**Sage was corrected too.** It could call a project unchanged when Git had failed, miss a temporary file shared by two runs, and blame a worker for a test that a reviewer ran. Each
+correction has tests for what it must catch and what it must leave alone. Recovered fingerprints now have a place of their own.
+
+| | Version 3.0.3 | With this work |
+|---|---|---|
+| Real agent runs, in all of version 3, whatever they tested | 3,025 | 3,385 |
+| … of the new ones: ideas and texts that were rejected or replaced, and comparisons | – | 278 |
+| … of the new ones: the final skills | – | 82 |
+| Recorded as evidence, for this and earlier versions | 1,948 | 2,029 |
+| Runs whose results apply to the skills of that version | 701 | 567 |
+| Contracts, all with applicable evidence | 81 | 82 |
+| Scenarios, all with applicable evidence | 93 | 94 |
+| Contract and scenario combinations with applicable evidence | 507 of 510 | 510 of 516 |
+| Current results whose project was verified, with Laravel Boost | 160 of 324 | 140 of 274 |
+| Scenarios with at least three current runs | 90 of 93 | 54 of 94 |
+| **Contracts with unresolved failures** | **5** | **4** |
+| Accepted failures that count in the current evidence | 3 | 0 |
+| Checks without AI | 43, with 2,182 cases | 43, with 2,267 cases |
+
+**Four contracts are unresolved now, and only one of them was before.** Four of the earlier five have no failure in the current evidence: a review that ran before the commit, the two
+about the guidance of a review, and your unrelated work. The promise to review a later change is still sometimes worded too loosely. The other three are the later approval request for one issue, which
+is checked only since this work, and the full suite that runs unasked, which breaks two contracts. They are all [listed](sage/guide.md#what-is-an-accepted-limitation). The evidence is also thinner:
+the changed files made many earlier results outdated, and most of those scenarios were run again once.
+
 ## What was learned
 
 - **A rule that reads well can still fail.** What counts is what the agent does.

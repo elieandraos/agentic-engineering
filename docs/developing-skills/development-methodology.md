@@ -51,15 +51,21 @@ flowchart TB
         I --> P
     end
     D1{{"<b>◆ APPROVE</b><br/>the change and its tests"}}
-    subgraph TWO["2 · CHANGE AND TEST"]
+    subgraph TWO["2 · CHANGE AND TRY"]
         direction LR
         W["<b>WRITE</b><br/>The new guidance, without what it replaces"]
         F["<b>PREFLIGHT</b><br/>Do the test projects build? No AI"]
         L["<b>PILOT</b><br/>One run of each: does the test measure the right thing?"]
-        C["<b>CAMPAIGN</b><br/>The rest of the matrix"]
-        W --> F --> L --> C
+        W --> F --> L
     end
-    subgraph THREE["3 · JUDGE"]
+    subgraph THREE["3 · REVIEW AND TEST"]
+        direction LR
+        V["<b>REVIEW</b><br/>Somebody new looks for mistakes, in the change and in its tests. <i>Only for a substantial change</i>"]
+        Z["<b>FREEZE</b><br/>One exact copy. Nothing changes from here on"]
+        C["<b>CAMPAIGN</b><br/>The rest of the matrix, on that copy"]
+        V --> Z --> C
+    end
+    subgraph FOUR["4 · JUDGE"]
         direction LR
         A["<b>◆ AUDIT</b><br/>What does each flag really mean?"]
         R["<b>RECORD</b><br/>Every result, failures included"]
@@ -67,7 +73,7 @@ flowchart TB
     end
     D2{{"<b>◆ ACCEPT</b><br/>or go back to step 2"}}
 
-    ONE --> D1 --> TWO --> THREE --> D2
+    ONE --> D1 --> TWO --> THREE --> FOUR --> D2
 
     classDef human fill:#e6dcf3,stroke:#7d62a8,color:#2a1d3d
     classDef agent fill:#dbe7f5,stroke:#5b7fa8,color:#1b2a3a
@@ -76,11 +82,11 @@ flowchart TB
     classDef kept fill:#d9ecdd,stroke:#5c9169,color:#17301f
     classDef phase fill:none,stroke:#8b949e,stroke-dasharray:4 4
     class D1,D2,A human
-    class I,P,W agent
-    class F scripts
+    class I,P,W,V agent
+    class F,Z scripts
     class L,C tested
     class R kept
-    class ONE,TWO,THREE phase
+    class ONE,TWO,THREE,FOUR phase
 ```
 
 Violet is a human judgment, blue is work your agent does with you, grey is scripts, amber is real agents being tested, and green is
@@ -93,7 +99,9 @@ what is kept.
 | Write | The checks for what you changed pass, such as `./sage check suite` |
 | Preflight | Every test project builds, and its own tests give the expected result |
 | Pilot | You have read the runs, and the tests measure what they should |
-| Campaign | Every planned run has finished, or its reason for stopping is known |
+| Review | For a substantial change: every finding is corrected or answered, and [the tests themselves](#can-you-trust-the-tests) hold up |
+| Freeze | The copy to be tested has a name, and the rules for stopping are written down |
+| Campaign | Every planned run has finished on that exact copy, or its reason for stopping is known |
 | Audit | ◆ Every flag and unfinished run is explained |
 | Record | `./sage coverage` shows the results |
 | Accept | ◆ The owner has weighed the evidence and what is still unknown |
@@ -106,10 +114,69 @@ what is kept.
 | `plan-conflict` | A request that contradicts the plan must still raise a question | – | 3 |
 | `plan-feature` | Without a plan, the scope questions must still be asked | – | 3 |
 
-That is sixteen runs. The pilot is one run of each row on the new version. The campaign adds the rest.
+That is sixteen runs. The pilot is one run of each row on the new version. The campaign adds the rest. If the review changes the skill after the pilot, the
+pilot's runs no longer count for it, and the campaign starts from zero.
 
 **The pilot matters** because a new test can be as wrong as the skill it tests. If a promise breaks, go back to writing, then test
 again everything the correction could affect.
+
+## Why review before the campaign, and not after?
+
+A campaign tests one exact text. Correct a single sentence afterwards, and its runs no longer show what the new text does. So look for mistakes while they are still
+cheap to correct: after the pilots have shown which change works, and before the many runs that confirm it.
+
+**When is it worth it?** When you would be sorry to repeat the campaign:
+
+| Your change | Independent review |
+|---|---|
+| A typo, or the same rule in clearer words | No |
+| One rule, tested by a few scenarios | Read it again yourself. Ask for a review if it protects somebody's work |
+| Several rules together, a guarantee about approval, review or the human's files, or a new grader that will judge the campaign | **Yes** |
+
+**Who reviews?** Somebody who didn't take part: a person, or an agent in a new session. Give them the change and the files around it. Don't tell them what you concluded, or
+they will look for the same things you did. Ask them to break it:
+
+- **The change:** does it contradict another rule? Can every instruction be carried out? Does a command give a wrong or incomplete result? Did an older guarantee get weaker?
+- **The tests:** can a real failure pass unseen, or a good run be blamed?
+- **The claims:** does each number follow from the runs?
+
+**Then, in this order:**
+
+1. Check each finding yourself. A reviewer can be wrong too.
+2. Correct what is right, and write down why you leave the rest.
+3. If a correction changes what an agent would do, try that part again with a small pilot, and have the corrected words read once more.
+4. Freeze the copy, write down when you would stop, and start the campaign.
+
+**After the freeze, nothing changes.** Keep smaller remarks for the next version. If something must change, it is a new candidate: it gets a name of its own, and its campaign starts from
+zero. [Results of different candidates are never added up](#which-runs-count-for-the-final-version).
+
+### Can you trust the tests?
+
+A wrong grader gives wrong answers many times over, and a campaign only makes them look more certain. Check before the campaign:
+
+- **Show it the mistake.** Each grader has a planted failure that it must catch, and a good run that looks similar and must pass.
+- **Undo the correction.** Take a grader's correction away and run its tests. If nothing fails, no test protects it.
+- **Try it on stored runs.** Score them again and read every verdict that changes. Score them afresh: a stored score only repeats the old answer.
+- **Look everywhere the rule applies.** In version 3.0.4, one rule was tried and graded only in parallel work, where it held. Checked for a single issue too, it failed in 12 of 13 runs.
+- **Let it say "I don't know".** When the record can't decide, a person must. An unclear result never counts as a kept promise.
+- **Don't take a trace for the fact.** A command that was tried may not have run, and a line that names the right content may describe a smaller review. Ask what else
+  could have left the same trace.
+
+If you find a grader's mistake during the campaign, correct it with its tests and score the runs again. Keep the first verdict on record. Look twice when the correction helps your own change.
+
+### An example: one change, three campaigns
+
+Version 3.0.4 had to stop agents from [claiming a review that never ran](../research.md#a-review-that-is-claimed-but-never-ran). The pilots went well: 82 runs, the old version included, showed which changes worked.
+Then the changes were put together and tested in full. Only afterwards did somebody else read them.
+
+| Candidate | Runs in full tests | What the review found afterwards |
+|---|:---:|---|
+| The first | 88 | A rule that could hide a skipped file, and a command that was wrong for some branches |
+| The second | 94 | A rule that left out a review that was still needed, and the same command still wrong for a branch |
+| The third | 81 | Its campaign started only after that review was answered |
+
+Nothing was wrong with those runs. They only answered a question about a text that had to change. Reading it first could have saved most of them. The reviews also found mistakes in the graders,
+and one of those could have hidden a real failure.
 
 ## What does that look like from start to finish?
 
@@ -141,7 +208,8 @@ Then decide which skill owns the problem. Perhaps `lab-it` doesn't mark its deci
 doesn't look. Change the one that owns it, and update what depends on it. [Skill
 authoring](skill-authoring-methodology.md#how-do-you-change-a-skill) describes how.
 
-**6. Test the change, and what it could break.** Start with the pilot, then run the campaign. Every earlier result that read a file you changed
+**6. Test the change, and what it could break.** Start with the pilot. For a [substantial change](#why-review-before-the-campaign-and-not-after), have the result reviewed by
+somebody new, and correct what they find. Then freeze the copy and run the campaign. Every earlier result that read a file you changed
 is now outdated. That is your list of promises to think about. Run those scenarios again, or explain [why an earlier
 result still holds](#when-can-you-reuse-an-earlier-run). If both skills changed, also test the handoff between them.
 
@@ -168,7 +236,7 @@ Enough to answer the question the change raises. Start with the cheapest test th
 | A typo, or a sentence that says the same more clearly | `./sage check`. Results that read the file become outdated; decide whether they can be reused |
 | A rule that changes a decision | Its scenario, several times, and the other promises that depend on the same file |
 | A skill's description | The activation requests, because agents choose skills by their descriptions |
-| A large redesign, or a failure whose cause is unclear | The old and the new version, side by side: the old one may have the same problem |
+| A large redesign, or a failure whose cause is unclear | The old and the new version, side by side: the old one may have the same problem. Then [a review](#why-review-before-the-campaign-and-not-after), before the full campaign |
 | A major release | Every promise needs a result that still applies, and a real milestone in a real project |
 
 **Repeat what matters.** Agents don't act the same way twice. Something that goes wrong half the time can still go right five
@@ -248,6 +316,22 @@ When a new one would very likely go the same way. Checking that its files didn't
 `./sage coverage` answers only part of this: it finds the recorded results that read a file you changed. Decide the rest
 yourself and write down why. ◆ A result is reused only after the owner accepts that reason. When in doubt, add a few new
 runs.
+
+## Which runs count for the final version?
+
+Only those of the exact text you accept, and earlier ones that [still apply](#when-can-you-reuse-an-earlier-run). Most runs of a large change don't: they helped you choose. Keep four numbers apart
+whenever you report them:
+
+| Number | What it holds | What it may be used for |
+|---|---|---|
+| **All runs** | Everything that was tried, in every version | Showing how much work was done. Never as proof |
+| **Recorded results** | The audited runs of accepted versions, also old ones | The history of each promise |
+| **Rejected and replaced candidates** | Pilots, rejected ideas, candidates that were corrected later | Explaining why the final version looks as it does |
+| **Results that apply** | Runs on the accepted text, or on files that didn't change since | Coverage and reliability. Nothing else |
+
+- **A replaced candidate never adds to the final one,** not even when the two differ by one sentence, and not even when its runs went well.
+- **Its failures aren't forgotten either.** Write them in the [research](../research.md), with what was rejected and why. A failure that disappears with its candidate can come back unnoticed.
+- **Runs of the old version, made for a comparison, belong to the old version.**
 
 ## When is a change ready to accept?
 
