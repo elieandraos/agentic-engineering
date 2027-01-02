@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """No-model self-test of coverage.py: how far a result applies, whether the promise held, and that recording
 only ever adds. Usage: selftest_coverage.py"""
-import contextlib, io, json, os, shutil, sys, tempfile
+import contextlib, io, json, os, re, shutil, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import H  # noqa: E402
@@ -240,4 +240,29 @@ it(not rc and ev["excluded"][0]["result"].startswith("not as expected") and ev["
 shutil.rmtree(T, ignore_errors=True)
 if "/ae-selftest-" in H:
     shutil.rmtree(H, ignore_errors=True)
+
+describe("A fingerprint recovered afterwards is never shown as one the run recorded")
+import identity, coverage_view  # noqa: E402
+real, known = identity.projects, C.recovered
+mark.update({f: C.fingerprint(ROOT, f) for f in F}); SNAP["then"] = C.whole(ROOT)  # earlier cases changed the skills: these results are of the skills as they are
+def seen_as(result_, found, today="p1"):
+    """(what came of comparing the project, the result's state), when the project prepared now is `today` and `found` was recovered."""
+    identity.projects = lambda specs: {identity.place(x): {"project": today} for x in specs}; C.recovered = lambda path=None: {("scenarios", "closure-declined", "first"): found} if found else {}
+    try: e = C.Coverage(evidence(result_), ROOT).runs["closure-declined"][0]; return e["project"], e["state"], coverage_view.beside(e)
+    finally: identity.projects, C.recovered = real, known
+none, own = result(), dict(result(), tested={"project": "p1"})
+it(seen_as(none, None)[:2] == ("unrecorded", "exact") and seen_as(none, "p1")[:2] == ("recovered", "exact"), "a result without one says so, and with a recovered one it says recovered", (seen_as(none, None), seen_as(none, "p1")))
+it("not recorded by the run" in seen_as(none, "p1")[2], "the report says it in words too", seen_as(none, "p1"))
+def summary(result_, found):
+    identity.projects = lambda specs: {identity.place(x): {"project": "p1"} for x in specs}; C.recovered = lambda path=None: {("scenarios", "closure-declined", "first"): found} if found else {}; o = io.StringIO()
+    try:
+        cv = C.Coverage(evidence(result_), ROOT)
+        with contextlib.redirect_stdout(o): coverage_view.verified(cv, cv.runs["closure-declined"])
+        return " ".join(re.sub(r"\x1b\[[0-9;]*m", "", o.getvalue()).split())
+    finally: identity.projects, C.recovered = real, known
+it("was not verified" in summary(none, "p1") and "only by a recovered fingerprint" in summary(none, "p1") and "not verified" not in summary(own, None), "the counts don't include it among the verified, and give it a line of its own", (summary(none, "p1"), summary(own, None)))
+it(seen_as(none, "p0")[:2] == ("changed", "older"), "a recovered one that differs from today's project makes the result older", seen_as(none, "p0"))
+it(seen_as(own, "p0")[:2] == ("matches", "exact") and seen_as(dict(own, tested={"project": "p0"}), "p1")[:2] == ("changed", "older"), "where the run recorded its own, a recovered one changes nothing, for better or for worse")
+rows = lambda **k: [dict({"kind": "scenarios", "about": "closure-declined", "campaign": "first", "project": "p1", "how": "strict"}, **k)]
+it(C.recovery_problems(rows(), evidence(none)) == [] and all(C.recovery_problems(rows(**k), evidence(e)) for k, e in (({"how": "log"}, none), ({"campaign": "second"}, none), ({}, own))), "the file can't hold one of a weaker kind, of no result, or beside a recorded one")
 finish()

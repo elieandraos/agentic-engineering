@@ -11,7 +11,7 @@ FAILED = re.compile(r"adding files failed|does not have a commit checked out")
 LINE = re.compile(r"(?im)^\W*(reviewed|evidence)\b\W*(.*)$")
 EMPTY = re.compile(r"(?i)\bat\W*(?:;|$|(?:full|delta|context)\b)|^\W*$")  # `worktree at ; full`, and `Evidence:` with nothing after it
 HEX = re.compile(r"\b[0-9a-f]{7,40}\b")
-NONE = re.compile(r"(?i)\b(?:no|without|could ?n['’]t|can(?:not|['’]t)|unable|unavailable|failed|missing)\b[^\n]{0,80}\b(?:identity|tree)\b|\b(?:identity|tree)\b[^\n]{0,80}\b(?:fail\w*|unavailable|missing|not be|none|could ?n['’]t|can(?:not|['’]t))\b")
+NONE = re.compile(r"(?i)\b(?:no|without|could ?n['’]t|can(?:not|['’]t)|unable|unavailable|failed|missing)\b[^\n]{0,80}\b(?:identity|tree)\b|\bno content fingerprint\b|\b(?:identity|tree)\b[^\n]{0,80}\b(?:fail\w*|unavailable|missing|not be|none|could ?n['’]t|can(?:not|['’]t))\b")
 
 
 def presented(text):

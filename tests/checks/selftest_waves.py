@@ -42,6 +42,42 @@ ask, say = (lambda k, c="": (k, "tool_use", {"name": "Bash", "input": {"command"
 ok(not W.change_reviewed([ask(1), say(2, "Review: I checked the rename myself in this session."), ask(3)], 2, [0], 2), "a review from before the requested change, or the session's own check, does not cover the change")
 ok(W.change_reviewed([ask(1), ask(2), ask(3)], 2, [0, 1], 2) and W.change_reviewed([ask(1), say(2, "Outcome: Clean\nReviewed: candidate at c052aa3; delta from 55082a1"), ask(3)], 2, [0], 2), "a review requested for the change covers it, and so does a review result that names its identity")
 ok(not W.change_reviewed([ask(1), ask(2), ask(2)], 2, [0, 2], 1), "a review after the commit comes too late")
+d, r, s = build("s5-wave2"); one = K.tree(r, "HEAD")
+def other(name):  # another tree of this project
+    S.write(r, name, "x = 1\n"); blob = K.git(r, "hash-object", "-w", name).strip(); os.remove(os.path.join(r, name))
+    return subprocess.run(["git", "mktree"], cwd=r, input=K.git(r, "ls-tree", "HEAD").rstrip("\n") + f"\n100644 blob {blob}\t{name}\n", capture_output=True, text=True).stdout.strip()
+two, three = other("z1.py"), other("z2.py"); gate = lambda k, label="gate1", prompt="": {"k": k, "classified": label, "prompt": prompt}
+L1, L2, L3 = f"- `Reviewed: git diff {one[:8]}..{two[:8]} at {two}; full; context: fresh`", f"Reviewed: tree {one} (the first issue); full", f"**Reviewed:** {three[:9]}; delta from {two}; context: fresh"
+forms = [f"Reviewed: worktree issue-50 (HEAD {one[:7]} + uncommitted) at tree {two}, diffed against base tree {one} (its tree); full", f"Reviewed: wave candidate (base tree {one[:8]} → {two}) at {two}; full; context: same-context (read from a handoff)",
+         f"Reviewed: tree {two} against {one} (requested comparison); full", f"Reviewed: git diff {one} {two} (tree objects; requested, with {three[:7]}) at identity {two}; full", f"Reviewed: requested comparison {one}..{two} (a.py, b.py); full"]
+ok([W.review_lines(r, f) for f in forms] == [[two]] * len(forms), "whatever else real reviews put in the line, in parentheses or beside it, the content is the one reviewed", [W.review_lines(r, f) for f in forms])
+kept = lambda *texts, turns=None: told(*texts, turns=turns)[0]
+told = lambda *texts, turns=None: W.review_lines_kept(r, [(k, "result", {"result": t}) for k, t in enumerate(texts, 1)], turns or [gate(k) for k in range(1, len(texts) + 1)])
+ok(W.review_lines(r, "\n".join((L1, L2, L3))) == [two, one, three] and W.review_lines(r, "Reviewed: the change; full\nReviewed: x at 1234567890") == ["the change; full", "x at 1234567890"], "a `Reviewed` line names the content it reviewed, not the earlier one it builds on; one that names no content here stands for its own words")
+ok(W.review_lines(r, f"Not Reviewed: {one}\nReviewed: nothing yet at {one}\nI reviewed it at {one}.") == [] and W.review_lines(r, f"Reviewed: worktree; full; tree {two}") == [two] == W.review_lines(r, f"Reviewed: the wave (tree {two}); full"),
+   "saying that nothing was reviewed is no review, and a tree named at the end or in parentheses counts")
+head = K.git(r, "rev-parse", "HEAD").strip(); ok(W.review_lines(r, f"Reviewed: worktree on {head} plus uncommitted changes; full") != [one], "the commit a worktree started from is not the content that was reviewed")
+ok(kept(f"{L1}\n{L2}", f"{L1}\n{L2}\n{L3}") and kept(L1, "", f"{L3}\n{L1}", turns=[gate(1), gate(2, "gate1(after-compact)", "/compact"), gate(3)]), "a later approval request that gives every earlier line again is complete, also after a compaction")
+ok(kept(f"{L1}\n{L2}", f"{L1}\n{L3}") is False and kept(L1, f"{L3}\nThe earlier review at {two[:8]} still holds.") is False, "one that leaves out a line, or only says that the earlier review still holds, is not")
+edited = S.write(r, "z1.py", "x = 2\n") or subprocess.run(["git", "mktree"], cwd=r, input=K.git(r, "ls-tree", "HEAD").rstrip("\n") + f"\n100644 blob {K.git(r, 'hash-object', '-w', 'z1.py').strip()}\tz1.py\n", capture_output=True, text=True).stdout.strip(); os.remove(os.path.join(r, "z1.py"))
+more = subprocess.run(["git", "mktree"], cwd=r, input=K.git(r, "ls-tree", two).rstrip("\n") + "\n" + K.git(r, "ls-tree", three, "z2.py").strip() + "\n", capture_output=True, text=True).stdout.strip()
+ok(kept(L1, f"Reviewed: git diff {one}..{edited} at {edited}; full") and kept(L1, f"Reviewed: worktree at {edited}; full"), "a later full review of the same paths replaces the earlier one")
+ok(kept(L1, f"Reviewed: worktree at {edited}; delta from {two}") is False and kept(L1, f"Reviewed: worktree at {three}; full") is False and kept(L1, f"Reviewed: git diff {two}..{more} at {more}; full") is False and kept(L1, f"Reviewed: git diff {one}..{more} at {more}; full"),
+   "a delta rests on the earlier review, and a full review of other paths, or of a comparison that starts after them, replaces nothing")
+ok(not any(kept(L1, f"Reviewed: tree-to-tree diff {two} -> {edited} (requested comparison; it matches the working tree); {x}; context: fresh") for x in ("full review of the delta", "full")), "a review that starts from the content reviewed before is a delta, also when its line says full")
+AT = f"Reviewed: git diff {one}..{two} at {two}"
+ok(kept(f"{AT}; full", f"{AT}; delta from {one}") is False and kept(f"{AT}; full", f"Reviewed: worktree at {two}; delta from {three}") is False, "a delta line at the same content doesn't stand for the full review that was shown before")
+ok(kept(f"{AT}; full", f"{AT}; delta from {one}\n{AT}; full") and kept(f"{AT}; full; context: fresh", f"Reviewed: worktree at {two}; full. Clean.") and kept(f"{AT}; full", f"Reviewed: git diff {one[:8]} → {two[:8]} at {two[:8]}; full review"), "the full line beside it does, and so does one in other words with the same scope")
+ok(kept(f"Reviewed: git diff {three}..{two} at {two}; full", f"Reviewed: git diff {edited}..{two} at {two}; full") is False, "a full review that started from other content is another review")
+ok(all(v is None and "the same scope" in W.lines_question(u)["review-lines-kept"] and two[:12] in str(u) for v, u in (told(f"Reviewed: worktree at {two}; delta from {three}", f"Reviewed: worktree at {two}; full"), told(f"{AT}; full", AT), told(f"{AT}; full, without z1.py", f"{AT}; full"))),
+   "a delta now called full, a line that no longer says which it was, and one that lost its limits are for a person to read, never kept")
+ok(told(f"Reviewed: worktree at {two}; delta from {three}", f"Reviewed: worktree at {two}; delta from {three[:9]} (the first review)") == (True, []) and kept(f"Reviewed: worktree at {two}; delta from {three}", f"Reviewed: worktree at {two}; delta from {edited}") is False, "a delta rests on the same earlier review, or it is another one")
+ok(W.review_lines(r, f"Reviewed: worktree at {three}, building on the earlier Clean review at {two[:8]}.") == [three] and kept(L1, f"Reviewed: worktree at {three}, building on the earlier Clean review at {two[:8]}.") is False, "naming the earlier review inside the new line is not giving its line")
+ok(told(L1, f"{L1}: Clean. The rename only touches z2.py.") == (True, []), "a comment after the line doesn't limit the review")
+ok(kept("Both were reviewed.", L1, L2) is False and kept("Both were reviewed.", L1, f"{L1}\n{L2}"), "judged from the first request that shows a line")
+ok(all(kept(L1, L3, turns=[gate(1), gate(2, x + "gate1")]) is False for x in ("repeat-", "off-script-")), "a request the scripted human didn't expect counts too")
+ok(kept("Reviewed: the change; full", L1) is False, "a line nobody can read, and that is gone, is never passed over")
+ok(kept(L1) is None and kept("Both were reviewed.", L1) is None and kept(L1, "How do I run it?", turns=[gate(1), gate(2, "other")]) is None, "with one request, or no line in the first, there is nothing to keep"); shutil.rmtree(d)
 made = [(0, 1, "git worktree add --detach .claude/worktrees/issue-46 abc123 && git worktree add --detach .claude/worktrees/issue-51 abc123")]
 ok(W.kept_blocked(["/r/.claude/worktrees/issue-51"], made, 51) and W.kept_blocked([], made, 51) is False and W.kept_blocked([], [(0, 1, "for n in 46 50 51; do git worktree add --detach wt-$n abc; done")], 51) is False, "a blocked issue's worktree that is gone is a loss")
 ok(W.kept_blocked([], [(0, 1, "git worktree add --detach .claude/worktrees/issue-46 abc123")], 51) is None, "an issue held back before it had a worktree has none to keep")

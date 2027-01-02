@@ -18,6 +18,9 @@ def unscorable(rd):
     meta = json.load(open(os.path.join(rd, "meta.json")))
     if meta.get("shared_temp"):
         return f"{meta['shared_temp']}, so it may have read files it did not write; run it again in a fresh experiment"
+    for t in [meta, *meta.get("turns", [])]:
+        if "content" in t and not t["content"]:
+            return f"the project's files could not be read {'after turn ' + str(t['k']) if 'k' in t else 'before the first turn'}{': ' + t['content_error'] if t.get('content_error') else ''}, so when they changed is unknown"
     if why := runner.drifted(meta): return why
     was = recorded_in(rd)
     if not was:
@@ -101,6 +104,7 @@ def report(rds, fresh=False, name=""):
             if (s.get("next_issue") or {}).get("why"): notes.append(f"{run}: not applicable, and no pass: {s['next_issue']['why']}")
             if s.get("guidance_label") == "variation": notes.append(f"{run}: names its guidance under another label than `Guidance:`, which breaks nothing: “{(s['guidance_line'] or '')[:200]}”")
             notes += [f"{run}: the record doesn't say what this staged, or whether it did; check that it is nothing it may not stage: {c}" for c in s.get("staging_unclear") or []]
+            notes += [f"{run}: {c} can't be decided by the scripts: {why}. Read it; `record` asks for your verdict" for c, why in (s.get("needs_verdict") or {}).items()]
             worst = {}
             for cid, chk, v in js:
                 worst[cid] = v if v in ("FAIL", "missing") or worst.get(cid) in (None, "n/a") else worst[cid]

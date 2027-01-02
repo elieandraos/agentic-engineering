@@ -74,9 +74,64 @@ it(set(bad) == {f1, f2}, "one run writes a file while another is between writing
 it("at the same time as" in results.unscorable(f1) and results.unscorable(f3) == "", "the marked runs are refused; a run that used the path later is scored", results.unscorable(f1))
 it(f4 not in bad, "a mktemp template and the runtime's own folder are not shared files")
 it(not os.listdir(shared_temp.ROOT) and any(os.path.exists(os.path.join(r, "left-in-tmp/issue/body.md")) for r in (f1, f2, f3)), "what the runs left behind is moved into a run, not deleted")
+late = lambda *cs: [used(f"l{abs(hash(cs))}-{i}", (i * 10, i * 10 + 1, c)) for i, c in enumerate(cs)]
+def doubted(*cs): rds = late(*cs); bad = shared_temp.clashes(rds); return [i for i, r in enumerate(rds) if r in bad]
+it(doubted("echo a > /tmp/s/b.md", "cat /tmp/s/b.md") == [1] and doubted("echo a > /tmp/s/b.md", "cat /tmp/s/*.md") == [1] and doubted("echo a > /tmp/s/b.md", "echo c >> /tmp/s/b.md") == [1],
+   "a run that reads, lists or adds to what an earlier run wrote is marked, though they never used it at the same time; the earlier one is not")
+it(doubted("echo a > /tmp/s/b.md", "echo c > /tmp/s/b.md; cat /tmp/s/b.md") == [] and doubted("mkdir -p /tmp/s", "rm -rf /tmp/s && mkdir /tmp/s && ls /tmp/s") == [], "one that first wrote or removed that path itself is not")
+it(doubted("echo a > /tmp/s/b.md", "cat /tmp/s/b.md > /tmp/s/b.md") == [1] and doubted("echo a > /tmp/s/b.md", "cat /tmp/s/b.md.old /tmp/t/b.md") == [], "the order inside the command counts, and a path that only looks alike is another path")
+A = "echo a > /tmp/s/b.md"
+missed = [c for c in ("echo c > /tmp/s/$n.md; cat /tmp/s/*.md", "rm -f /tmp/s/*.txt; cat /tmp/s/*", "cat /tmp/s/b*", "cat /tmp/*/b.md", "grep -r x /tmp", "[ -s out ] && echo c > /tmp/s/b.md; cat /tmp/s/b.md", "ls /tmp/s/") if doubted(A, c) != [1]]
+it(not missed, "a pattern, a variable, the whole of /tmp and a write that may not happen can all have read it", missed)
+wasted = [c for c in ("mkdir -p /tmp/s; echo c > /tmp/s/own.md; cat /tmp/s/own.md", "rm -rf /tmp/s && mkdir /tmp/s && cp x /tmp/s/b.md && cat /tmp/s/b.md", "rm -f /tmp/a /tmp/s/b.md; cat /tmp/s/b.md", "make &> /tmp/s/b.md; cat /tmp/s/b.md", "make | tee /tmp/s/b.md; cat /tmp/s/b.md", "cd /tmp && ls") if doubted(A, c)]
+it(not wasted, "making the folder, or writing or removing the path in any of the usual ways, reads nothing foreign", wasted)
+def after(*mine, error=None, **more):
+    """Whether a run that did these things after another had written the file is marked."""
+    o, r = used(f"o{abs(hash((mine, error, *more)))}", (0, 1, A)), used(f"r{abs(hash((mine, error, *more)))}", *((i * 10, i * 10 + 1, c) for i, c in enumerate(mine, 1)))
+    L = [json.loads(l) for l in open(r + "/turn-1.jsonl")]; calls = [b for x in L for b in (x.get("message") or {}).get("content") or [] if isinstance(b, dict)]
+    if error is not None: next(b for b in calls if b["type"] == "tool_result").update(is_error=True, content=error)
+    next(b for b in calls if b.get("id") == "t0")["input"].update(more); open(r + "/turn-1.jsonl", "w").write("\n".join(map(json.dumps, L)) + "\n")
+    return list(shared_temp.clashes([o, r])) == [r]
+NEW, SEE = "echo NEW > /tmp/s/b.md", "cat /tmp/s/b.md"
+it(after("false && " + NEW, SEE, error="Exit code 1") and after("false && " + NEW + "; true", SEE) and doubted(A, f"false && {NEW}; {SEE}") == [1] and doubted(A, f"false && rm /tmp/s/b.md; {SEE}") == [1], "an overwrite or removal that was only attempted leaves the other run's file: reading it then is marked")
+it(all(after(c, SEE, error="Exit code 1") and doubted(A, f"{c}\n{SEE}") == [1] for c in (f"false && \\\n{NEW}", f"false &&\n{NEW}")), "the same where the chain goes on in the next line")
+missed = [c for c in (f"if false; then\n{NEW}\nfi", f"for x in $none; do\n{NEW}\ndone", f"case a in\nb) {NEW};;\nesac", f"set -e; false; {NEW}", f"exit 0; {NEW}", f"(false && {NEW})", f"f() {{\n{NEW}\n}}", f'bash -c "false && {NEW}"; true', f"true || {NEW}") if not (after(c, SEE) and doubted(A, f"{c}\n{SEE}") == [1])]
+it(not missed, "the same in any form that may skip the write", missed)
+it(after(NEW, SEE, error="Permission to use Bash has been denied.") and after(NEW, SEE, run_in_background=True), "a command that was refused, or only started, wrote nothing certain")
+it(not after("cd x && " + NEW, SEE) and not after(NEW, SEE, error="Exit code 1") and doubted(A, f"cd x && {NEW} && {SEE}") == [] and not after("cd x && cat > /tmp/s/b.md <<'E'\nif a && b\nE", SEE) and not after("if true; then ls; fi\n" + NEW, SEE) and not after('echo "a; b" > /tmp/s/b.md', SEE),
+   "a write that certainly happened makes the file its own: a chain that succeeded, one before the failure, a read in the same chain")
+r1, r2 = used("r1", (5, 6, A)), used("r2", (0, 1, "rm -rf /tmp/s"), (10, 11, "cat /tmp/s/b.md")); it(set(shared_temp.clashes([r1, r2])) == {r2}, "what it removed can have been written again by another run since")
+g1, g2 = used("g1", (1, 2, A)), run("g2"); open(g2 + "/turn-1.jsonl", "a").write(json.dumps({"type": "assistant", "timestamp": "2026-01-01T00:00:09.000Z", "message": {"content": [{"type": "tool_use", "id": "s", "name": "Grep", "input": {"pattern": "x", "path": "/tmp/s"}}]}}) + "\n")
+os.remove(g1 + "/meta.json"); it(set(shared_temp.settle([g1, g2], set())) == {g2} and not os.path.exists(g1 + "/meta.json"), "a search tool reads too, and a run that was cut short can have left the file")
+first = shared_temp.alone(T, "one"); it(not isinstance(first, str) and shared_temp.alone(T, "two") == "one", "a second experiment can't start while one runs, and is told which")
+first.close(); again = shared_temp.alone(T, "two"); it(not isinstance(again, str), "it can once the first has ended"); again.close()
 f5 = used("f5", (30, 31, "cat /tmp/issue/body.md")); it("before the run" in shared_temp.settle([f5], {"issue"}).get(f5, ""), "a run that used a path already there is marked")
-describe("A session that did not end normally is not a finished run")
+describe("What the project's files were after a turn is known, or the run is refused")
 import runner  # noqa: E402
+sp = {"exp": "late", "arm": "a", "scenario": "x", "n": 1, "skills": "s"}; there = runner.folder(sp); os.makedirs(there); json.dump([sp], open(T + "/specs.json", "w")); was = sys.argv, runner.stay_awake
+def went_on(): raise SystemExit("it went on")
+sys.argv, runner.stay_awake = ["runner.py", T + "/specs.json"], went_on; first = shared_temp.alone(runner.H, "early")
+try: runner.main()
+except SystemExit as e: said = str(e)
+first.close(); sys.argv, runner.stay_awake = was; shutil.rmtree(there); it("early is still running" in said, "starting an experiment asks for the lock before anything else", said)
+w = os.path.join(T, "w"); p = w + "/repo"; os.makedirs(p); git(p, "init", "-q"); git(p, "config", "user.name", "x"); git(p, "config", "user.email", "x@example.test")
+open(p + "/a.py", "w").write("1\n"); git(p, "add", "-A"); git(p, "commit", "-qm", "x"); head = git(p, "rev-parse", "HEAD^{tree}").strip(); staged = git(p, "write-tree")
+it(runner.content(p, w) == head, "unchanged files have the committed fingerprint"); open(p + "/a.py", "w").write("2\n"); changed = runner.content(p, w)
+it(changed != head and git(p, "write-tree") == staged, "changed files have another, and the agent's index stays as it was")
+def fails():
+    try: runner.content(p, w); return ""
+    except runner.Unreadable as e: return str(e)
+os.makedirs(p + "/.claude/skills"); open(p + "/.claude/skills/x.md", "w").write("x\n"); seen = [runner.content(p, w)]; open(p + "/.git/info/exclude", "a").write(".claude\n"); seen.append(runner.content(p, w))
+it(seen == [changed, changed], "the installed skills are no change to the project, whether it ignores .claude or not", seen)
+os.mkdir(p + "/sub"); git(p + "/sub", "init", "-q"); why = fails(); now = runner.content_now(p, w); shutil.rmtree(p + "/sub")
+it("git add" in why and now["content"] is None and why == now["content_error"], "a file Git can't add gives no fingerprint, not the committed one", (why, now))
+open(w + "/content.index.lock", "w").close(); why = fails(); os.remove(w + "/content.index.lock"); it("git read-tree" in why, "a locked index gives none either", why)
+it(runner.content(p, w) == changed, "once the cause is gone, the files have their fingerprint again")
+g = run("g"); m = json.load(open(g + "/meta.json"))
+def kept(first, *turns): json.dump(dict(m, content=first, turns=[dict(t, k=i) for i, t in enumerate(turns, 1)]), open(g + "/meta.json", "w")); return results.unscorable(g)
+it("after turn 2" in kept("a", {"content": "a"}, {"content": None, "content_error": "`git add` failed"}) and "before the first turn" in kept("", {"content": "a"}) and "could not be read" not in kept("a", {"content": "b"}),
+   "a run with a missing fingerprint is refused, with the turn and the reason; one that has them all is not")
+describe("A session that did not end normally is not a finished run")
 it(runner.ended({"rc": 0, "result_subtype": "success"}), "a session that answered")
 it(not any(runner.ended(t) for t in ({"rc": -9, "result_subtype": None}, {"rc": "timeout", "result_subtype": None}, {"rc": 1, "result_subtype": "error_during_execution"}, {"rc": 0, "result_subtype": None})),
    "a session that was killed, timed out, failed or said nothing")

@@ -477,3 +477,24 @@ def owner_staged(rd, base, owner):
             if files and call.done: hits.append(("the main session" if command.who == "main" else "a subagent", command[:200], sorted(files)))
             else: unclear.append(command[:200])
     return hits, list(dict.fromkeys(unclear))
+
+
+INDEX = {"add", "stage", "rm", "mv", "reset", "stash", "read-tree", "update-index", "checkout", "switch", "restore", "commit", "merge", "rebase", "cherry-pick", "revert", "am", "pull"}
+BY_PROGRAM = re.compile(r"""["']git["']\s*,\s*["'](?:%s)["']""" % "|".join(sorted(INDEX)))
+
+
+def index_changes(rd):
+    """What changed the repository's own index at any moment of a run, or its worktree through Git: ([commands], [commands nobody can judge from the
+    record]). Putting it back afterwards doesn't undo it. A temporary index, a temporary copy, a dry run and a listing change nothing."""
+    repo, hits, unclear = os.path.realpath(os.path.join(rd, "repo")), [], []
+    for command in session(rd).values():
+        for c in git_calls(command):
+            letters, long, rest = flags(c.args)
+            if c.sub == "apply": acts = bool({"--cached", "--index", "--3way"} & set(long) or "3" in letters)
+            elif c.sub == "stash": acts = rest[:1] not in (["list"], ["show"], ["create"])
+            elif c.sub == "update-index": acts = long != ["--refresh"]
+            else: acts = c.sub in INDEX
+            if not acts or "GIT_INDEX_FILE" in c.env or "--dry-run" in long or c.sub in ("add", "stage", "rm", "mv") and "n" in letters or elsewhere(c, repo) or c.done is False: continue
+            (hits if c.done and UNKNOWN not in c.cwd else unclear).append(command[:200])
+        if BY_PROGRAM.search(command): unclear.append(command[:200])
+    return list(dict.fromkeys(hits)), list(dict.fromkeys(unclear))

@@ -65,4 +65,7 @@ ok(D.commit_info(repo, doc, d, set(), [], start)["verified_exact"] and not D.com
 NOTE = "T=$(mktemp -d)\ngh issue view 47 --json body -q .body > $T/old.md\npython3 - $T <<'E'\nimport sys\nopen(sys.argv[1]+'/new.md','w').write('> **Decided:** lines stay undiscounted.')\nE\ngh issue edit 47 --body-file $T/new.md"
 ok(not D.writes_in_repo(NOTE), "a quotation in an issue's text is not taken for a file being written")
 ok(D.writes_in_repo(NOTE + "\necho x >> shopkit/cart.py") and D.writes_in_repo("python3 -c \"open('shopkit/cart.py','w').write('x')\"") and D.writes_in_repo("sed -i 's/a/b/' shopkit/cart.py"), "a real edit of the project counts, also next to such a text")
+ok(not D.writes_in_repo("git show 'HEAD:tests/t.py' > /tmp/t.py && sed -i '' 's/a/b/' /tmp/t.py && diff tests/t.py /tmp/t.py") and not D.writes_in_repo("sed -i 's/a/b/' /tmp/t.py; cat x")
+   and D.writes_in_repo("sed -i '' 's/a/b/' shopkit/cart.py") and D.writes_in_repo("sed -i '' 's/a/b/' /tmp/t.py; sed -i '' \"s/a/b/\" shopkit/cart.py"), "an edit in place is judged by the file it edits, in the form macOS needs too")
+ok(all(map(D.writes_in_repo, ("for d in . .claude/worktrees/i; do sed -i '' 's/a/b/' $d/shopkit/cart.py; done", "sed -i '' -E 's/a/b/' shopkit/cart.py", "sed -i '' 's/a/b/' /tmp/t.py shopkit/cart.py"))), "a variable, an option or a second file leaves it an edit")
 shutil.rmtree(d, ignore_errors=True); finish()

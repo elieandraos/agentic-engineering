@@ -81,14 +81,25 @@ A result means nothing if a run could see your settings, another run or the expe
 | A Git variable that points to another repository | Sage removes it before its first Git command |
 | Something Claude remembered earlier | The runner refuses to start if Claude has memories for that folder |
 | The expected answer | It is kept outside the project |
-| Two runs writing the same file in `/tmp` | It is detected afterwards. Those runs are kept, but never scored |
+| A run that uses a file in `/tmp` which another run used too | It is detected afterwards. A run that may have read another's file is kept, but never scored |
+| Two experiments at once | The second doesn't start while the first is running |
 
 This separates the runs from each other and from your Claude Code settings. It isn't a locked room: the agents work on your computer, under
 your user account, and share its `/tmp` folder, its installed tools and its Git settings.
 
-The last row is a real case. Agents often write a pull request's text to `/tmp/pr-body.md`. Two of them doing so at the same moment
-could each publish the other's text. Sage now notices when the uses overlap, or when the file was there before the run, and
-refuses to judge those runs.
+The shared `/tmp` is a real case. Agents often write a pull request's text to `/tmp/pr-body.md`. Sage refuses to judge a run in three cases:
+
+- Two runs used the same path at the same moment. Each could have published the other's text, so both are refused.
+- A run may have read a path that another run of its group had used before. Only the later run is refused. If it had written or removed that path
+  itself in the meantime, it read nothing foreign, and it counts. A pattern such as `/tmp/notes/*` may read everything it matches.
+  Only a write that certainly happened makes the file its own. `false && echo new > /tmp/notes` leaves the old file, and so does a command that
+  was refused. When the record leaves a doubt, the run is refused.
+- The path was there before the run.
+
+**Sage detects this; it doesn't prevent it.** macOS gives a program no private `/tmp`, and setting `TMPDIR` doesn't help when an agent writes the
+path out. It reads the recorded commands, so some uses go unnoticed: a command that enters `/tmp` and then uses a bare file name, a path that only a
+script or a variable holds, and another program that writes there during a run.
+Experiments with different `AE_TEST_HOME` folders don't know about each other either.
 
 ### Why is a project the same on every computer?
 
@@ -326,7 +337,12 @@ Each kind of change has one effect:
 | A new rule that didn't exist during the runs | Noticed only if a file they read changed to mention it |
 | The model or the Claude Code version | None. Both are recorded, so you can compare them |
 
-**Results without a `tested` field lack those fingerprints**, and nothing can add them reliably now. For them, a change to the
+Some scenarios also record a fingerprint of the project's files after each turn, to know when the agent changed them. If Git can't read a file,
+there is no fingerprint for that turn. Sage then says so and doesn't score the run: "unknown" must never look like "unchanged".
+
+**Results without a `tested` field lack those fingerprints.** For a few, the project's fingerprint could be worked out later from the files of the
+run. It is kept apart, in [`recovered.json`](../../tests/recovered.json), and the report calls it recovered, never recorded. It can't make a
+result count more. If it differs from the project of today, the result becomes outdated. For all the others, a change to the
 question, the project, the scorers or the routing still goes unnoticed. The report says which results these are, and the test suite's
 README [what they lack](../../tests/README.md#what-do-older-results-lack).
 

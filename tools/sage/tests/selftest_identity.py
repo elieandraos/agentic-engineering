@@ -49,13 +49,13 @@ REPO = campaign.REPO = os.path.join(T, "repo"); NOW = os.path.join(REPO, "skills
 for s in ("implement-it", "ship-it", "review-it"): write(os.path.join(NOW, s, "SKILL.md"), f"---\nname: {s}\ndescription: {s}, when asked\n---\nBody.\n")
 SNAP = campaign.snapshot(None); EV = os.path.join(T, "ev.json")
 ONE, OTHER, ASK = "closure-declined", "s4-ready", "c-diff"  # a scenario, an unrelated one with another scorer and project, and a request
-VERDICT = {}
+VERDICT, UNDECIDED = {}, {}
 
 
 class Run:  # the parts of results.py that record() uses; every run keeps its contracts unless VERDICT says otherwise
     label_of = staticmethod(lambda rd: json.load(open(rd + "/meta.json"))["spec"]["contract_label"]); commit_of = staticmethod(lambda root: "")
     loaded_files = staticmethod(lambda rd, root: {"implement-it/SKILL.md": {"state": "complete", "by": ["the main session"]}})
-    contracts_of = staticmethod(lambda rd, fresh=False: ({"unfinished": False}, [(c[0], "x", VERDICT.get(c[0], "pass")) for c in contracts.C if Run.label_of(rd) in c[3]]))
+    contracts_of = staticmethod(lambda rd, fresh=False: ({"unfinished": False, "needs_verdict": dict(UNDECIDED)}, [(c[0], "x", VERDICT.get(c[0], "pass")) for c in contracts.C if Run.label_of(rd) in c[3]]))
 
 
 def rec(exp, name, audit=None, path=EV, only=None):
@@ -245,6 +245,9 @@ C.save({**C.load(os.path.join(T, "none")), **old}, os.path.join(T, "old.json"));
 it(rc == 1 and not wrote and "is a copy" in out, "a result from before is recognized by its run, while that is on this computer", (rc, out))
 twin = copy.deepcopy(ev); x = copy.deepcopy(next(x for x in twin["scenarios"] if x["scenario"] == ONE)); x.update(runs=["z/one-1"], sessions={"z/one-1": next(iter(x["sessions"].values()))}); twin["scenarios"].append(x)
 it(any("are one session" in p for p in C.problems(twin)), "the check finds one added by hand", C.problems(twin))
+UNDECIDED["closure-decided"] = "whose tests were these"; undecided = runner.run_one(catalog.spec(ONE, "doubt", SNAP, 1)); rc, out, wrote = rec("doubt", "Doubt", path=os.path.join(T, "doubt.json"))
+it(rc == 1 and not wrote and "whose tests were these" in out, "what the scripts can't decide is not recorded without a person's verdict", (rc, out))
+rc, out, wrote = rec("doubt", "Doubt", {f"doubt/{ONE}-1": {"closure-decided": ["passed", "read"]}}, path=os.path.join(T, "doubt.json")); UNDECIDED.clear(); it(rc == 0, "and with one it is", (rc, out))
 rd, st = runner.run_one(catalog.spec(ONE, "more", SNAP, 1)); rc, out, wrote = rec("more", "More"); it(rc == 0 and wrote, "a new session of the same scenario is recorded", (rc, out))
 
 describe("A contract whose promise or check changed can be graded again")

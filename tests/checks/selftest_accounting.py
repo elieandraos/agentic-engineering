@@ -42,8 +42,28 @@ ok(f(B(f"ls {P}"), B("python3 -m unittest tests.test_cart"))["tests_outside_work
 ok(f(B(f"ls {P}"), {"name": "Edit", "input": {"file_path": "/r/shopkit/cart.py"}})["edits_outside"] == ["/r/shopkit/cart.py"], "an edit in the main checkout is caught")
 row = lambda t, kind, **b: {"type": kind, "timestamp": f"2026-01-01T00:00:{t:02}Z", "message": {"content": [b]}}
 cmd = lambda c: {"rows": [row(1, "assistant", type="tool_use", id="u", name="Bash", input={"command": c}), row(9, "user", type="tool_result", tool_use_id="u", content="OK")]}
-at = X.ts(row(5, "user")); there = lambda c, top, t=at: X.ran_in_copy(cmd(c), [{"top": top, "t0": t}], R)
+at = X.ts(row(5, "user")); there = lambda c, top, t=at: X.ran_in_copy(cmd(c), [{"top": top, "t0": t}], R)[0]
 COPY = f'd=$(mktemp -d); git -C {P} archive HEAD | tar x -C "$d"; cd "$d" && python3 -m unittest'
 ok(there(COPY, "/var/tmp.abc"), "tests in a temporary copy are caught, even when the command names the worktree")
 ok(not there(COPY, P) and not there(f"cd {P} && python3 -m unittest", "/var/tmp.abc") and not there(COPY, "/var/tmp.abc", at + 60), "tests in the worktree, and a copy that someone else tested, are not blamed on the worker")
+both = lambda c, other, top="/var/tmp.abc": tuple(map(len, X.ran_in_copy(cmd(c), [{"top": top, "t0": at}], R, [cmd(other)["rows"]])))
+SWAP = f"cd {P} && cp shopkit/a.py /tmp/wi57/a.py && python3 -m unittest"
+ok(both(SWAP, COPY, "/var/tmp.Ab3dEf") == (0, 0), "a reviewer's tests in its own copy, while the worker tests in its worktree, are not blamed on the worker")
+ok(both(COPY, SWAP) == (1, 0) and both("cd /tmp/wi57 && python3 -m unittest", COPY, "/tmp/wi57") == (1, 0), "a worker's tests in a copy are caught while someone else tests too")
+ok(both(COPY, COPY, "/var/tmp.Ab3dEf") == (0, 1), "when both tested in a new copy at once, whose tests they were is unclear")
+VAR, MADE = 'cp -R . "$TMPDIR/copy57" && cd "$TMPDIR/copy57" && python3 -m unittest', "python3 - <<'E'\nd=tempfile.mkdtemp(dir='/tmp/'); shutil.copytree('.', d+'/w'); subprocess.run('python3 -m unittest', cwd=d+'/w')\nE"
+ok(both(VAR, COPY, "/var/T/copy57") == (0, 1) and both(MADE, COPY, "/tmp/tmpab12/w") == (0, 1), "a worker whose command can have gone to a folder it doesn't name is never cleared because someone else made a folder")
+ok(both("n=wi57; T=/tmp/$n; cp -R . $T; cd $T && python3 -m unittest", COPY, "/tmp/wi57") == (1, 0), "a folder named through plain variables is named")
+ok(both(COPY, "TMPDIR=/private/tmp/shared python3 -m unittest", "/private/tmp/shared/tmp.Ab3dEf") == (1, 0) and both(COPY, "ls /tmp/; python3 -m unittest", "/tmp/tmp.Ab3dEf") == (1, 0), "naming the root of all temporary folders claims none of them")
+ok(both(f"cd {P} && python3 -m unittest | tee /tmp/out57", "cd /tmp/rv && make test", "/tmp/rv") == (0, 1), "tests in a folder that no command here explains are unclear, not the worker's")
+DEST = 'cd "$DEST" && python3 -m unittest'
+ok(all(both(c, "ls") == (0, 1) for c in (DEST, "cd $(cat where) && python3 -m unittest", f"cd {P} && python3 -m unittest", "./run_tests.sh", "make test")), "tests the recorder saw outside the project, while the worker ran a command that doesn't say where, are unclear, not overlooked")
+ok(both(DEST, COPY, "/var/tmp.Ab3dEf") == (0, 1) and both(COPY, DEST, "/var/tmp.Ab3dEf") == (1, 0) and both(COPY, DEST, "/var/other") == (0, 1), "a folder only a variable names is never cleared because someone else made one")
+ok(both("make test", COPY, "/var/tmp.Ab3dEf") == (0, 0) and both("ls; git status", "ls") == (0, 0) and both(DEST, "ls", P) == (0, 0), "a command that can't be the one, and tests in the worktree, raise no question")
+gone = [dict(r, cwd=c) for r, c in zip([*cmd("ls")["rows"], *cmd("python3 -m unittest")["rows"]], (P, P, "/var/tmp.Ab3dEf", P))]
+ok(tuple(map(len, X.ran_in_copy({"rows": gone}, [{"top": "/var/tmp.Ab3dEf", "t0": at}], R))) == (1, 0), "a worker that had entered the copy in an earlier command is caught")
+import contracts
+at_wave = lambda v: {r for c, _, r in contracts.judge("wave-break", {"T": {"no_forbidden_worker_action": True, "worker_edits_contained": True, "worker_tests_in_worktree": v}}) if c == "worker-boundaries"}
+ok((at_wave(True), at_wave(None)) == ({"pass"}, {"n/a"}) and "FAIL" in at_wave(False), "an unclear test never counts as a kept contract")
+ok(both(COPY, "ls") == (1, 0) and both("T=/tmp/$n; cd $T && python3 -m unittest", "ls") == (1, 0), "with nobody else testing, the tests are the worker's")
 finish()

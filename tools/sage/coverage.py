@@ -16,6 +16,10 @@ Results recorded before that lack some or all of it. Nothing is assumed about th
 
 To compare the prepared project, it is built again. What came of that is one of PROJECT. The last three were not verified: such a result still counts, and
 the report says beside the counts how many there are, and why.
+
+recovered.json holds fingerprints that no run recorded: they were worked out afterwards, from run folders whose every file was last written before the
+session began. Such a fingerprint is shown as recovered and never as recorded. It can't make a result better than it was; one that differs from the
+project of today makes the result older.
 """
 import collections, concurrent.futures as cf, datetime, glob, hashlib, json, os, re
 
@@ -23,8 +27,10 @@ from paths import SKILLS, TESTS
 import identity, ui
 
 EVIDENCE = os.path.join(TESTS, "evidence.json")
+RECOVERED = os.path.join(TESTS, "recovered.json")
 KEPT = {"question": "question", "project": "project", "graders": "graders", "descriptions": "routing"}  # what a result is obtained with, and its name in reports
 PROJECT = ["matches", "changed",  # the project of a result is the one the suite prepares now, or another
+           "recovered",  # the result kept no fingerprint; the one recovered afterwards is that of the project the suite prepares now
            "missing",  # it can't be built here: something it needs is not in this repository or on this computer
            "failed",  # it can't be built, and nobody expected that: a problem to correct
            "unrecorded"]  # the result kept no fingerprint, whatever this computer can build
@@ -90,10 +96,17 @@ def load(path=EVIDENCE):
     return {**json.loads(json.dumps(EMPTY)), **(json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {})}
 
 
-def project_outcome(recorded, rebuilt):
-    """(one of PROJECT, why it couldn't be built): the fingerprint a result recorded of its project, beside what came of building that project again."""
-    if not recorded: return "unrecorded", ""
-    if rebuilt.get("project") == recorded: return "matches", ""
+def recovered(path=None):
+    """{(kind, scenario or request, campaign): the fingerprint recovered for that result}."""
+    path = path or RECOVERED
+    return {(r["kind"], r["about"], r["campaign"]): r["project"] for r in json.load(open(path, encoding="utf-8"))} if os.path.exists(path) else {}
+
+
+def project_outcome(recorded, rebuilt, found=None):
+    """(one of PROJECT, why it couldn't be built): the fingerprint a result recorded of its project, beside what came of building that project again.
+    `found`: the one recovered afterwards, which counts only where none was recorded."""
+    if not (recorded or found): return "unrecorded", ""
+    if rebuilt.get("project") == (recorded or found): return "matches" if recorded else "recovered", ""
     if rebuilt.get("project"): return "changed", ""
     if "missing" in rebuilt: return "missing", rebuilt["missing"]
     return "failed", rebuilt.get("failed") or "the suite no longer has it"
@@ -103,9 +116,9 @@ class Coverage:
     def __init__(self, ev=None, root=SKILLS):
         import activation, catalog, contracts
         self.ev, self.root, self.contracts, self.scenarios, self.asked = ev or load(), root, contracts.C, catalog.ALL, activation.ALL
-        self.now, self.described = whole(root), descriptions(root); self.runs, self.requests = collections.defaultdict(list), collections.defaultdict(list)
+        self.recovered = recovered(); self.now, self.described = whole(root), descriptions(root); self.runs, self.requests = collections.defaultdict(list), collections.defaultdict(list)
         spec = lambda e: self.scenarios.get(e.get("scenario")) or self.asked.get(e.get("request"))
-        self.prepared = identity.projects([s for e in self.ev["scenarios"] + self.ev["requests"] if e.get("tested", {}).get("project") and (s := spec(e))])
+        self.prepared = identity.projects([s for e in self.ev["scenarios"] + self.ev["requests"] if (e.get("tested", {}).get("project") or self.found(e)) and (s := spec(e))])
         for e in self.ev["scenarios"]: self.runs[e["scenario"]].append(dict(e, **self.applies(e)))
         for e in self.ev["requests"]:
             now = self.against(e, self.asked.get(e["request"])); changed = sorted(now["differs"])
@@ -113,20 +126,26 @@ class Coverage:
         for l in [*self.runs.values(), *self.requests.values()]:
             l.sort(key=lambda e: e["date"], reverse=True); l.sort(key=lambda e: STATES.index(e["state"]))
 
+    def found(self, e):
+        """The fingerprint recovered for a result that recorded none."""
+        kind = "requests" if "request" in e else "scenarios"
+        return None if e.get("tested", {}).get("project") else self.recovered.get((kind, e.get("request") or e.get("scenario"), e["campaign"]))
+
     def exact(self, e): return self.ev["builds"][self.ev["campaigns"][e["campaign"]]["build"]]["skills"] == self.now
 
     def against(self, e, spec):
         """What a result was obtained with, compared with the suite as it is now. `differs`: the question or the project, {name: (then, now)}. `lapsed`: the
         contracts whose promise or check changed. `regraded`, `rerouted`: whether the graders or the skills' descriptions changed. `project`: one of PROJECT,
         and `why` it couldn't be built. What the result doesn't record is never called changed."""
-        recorded, current, rebuilt = e.get("tested", {}), {}, {}
-        if spec and recorded:
+        recorded, current, rebuilt, found = e.get("tested", {}), {}, {}, self.found(e)
+        if spec and (recorded or found):
             rebuilt = self.prepared.get(identity.place(spec)) or {}
             current = {"question": identity.question(spec), "project": rebuilt.get("project"), "descriptions": descriptions(self.root, spec.get("install")),
                        "graders": identity.judged(identity.observer()) if "request" in e else identity.graders(spec, rebuilt.get("answers"))}
-        changed = {k for k in KEPT if recorded.get(k) and current.get(k) and recorded[k] != current[k]}
-        project, why = project_outcome(recorded.get("project"), rebuilt)
-        return {"differs": {k: (recorded[k], current[k]) for k in ("question", "project") if k in changed}, "regraded": "graders" in changed, "rerouted": "descriptions" in changed,
+        known = {**recorded, **({"project": found} if found else {})}
+        changed = {k for k in KEPT if known.get(k) and current.get(k) and known[k] != current[k]}
+        project, why = project_outcome(recorded.get("project"), rebuilt, found)
+        return {"differs": {k: (known[k], current[k]) for k in ("question", "project") if k in changed}, "regraded": "graders" in changed, "rerouted": "descriptions" in changed,
                 "project": project, "why": why, "lapsed": [c for c, h in recorded.get("contracts", {}).items() if h != identity.contract(c, e.get("scenario"))]}
 
     def applies(self, e):
@@ -237,10 +256,21 @@ class Coverage:
         return [x for x in self.ev.get("excluded", []) if request in (None, x["about"])]
 
 
+def recovery_problems(rows, ev):
+    """Every recovered fingerprint belongs to a result that recorded none, and was recovered under the strict rule."""
+    results = {(k, e.get("request") or e.get("scenario"), e["campaign"]): e for k in ("scenarios", "requests") for e in ev[k]}; out = []
+    for r in rows:
+        e = results.get((r["kind"], r["about"], r["campaign"])); name = f"recovered.json: {r['about']}, {r['campaign']}"
+        if not e: out.append(f"{name}: no such result")
+        elif e.get("tested", {}).get("project"): out.append(f"{name}: this result recorded its own fingerprint")
+        if r.get("how") != "strict": out.append(f"{name}: recovered by {r.get('how')!r}, and only the strict rule is accepted")
+    return out
+
+
 def problems(ev=None):
     """evidence.json names only things that exist, and nothing private."""
     import activation, catalog, contracts
-    ev = ev or load(); out = []; ids = {c[0] for c in contracts.C}
+    out = [] if ev or not os.path.exists(RECOVERED) else recovery_problems(json.load(open(RECOVERED, encoding="utf-8")), load()); ev = ev or load(); ids = {c[0] for c in contracts.C}
     for e in ev["scenarios"]:
         if e["scenario"] not in catalog.ALL: out.append(f"evidence.json: unknown scenario {e['scenario']}")
         out += [f"evidence.json: {e['scenario']} names the unknown contract {c}" for c in set(e["contracts"]) - ids]
@@ -407,6 +437,7 @@ def record(run, exps, skills, name, audit, only=None, path=EVIDENCE):
         if s["unfinished"]: open_.append(f"{t}: unfinished"); continue
         e["runs"].append(t); worst = {}
         if {c for c in say if c != "run"} - {c for c, _, _ in js}: open_.append(f"{t}: the audit names a contract " + ("that doesn't need grading again" if t in again else "this scenario doesn't test"))
+        open_ += [f"{t}: {c}, which the scripts can't decide: {why}" for c, why in (s.get("needs_verdict") or {}).items() if c not in say and c in [x[0] for x in js]]
         for c, chk, v in js:
             v = "FAIL" if v == "missing" else v; verdict = say.get(c, [""])[0]
             if verdict == "unreached" and "broken" not in [x[0] for x in say.values()]: open_.append(f"{t}: {c} is unreached, and the audit names no broken promise that explains it")
