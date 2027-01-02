@@ -47,7 +47,8 @@ Once you approve, the agent edits the skill's guidance and prepares the scenario
 ./sage run wave wave-dependent                       # the regression checks
 ```
 
-The second command is the **pilot**: one run, to see that the test measures the right thing. The rest of the matrix is the **campaign**.
+The second command is the **pilot**: one run, to see that the test measures the right thing. The rest of the matrix is the **campaign**. A substantial change is
+[reviewed by somebody new](../developing-skills/development-methodology.md#why-review-before-the-campaign-and-not-after) between the two. This one is small, so it isn't.
 `SNAPSHOT` is Sage's copy of the new skill. Runs are repeated because agents don't act the same way every time.
 
 ## 4. It reports to you
